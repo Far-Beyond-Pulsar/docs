@@ -122,8 +122,8 @@ export default function AccessibilityPanel() {
       {/* Floating toggle button */}
       <button
         onClick={() => setIsOpen(prev => !prev)}
-        className={`fixed bottom-20 right-4 z-50 w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-black ${
-          isOpen ? 'bg-panel text-accent' : 'bg-blue-600 hover:bg-panel text-accent'
+        className={`fixed bottom-[76px] right-4 z-50 w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-black ${
+          isOpen ? 'bg-blue-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'
         }`}
         aria-label={isOpen ? 'Close accessibility panel' : 'Open accessibility panel'}
         aria-expanded={isOpen}
@@ -135,7 +135,7 @@ export default function AccessibilityPanel() {
       {/* Floating panel */}
       {isOpen && (
         <div
-          className="fixed bottom-36 right-4 z-50 w-72 bg-panel border border-divider rounded-lg shadow-2xl p-4"
+          className="fixed bottom-[136px] right-4 z-50 w-72 bg-panel border border-divider rounded-lg shadow-2xl p-4"
           role="dialog"
           aria-modal="false"
           aria-label="Accessibility settings"
