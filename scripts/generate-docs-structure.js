@@ -128,7 +128,7 @@ async function buildNavigationNode(dirPath, basePath = '') {
   // Sort children by order
   node.children.sort((a, b) => a.order - b.order);
 
-  return node;
+  return node.indexPage || node.children.length ? node : null;
 }
 
 /**

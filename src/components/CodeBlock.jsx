@@ -5,7 +5,7 @@ import CopyCodeButton from "./CopyCodeButton";
 function renderToken(node, key) {
   if (node.type === "text") return node.value;
   return (
-    <span key={key} className={(node.properties?.className || []).join(" ")}>
+    <span key={key} className={(node.properties?.className || []).map(name => `syntax-${name}`).join(" ")}>
       {node.children?.map(renderToken)}
     </span>
   );

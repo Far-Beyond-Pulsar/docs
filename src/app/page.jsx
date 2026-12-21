@@ -217,7 +217,7 @@ export default async function DocsHome() {
         <nav className="docs-home-nav" aria-label="Documentation sections">
           <Link href={docRoute(startPages[0]?.href ?? "/getting-started")}>Quick start <ArrowRight size={18} /></Link>
           {startPages.length > 0 && <a href="#getting-started">Installation &amp; setup <ArrowRight size={18} /></a>}
-          {coreSections.length > 0 && <a href="#reference">Engine reference <ArrowRight size={18} /></a>}
+          {coreSections.length > 0 ? <a href="#reference">Engine reference <ArrowRight size={18} /></a> : coreConcepts?.indexPage?.path && <Link href={docRoute(coreConcepts.indexPage.path)}>Engine reference <ArrowRight size={18} /></Link>}
           {guidePages.length > 0 && <a href="#guides">Guides <ArrowRight size={18} /></a>}
         </nav>
       </div>

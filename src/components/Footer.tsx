@@ -6,8 +6,8 @@ const SECTIONS = [
     title: "Learn",
     links: [
       { label: "Documentation", href: "/docs" },
-      { label: "Getting Started", href: "/docs/getting-started/installation/windows" },
-      { label: "API Reference", href: "/docs" },
+      { label: "Getting Started", href: "/docs/getting-started" },
+      { label: "Engine Reference", href: "/docs/core-concepts" },
       { label: "Examples", href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/tree/main/examples" },
     ],
   },

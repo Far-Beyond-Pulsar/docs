@@ -495,78 +495,78 @@ pre[class*="language-"] {
   color: #e5e7eb;
 }
 
-.token.comment,
-.token.block-comment,
-.token.prolog,
-.token.doctype,
-.token.cdata {
+.syntax-token.syntax-comment,
+.syntax-token.syntax-block-comment,
+.syntax-token.syntax-prolog,
+.syntax-token.syntax-doctype,
+.syntax-token.syntax-cdata {
   color: #999;
 }
 
-.token.punctuation {
+.syntax-token.syntax-punctuation {
   color: #ccc;
 }
 
-.token.tag,
-.token.attr-name,
-.token.namespace,
-.token.deleted {
+.syntax-token.syntax-tag,
+.syntax-token.syntax-attr-name,
+.syntax-token.syntax-namespace,
+.syntax-token.syntax-deleted {
   color: #e2777a;
 }
 
-.token.function-name {
+.syntax-token.syntax-function-name {
   color: #6196cc;
 }
 
-.token.boolean,
-.token.number,
-.token.function {
+.syntax-token.syntax-boolean,
+.syntax-token.syntax-number,
+.syntax-token.syntax-function {
   color: #f08d49;
 }
 
-.token.property,
-.token.class-name,
-.token.constant,
-.token.symbol {
+.syntax-token.syntax-property,
+.syntax-token.syntax-class-name,
+.syntax-token.syntax-constant,
+.syntax-token.syntax-symbol {
   color: #f8c555;
 }
 
-.token.selector,
-.token.important,
-.token.atrule,
-.token.keyword,
-.token.builtin {
+.syntax-token.syntax-selector,
+.syntax-token.syntax-important,
+.syntax-token.syntax-atrule,
+.syntax-token.syntax-keyword,
+.syntax-token.syntax-builtin {
   color: #cc99cd;
 }
 
-.token.string,
-.token.char,
-.token.attr-value,
-.token.regex,
-.token.variable {
+.syntax-token.syntax-string,
+.syntax-token.syntax-char,
+.syntax-token.syntax-attr-value,
+.syntax-token.syntax-regex,
+.syntax-token.syntax-variable {
   color: #7ec699;
 }
 
-.token.operator,
-.token.entity,
-.token.url {
+.syntax-token.syntax-operator,
+.syntax-token.syntax-entity,
+.syntax-token.syntax-url {
   color: #67cdcc;
 }
 
-.token.important,
-.token.bold {
+.syntax-token.syntax-important,
+.syntax-token.syntax-bold {
   font-weight: bold;
 }
 
-.token.italic {
+.syntax-token.syntax-italic {
   font-style: italic;
 }
 
-.token.entity {
+.syntax-token.syntax-entity {
   cursor: help;
 }
 
-.token.inserted {
+.syntax-token.syntax-inserted {
   color: green;
 }
 
@@ -1243,10 +1243,12 @@ pre[class*="language-"] {
 .docs-code-line-numbers { flex-shrink: 0; user-select: none; padding: 14px 10px 14px 14px; border-right: 1px solid var(--border); color: #7f8b98; text-align: right; font-variant-numeric: tabular-nums; }
 .docs-code-block .docs-code-scroll pre { flex: 1; flex-shrink: 0; margin: 0 !important; padding: 14px 18px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; color: var(--foreground); font: inherit; min-width: max-content; line-height: inherit; white-space: pre; }
 .docs-code-block .docs-code-scroll code { font: inherit; background: transparent !important; padding: 0 !important; border: 0 !important; color: inherit; white-space: pre; }
-.docs-code-block .token.comment { color: #8b949e; font-style: italic; }
-.docs-code-block .token.keyword, .docs-code-block .token.boolean { color: #ff9b96; }
-.docs-code-block .token.string, .docs-code-block .token.char { color: #a5d6ff; }
-.docs-code-block .token.function, .docs-code-block .token.class-name { color: #d2a8ff; }
-.docs-code-block .token.number, .docs-code-block .token.constant, .docs-code-block .token.property { color: #79c0ff; }
-.docs-code-block .token.operator, .docs-code-block .token.punctuation { color: #b3bdc8; }
-.docs-code-block .token.builtin, .docs-code-block .token.macro { color: #ffa657; }
+.docs-code-block .syntax-token.syntax-comment { color: #8b949e; font-style: italic; }
+.docs-code-block .syntax-token.syntax-keyword, .docs-code-block .syntax-token.syntax-boolean { color: #ff9b96; }
+.docs-code-block .syntax-token.syntax-string, .docs-code-block .syntax-token.syntax-char { color: #a5d6ff; }
+.docs-code-block .syntax-token.syntax-function, .docs-code-block .syntax-token.syntax-class-name { color: #d2a8ff; }
+.docs-code-block .syntax-token.syntax-number, .docs-code-block .syntax-token.syntax-constant, .docs-code-block .syntax-token.syntax-property { color: #79c0ff; }
+.docs-code-block .syntax-token.syntax-operator, .docs-code-block .syntax-token.syntax-punctuation { color: #b3bdc8; }
+.docs-code-block .syntax-token.syntax-builtin, .docs-code-block .syntax-token.syntax-macro { color: #ffa657; }
+
+.docs-code-block .syntax-token { display: inline; white-space: inherit; font-size: inherit; line-height: inherit; }
