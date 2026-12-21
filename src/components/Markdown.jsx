@@ -245,24 +245,11 @@ export default function MarkdownRenderer({
     
     // Create a function that's safe to call multiple times
     const processCustomContainers = () => {
-      return (
-        <SyntaxHighlighter
-          language={language}
-          style={atomOneDark}
-          PreTag="div"
-          customStyle={{
-            fontSize: '1em',
-            borderRadius: '8px',
-            margin: '0.5em 0',
-            padding: '1em',
-            overflowX: 'auto',
-            fontFamily: 'JetBrains Mono, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-          }}
-          {...props}
-        >
-          {String(children).replace(/\n$/, '')}
-        </SyntaxHighlighter>
-      );
+      if (!contentRef.current) return;
+      const containerStarts = Array.from(contentRef.current.querySelectorAll('p'))
+        .filter(p => /^:::\s*[a-zA-Z0-9_-]+/.test(p.textContent.trim()));
+      let changesMade = false;
+
         containerStarts.forEach(startP => {
           const match = startP.textContent.trim().match(/^:::(\s+)?([a-zA-Z0-9_-]+)/);
           if (!match) return;
@@ -405,6 +392,13 @@ export default function MarkdownRenderer({
             rehypeKatex,
           ]}
           components={{
+            table({ node, children, ...props }) {
+              return (
+                <div className="doc-table-scroll" tabIndex={0} role="region" aria-label="Documentation table">
+                  <table {...props}>{children}</table>
+                </div>
+              );
+            },
             // Handle headings with proper IDs for scroll anchors
             h1({ node, children, ...props }) {
               const text = extractTextFromChildren(children);

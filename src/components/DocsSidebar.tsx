@@ -149,13 +149,13 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
           {hasChildren ? (
             <button
               onClick={() => toggleSection(item.slug)}
-              className="p-1 hover:bg-gray-900 rounded mr-1 flex-shrink-0"
+              className="p-1 hover:bg-panel rounded mr-1 flex-shrink-0"
               aria-label={isExpanded ? 'Collapse' : 'Expand'}
             >
               {isExpanded ? (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
+                <ChevronDown className="w-4 h-4 text-muted" />
               ) : (
-                <ChevronRight className="w-4 h-4 text-gray-400" />
+                <ChevronRight className="w-4 h-4 text-muted" />
               )}
             </button>
           ) : (
@@ -167,8 +167,8 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
               href={item.path!}
               className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
                 isActive
-                  ? 'bg-blue-600 text-white font-medium'
-                  : 'hover:bg-gray-900 text-gray-300 hover:text-white'
+                  ? 'bg-white/[0.07] text-accent font-semibold'
+                  : 'hover:bg-panel text-muted hover:text-white'
               }`}
               onClick={() => setIsMobileOpen(false)}
             >
@@ -176,7 +176,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
               <span className="text-sm">{item.title}</span>
             </Link>
           ) : (
-            <div className="flex-1 flex items-center gap-2 px-3 py-2 text-gray-400 cursor-default">
+            <div className="flex-1 flex items-center gap-2 px-3 py-2 text-muted cursor-default">
               {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
               <span className="text-sm">{item.title}</span>
             </div>
@@ -195,11 +195,14 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   };
 
   const sidebarContent = (
-    <nav className="h-full bg-black px-6 pt-8 pb-6">
+    <nav className="h-full bg-background px-5 pt-8 pb-6">
+      <a href={`${process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || ""}/search`} className="flex items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white">
+        Search documentation <span aria-hidden="true">⌕</span>
+      </a>
       {/* Logo/Title */}
       <Link
         href="/docs"
-        className="flex items-center gap-2 mb-4 text-sm font-semibold text-white hover:text-blue-400 transition-colors uppercase tracking-wider"
+        className="flex items-center gap-2 mb-4 text-sm font-semibold text-white hover:text-accent transition-colors "
         onClick={() => setIsMobileOpen(false)}
       >
         <LucideIcons.BookOpen className="w-4 h-4" />
@@ -226,13 +229,13 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                   <div className="flex items-center">
                     <button
                       onClick={() => toggleSection(section.slug)}
-                      className="p-1 hover:bg-gray-900 rounded mr-1 flex-shrink-0"
+                      className="p-1 hover:bg-panel rounded mr-1 flex-shrink-0"
                       aria-label={isExpanded ? 'Collapse' : 'Expand'}
                     >
                       {isExpanded ? (
-                        <ChevronDown className="w-4 h-4 text-gray-400" />
+                        <ChevronDown className="w-4 h-4 text-muted" />
                       ) : (
-                        <ChevronRight className="w-4 h-4 text-gray-400" />
+                        <ChevronRight className="w-4 h-4 text-muted" />
                       )}
                     </button>
 
@@ -241,8 +244,8 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                         href={sectionPath!}
                         className={`flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
                           isSectionActive
-                            ? 'bg-blue-600 text-white'
-                            : 'text-gray-200 hover:bg-gray-900 hover:text-white'
+                            ? 'bg-white/[0.07] text-accent'
+                            : 'text-gray-200 hover:bg-panel hover:text-white'
                         }`}
                         onClick={() => setIsMobileOpen(false)}
                       >
@@ -250,7 +253,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                         <span>{section.title}</span>
                       </Link>
                     ) : (
-                      <div className="flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold text-gray-400 cursor-default">
+                      <div className="flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold text-muted cursor-default">
                         <SectionIcon className="w-4 h-4 flex-shrink-0" />
                         <span>{section.title}</span>
                       </div>
@@ -270,7 +273,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
             })}
           </div>
         ) : (
-          <div className="text-gray-400 text-sm">
+          <div className="text-muted text-sm">
             <p>Loading navigation...</p>
           </div>
         )}
@@ -282,7 +285,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       {/* Mobile toggle button */}
       <button
         onClick={() => setIsMobileOpen(!isMobileOpen)}
-        className="lg:hidden fixed bottom-4 right-4 z-50 p-3 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700"
+        className="lg:hidden fixed bottom-4 right-4 z-50 p-3 bg-white/[0.07] text-accent rounded-full shadow-lg hover:bg-white/[0.12]"
         aria-label="Toggle navigation"
       >
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -297,7 +300,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
             className="lg:hidden fixed inset-0 bg-black/50 z-40"
             onClick={() => setIsMobileOpen(false)}
           />
-          <div className="lg:hidden fixed inset-y-0 left-0 w-80 bg-black z-50 shadow-xl">
+          <div className="lg:hidden fixed inset-y-0 left-0 w-80 bg-background z-50 shadow-xl">
             {sidebarContent}
           </div>
         </>

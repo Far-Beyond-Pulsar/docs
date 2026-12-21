@@ -45,21 +45,21 @@ function ToggleRow({ icon, label, description, checked, onChange }: ToggleRowPro
       onClick={() => onChange(!checked)}
       className={`w-full flex items-center gap-3 p-2 rounded-lg transition-colors text-left ${
         checked
-          ? 'bg-blue-600/20 border border-blue-500/30'
-          : 'hover:bg-gray-800 border border-transparent'
+          ? 'bg-white/[0.07] border border-divider'
+          : 'hover:bg-panel border border-transparent'
       }`}
       role="switch"
       aria-checked={checked}
       aria-label={`${label}: ${checked ? 'on' : 'off'}`}
     >
-      <div className={`flex-shrink-0 ${checked ? 'text-blue-400' : 'text-gray-400'}`}>
+      <div className={`flex-shrink-0 ${checked ? 'text-accent' : 'text-muted'}`}>
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <div className={`text-sm font-medium ${checked ? 'text-blue-300' : 'text-gray-200'}`}>
+        <div className={`text-sm font-semibold ${checked ? 'text-accent' : 'text-gray-200'}`}>
           {label}
         </div>
-        <div className="text-xs text-gray-500 truncate">{description}</div>
+        <div className="text-xs text-muted truncate">{description}</div>
       </div>
       {/* Toggle switch */}
       <div
@@ -123,7 +123,7 @@ export default function AccessibilityPanel() {
       <button
         onClick={() => setIsOpen(prev => !prev)}
         className={`fixed bottom-20 right-4 z-50 w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-black ${
-          isOpen ? 'bg-blue-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'
+          isOpen ? 'bg-panel text-accent' : 'bg-blue-600 hover:bg-panel text-accent'
         }`}
         aria-label={isOpen ? 'Close accessibility panel' : 'Open accessibility panel'}
         aria-expanded={isOpen}
@@ -135,7 +135,7 @@ export default function AccessibilityPanel() {
       {/* Floating panel */}
       {isOpen && (
         <div
-          className="fixed bottom-36 right-4 z-50 w-72 bg-gray-900 border border-gray-700 rounded-xl shadow-2xl p-4"
+          className="fixed bottom-36 right-4 z-50 w-72 bg-panel border border-divider rounded-lg shadow-2xl p-4"
           role="dialog"
           aria-modal="false"
           aria-label="Accessibility settings"
@@ -149,17 +149,17 @@ export default function AccessibilityPanel() {
             <div className="flex items-center gap-2">
               <button
                 onClick={reset}
-                className="text-xs text-gray-400 hover:text-white transition-colors px-1 py-0.5 rounded hover:bg-gray-800 focus:outline-none focus:ring-1 focus:ring-gray-500"
+                className="text-xs text-muted hover:text-white transition-colors px-1 py-0.5 rounded hover:bg-panel focus:outline-none focus:ring-1 focus:ring-gray-500"
                 aria-label="Reset all accessibility settings to default"
               >
                 Reset
               </button>
               <button
                 onClick={() => setIsOpen(false)}
-                className="p-1 hover:bg-gray-800 rounded transition-colors focus:outline-none focus:ring-1 focus:ring-gray-500"
+                className="p-1 hover:bg-panel rounded transition-colors focus:outline-none focus:ring-1 focus:ring-gray-500"
                 aria-label="Close accessibility panel"
               >
-                <X className="w-4 h-4 text-gray-400" aria-hidden="true" />
+                <X className="w-4 h-4 text-muted" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -203,12 +203,12 @@ export default function AccessibilityPanel() {
 
             {/* Text size */}
             <div className="flex items-center gap-3 p-2 rounded-lg border border-transparent">
-              <div className="text-gray-400 flex-shrink-0" aria-hidden="true">
+              <div className="text-muted flex-shrink-0" aria-hidden="true">
                 <Type className="w-4 h-4" />
               </div>
               <div className="flex-1">
-                <div className="text-sm font-medium text-gray-200">Text size</div>
-                <div className="text-xs text-gray-500">Scale body text</div>
+                <div className="text-sm font-semibold text-gray-200">Text size</div>
+                <div className="text-xs text-muted">Scale body text</div>
               </div>
               <div className="flex items-center gap-1" role="group" aria-label="Text size options">
                 {(
@@ -223,8 +223,8 @@ export default function AccessibilityPanel() {
                     onClick={() => update('fontSize', value)}
                     className={`w-8 h-8 rounded flex items-center justify-center transition-colors focus:outline-none focus:ring-1 focus:ring-blue-400 ${className} ${
                       settings.fontSize === value
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                        ? 'bg-panel text-accent'
+                        : 'bg-panel text-muted hover:bg-gray-700'
                     }`}
                     aria-label={title}
                     aria-pressed={settings.fontSize === value}
@@ -237,7 +237,7 @@ export default function AccessibilityPanel() {
             </div>
           </div>
 
-          <p className="mt-3 text-xs text-gray-600 text-center">
+          <p className="mt-3 text-xs text-muted text-center">
             Settings saved automatically
           </p>
         </div>

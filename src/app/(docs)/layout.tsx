@@ -166,19 +166,19 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
   const NavSkeleton = () => (
     <div className="p-6 pt-8 space-y-6">
       <div className="flex items-center gap-2 mb-8">
-        <div className="w-4 h-4 bg-gray-800 rounded animate-pulse" />
-        <div className="w-32 h-4 bg-gray-800 rounded animate-pulse" />
+        <div className="w-4 h-4 bg-panel rounded animate-pulse" />
+        <div className="w-32 h-4 bg-panel rounded animate-pulse" />
       </div>
       {[1, 2, 3, 4].map((i) => (
         <div key={i} className="space-y-2">
           <div className="flex items-center gap-2 px-3 py-2">
-            <div className="w-5 h-5 bg-gray-800 rounded animate-pulse" />
-            <div className="flex-1 h-4 bg-gray-800 rounded animate-pulse" />
-            <div className="w-4 h-4 bg-gray-800 rounded animate-pulse" />
+            <div className="w-5 h-5 bg-panel rounded animate-pulse" />
+            <div className="flex-1 h-4 bg-panel rounded animate-pulse" />
+            <div className="w-4 h-4 bg-panel rounded animate-pulse" />
           </div>
           <div className="ml-4 space-y-1">
             {[1, 2, 3].map((j) => (
-              <div key={j} className="h-9 bg-gray-900 rounded animate-pulse" />
+              <div key={j} className="h-9 bg-panel rounded animate-pulse" />
             ))}
           </div>
         </div>
@@ -191,7 +191,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       {/* Mobile Menu Button */}
       <button
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        className="lg:hidden fixed z-50 p-2 bg-gray-900 border border-gray-800 rounded-lg hover:bg-gray-800 transition-colors"
+        className="lg:hidden fixed z-50 p-2 bg-panel border border-divider rounded-lg hover:bg-panel transition-colors"
         style={{ top: `${topOffset - 48}px`, left: '1rem' }}
         aria-label="Toggle menu"
       >
@@ -207,7 +207,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside
-            className="lg:hidden fixed left-0 bottom-0 w-80 max-w-[85vw] border-r border-gray-800 bg-black z-50 overflow-y-scroll"
+            className="lg:hidden fixed left-0 bottom-0 w-80 max-w-[85vw] border-r border-divider bg-background z-50 overflow-y-scroll"
             style={{ top: `${topOffset}px` }}
           >
             {isNavigationLoading ? <NavSkeleton /> : <DocsSidebar navigation={navigation} />}
@@ -217,7 +217,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
 
       {/* Desktop Layout */}
       <div
-        className="hidden lg:grid fixed inset-0 overflow-hidden overflow-x-hidden select-none overscroll-none min-w-0"
+        className="hidden lg:grid fixed inset-0 overflow-hidden overflow-x-hidden overscroll-none min-w-0"
         style={{
           top: `${topOffset}px`,
           gridTemplateColumns: headings.length > 0
@@ -225,7 +225,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
             : `${leftWidth}px 8px 1fr`,
         }}
       >
-        <aside className="border-r border-gray-800 bg-black h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
+        <aside className="border-r border-divider bg-background h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
           {isNavigationLoading ? <NavSkeleton /> : <DocsSidebar navigation={navigation} />}
         </aside>
 
@@ -240,7 +240,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
         </div>
 
         <main className="h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0">
-          <div className="px-8 py-8 max-w-4xl mx-auto">
+          <div className="px-8 xl:px-12 py-12 max-w-4xl mx-auto">
             <Breadcrumbs />
             {children}
           </div>
@@ -259,15 +259,15 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
         )}
 
         {headings.length > 0 && (
-          <aside className="border-l border-gray-800 h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
+          <aside className="border-l border-divider h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
             {isHeadingsLoading ? (
               <div className="p-6 pt-8 space-y-4">
                 <div className="flex items-center gap-2 mb-4">
-                  <div className="w-4 h-4 bg-gray-800 rounded animate-pulse" />
-                  <div className="w-24 h-4 bg-gray-800 rounded animate-pulse" />
+                  <div className="w-4 h-4 bg-panel rounded animate-pulse" />
+                  <div className="w-24 h-4 bg-panel rounded animate-pulse" />
                 </div>
                 {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="h-3 bg-gray-800 rounded animate-pulse" style={{ width: `${60 + i * 5}%` }} />
+                  <div key={i} className="h-3 bg-panel rounded animate-pulse" style={{ width: `${60 + i * 5}%` }} />
                 ))}
               </div>
             ) : (
@@ -280,7 +280,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       {/* Mobile Layout */}
       <div className="lg:hidden fixed inset-0 overflow-hidden overflow-x-hidden min-w-0" style={{ top: `${topOffset}px` }}>
         <main className="h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0">
-          <div className="px-4 py-6">
+          <div className="px-5 py-8">
             <Breadcrumbs />
             {children}
           </div>

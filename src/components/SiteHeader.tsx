@@ -106,10 +106,13 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 border-b transition-all duration-300 ${
-        filled ? "bg-black/90 backdrop-blur-md border-white/[0.07]" : "bg-transparent border-transparent"
+        filled ? "border-white/[0.12]" : "border-transparent"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-5 h-14 grid grid-cols-[1fr_auto_1fr] items-center">
+      {filled && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[#101419]/60 backdrop-blur-[48px]" />
+      )}
+      <div className="max-w-7xl mx-auto px-5 h-14 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center">
         <a href={url("/")} className="flex items-center gap-2.5 shrink-0 justify-self-start">
           <img
             src={logoSrc}
@@ -166,7 +169,7 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
                   <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 z-50">
                     <div
                       role="menu"
-                      className="w-[272px] bg-[#0b0c0e] border border-white/[0.08] rounded-md p-1.5 shadow-2xl shadow-black/60"
+                      className="w-[272px] bg-[#101419]/60 backdrop-blur-[48px] border border-white/[0.16] rounded-xl p-1.5 shadow-2xl shadow-black/30 ring-1 ring-white/[0.04]"
                     >
                       {e.items.map((it) => (
                         <a
@@ -236,7 +239,7 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
 
       {/* Mobile menu */}
       {menuOpen && (
-        <div className="md:hidden bg-black/95 backdrop-blur-lg border-t border-white/[0.07] px-5 py-4 flex flex-col gap-1 max-h-[calc(100vh-3.5rem)] overflow-y-auto">
+        <div className="md:hidden bg-[#080a0d]/70 backdrop-blur-[32px] border-t border-white/[0.14] shadow-2xl shadow-black/30 px-5 py-4 flex flex-col gap-1 max-h-[calc(100vh-3.5rem)] overflow-y-auto">
           {NAV.map((e) =>
             "items" in e ? (
               <div key={e.key}>

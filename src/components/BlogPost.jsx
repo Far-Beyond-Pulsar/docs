@@ -4,12 +4,12 @@ import { formatDate } from '../utils/date-formatter';
 export default function BlogPost({ post }) {
   return (
     <div className="my-8 p-6 bg-gray-950 rounded-lg shadow-md max-w-4xl center mx-auto">
-      <h2 className="text-2xl font-bold mb-2">
-        <Link href={`/posts/${post.slug}`} className="text-blue-400 hover:underline">
+      <h2 className="text-2xl font-semibold mb-2">
+        <Link href={`/posts/${post.slug}`} className="text-accent hover:underline">
           {post.title}
         </Link>
       </h2>
-      <div className="flex gap-4 text-sm text-gray-400 mb-4">
+      <div className="flex gap-4 text-sm text-muted mb-4">
         <span>{formatDate(post.date)}</span>
         <span>{post.readingTime} min read</span>
       </div>
@@ -25,8 +25,8 @@ export default function BlogPost({ post }) {
           ))}
         </div>
       )}
-      <p className="mb-4 text-gray-300">{post.excerpt}</p>
-      <Link href={`/posts/${post.slug}`} className="text-blue-400 hover:underline">
+      <p className="mb-4 text-muted">{post.excerpt}</p>
+      <Link href={`/posts/${post.slug}`} className="text-accent hover:underline">
         Read more →
       </Link>
     </div>

@@ -31,22 +31,22 @@ export default function DocCard({ doc }: DocCardProps) {
   return (
     <Link
       href={href}
-      className="doc-card group block p-6 bg-gray-900 border border-gray-700 rounded-lg hover:border-blue-500 hover:shadow-lg transition-all duration-300"
+      className="doc-card group block p-6 bg-panel border border-divider rounded-lg hover:border-blue-500 hover:shadow-lg transition-all duration-300"
     >
       {/* Icon */}
       <div className="flex items-start gap-4 mb-4">
         <div className="p-3 bg-blue-900/20 rounded-lg group-hover:bg-blue-900/30 transition-colors">
-          <IconComponent className="w-6 h-6 text-blue-400" />
+          <IconComponent className="w-6 h-6 text-accent" />
         </div>
         <div className="flex-1">
-          <h3 className="text-xl font-bold mb-2 group-hover:text-blue-400 transition-colors">
+          <h3 className="text-xl font-semibold mb-2 group-hover:text-accent transition-colors">
             {doc.title}
           </h3>
         </div>
       </div>
 
       {/* Description */}
-      <p className="text-gray-400 mb-4 line-clamp-2">
+      <p className="text-muted mb-4 line-clamp-2">
         {doc.description}
       </p>
 
@@ -56,13 +56,13 @@ export default function DocCard({ doc }: DocCardProps) {
           {doc.tags.slice(0, 3).map(tag => (
             <span
               key={tag}
-              className="px-2 py-1 bg-gray-800 rounded text-xs text-gray-300"
+              className="px-2 py-1 bg-panel rounded text-xs text-muted"
             >
               {tag}
             </span>
           ))}
           {doc.tags.length > 3 && (
-            <span className="px-2 py-1 text-xs text-gray-500">
+            <span className="px-2 py-1 text-xs text-muted">
               +{doc.tags.length - 3} more
             </span>
           )}
@@ -70,7 +70,7 @@ export default function DocCard({ doc }: DocCardProps) {
       )}
 
       {/* Metadata */}
-      <div className="flex items-center gap-3 text-sm text-gray-400">
+      <div className="flex items-center gap-3 text-sm text-muted">
         {doc.readingTime && (
           <>
             <span>{doc.readingTime} min read</span>
@@ -83,8 +83,8 @@ export default function DocCard({ doc }: DocCardProps) {
       </div>
 
       {/* Arrow indicator */}
-      <div className="mt-4 flex items-center text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
-        <span className="text-sm font-medium mr-2">Read more</span>
+      <div className="mt-4 flex items-center text-accent opacity-0 group-hover:opacity-100 transition-opacity">
+        <span className="text-sm font-semibold mr-2">Read more</span>
         <LucideIcons.ArrowRight className="w-4 h-4" />
       </div>
     </Link>

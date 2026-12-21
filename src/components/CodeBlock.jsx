@@ -166,15 +166,12 @@ export default function CodeBlock({ language, code, showLineNumbers = true }) {
     token: { color: '#e6edf3' },
   };
 
-  // Subtle noise texture — base64 inline SVG, consistent across renders
-  const noiseSvg = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E")`;
-
   const containerStyle = {
     margin: '1.5em 0',
-    borderRadius: '12px',
+    borderRadius: '8px',
     overflow: 'hidden',
     border: '1px solid #30363d',
-    background: `${noiseSvg}, #0d1117`,
+    background: 'var(--surface)',
     boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
     fontSize: '0.9em',
   };
@@ -184,7 +181,7 @@ export default function CodeBlock({ language, code, showLineNumbers = true }) {
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: '0.5rem 1rem',
-    background: `${noiseSvg}, linear-gradient(90deg, #161b22 0%, #1c2128 100%)`,
+    background: 'var(--surface)',
     borderBottom: '1px solid #30363d',
   };
 
@@ -198,7 +195,7 @@ export default function CodeBlock({ language, code, showLineNumbers = true }) {
   };
 
   const copyBtnStyle = {
-    fontSize: '0.75em',
+    fontSize: '14px',
     padding: '0.3rem 0.6rem',
     background: copied ? '#238636' : 'rgba(33, 38, 45, 0.8)',
     border: '1px solid rgba(48, 54, 61, 0.8)',
@@ -213,13 +210,13 @@ export default function CodeBlock({ language, code, showLineNumbers = true }) {
   const contentStyle = {
     display: 'flex',
     fontFamily: 'JetBrains Mono, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-    fontSize: '0.85em',
+    fontSize: '14px',
     lineHeight: '1.6',
-    background: '#0d1117',
+    background: 'var(--surface)',
   };
 
   const lineNumbersStyle = {
-    background: `${noiseSvg}, linear-gradient(180deg, #161b22 0%, #0f1419 100%)`,
+    background: 'var(--surface)',
     color: '#6e7681',
     padding: '0.8rem 0.6rem',
     textAlign: 'right',
@@ -231,7 +228,7 @@ export default function CodeBlock({ language, code, showLineNumbers = true }) {
 
   const separatorStyle = {
     width: '2px',
-    background: 'linear-gradient(180deg, #30363d 0%, #21262d 100%)',
+    background: 'var(--border)',
     flexShrink: 0,
   };
 
@@ -239,7 +236,7 @@ export default function CodeBlock({ language, code, showLineNumbers = true }) {
     flex: 1,
     overflow: 'auto',
     padding: '0.8rem 1rem',
-    background: '#0d1117',
+    background: 'var(--surface)',
   };
 
   return (

@@ -139,7 +139,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isDocsPage = pathname !== "/" && pathname !== "";
+  const isDocsPage = pathname !== "/" && pathname !== "" && pathname !== "/search";
 
   const bannerVisible = useBannerVisibility();
   const headerHeight = useHeaderHeight();
@@ -163,7 +163,7 @@ export default function RootLayout({
         />
       </head>
 
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-black text-gray-100`}>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-gray-100`}>
         <Header />
         <NoticeBanner visible={bannerVisible} headerHeight={headerHeight} />
 
@@ -179,7 +179,7 @@ export default function RootLayout({
             style={{ paddingTop: `${offsetTop}px` }}
             className="transition-all duration-300 ease-out"
           >
-            <main className="grow container mx-auto px-4 py-8">
+            <main className="grow w-full">
               {children}
             </main>
             <Footer />

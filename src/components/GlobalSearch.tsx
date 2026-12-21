@@ -330,11 +330,11 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
       
       <div className={`w-full flex gap-4 ${isPeeking ? 'max-w-6xl' : 'max-w-2xl justify-center'}`}>
         {/* Main Search Panel */}
-        <div className={`bg-black/95 rounded-2xl border border-gray-800 shadow-2xl transition-all duration-300 h-[32rem] flex flex-col ${
+        <div className={`bg-black/95 rounded-2xl border border-divider shadow-2xl transition-all duration-300 h-[32rem] flex flex-col ${
           selectedResult && isPeeking ? 'w-1/2' : 'w-full'
         }`} style={{ boxShadow: '0 8px 32px 0 rgba(0,0,0,0.85)' }}>
-          <div className="p-4 flex items-center border-b border-gray-800 flex-shrink-0">
-            <Search className="h-5 w-5 text-gray-400 mr-3" />
+          <div className="p-4 flex items-center border-b border-divider flex-shrink-0">
+            <Search className="h-5 w-5 text-muted mr-3" />
             <input
               ref={searchInputRef}
               type="text"
@@ -346,18 +346,18 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
             />
             <button 
               onClick={onClose}
-              className="text-gray-400 hover:text-white ml-2"
+              className="text-muted hover:text-white ml-2"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
           <div className="flex-1 overflow-y-auto p-2">
             {isLoading ? (
-              <div className="py-2 px-3 text-sm text-gray-400">
+              <div className="py-2 px-3 text-sm text-muted">
                 Loading results...
               </div>
             ) : searchResults.length === 0 ? (
-              <div className="py-2 px-3 text-sm text-gray-400">
+              <div className="py-2 px-3 text-sm text-muted">
                 No results found for "{searchQuery}"
               </div>
             ) : (
@@ -371,7 +371,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                 >
                   {/* Pages heading if there are pages in results */}
                   {searchResults.some(result => !result.type) && (
-                    <div className="py-1 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <div className="py-1 px-3 text-xs font-semibold text-muted ">
                       Pages
                     </div>
                   )}
@@ -383,8 +383,8 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       return (
                         <div 
                           key={result.href}
-                          className={`py-2 px-3 hover:bg-gray-900/80 rounded-lg cursor-pointer transition-all duration-150 ${
-                            resultIndex === selectedResultIndex ? 'bg-gray-900/80' : ''
+                          className={`py-2 px-3 hover:bg-panel/80 rounded-lg cursor-pointer transition-all duration-150 ${
+                            resultIndex === selectedResultIndex ? 'bg-panel/80' : ''
                           }`}
                           onClick={() => handleResultSelection(result)}
                           onMouseEnter={() => setSelectedResultIndex(resultIndex)}
@@ -392,7 +392,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                           <div className="flex items-center justify-between mb-1">
                             <div className="flex items-center gap-2">
                               {getResultIcon(result)}
-                              <div className="text-blue-400 text-sm">{result.name}</div>
+                              <div className="text-accent text-sm">{result.name}</div>
                             </div>
                             {result.pinned && (
                               <div className="bg-blue-900/40 text-blue-300 text-xs px-2 py-0.5 rounded">
@@ -408,11 +408,11 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                   {/* Separator if both types are present */}
                   {searchResults.some(result => result.type === 'blog') && 
                    searchResults.some(result => !result.type) && (
-                    <div className="border-t border-gray-800 my-2"></div>
+                    <div className="border-t border-divider my-2"></div>
                   )}
                   {/* Blog heading if there are blog posts in results */}
                   {searchResults.some(result => result.type === 'blog') && (
-                    <div className="py-1 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    <div className="py-1 px-3 text-xs font-semibold text-muted ">
                       Blog Posts
                     </div>
                   )}
@@ -424,8 +424,8 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                       return (
                         <div 
                           key={result.href}
-                          className={`py-2 px-3 hover:bg-gray-900/80 rounded-lg cursor-pointer transition-all duration-150 ${
-                            resultIndex === selectedResultIndex ? 'bg-gray-900/80' : ''
+                          className={`py-2 px-3 hover:bg-panel/80 rounded-lg cursor-pointer transition-all duration-150 ${
+                            resultIndex === selectedResultIndex ? 'bg-panel/80' : ''
                           }`}
                           onClick={() => handleResultSelection(result)}
                           onMouseEnter={() => setSelectedResultIndex(resultIndex)}
@@ -433,13 +433,13 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                             <div className="mb-1">
                               <div className="flex items-center gap-2 mb-1">
                                 {getResultIcon(result)}
-                                <div className="text-blue-400 text-sm leading-snug line-clamp-2 break-words">{result.name}</div>
+                                <div className="text-accent text-sm leading-snug line-clamp-2 break-words">{result.name}</div>
                               </div>
                               <div className="flex space-x-2" style={{whiteSpace: 'nowrap'}}>
                                 <div className="bg-blue-900/40 text-blue-300 text-xs px-2 py-0.5 rounded" style={{whiteSpace: 'nowrap'}}>
                                   {result.date && formatDate(result.date)}
                                 </div>
-                                <div className="bg-gray-800 text-gray-300 text-xs px-2 py-0.5 rounded" style={{whiteSpace: 'nowrap'}}>
+                                <div className="bg-panel text-muted text-xs px-2 py-0.5 rounded" style={{whiteSpace: 'nowrap'}}>
                                   {result.readingTime} min read
                                 </div>
                               </div>
@@ -455,7 +455,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                   <div style={{ animation: 'slideInResults 0.3s' }}>
                     {/* Pages heading if there are pages in results */}
                     {searchResults.some(result => !result.type) && (
-                      <div className="py-1 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                      <div className="py-1 px-3 text-xs font-semibold text-muted ">
                         Pages
                       </div>
                     )}
@@ -466,8 +466,8 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                         return (
                           <div 
                             key={result.href}
-                            className={`py-2 px-3 hover:bg-gray-900/80 rounded-lg cursor-pointer transition-all duration-150 ${
-                              resultIndex === selectedResultIndex ? 'bg-gray-900/80' : ''
+                            className={`py-2 px-3 hover:bg-panel/80 rounded-lg cursor-pointer transition-all duration-150 ${
+                              resultIndex === selectedResultIndex ? 'bg-panel/80' : ''
                             }`}
                             onClick={() => handleResultSelection(result)}
                             onMouseEnter={() => setSelectedResultIndex(resultIndex)}
@@ -475,7 +475,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                             <div className="flex items-center justify-between mb-1">
                               <div className="flex items-center gap-2">
                                 {getResultIcon(result)}
-                                <div className="text-blue-400 text-sm">{result.name}</div>
+                                <div className="text-accent text-sm">{result.name}</div>
                               </div>
                               {result.pinned && (
                                 <div className="bg-blue-900/40 text-blue-300 text-xs px-2 py-0.5 rounded">
@@ -491,11 +491,11 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                     {/* Separator if both types are present */}
                     {searchResults.some(result => result.type === 'blog') && 
                      searchResults.some(result => !result.type) && (
-                      <div className="border-t border-gray-800 my-2"></div>
+                      <div className="border-t border-divider my-2"></div>
                     )}
                     {/* Blog heading if there are blog posts in results */}
                     {searchResults.some(result => result.type === 'blog') && (
-                      <div className="py-1 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                      <div className="py-1 px-3 text-xs font-semibold text-muted ">
                         Blog Posts
                       </div>
                     )}
@@ -506,8 +506,8 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                         return (
                           <div 
                             key={result.href}
-                            className={`py-2 px-3 hover:bg-gray-900/80 rounded-lg cursor-pointer transition-all duration-150 ${
-                              resultIndex === selectedResultIndex ? 'bg-gray-900/80' : ''
+                            className={`py-2 px-3 hover:bg-panel/80 rounded-lg cursor-pointer transition-all duration-150 ${
+                              resultIndex === selectedResultIndex ? 'bg-panel/80' : ''
                             }`}
                             onClick={() => handleResultSelection(result)}
                             onMouseEnter={() => setSelectedResultIndex(resultIndex)}
@@ -515,13 +515,13 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                             <div className="mb-1">
                               <div className="flex items-center gap-2 mb-1">
                                 {getResultIcon(result)}
-                                <div className="text-blue-400 text-sm leading-snug line-clamp-2 break-words">{result.name}</div>
+                                <div className="text-accent text-sm leading-snug line-clamp-2 break-words">{result.name}</div>
                               </div>
                               <div className="flex space-x-2" style={{whiteSpace: 'nowrap', overflow: 'hidden'}}>
                                 <div className="bg-blue-900/40 text-blue-300 text-xs px-2 py-0.5 rounded" style={{whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', maxWidth: '7em'}}>
                                   {result.date && formatDate(result.date)}
                                 </div>
-                                <div className="bg-gray-800 text-gray-300 text-xs px-2 py-0.5 rounded" style={{whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', maxWidth: '8em'}}>
+                                <div className="bg-panel text-muted text-xs px-2 py-0.5 rounded" style={{whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', maxWidth: '8em'}}>
                                   {result.readingTime} min read
                                 </div>
                               </div>
@@ -537,9 +537,9 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
             )}
           </div>
           {searchResults.length > 0 && (
-            <div className="p-3 border-t border-gray-800 text-xs flex justify-between text-gray-500 flex-shrink-0">
-              <div>Press <kbd className="bg-gray-800 rounded px-1 py-0.5">↑</kbd> <kbd className="bg-gray-800 rounded px-1 py-0.5">↓</kbd> to navigate</div>
-              <div>Hold <kbd className="bg-gray-800 rounded px-1 py-0.5">Left Ctrl</kbd> to peek • <kbd className="bg-gray-800 rounded px-1 py-0.5">Enter</kbd> to select</div>
+            <div className="p-3 border-t border-divider text-xs flex justify-between text-muted flex-shrink-0">
+              <div>Press <kbd className="bg-panel rounded px-1 py-0.5">↑</kbd> <kbd className="bg-panel rounded px-1 py-0.5">↓</kbd> to navigate</div>
+              <div>Hold <kbd className="bg-panel rounded px-1 py-0.5">Left Ctrl</kbd> to peek • <kbd className="bg-panel rounded px-1 py-0.5">Enter</kbd> to select</div>
             </div>
           )}
         </div>
@@ -547,7 +547,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
         {/* Side Panel */}
         {selectedResult && isPeeking && (
           <div 
-            className="w-1/2 bg-black/95 rounded-2xl border border-gray-800 shadow-2xl overflow-hidden h-[32rem] flex flex-col"
+            className="w-1/2 bg-black/95 rounded-2xl border border-divider shadow-2xl overflow-hidden h-[32rem] flex flex-col"
             style={{ 
               boxShadow: '0 8px 32px 0 rgba(0,0,0,0.85)',
               animation: 'slideInPanel 0.3s ease-out'
@@ -556,7 +556,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
             <div className="flex-1 overflow-y-auto p-6">
               {/* Header */}
               <div className="flex items-start gap-3 mb-6">
-                <div className="p-2 bg-gray-800/60 rounded-lg">
+                <div className="p-2 bg-panel/60 rounded-lg">
                   {getResultIcon(selectedResult)}
                 </div>
                 <div className="flex-1">
@@ -569,7 +569,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                         Pinned
                       </div>
                     )}
-                    <div className="bg-gray-800 text-gray-300 text-xs px-2 py-1 rounded">
+                    <div className="bg-panel text-muted text-xs px-2 py-1 rounded">
                       {selectedResult.type === 'blog' ? 'Blog Post' : 'Page'}
                     </div>
                   </div>
@@ -578,8 +578,8 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
               {/* Description */}
               <div className="mb-6">
-                <h3 className="text-sm font-medium text-gray-400 mb-2">Description</h3>
-                <p className="text-gray-300 leading-relaxed">
+                <h3 className="text-sm font-semibold text-muted mb-2">Description</h3>
+                <p className="text-muted leading-relaxed">
                   {selectedResult.description}
                 </p>
               </div>
@@ -590,14 +590,14 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                   {/* Date and Reading Time */}
                   <div className="grid grid-cols-2 gap-4 mb-6">
                     <div>
-                      <h3 className="text-sm font-medium text-gray-400 mb-2 flex items-center gap-1">
+                      <h3 className="text-sm font-semibold text-muted mb-2 flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
                         Published
                       </h3>
                       <p className="text-white">{selectedResult.date && formatDate(selectedResult.date)}</p>
                     </div>
                     <div>
-                      <h3 className="text-sm font-medium text-gray-400 mb-2 flex items-center gap-1">
+                      <h3 className="text-sm font-semibold text-muted mb-2 flex items-center gap-1">
                         <Clock className="h-3 w-3" />
                         Reading Time
                       </h3>
@@ -608,7 +608,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                   {/* Author */}
                   {selectedResult.author && (
                     <div className="mb-6">
-                      <h3 className="text-sm font-medium text-gray-400 mb-2">Author</h3>
+                      <h3 className="text-sm font-semibold text-muted mb-2">Author</h3>
                       <p className="text-white">{selectedResult.author}</p>
                     </div>
                   )}
@@ -616,7 +616,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                   {/* Categories */}
                   {selectedResult.categories && selectedResult.categories.length > 0 && (
                     <div className="mb-6">
-                      <h3 className="text-sm font-medium text-gray-400 mb-2">Categories</h3>
+                      <h3 className="text-sm font-semibold text-muted mb-2">Categories</h3>
                       <div className="flex flex-wrap gap-2">
                         {selectedResult.categories.map((category, index) => (
                           <span 
@@ -633,7 +633,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                   {/* Tags */}
                   {selectedResult.tags && selectedResult.tags.length > 0 && (
                     <div className="mb-6">
-                      <h3 className="text-sm font-medium text-gray-400 mb-2 flex items-center gap-1">
+                      <h3 className="text-sm font-semibold text-muted mb-2 flex items-center gap-1">
                         <Tag className="h-3 w-3" />
                         Tags
                       </h3>
@@ -641,7 +641,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                         {selectedResult.tags.map((tag, index) => (
                           <span 
                             key={index}
-                            className="bg-gray-800 text-gray-300 text-xs px-2 py-1 rounded"
+                            className="bg-panel text-muted text-xs px-2 py-1 rounded"
                           >
                             {tag}
                           </span>
@@ -654,8 +654,8 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
 
               {/* URL */}
               <div className="mb-6">
-                <h3 className="text-sm font-medium text-gray-400 mb-2">URL</h3>
-                <p className="text-gray-300 text-sm font-mono break-all">
+                <h3 className="text-sm font-semibold text-muted mb-2">URL</h3>
+                <p className="text-muted text-sm font-mono break-all">
                   {selectedResult.href}
                 </p>
               </div>
@@ -663,7 +663,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
               {/* Action Button */}
               <button 
                 onClick={() => handleResultSelection(selectedResult)}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
               >
                 <ExternalLink className="h-4 w-4" />
                 Open {selectedResult.type === 'blog' ? 'Blog Post' : 'Page'}
