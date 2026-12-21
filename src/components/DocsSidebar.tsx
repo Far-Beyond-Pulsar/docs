@@ -42,7 +42,18 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   // item.path values are absolute like /docs/core-concepts/Helio.
   // usePathname() strips basePath, so /core-concepts/Helio comes back — prepend it.
   const pathname = rawPathname === '/' ? '/docs' : `/docs${rawPathname}`;
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
+    const expanded = new Set(navigation.map(section => section.slug));
+    function visit(items: NavItem[]) {
+      for (const item of items) {
+        if (item.path && (pathname === item.path || pathname.startsWith(item.path + "/"))) expanded.add(item.slug);
+        if (item.children) visit(item.children);
+      }
+    }
+    for (const section of navigation) visit(section.children || []);
+    return expanded;
+  });
+  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   // Load expanded sections from localStorage
@@ -58,17 +69,20 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       }
     } catch (error) {
       console.error('Error loading sidebar state:', error);
+    } finally {
+      setPreferencesLoaded(true);
     }
   }, [navigation]);
 
   // Save expanded sections to localStorage
   useEffect(() => {
+    if (!preferencesLoaded) return;
     try {
       localStorage.setItem('docs-sidebar-expanded', JSON.stringify(Array.from(expandedSections)));
     } catch (error) {
       console.error('Error saving sidebar state:', error);
     }
-  }, [expandedSections]);
+  }, [expandedSections, preferencesLoaded]);
 
   // Auto-expand section and nested items containing current page
   useEffect(() => {

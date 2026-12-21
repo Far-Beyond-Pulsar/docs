@@ -2,6 +2,7 @@ import { Search, ArrowRight, Github, MessageSquare, ChevronRight } from "lucide-
 
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || '';
 import Link from "next/link";
+import DocsSearchForm from "@/components/DocsSearchForm";
 import { docRoute } from "@/utils/doc-routes";
 import { getNavigationTree } from "@/utils/docs";
 
@@ -211,11 +212,7 @@ export default async function DocsHome() {
           <p className="docs-kicker">Pulsar documentation</p>
           <h1>Build with Pulsar.</h1>
           <p>Explore the engine, learn its systems and find the reference you need while building your game.</p>
-          <form action={`${BASE}/search`} className="docs-search-form">
-            <Search size={20} aria-hidden="true" />
-            <input type="search" name="q" placeholder="Search the documentation" aria-label="Search documentation" required />
-            <button type="submit">Search <ArrowRight size={16} /></button>
-          </form>
+          <DocsSearchForm />
         </div>
         <nav className="docs-home-nav" aria-label="Documentation sections">
           <Link href={docRoute(startPages[0]?.href ?? "/getting-started")}>Quick start <ArrowRight size={18} /></Link>

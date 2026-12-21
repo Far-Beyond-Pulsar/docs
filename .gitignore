@@ -44,3 +44,7 @@ next-env.d.ts
 /public/search-index.json
 public/docs-structure.json
 public/search-index.json
+
+# Precompiled Mermaid artifact (regenerated during CI)
+.project-generated/
+/.generated/

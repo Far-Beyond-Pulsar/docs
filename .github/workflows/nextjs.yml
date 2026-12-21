@@ -73,6 +73,18 @@ jobs:
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-
       - name: Install dependencies
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
+      - name: Restore compiled diagrams
+        id: mermaid-cache
+        uses: actions/cache@v4
+        with:
+          path: .generated/mermaid.json
+          key: mermaid-${{ runner.os }}-${{ hashFiles('public/docs/**/*.md', 'src/components/mermaidTheme.js', 'src/utils/diagram-hash.js', 'scripts/compile-mermaid.mjs', 'package-lock.json') }}
+      - name: Install diagram compiler browser
+        if: steps.mermaid-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Precompile Mermaid diagrams
+        if: steps.mermaid-cache.outputs.cache-hit != 'true'
+        run: npm run generate:mermaid
       - name: Build with Next.js
         run: npm run build
       - name: Upload artifact

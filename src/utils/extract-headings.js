@@ -22,6 +22,7 @@ export function extractHeadings(content, options = {}) {
 
   // Store heading positions for later content extraction
   const headingPositions = [];
+  const usedSlugs = new Set();
   let match;
 
   // First pass: collect all headings with their positions
@@ -44,7 +45,11 @@ export function extractHeadings(content, options = {}) {
       .trim();
 
     // Generate slug from text
-    const slug = generateSlug(cleanText);
+    const base = generateSlug(cleanText);
+    let slug = base;
+    let number = 2;
+    while (usedSlugs.has(slug)) slug = `${base}-${number++}`;
+    usedSlugs.add(slug);
 
     headingPositions.push({
       level,

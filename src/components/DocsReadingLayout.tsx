@@ -1,0 +1,220 @@
+'use client';
+
+import { useEffect, useRef, useState, useLayoutEffect } from 'react';
+import { usePathname } from 'next/navigation';
+import DocsSidebar from '@/components/DocsSidebar';
+import TableOfContents from '@/components/TableOfContents';
+import Breadcrumbs from '@/components/Breadcrumbs';
+import BackToTop from '@/components/BackToTop';
+import AccessibilityPanel from '@/components/AccessibilityPanel';
+import { Menu, X } from 'lucide-react';
+
+const LEFT_SIDEBAR_MIN = 180;
+const LEFT_SIDEBAR_MAX = 600;
+const RIGHT_SIDEBAR_MIN = 150;
+const RIGHT_SIDEBAR_MAX = 500;
+const LEFT_SIDEBAR_DEFAULT = 320;
+const RIGHT_SIDEBAR_DEFAULT = 256;
+
+function useBannerVisibility() {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    if (!visible) return;
+    const handler = () => setVisible(false);
+    document.addEventListener('scroll', handler, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', handler, { capture: true });
+  }, [visible]);
+  return visible;
+}
+function useHeaderOffset(bannerVisible: boolean) {
+  const [offset, setOffset] = useState(0);
+  useLayoutEffect(() => {
+    const headerEl = document.querySelector('header');
+    const bannerEl = document.querySelector('[data-notice-banner]');
+    const update = () => {
+      const h = headerEl?.offsetHeight || 0;
+      const b = bannerVisible && bannerEl ? (bannerEl as HTMLElement).offsetHeight : 0;
+      setOffset(h + b);
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, { passive: true });
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update);
+    };
+  }, [bannerVisible]);
+  return offset;
+}
+
+export default function DocsReadingLayout({ children, navigation }: { children: React.ReactNode; navigation: any[] }) {
+  const pathname = usePathname();
+  const bannerVisible = useBannerVisibility();
+  const topOffset = useHeaderOffset(bannerVisible);
+  const [headings, setHeadings] = useState<any[]>([]);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [leftWidth, setLeftWidth] = useState(LEFT_SIDEBAR_DEFAULT);
+  const [rightWidth, setRightWidth] = useState(RIGHT_SIDEBAR_DEFAULT);
+  const currentLeftWidth = useRef(LEFT_SIDEBAR_DEFAULT);
+  const currentRightWidth = useRef(RIGHT_SIDEBAR_DEFAULT);
+
+  useEffect(() => { currentLeftWidth.current = leftWidth; }, [leftWidth]);
+  useEffect(() => { currentRightWidth.current = rightWidth; }, [rightWidth]);
+
+  useEffect(() => {
+    try {
+      const savedLeft = localStorage.getItem('docs-sidebar-left-width');
+      const savedRight = localStorage.getItem('docs-sidebar-right-width');
+      if (savedLeft) {
+        const w = Number(savedLeft);
+        setLeftWidth(w);
+        currentLeftWidth.current = w;
+      }
+      if (savedRight) {
+        const w = Number(savedRight);
+        setRightWidth(w);
+        currentRightWidth.current = w;
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  const handleResizeStart = (e: React.PointerEvent, side: 'left' | 'right') => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = side === 'left' ? currentLeftWidth.current : currentRightWidth.current;
+
+    const onMove = (ev: PointerEvent) => {
+      const delta = ev.clientX - startX;
+      if (side === 'left') {
+        const w = Math.max(LEFT_SIDEBAR_MIN, Math.min(LEFT_SIDEBAR_MAX, startWidth + delta));
+        currentLeftWidth.current = w;
+        setLeftWidth(w);
+      } else {
+        const w = Math.max(RIGHT_SIDEBAR_MIN, Math.min(RIGHT_SIDEBAR_MAX, startWidth - delta));
+        currentRightWidth.current = w;
+        setRightWidth(w);
+      }
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      try {
+        localStorage.setItem('docs-sidebar-left-width', String(currentLeftWidth.current));
+        localStorage.setItem('docs-sidebar-right-width', String(currentRightWidth.current));
+      } catch { /* ignore */ }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const mainRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const article = mainRef.current;
+    const data = article?.querySelector("#toc-data")?.getAttribute("data-headings");
+    try {
+      setHeadings(data ? JSON.parse(data) : []);
+    } catch {
+      setHeadings([]);
+    }
+    setMobileMenuOpen(false);
+    const hash = window.location.hash.slice(1);
+    const target = hash ? document.getElementById(hash) : null;
+    if (article && target && article.contains(target)) {
+      article.scrollTop += target.getBoundingClientRect().top - article.getBoundingClientRect().top - 20;
+    } else if (article) {
+      article.scrollTop = 0;
+    }
+  }, [pathname, children]);
+
+  useEffect(() => {
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
+    };
+  }, []);
+
+  return (
+    <div className="docs-layout">
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        className="lg:hidden fixed z-50 p-2 bg-panel border border-divider rounded-lg hover:bg-panel transition-colors"
+        style={{ top: `${topOffset - 48}px`, left: '1rem' }}
+        aria-label="Toggle menu"
+      >
+        {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+      </button>
+
+      {/* Mobile Navigation Overlay */}
+      {mobileMenuOpen && (
+        <>
+          <div
+            className="lg:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+            style={{ top: `${topOffset}px` }}
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside
+            className="lg:hidden fixed left-0 bottom-0 w-80 max-w-[85vw] border-r border-divider bg-background z-50 overflow-y-scroll"
+            style={{ top: `${topOffset}px` }}
+          >
+            <DocsSidebar navigation={navigation} />
+          </aside>
+        </>
+      )}
+
+      {/* Desktop Layout */}
+      <div
+        className="grid fixed inset-0 overflow-hidden overscroll-none min-w-0 docs-reading-grid"
+        style={{
+          top: `${topOffset}px`,
+          "--docs-left-width": `${leftWidth}px`,
+          "--docs-right-width": `${rightWidth}px`,
+        } as React.CSSProperties}
+      >
+        <aside className="hidden lg:block border-r border-divider bg-background h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
+          <DocsSidebar navigation={navigation} />
+        </aside>
+
+        <div
+          className="hidden lg:flex group relative items-center justify-center cursor-col-resize z-10 bg-transparent hover:bg-blue-500/10 transition-colors"
+          onPointerDown={(e) => handleResizeStart(e, 'left')}
+          aria-label="Resize left sidebar"
+          role="separator"
+          aria-orientation="vertical"
+        >
+          <div className="w-0.5 h-10 bg-gray-700 rounded group-hover:bg-blue-400 transition-colors" aria-hidden="true" />
+        </div>
+
+        <main ref={mainRef} className="h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0">
+          <div className="px-5 lg:px-8 xl:px-12 py-8 lg:py-12 max-w-4xl mx-auto">
+            <Breadcrumbs />
+            {children}
+          </div>
+        </main>
+
+        <div
+          className="hidden lg:flex group relative items-center justify-center cursor-col-resize z-10 hover:bg-white/5"
+          onPointerDown={(e) => handleResizeStart(e, 'right')}
+          aria-label="Resize table of contents sidebar"
+          role="separator"
+          aria-orientation="vertical"
+        >
+          <div className="w-0.5 h-10 bg-gray-700 rounded group-hover:bg-blue-400 transition-colors" aria-hidden="true" />
+        </div>
+        <aside className="hidden lg:block border-l border-divider h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
+          <TableOfContents headings={headings} />
+        </aside>
+      </div>
+
+      <BackToTop />
+      <AccessibilityPanel />
+    </div>
+  );
+}

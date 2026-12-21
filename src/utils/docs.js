@@ -169,21 +169,12 @@ export async function getDocsInCategory(category) {
     const entries = await fs.readdir(categoryPath, { withFileTypes: true });
     const docs = [];
 
-    for (const entry of entries) {
-      if (entry.name.endsWith('.md')) {
-        const docPath = [...category.split('/'), entry.name.replace('.md', '')];
-        const doc = await getDocByPath(docPath);
-        if (doc) {
-          docs.push(doc);
-        }
-      } else if (entry.isDirectory() && !entry.name.startsWith('_')) {
-        // Get index file of subdirectory
-        const indexDoc = await getDocByPath([...category.split('/'), entry.name, 'index']);
-        if (indexDoc) {
-          docs.push(indexDoc);
-        }
-      }
-    }
+    const candidates = entries.flatMap(entry => {
+      if (entry.name.endsWith('.md')) return [[...category.split('/'), entry.name.replace('.md', '')]];
+      if (entry.isDirectory() && !entry.name.startsWith('_')) return [[...category.split('/'), entry.name, 'index']];
+      return [];
+    });
+    docs.push(...(await Promise.all(candidates.map(getDocByPath))).filter(Boolean));
 
     // Sort by order field
     return docs.sort((a, b) => a.order - b.order);
@@ -195,7 +186,7 @@ export async function getDocsInCategory(category) {
 
 /**
  * Get the navigation tree structure
- * @returns {Promise<Object>} Navigation tree from docs-structure.json
+ * @returns {Promise<{navigation: Array<any>, lastGenerated?: string | null}>} Navigation tree from docs-structure.json
  */
 export async function getNavigationTree() {
   try {
@@ -300,13 +291,22 @@ export async function getRelatedDocs(doc, limit = 5) {
     }
 
     // Get all docs and score by tag similarity
-    const allDocs = await getAllDocs();
+    // The prebuild search index contains the metadata needed for related links.
+    // Avoid opening and parsing every Markdown file for each article.
+    let allDocs;
+    try {
+      const index = JSON.parse(await fs.readFile(path.join(process.cwd(), 'public/search-index.json'), 'utf8'));
+      allDocs = index.docs;
+    } catch {
+      allDocs = await getAllDocs();
+    }
+    const normalizedSlug = value => value.replace(/\/index$/, '');
     const scoredDocs = [];
 
     for (const otherDoc of allDocs) {
       // Skip self and explicit related
-      if (otherDoc.slug === doc.slug) continue;
-      if (explicitRelated.some(d => d.slug === otherDoc.slug)) continue;
+      if (normalizedSlug(otherDoc.slug) === normalizedSlug(doc.slug)) continue;
+      if (explicitRelated.some(d => normalizedSlug(d.slug) === normalizedSlug(otherDoc.slug))) continue;
 
       // Calculate tag overlap
       const commonTags = doc.tags.filter(tag => otherDoc.tags.includes(tag));

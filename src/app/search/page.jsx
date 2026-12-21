@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Search } from "lucide-react";
 import Link from "next/link";
+import DocsSearchForm from "@/components/DocsSearchForm";
 import { docRoute } from "@/utils/doc-routes";
 
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
@@ -38,11 +39,7 @@ function Results() {
     <section className="docs-search-page">
       <Link href="/" className="text-accent text-sm">← Documentation</Link>
       <h1>Search documentation</h1>
-      <form action={`${BASE}/search`} className="docs-search-form">
-        <Search size={20} aria-hidden="true" />
-        <input type="search" name="q" defaultValue={query} placeholder="Search the documentation" aria-label="Search documentation" required />
-        <button type="submit">Search <ArrowRight size={16} /></button>
-      </form>
+      <DocsSearchForm query={query} />
       <p className="text-muted my-8" role="status">
         {failed ? "The search index could not load. Try refreshing." : !docs ? "Loading documentation…" : !query ? "Enter a search term." : `${results.length} results for “${query}”`}
       </p>

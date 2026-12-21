@@ -69,8 +69,8 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
     if (!doc) notFound();
 
     const headings = extractHeadings(doc.content);
-    const { prev, next } = await getAdjacentDocs(slug) as any;
-    const related = await getRelatedDocs(doc, 3) as any;
+    const [adjacent, related] = await Promise.all([getAdjacentDocs(slug), getRelatedDocs(doc, 3)]) as any;
+    const { prev, next } = adjacent;
 
     return (
       <div className="doc-page">
@@ -114,7 +114,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
           </div>
 
           <div className="prose prose-lg max-w-none">
-            <Markdown content={doc.content} />
+            <Markdown content={doc.content} pathname={`/${doc.path.join("/")}`} headings={headings} />
           </div>
 
           {related.length > 0 && (

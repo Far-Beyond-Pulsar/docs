@@ -1233,3 +1233,20 @@ pre[class*="language-"] {
     grid-template-columns: var(--docs-left-width, 320px) 8px minmax(0, 1fr) 8px var(--docs-right-width, 256px);
   }
 }
+
+/* Precompiled code and plain-text diagrams */
+.docs-code-block { margin: 1.5rem 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.docs-code-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+.docs-copy-button { display: inline-flex; align-items: center; gap: 6px; color: var(--foreground); border: 1px solid var(--border); padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+.docs-copy-button:hover { background: #ffffff0c; }
+.docs-code-scroll { display: flex; overflow: auto; min-width: 0; font-family: var(--font-mono), monospace; font-size: 14px; line-height: 1.65; }
+.docs-code-line-numbers { flex-shrink: 0; user-select: none; padding: 14px 10px 14px 14px; border-right: 1px solid var(--border); color: #7f8b98; text-align: right; font-variant-numeric: tabular-nums; }
+.docs-code-block .docs-code-scroll pre { flex: 1; flex-shrink: 0; margin: 0 !important; padding: 14px 18px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; color: var(--foreground); font: inherit; min-width: max-content; line-height: inherit; white-space: pre; }
+.docs-code-block .docs-code-scroll code { font: inherit; background: transparent !important; padding: 0 !important; border: 0 !important; color: inherit; white-space: pre; }
+.docs-code-block .token.comment { color: #8b949e; font-style: italic; }
+.docs-code-block .token.keyword, .docs-code-block .token.boolean { color: #ff9b96; }
+.docs-code-block .token.string, .docs-code-block .token.char { color: #a5d6ff; }
+.docs-code-block .token.function, .docs-code-block .token.class-name { color: #d2a8ff; }
+.docs-code-block .token.number, .docs-code-block .token.constant, .docs-code-block .token.property { color: #79c0ff; }
+.docs-code-block .token.operator, .docs-code-block .token.punctuation { color: #b3bdc8; }
+.docs-code-block .token.builtin, .docs-code-block .token.macro { color: #ffa657; }

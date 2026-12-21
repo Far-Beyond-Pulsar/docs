@@ -3,9 +3,15 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './ZoomableMermaid.module.css';
-import { queueMermaidRender } from './Markdown';
+
 import { mermaidConfig, styleMermaidSource } from './mermaidTheme';
 import { Minus, Plus, RotateCcw, Maximize, X, Mouse } from 'lucide-react';
+
+let renderQueue = Promise.resolve();
+
+function queueMermaidRender(_id, callback) {
+  renderQueue = renderQueue.then(callback, callback);
+}
 
 const ZOOM_HINT_KEY = "pulsar-docs-mermaid-zoom-hint-until";
 const ZOOM_HINT_EVENT = "pulsar-docs-mermaid-zoom-learned";
@@ -20,7 +26,7 @@ function getZoomHintUntil() {
   }
 }
 
-export default function ZoomableMermaid({ content, diagramKey }) {
+export default function ZoomableMermaid({ content, diagramKey, initialDiagram }) {
   const containerRef = useRef(null);
   const contentRef = useRef(null);
   const modalContainerRef = useRef(null);
@@ -31,19 +37,13 @@ export default function ZoomableMermaid({ content, diagramKey }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [showZoomHint, setShowZoomHint] = useState(false);
-  const [svgContent, setSvgContent] = useState('');
+  const [svgContent, setSvgContent] = useState(initialDiagram?.svg || '');
   const [modalSvgContent, setModalSvgContent] = useState('');
-  const [diagramWidth, setDiagramWidth] = useState(0);
+  const [diagramWidth, setDiagramWidth] = useState(initialDiagram?.width || 0);
   const [modalDiagramWidth, setModalDiagramWidth] = useState(0);
   const diagramId = useRef(`mermaid-${Math.random().toString(36).substr(2, 9)}`);
   const modalDiagramId = useRef(`mermaid-modal-${Math.random().toString(36).substr(2, 9)}`);
   
-  // Create a stable hash of the content for this specific diagram
-  const contentHash = useRef(content.split('').reduce((a, b) => {
-    a = ((a << 5) - a) + b.charCodeAt(0);
-    return a & a;
-  }, 0).toString(36));
-
   const MIN_SCALE = 0.1;
   const MAX_SCALE = 10;
   const ZOOM_STEP = 0.25;
@@ -191,10 +191,11 @@ export default function ZoomableMermaid({ content, diagramKey }) {
   }, [isFullscreen]);
 
   useEffect(() => {
-    if (!mounted) return;
-    
+    if (!mounted || initialDiagram || !content) return;
+    let cancelled = false;
     const renderCallback = async () => {
       try {
+        if (cancelled) return;
         const mermaid = (await import('mermaid')).default;
         
         // Ensure mermaid is initialized before rendering
@@ -206,6 +207,7 @@ export default function ZoomableMermaid({ content, diagramKey }) {
           // Use mermaid.render() to get SVG
           const result = await mermaid.render(diagramId.current, styleMermaidSource(content));
           console.log('Render successful, setting SVG content');
+          if (cancelled) return;
           setSvgContent(result.svg);
           const svg = new DOMParser().parseFromString(result.svg, 'image/svg+xml').documentElement;
           setDiagramWidth(Number(svg.getAttribute('viewBox')?.split(/\s+/)[2]) || 0);
@@ -217,41 +219,25 @@ export default function ZoomableMermaid({ content, diagramKey }) {
       }
     };
 
-    // Queue the render to happen sequentially
-    queueMermaidRender(diagramKey || diagramId.current, renderCallback);
-  }, [content, mounted, diagramKey]);
-
-  // Separate effect for modal rendering
-  useEffect(() => {
-    if (!isFullscreen || !mounted) return;
-    
-    const renderModalMermaid = async () => {
-      try {
-        const mermaid = (await import('mermaid')).default;
-        
-        // Ensure mermaid is initialized
-        mermaid.initialize(mermaidConfig);
-        
-        console.log('Rendering modal diagram:', modalDiagramId.current);
-        
-        try {
-          // Use mermaid.render() for modal too
-          const result = await mermaid.render(modalDiagramId.current, styleMermaidSource(content));
-          setModalSvgContent(result.svg);
-          const svg = new DOMParser().parseFromString(result.svg, 'image/svg+xml').documentElement;
-          setModalDiagramWidth(Number(svg.getAttribute('viewBox')?.split(/\s+/)[2]) || 0);
-          console.log('Successfully rendered modal:', modalDiagramId.current);
-        } catch (err) {
-          console.error('Mermaid modal render error for', modalDiagramId.current, err);
-        }
-      } catch (err) {
-        console.error('Failed to load mermaid for modal:', err);
-      }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      queueMermaidRender(diagramId.current, renderCallback);
+    }, { rootMargin: "400px" });
+    if (containerRef.current) observer.observe(containerRef.current);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
     };
+  }, [content, mounted, diagramKey, initialDiagram]);
 
-    const timer = setTimeout(() => queueMermaidRender(modalDiagramId.current, renderModalMermaid), 100);
-    return () => clearTimeout(timer);
-  }, [content, isFullscreen, mounted]);
+  // The fullscreen viewer reuses the already rendered SVG.
+  useEffect(() => {
+    if (!isFullscreen || !svgContent) return;
+    const original = initialDiagram?.id || diagramId.current;
+    setModalSvgContent(svgContent.replaceAll(original, modalDiagramId.current));
+    setModalDiagramWidth(diagramWidth);
+  }, [svgContent, diagramWidth, isFullscreen, initialDiagram]);
 
   // Auto-fit when modal opens and diagram is rendered
   useEffect(() => {
@@ -278,7 +264,7 @@ export default function ZoomableMermaid({ content, diagramKey }) {
       
       return () => clearInterval(checkAndFit);
     }
-  }, [isFullscreen]);
+  }, [isFullscreen, modalSvgContent]);
 
   return (
     <>

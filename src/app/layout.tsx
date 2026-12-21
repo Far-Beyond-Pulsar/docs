@@ -6,7 +6,7 @@ import Header from "../components/Header";
 import Footer from "../components/Footer";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { usePathname } from "next/navigation";
-import mermaid from "mermaid";
+
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -147,7 +147,7 @@ export default function RootLayout({
 
   useEffect(() => {
     document.documentElement.classList.add("dark");
-    mermaid.initialize({ startOnLoad: false, theme: "dark" });
+
   }, []);
 
   return (
@@ -157,10 +157,6 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="description" content={metadata.description} />
         <title>{metadata.title}</title>
-        <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap"
-          rel="stylesheet"
-        />
       </head>
 
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-gray-100`}>

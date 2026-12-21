@@ -8,6 +8,7 @@
  * `logoSrc` and `solid`.
  */
 
+import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, Download, Github, Menu, X } from "lucide-react";
 
@@ -133,6 +134,9 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
               <span className={`mr-1.5 ${active ? "text-[#38bdf8]" : "text-[#38bdf8]/60"}`}>0{i + 1}</span>
             );
             if (!("items" in e)) {
+              if (current === "docs" && e.key === "docs") {
+                return <Link key={e.key} href="/" className={`${linkCls} ${tone}`}>{num}{e.label}</Link>;
+              }
               return (
                 <a key={e.key} href={url(e.href)} {...tab(e.newTab)} className={`${linkCls} ${tone}`}>
                   {num}
@@ -271,6 +275,8 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
                   </div>
                 )}
               </div>
+            ) : current === "docs" && e.key === "docs" ? (
+              <Link key={e.key} href="/" onClick={() => setMenuOpen(false)} className="px-3 py-2.5 text-sm text-white/60 hover:text-white rounded-md">{e.label}</Link>
             ) : (
               <a
                 key={e.key}

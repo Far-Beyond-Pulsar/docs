@@ -503,7 +503,7 @@ The data flow through the execute loop can be visualised as follows:
 ```mermaid
 flowchart TD
     A[face = 0] --> B{face < face_count?}
-    B -->|yes| C[begin_render_pass\nface_views[face], clear=1.0]
+    B -->|yes| C["begin_render_pass\nface_views[face], clear=1.0"]
     C --> D[set_bind_group\ndyn_offset = face × 256]
     D --> E[multi_draw_indexed_indirect\nall draw_count draws]
     E --> F[end render pass / drop]
@@ -593,7 +593,7 @@ For 48 lights, `wg = ceil(48 / 64) = 1` — a single workgroup containing 64 thr
 
 ```mermaid
 flowchart LR
-    A[CPU: dispatch_workgroups\nceil\(light_count / 64\)] --> B[GPU Workgroup]
+    A["CPU: dispatch_workgroups\nceil(light_count / 64)"] --> B[GPU Workgroup]
     B --> C[Thread 0: Point Light\nwrites 6 matrices]
     B --> D[Thread 1: Directional Light\nwrites 4 CSM matrices]
     B --> E[Thread 2: Spot Light\nwrites 1 matrix]
