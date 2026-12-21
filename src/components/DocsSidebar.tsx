@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { docRoute } from '@/utils/doc-routes';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, ChevronDown } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
@@ -127,7 +128,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   };
 
   const renderNavItem = (item: NavItem, depth: number = 0) => {
-    const isActive = item.path === pathname || pathname.startsWith(`${item.path}/`);
+    const isActive = item.path === pathname;
     const hasChildren = item.children && item.children.length > 0;
     const isExpanded = expandedSections.has(item.slug);
     const hasPath = !!item.path; // Only clickable if it has a path
@@ -164,7 +165,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
 
           {hasPath ? (
             <Link
-              href={item.path!}
+              href={docRoute(item.path)}
               className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
                 isActive
                   ? 'bg-white/[0.07] text-accent font-semibold'
@@ -196,12 +197,12 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
 
   const sidebarContent = (
     <nav className="h-full bg-background px-5 pt-8 pb-6">
-      <a href={`${process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || ""}/search`} className="flex items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white">
+      <Link href="/search" className="flex items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white">
         Search documentation <span aria-hidden="true">⌕</span>
-      </a>
+      </Link>
       {/* Logo/Title */}
       <Link
-        href="/docs"
+        href="/"
         className="flex items-center gap-2 mb-4 text-sm font-semibold text-white hover:text-accent transition-colors "
         onClick={() => setIsMobileOpen(false)}
       >
@@ -220,7 +221,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
 
               // Only have a clickable path if index page exists
               const sectionPath = section.indexPage?.path;
-              const isSectionActive = sectionPath && (pathname === sectionPath || pathname.startsWith(`${sectionPath}/`));
+              const isSectionActive = sectionPath && pathname === sectionPath;
               const hasIndexPage = !!section.indexPage;
 
               return (
@@ -241,7 +242,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
 
                     {hasIndexPage ? (
                       <Link
-                        href={sectionPath!}
+                        href={docRoute(sectionPath)}
                         className={`flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
                           isSectionActive
                             ? 'bg-white/[0.07] text-accent'

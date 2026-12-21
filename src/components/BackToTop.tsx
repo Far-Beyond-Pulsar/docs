@@ -29,7 +29,8 @@ export default function BackToTop() {
   }, []);
 
   const scrollToTop = () => {
-    window.scrollTo({
+    const container = document.querySelector("main");
+    (container || window).scrollTo({
       top: 0,
       behavior: 'smooth'
     });

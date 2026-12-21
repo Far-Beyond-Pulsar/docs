@@ -1,6 +1,8 @@
 import { Search, ArrowRight, Github, MessageSquare, ChevronRight } from "lucide-react";
 
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || '';
+import Link from "next/link";
+import { docRoute } from "@/utils/doc-routes";
 import { getNavigationTree } from "@/utils/docs";
 
 export const metadata = {
@@ -69,8 +71,8 @@ function buildSections(category) {
 
 function StartCard({ title, desc, href, badge }) {
   return (
-    <a
-      href={href}
+    <Link
+      href={docRoute(href)}
       className="group flex flex-col gap-2 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] hover:bg-background transition-all duration-200"
     >
       <div className="flex items-start justify-between gap-2">
@@ -87,14 +89,14 @@ function StartCard({ title, desc, href, badge }) {
         </div>
       </div>
       {desc && <p className="text-xs text-muted leading-relaxed line-clamp-2">{desc}</p>}
-    </a>
+    </Link>
   );
 }
 
 function PageRow({ title, path, description }) {
   return (
-    <a
-      href={path}
+    <Link
+      href={docRoute(path)}
       className="group flex items-start justify-between gap-4 py-3 border-b border-white/[0.05] last:border-0 -mx-4 px-4 hover:bg-white/[0.025] rounded transition-colors"
     >
       <div className="min-w-0">
@@ -106,7 +108,7 @@ function PageRow({ title, path, description }) {
         )}
       </div>
       <ArrowRight className="w-3.5 h-3.5 text-muted group-hover:text-muted transition-colors mt-0.5 shrink-0" />
-    </a>
+    </Link>
   );
 }
 
@@ -216,7 +218,7 @@ export default async function DocsHome() {
           </form>
         </div>
         <nav className="docs-home-nav" aria-label="Documentation sections">
-          <a href={startPages[0]?.href ?? `${BASE}/docs/getting-started`}>Quick start <ArrowRight size={18} /></a>
+          <Link href={docRoute(startPages[0]?.href ?? "/getting-started")}>Quick start <ArrowRight size={18} /></Link>
           {startPages.length > 0 && <a href="#getting-started">Installation &amp; setup <ArrowRight size={18} /></a>}
           {coreSections.length > 0 && <a href="#reference">Engine reference <ArrowRight size={18} /></a>}
           {guidePages.length > 0 && <a href="#guides">Guides <ArrowRight size={18} /></a>}

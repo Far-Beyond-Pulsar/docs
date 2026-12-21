@@ -1224,3 +1224,12 @@ pre[class*="language-"] {
   .docs-layout aside :is(a,button) { border-radius: 4px; }
   .docs-layout aside { scrollbar-width: thin; scrollbar-color: #ffffff26 transparent; }
 }
+
+@media screen {
+  .docs-reading-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen and (min-width: 1024px) {
+  .docs-reading-grid {
+    grid-template-columns: var(--docs-left-width, 320px) 8px minmax(0, 1fr) 8px var(--docs-right-width, 256px);
+  }
+}

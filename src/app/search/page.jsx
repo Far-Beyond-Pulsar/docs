@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Search } from "lucide-react";
 import Link from "next/link";
+import { docRoute } from "@/utils/doc-routes";
 
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
 
@@ -46,7 +47,7 @@ function Results() {
         {failed ? "The search index could not load. Try refreshing." : !docs ? "Loading documentation…" : !query ? "Enter a search term." : `${results.length} results for “${query}”`}
       </p>
       {results.map(doc => (
-        <Link key={doc.id} href={`/${doc.slug}`} className="docs-search-result">
+        <Link key={doc.id} href={docRoute(doc.url || doc.slug)} className="docs-search-result">
           <div>
             <h2>{doc.title}</h2>
             <p>{doc.description || doc.excerpt}</p>

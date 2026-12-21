@@ -2,8 +2,9 @@ import { getDocByPath, getDocSlugs, getAdjacentDocs, getRelatedDocs } from '@/ut
 import { extractHeadings } from '@/utils/extract-headings';
 import Markdown from '@/components/Markdown';
 import { formatDate } from '@/utils/date-formatter';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
+import { docRoute } from '@/utils/doc-routes';
 
 export async function generateStaticParams() {
   try {
@@ -21,6 +22,9 @@ export async function generateStaticParams() {
       }
     }
 
+    if (process.env.NODE_ENV === "development") {
+      params.push(...params.map(({ slug }) => ({ slug: ["docs", ...slug] })));
+    }
     return params;
   } catch (error) {
     console.error('Error generating static params:', error);
@@ -54,8 +58,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function DocPage({ params }: { params: Promise<{ slug: string[] }> }) {
+  const { slug } = await params;
+  if (slug[0] === "docs") {
+    redirect(docRoute(slug.slice(1).join("/")));
+  }
+
   try {
-    const { slug } = await params;
     const doc = await getDocByPath(slug) as any;
 
     if (!doc) notFound();
@@ -116,7 +124,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
                 {related.map((relatedDoc: any) => (
                   <Link
                     key={relatedDoc.slug}
-                    href={`/${relatedDoc.slug}`}
+                    href={docRoute(relatedDoc.slug)}
                     className="block p-4 border border-divider rounded-lg hover:border-blue-500 transition-colors"
                   >
                     <h3 className="font-semibold mb-2">{relatedDoc.title}</h3>
@@ -129,7 +137,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
 
           <nav className="mt-12 pt-8 border-t border-divider flex justify-between">
             {prev ? (
-              <Link href={`/${prev.slug}`} className="flex items-center gap-2 text-accent hover:underline">
+              <Link href={docRoute(prev.slug)} className="flex items-center gap-2 text-accent hover:underline">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
@@ -143,7 +151,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
             )}
 
             {next && (
-              <Link href={`/${next.slug}`} className="flex items-center gap-2 text-accent hover:underline text-right">
+              <Link href={docRoute(next.slug)} className="flex items-center gap-2 text-accent hover:underline text-right">
                 <div>
                   <div className="text-sm text-muted">Next</div>
                   <div className="font-semibold">{next.title}</div>

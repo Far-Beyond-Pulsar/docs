@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { docRoute } from '@/utils/doc-routes';
 import { formatDate } from '@/utils/date-formatter';
 import * as LucideIcons from 'lucide-react';
 
@@ -30,7 +31,7 @@ export default function DocCard({ doc }: DocCardProps) {
 
   return (
     <Link
-      href={href}
+      href={docRoute(href)}
       className="doc-card group block p-6 bg-panel border border-divider rounded-lg hover:border-blue-500 hover:shadow-lg transition-all duration-300"
     >
       {/* Icon */}

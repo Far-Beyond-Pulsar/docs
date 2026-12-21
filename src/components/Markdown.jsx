@@ -2,6 +2,9 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { docRoute } from '@/utils/doc-routes';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkGithubBlockquoteAlert from 'remark-github-blockquote-alert';
@@ -144,6 +147,7 @@ export default function MarkdownRenderer({
   const [copied, setCopied] = useState({});
   const [isMounted, setIsMounted] = useState(false);
   const contentRef = React.useRef(null);
+  const pathname = usePathname();
   
   // Set isMounted to true when component is mounted on client
   useEffect(() => {
@@ -363,7 +367,7 @@ export default function MarkdownRenderer({
       clearTimeout(processTimer);
       observer.disconnect();
     };
-  }, [isMounted]); // Remove content dependency to avoid reprocessing on every content change
+  }, [isMounted, content]);
 
   if (!content) return null;
 
@@ -376,11 +380,9 @@ export default function MarkdownRenderer({
     },
   };
 
-  // Only render ReactMarkdown on the client side
   return (
     <div ref={contentRef} className="markdown-content dark-theme">
-      {isMounted ? (
-        <ReactMarkdown
+      <ReactMarkdown
           remarkPlugins={[
             remarkGfm,
             [remarkMath, { singleDollarTextMath: false }],
@@ -392,6 +394,30 @@ export default function MarkdownRenderer({
             rehypeKatex,
           ]}
           components={{
+            a({ node, href, children, ...props }) {
+              if (!href || href.startsWith("#") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) {
+                return <a href={href} {...props}>{children}</a>;
+              }
+              const resolved = href.startsWith("/")
+                ? href
+                : new URL(href, "https://docs.local" + pathname).pathname;
+              if (/\.(?:png|jpg|jpeg|svg|webp|pdf|zip|rs|toml|json)$/i.test(resolved)) {
+                return <a href={href} {...props}>{children}</a>;
+              }
+              return <Link href={docRoute(resolved.replace(/\.md(?=[?#]|$)/, ""))} {...props}>{children}</Link>;
+            },
+            pre({ node, children, ...props }) {
+              const child = React.Children.toArray(children)[0];
+              if (!React.isValidElement(child)) return <pre {...props}>{children}</pre>;
+              const language = /language-([\w+-]+)/.exec(child.props.className || "")?.[1] || "text";
+              const code = String(child.props.children ?? "").replace(/\n$/, "");
+              if (language === "mermaid") {
+                const diagramKey = `mermaid-${pathname}-${node?.position?.start?.offset ?? 0}`;
+                return <ZoomableMermaid diagramKey={diagramKey} content={code} />;
+              }
+              if (language === "dirtree") return <DirTree content={code} />;
+              return <CodeBlock language={language} code={code} showLineNumbers={!["text", "plaintext", "markdown"].includes(language)} />;
+            },
             table({ node, children, ...props }) {
               return (
                 <div className="doc-table-scroll" tabIndex={0} role="region" aria-label="Documentation table">
@@ -430,86 +456,14 @@ export default function MarkdownRenderer({
               const id = generateSlug(text);
               return <h6 id={id} {...props}>{children}</h6>;
             },
-            // Handle code blocks with syntax highlighting and Mermaid diagrams
-            code({ node, inline, className, children, ...props }) {
-              const match = /language-(\w+)/.exec(className || '');
-              const language = match ? match[1] : null;
-              const codeContent = String(children).replace(/\n$/, '');
-              const codeId = `code-${Math.random().toString(36).substring(2, 9)}`;
-              
-              // Handle Mermaid diagrams
-              if (language === 'mermaid') {
-                // Create a unique key based on content hash and position
-                const contentKey = codeContent.split('').reduce((a, b) => {
-                  a = ((a << 5) - a) + b.charCodeAt(0);
-                  return a & a;
-                }, 0);
-                const uniqueKey = `mermaid-${contentKey}-${Math.random().toString(36).substr(2, 5)}`;
-                return <ZoomableMermaid key={uniqueKey} diagramKey={uniqueKey} content={codeContent} />;
-              }
-              
-              // Handle DirTree (file tree visualization)
-              if (language === 'dirtree') {
-                return <DirTree content={codeContent} />;
-              }
-              
-              // Handle regular code blocks
-              if (!inline && language) {
-                return (
-                  <CodeBlock 
-                    language={language} 
-                    code={codeContent}
-                    showLineNumbers={language !== 'markdown'}
-                  />
-                );
-              }
-              
-              // Inline code
-              return (
-                <code className={`${className || ''} inline-code`} {...props}>
-                  {children}
-                </code>
-              );
+            code({ node, className, children, ...props }) {
+              return <code className={`${className || ""} inline-code`} {...props}>{children}</code>;
             },
           }}
         >
           {content}
         </ReactMarkdown>
-      ) : (
-        <div className="space-y-6">
-          {/* Loading skeleton for markdown content */}
-          <div className="space-y-4">
-            {/* Title skeleton */}
-            <div className="h-8 bg-gray-800 rounded w-3/4 animate-pulse"></div>
-            
-            {/* Paragraph skeletons */}
-            <div className="space-y-2">
-              <div className="h-4 bg-gray-800 rounded w-full animate-pulse"></div>
-              <div className="h-4 bg-gray-800 rounded w-full animate-pulse"></div>
-              <div className="h-4 bg-gray-800 rounded w-2/3 animate-pulse"></div>
-            </div>
-            
-            {/* Heading skeleton */}
-            <div className="h-6 bg-gray-800 rounded w-1/2 animate-pulse mt-8"></div>
-            
-            {/* More paragraphs */}
-            <div className="space-y-2">
-              <div className="h-4 bg-gray-800 rounded w-full animate-pulse"></div>
-              <div className="h-4 bg-gray-800 rounded w-5/6 animate-pulse"></div>
-            </div>
-            
-            {/* Code block skeleton */}
-            <div className="h-32 bg-gray-800 rounded animate-pulse mt-4"></div>
-            
-            {/* More content */}
-            <div className="space-y-2 mt-8">
-              <div className="h-4 bg-gray-800 rounded w-full animate-pulse"></div>
-              <div className="h-4 bg-gray-800 rounded w-4/5 animate-pulse"></div>
-            </div>
-          </div>
-        </div>
-      )}
-      
+
       <style jsx global>{`
         @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
         /* Math styling */

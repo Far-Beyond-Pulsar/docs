@@ -54,7 +54,6 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
   const [navigation, setNavigation] = useState<any[]>([]);
   const [headings, setHeadings] = useState<any[]>([]);
   const [isNavigationLoading, setIsNavigationLoading] = useState(true);
-  const [isHeadingsLoading, setIsHeadingsLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [leftWidth, setLeftWidth] = useState(LEFT_SIDEBAR_DEFAULT);
   const [rightWidth, setRightWidth] = useState(RIGHT_SIDEBAR_DEFAULT);
@@ -129,28 +128,25 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       });
   }, []);
 
-  useEffect(() => {
-    setIsHeadingsLoading(true);
-    const timer = setTimeout(() => {
-      const tocDataElement = document.getElementById('toc-data');
-      if (tocDataElement) {
-        const headingsData = tocDataElement.getAttribute('data-headings');
-        if (headingsData) {
-          try {
-            setHeadings(JSON.parse(headingsData));
-          } catch { /* ignore */ }
-        }
-      } else {
-        setHeadings([]);
-      }
-      setIsHeadingsLoading(false);
-    }, 100);
-    return () => clearTimeout(timer);
-  }, [pathname, children]);
+  const mainRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const article = mainRef.current;
+    const data = article?.querySelector("#toc-data")?.getAttribute("data-headings");
+    try {
+      setHeadings(data ? JSON.parse(data) : []);
+    } catch {
+      setHeadings([]);
+    }
     setMobileMenuOpen(false);
-  }, [pathname]);
+    const hash = window.location.hash.slice(1);
+    const target = hash ? document.getElementById(hash) : null;
+    if (article && target && article.contains(target)) {
+      article.scrollTop += target.getBoundingClientRect().top - article.getBoundingClientRect().top - 20;
+    } else if (article) {
+      article.scrollTop = 0;
+    }
+  }, [pathname, children]);
 
   useEffect(() => {
     const prevBody = document.body.style.overflow;
@@ -217,20 +213,19 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
 
       {/* Desktop Layout */}
       <div
-        className="hidden lg:grid fixed inset-0 overflow-hidden overflow-x-hidden overscroll-none min-w-0"
+        className="grid fixed inset-0 overflow-hidden overscroll-none min-w-0 docs-reading-grid"
         style={{
           top: `${topOffset}px`,
-          gridTemplateColumns: headings.length > 0
-            ? `${leftWidth}px 8px 1fr 8px ${rightWidth}px`
-            : `${leftWidth}px 8px 1fr`,
-        }}
+          "--docs-left-width": `${leftWidth}px`,
+          "--docs-right-width": `${rightWidth}px`,
+        } as React.CSSProperties}
       >
-        <aside className="border-r border-divider bg-background h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
+        <aside className="hidden lg:block border-r border-divider bg-background h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
           {isNavigationLoading ? <NavSkeleton /> : <DocsSidebar navigation={navigation} />}
         </aside>
 
         <div
-          className="group relative flex items-center justify-center cursor-col-resize z-10 bg-transparent hover:bg-blue-500/10 transition-colors"
+          className="hidden lg:flex group relative items-center justify-center cursor-col-resize z-10 bg-transparent hover:bg-blue-500/10 transition-colors"
           onPointerDown={(e) => handleResizeStart(e, 'left')}
           aria-label="Resize left sidebar"
           role="separator"
@@ -239,52 +234,25 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
           <div className="w-0.5 h-10 bg-gray-700 rounded group-hover:bg-blue-400 transition-colors" aria-hidden="true" />
         </div>
 
-        <main className="h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0">
-          <div className="px-8 xl:px-12 py-12 max-w-4xl mx-auto">
+        <main ref={mainRef} className="h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0">
+          <div className="px-5 lg:px-8 xl:px-12 py-8 lg:py-12 max-w-4xl mx-auto">
             <Breadcrumbs />
             {children}
           </div>
         </main>
 
-        {headings.length > 0 && (
-          <div
-            className="group relative flex items-center justify-center cursor-col-resize z-10 bg-transparent hover:bg-blue-500/10 transition-colors"
-            onPointerDown={(e) => handleResizeStart(e, 'right')}
-            aria-label="Resize table of contents sidebar"
-            role="separator"
-            aria-orientation="vertical"
-          >
-            <div className="w-0.5 h-10 bg-gray-700 rounded group-hover:bg-blue-400 transition-colors" aria-hidden="true" />
-          </div>
-        )}
-
-        {headings.length > 0 && (
-          <aside className="border-l border-divider h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
-            {isHeadingsLoading ? (
-              <div className="p-6 pt-8 space-y-4">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="w-4 h-4 bg-panel rounded animate-pulse" />
-                  <div className="w-24 h-4 bg-panel rounded animate-pulse" />
-                </div>
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div key={i} className="h-3 bg-panel rounded animate-pulse" style={{ width: `${60 + i * 5}%` }} />
-                ))}
-              </div>
-            ) : (
-              <TableOfContents headings={headings} />
-            )}
-          </aside>
-        )}
-      </div>
-
-      {/* Mobile Layout */}
-      <div className="lg:hidden fixed inset-0 overflow-hidden overflow-x-hidden min-w-0" style={{ top: `${topOffset}px` }}>
-        <main className="h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0">
-          <div className="px-5 py-8">
-            <Breadcrumbs />
-            {children}
-          </div>
-        </main>
+        <div
+          className="hidden lg:flex group relative items-center justify-center cursor-col-resize z-10 hover:bg-white/5"
+          onPointerDown={(e) => handleResizeStart(e, 'right')}
+          aria-label="Resize table of contents sidebar"
+          role="separator"
+          aria-orientation="vertical"
+        >
+          <div className="w-0.5 h-10 bg-gray-700 rounded group-hover:bg-blue-400 transition-colors" aria-hidden="true" />
+        </div>
+        <aside className="hidden lg:block border-l border-divider h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
+          <TableOfContents headings={headings} />
+        </aside>
       </div>
 
       <BackToTop />
