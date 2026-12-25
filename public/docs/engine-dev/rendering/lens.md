@@ -1,0 +1,143 @@
+---
+title: "Camera lens"
+description: "How the physically based camera lens works in Pulsar, from its components and render pass to field of view and overscan."
+order: 5
+source: ".agents/LENS.md"
+sourceCommit: "90f65749d"
+---
+
+Pulsar has a physically based camera lens that works in screen space. It simulates the things a real lens does to an image: the focus field and thin-lens defocus, the shape of the pupil, a ray map (projection, distortion and lateral colour), transmission effects such as vignetting and filters, aberrations in the in-focus image, diffusion filters and contaminants on the glass, and real lens designs (prescriptions) that are baked in advance.
+
+This page is a map of how the pieces fit together in Pulsar-Native. The optical model itself, every parameter and the validation are described in `plugins/vendor/lens/feature/lens/README.md`.
+
+## Where things live
+
+The lens is a **plugin**, and this is a rule of the architecture. The engine backend and the game hosts reach it only through registrations that do not name any particular kind of object (`ViewFieldOfViewRegistration` and `ViewOverscanRegistration` in `render_features.rs`), and they never name a lens type.
+
+| Crate | What it holds |
+|---|---|
+| `helio-lens-optics` (`plugins/vendor/lens/feature/optics`) | The CPU lens tracer and baker (`Prescription`, `LensBake`), with example lenses in `data/*.json` |
+| `helio-pass-lens` (`plugins/vendor/lens/feature/lens`) | `LensPass`, `lens.wgsl`, the row types (`LensComponent`, `LensElementComponent`), `PrescriptionBank`, masks, the CPU twin of the ray map (`ray_map`) and the bundled resources (`bundled`) |
+| `lens_component` (`plugins/vendor/lens/component`) | The authored `CameraLensComponent`, `LensElementProps` and presets, and the functions `camera_lens_view_fov` and `camera_lens_view_overscan` |
+| `lens_plugin` (`plugins/vendor/lens/src/runtime.rs`) | Registers the component, rows, features, `ViewFieldOfViewRegistration` and `ViewOverscanRegistration` |
+| `helio-pass-flare` (`plugins/vendor/lens/feature/flare`) | The lens flare pass |
+| `helio` (`camera.rs`) | `Camera::with_overscan` |
+| `engine_backend` (`helio_renderer/scene_renderer.rs`) | `SceneRenderer::prepare_frame` applies the registered field of view, then the overscan, to the frame camera |
+
+## Placement in the render graph
+
+The lens pass sits after anti-aliasing and before post-processing:
+
+```text
+MediaComposite -> Transparent -> TSR / FXAA -> LensPass -> LensFlarePass -> PostProcess
+```
+
+The lens works on scene-linear radiance, which means it runs before anything is metered, bloomed or tone mapped. The lens plugin places the pass in the frame. The pass reads the anti-aliasing output (the frame's scene colour) and the scene depth, writes `lens_color`, and publishes `lens_resolved` (a `ResolvedLens` of 88 bytes) for the flare pass. There is no separate depth of field pass.
+
+## Components
+
+The value that you author is `CameraLensComponent`, a reflected world component that belongs to a view identified by `view_id`. The editor viewport is view 0. On every insert, write, removal and replay, the component derives GPU rows through the SceneDB mirror, in the same way the camera post-process does:
+
+- `camera_lens_sources` holds a `CameraLensSourceRow` at the instance entity's row. It is a bit-for-bit copy of the pass's `LensComponent`. The environment join gates it (the instance must be attached and enabled, and its owner current) and publishes it as `camera_lenses`.
+- `lens_elements` holds a block of `LENS_ELEMENT_SLOTS` (8) `LensElementComponent` rows per lens, handed out by a compact allocator. The pass addresses a lens's elements as the range from `element_first` for `element_count` rows.
+
+The pass picks the lowest enabled row belonging to the frame's view. Lenses are not blended by volumes.
+
+## Element kinds
+
+A lens is made of a stack of elements. `LensElementProps` is a flat struct, because the inspector can show registered scalars, bools, enums and a single `Vec` of them, but not nested structs. Its `kind` field selects which group of fields is read. The functions `kind_fields` and `reads` decide which fields the inspector shows, and a test (`the_inspector_shows_exactly_the_fields_a_row_reads`) holds them to `to_row`. New kinds are appended to `LensElementKind`, because the saved index is the kind, and to the pass's `element_kind` in the same order.
+
+| Group | Kinds |
+|---|---|
+| Focus | `Diopter`, `SweetSpot`, `LongitudinalCa` |
+| Pupil | `Pupil`, which covers the iris, squeeze, cat's eye, swirl, spherical aberration, onion rings, apodization, obstruction and aperture texture |
+| Ray map | `Projection`, `BrownConrady`, `Division`, `AnamorphicDistortion`, `AnamorphicSqueeze`, `Shift`, `Keystone`, `FocusBreathing`, `Prism`, `LateralCa`, `FlatPort`, `DomePort` |
+| Transmission | `NaturalVignette`, `OpticalVignette`, `MechanicalVignette`, `NdFilter`, `GraduatedNd`, `ColorFilter`, `TStopLoss` |
+| Sensor image | `SphericalGlow`, `Coma`, `Astigmatism`, `CornerSoftness`, `Diffusion`, `ProMist`, `BlackProMist`, `Glimmerglass`, `StarFilter`, `Halation`, `WaterDrops`, `Smear`, `Fog`, `Dirt` |
+| Baked and user | `Prescription` (a bundled lens, chosen with `prescription_lens` and `psf_amount`) and `User` (the hooks `user_map`, `user_transmission`, `user_focus`, `user_spectral` and the parameters `user_p0` to `user_p15`) |
+
+Every element also has a region that limits where it applies: `FullFrame`, `HalfPlane`, `Ellipse`, `Polygon`, `RadialBand` or `Mask`. Regions are measured in image-height units about the centre of the frame, and unless a feather is set they are feathered by the aperture.
+
+## Presets
+
+`LENS_PRESETS` is data over the same fields as a custom lens (`LensPreset`; the `Custom` preset uses the fields themselves). Choosing any other preset replaces the optics, tilt, curvature, iris and element stack when the lens is resolved. The `bake_preset` method copies a preset into the fields so that you can edit it. New presets are appended to `LensPreset`.
+
+The presets today are standard and portrait lenses, split diopters, tilt-shift, sweet spot, anamorphic, vintage swirl, an 8 mm fisheye, an underwater flat port, Pro-Mist and Black Pro-Mist, a rainy lens, a star filter, film halation, a graduated ND filter, and **Double Gauss 50mm f/2 (traced)**, which is a full-frame `Prescription` of the bundled double Gauss design.
+
+## Prescription bank
+
+A prescription is the description of a real lens design. `PrescriptionBank::new(&device, &[&LensBake])` uploads baked lenses as one storage buffer under the registry key `lens_prescriptions`, and an element names a layer in that buffer with `params[0]`.
+
+The default render graphs call `LensPass::with_bundled_resources()`. It traces the three example lenses on a background thread and uploads the bank when they are done. Until then, a `Prescription` element covers nothing. The bundled lenses (`BundledLens`) are, in order: a thin lens 50 mm f/2 (index 0), a Cooke triplet 50 mm f/5 (index 1) and a double Gauss 50 mm f/2 (index 2). This list is append only, and `LensPrescriptionChoice` in the component is the same list in the same order. Baking takes about 0.8 s when optimized and 2.1 s when not (the root workspace builds `helio-lens-optics` optimized in development builds), and it happens off the render thread.
+
+## Masks and iris shapes
+
+The texture array `lens_masks` (`MASKS`) is a `D2Array` in RGBA8 format. Its layer 0 (`WATER_DROP_MASK_LAYER`) is a procedurally generated water-drop layer, with normals in the red and green channels and the footprint in alpha, and the Rainy lens preset reads it. The array `lens_aperture_shapes` (`APERTURE_SHAPES`) holds the `BundledAperture` layers (star, heart and triangle) that `Pupil` elements select through `aperture_texture_layer`.
+
+Both arrays come from `with_bundled_resources()` and are published before the passes run. A project that has its own masks registers them under the same keys instead.
+
+## Which view a frame renders as
+
+Every host builds its frame through `SceneRenderer::prepare_frame`. It takes the default `helio::Camera`, whose `view_id` is 0, and asks the registrations for the field of view and overscan of that `camera.view_id`. As a result, the editor viewport, play-in-editor and the standalone game window all render as **view 0**, while the two XR eyes are views 1 and 2. This has two consequences for play:
+
+- A `CameraLensComponent` or `CameraPostProcessComponent` with `view_id` 0 applies in the game wherever it is attached. It is not tied to the camera that provides the view. A lens on the possessed character's camera object works, and so does one on a level settings object. The lens is read from the lowest enabled row of the view.
+- Changing which object's `CameraComponent` provides the view does not change the view id, so switching the view target keeps the same lens and post-process. A different lens for each `CameraComponent` is not supported. The place to add it would be for the host to give the frame's `Camera` a view id taken from the selected camera.
+
+`CameraComponent` (projection, clip planes and priority, from `helio-component`) is the authored viewpoint of the game's frame; see "Camera and view target" in `TRAITS.md`. It has no GPU row and none of the lens fields.
+
+## Field of view
+
+An enabled lens sets the field of view of its view in the way a physical camera does. The sensor width spans the image width at the focal length, so the vertical field of view is `2 atan(sensor_width / (2 focal aspect))`. For example, a 50 mm lens on a 36 x 24 mm sensor gives 39.6 degrees across, 27.0 degrees up at a 3:2 aspect and 22.9 degrees up at 16:9. The lens's ray map, focus field and flare are all computed for this same field of view, so the image and the optics agree.
+
+It is applied in these steps:
+
+1. `camera_lens_view_fov(&world, view_id, aspect) -> Option<f32>` in `lens_component` finds the view's lens in the same way the overscan does (the lowest enabled row of the view). It returns the vertical field of view in radians from `helio_pass_lens::ray_map::field_of_view_y`. The focal length used is the one resolved from the preset, or, for a full-frame `Prescription` element, the element's effective focal length from the bundled ray maps (`bundled_rays`), with the ray map's clamps. On a world that has a GPU mirror the result is cached with the overscan for each lens row and aspect, and is derived again when the lens is edited. Without a mirror it is computed from the component.
+2. The function returns `None` when the view has no enabled lens (the instance or the lens is switched off), or when the lens's `drive_field_of_view` is off. This setting is on by default, and levels saved before it existed load with it on. The camera then keeps its own field of view.
+3. For perspective frames, `SceneRenderer::prepare_frame` asks `render_features::view_field_of_view` (the plugin's `ViewFieldOfViewRegistration`), rebuilds the projection with the answer, and only then widens it by the overscan. `PreparedFrame::fov_y` reports the field of view that was drawn, before overscan.
+4. The editor viewport records that value (`HelioRenderer::drawn_fov_y`, taken from `PreparedFrame::fov_y`, or otherwise `rendering.camera_fov_y_degrees`). Selection picking, the gizmo, ground placement (`GpuRenderer::editor_fov_y`) and tool modes (`CameraFrame::fov`, which the spline tool projects with) all use it.
+
+The editor shows when a lens is in control of the view. The viewport stats show the field of view and what set it, Project Settings notes the overriding object under "Viewport Field of View", and a lens with a focal length under 8 mm shows a warning on its component card. The core and editor crates learn all of this only through `ViewFieldOfViewRegistration` (`source` and `overrides`) and `ComponentWarningRegistration`. The renderer publishes the override to `pulsar_settings::overrides` together with its other details, about four times a second, and reads the scene only when optics set the view.
+
+### What is not connected
+
+Play-in-editor (`pulsar_game/src/embed.rs`) and the standalone game (`pulsar_game/src/windowed_app.rs`) render through the same `prepare_frame`, so their frames get the lens's field of view. However, the camera state kept by `pulsar_game` itself (`RenderCamera::fov_y` in `window.rs`, `FreeCamera::fov_y`, and the `CameraComponent::fov_y_deg` that scripts read) still reports the camera's own field of view and not the one drawn, because nothing there reads `PreparedFrame::fov_y` yet.
+
+In addition, the CPU field of view cannot see a project `PrescriptionBank` other than the bundled lenses (the overscan has the same limit), and orthographic and XR eye frames ignore the lens's field of view.
+
+## Overscan
+
+A lens whose ray map looks beyond the edge of the frame, such as a fisheye or barrel distortion, needs the camera to render a wider view. Without that extra margin, the corners of the image would clamp to the edge pixels. The extra width is called **overscan**, and it works as follows:
+
+1. `camera_lens_view_overscan(&world, view_id, aspect)` in `lens_component` finds the view's lens, derives the pass rows and computes `ray_map::applied_overscan`. This is the CPU twin of the GPU's reach, and it includes `Prescription` elements through the bundled ray maps. The factor is capped at 2, and it is 1 when the lens stays inside the frame, is switched off, or the world has no GPU mirror. The function writes the factor into the lens's GPU row (`LensComponent::overscan`) and returns it. Because a lens's reach depends on the aspect ratio, the row is rewritten when the aspect changes.
+2. The host widens the frame camera with `camera.with_overscan(factor)`, which scales the `x` and `y` rows of the projection by `1 / factor`. `SceneRenderer::prepare_frame` (in `engine_backend`, `helio_renderer/scene_renderer.rs`) performs both steps once per frame, before the mirror is flushed, for every host that renders through it: the editor viewport, play-in-editor (`pulsar_game/src/embed.rs`) and the standalone game (`pulsar_game/src/windowed_app.rs`). The voxel chunk pass draws with the widened frame camera.
+3. The lens pass treats its input as the frame widened by the factor in the row (`frame_uv` and `image_uv` in `lens.wgsl`). The composite samples the ray map's result at `s / R`, and every quantity in scene space (regions, focus field, pupil, circle of confusion size and autofocus point) uses the frame's coordinates.
+
+The render keeps the same number of pixels, so the centre of the image loses `1 / R` of its sharpness, where `R` is the overscan factor. Scaling the render target by `R` instead would cost `R^2` and would reallocate on every lens edit.
+
+The known limits of overscan are these:
+
+- The reach of a `User` ray map is not included in the CPU value.
+- Two renderers that share a world and a view id but not an aspect ratio (the editor viewport and play-in-editor) take turns rewriting the row. This is correct only when each calls the function right before its own frame.
+- Screen-space overlays drawn after the lens, such as gizmos and flare sources, use the widened camera, while mouse picking uses the unwidened projection.
+
+## User WGSL hook
+
+`User` elements run WGSL that you supply and that is compiled into the lens shader, either through `LensPass::new_with_user` or, from outside the plugin, through the `helio_pass_lens::LensUser` setting. The snippet may define `user_ray_map(uv, params, t)`, `user_transmission(uv, params)` and `user_focus(uv, params, s)`. A hook that the snippet leaves out does nothing (it is the identity).
+
+The element's hook bits (`flags`) choose which hooks run, its 16 `params` are passed through unchanged, and its region weights the result. Without a snippet, `User` elements do nothing and set no stage flags. The reach of a user ray map is not part of the overscan.
+
+## Verifying changes
+
+The following commands test the lens. The lens tests run the production WGSL on a real GPU, and they fail instead of being skipped.
+
+```text
+cargo test -p helio-pass-lens -p helio-lens-optics -p helio-pass-flare
+cargo test -p helio camera::tests
+cargo test -p lens_component -p lens_plugin
+cargo test -p ui_level_editor --test render_acceptance -- --test-threads=1
+```
+
+## Related pages
+
+- [Render pipelines and render graphs](/docs/engine-dev/rendering/render-graph)
+- [Render runtimes](/docs/engine-dev/rendering/render-runtimes)

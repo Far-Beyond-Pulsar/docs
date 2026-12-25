@@ -1,0 +1,80 @@
+---
+title: "Video memory: the VRAM tracker and the VRAM Map"
+description: "How every allocation of video memory is tagged with its owner, and how to see the result in the VRAM Map."
+order: 2
+source: ".agents/VRAM.md"
+sourceCommit: "90f65749d"
+---
+
+*VRAM* is the memory on the graphics card. It is usually the scarcest memory a game has, and it is hard to see from ordinary tools. This page explains how Pulsar records who owns every allocation of it, and how to look at the result. It covers GPU memory only; process memory (the heap, the address space and the residency cache) is covered by [Memory](/docs/engine-dev/memory/memory) and the Memory Explorer.
+
+## The tracker
+
+The tracker is the module `engine_backend::services::vram`. Calling `vram::snapshot(usage)` returns a `VramSnapshot`. The information is read only when a tool asks for it, and nothing runs every frame.
+
+### What is allocated
+
+The snapshot takes each engine device's allocator report from wgpu (the graphics library): every memory block obtained from the driver and, inside it, each allocation with its label, offset and size (`VramDevice`, `VramBlock` and `VramAllocation`). Helio, SceneDB, the plugins and the user interface all allocate through wgpu, so the total is complete.
+
+### Who owns it
+
+Each allocation is stamped with an owner at the moment it is made, so nothing depends on an owner remembering to report.
+
+The engine's copy of wgpu (our fork, on the branch `helio/v31.0.1`) has *allocation owners* (`wgpu::wgt::allocation_owner`). There is a stack of owner scopes for each thread, and every buffer, texture and acceleration structure that the Vulkan and DirectX 12 backends allocate while a scope is open is named `owner<US>label` in the allocator report. `scope` calls nest (giving a path such as `Helio/shadow`), and `root_scope` starts a new path, for a library that owns what it allocates regardless of who called it.
+
+- **SceneDB** opens a scope called `SceneDB` around every buffer and texture it creates (`pulsar_scenedb::gpu::vram::owner`), through a hook that `request_engine_device` installs, so that SceneDB itself builds against any version of wgpu.
+- **Helio** (`helio_core::vram`) opens `Helio/<node kind>` while building a node of the render graph. Each pass remembers the owner it was built under (`RenderGraph::add_pass`) and runs `prepare` and `execute` under it. A scene derivation runs under `Helio/<derivation>`, the graph's render targets are `Helio/graph targets`, and everything else the renderer does (its own targets, uploads, the profiler and building the renderer) is `Helio`. Owner names are stored once, so opening a scope during a frame allocates nothing.
+- The renderer host gives each plugin's host part the name `Renderer host/<name>`, and the game window's own target is `Game window`.
+
+Anything allocated outside every scope is labelled `Unscoped`. The VRAM Map's toolbar and the game's `GPU_MEMORY` log line give the total and labels of these, which shows where an owner still needs to be added. On the Bistro level this is 0.5 MB, all of it internal buffers of wgpu.
+
+### How much is used
+
+When asked for usage, the snapshot also gathers *claims* (`VramClaim`). A claim is an owner's statement that `used` of the `capacity` bytes of the allocations with a particular label hold live data (`used` is `None` when the owner cannot tell). `VramSnapshot::name_use` adds up the claims on a label, and a claim's owner also names an unscoped allocation that has its label.
+
+- **SceneDB** reports its own pools. Every variable-length pool that a `SceneGpuStore` creates joins a weak list in `pulsar_scenedb::gpu::vram_use`, with its capacity and its number of live elements taken from the pool's free list. A pool shared across the device (mesh geometry, SceneDB#90) is listed once however many scenes hold it.
+- **A plugin** submits a `VramProviderRegistration { origin, owner, claims }` from its root (using `pulsar_plugins::registration!`; the engine names no kind). The `claims` function runs about once a second while a tool is reading, off the user interface and frame threads.
+
+Some things do not report usage yet and show only what is allocated, with use "not reported": SceneDB's row buffers (growable and dirty-tracked columns, where the capacity is known but live rows are not reported), Helio's pass buffers and the texture store. Each needs one claim in its owner.
+
+## Replaced buffers
+
+When a scene buffer needs to grow, a new `wgpu::Buffer` is created, and wgpu keeps the old one alive while anything still refers to it. A *bind group* (the object that connects buffers to a shader) refers to its buffers, and a render pass that sits idle keeps referring to whichever buffer it last bound if it only rebuilds its bind group when it runs. On a test slice of 2,012 meshes, the mesh pools had 9 vertex and 9 index buffers still alive after loading, 5.2 GB for 1.2 GB of geometry. That count comes from the allocator; that idle ray-tracing passes were what held them comes from reading the code.
+
+The engine deals with this as follows.
+
+- **The notice.** SceneDB calls every hook registered with `pulsar_scenedb::gpu::on_buffer_replaced` with the old buffer before it lets go of it. The engine passes this to `helio_core::gpu_cache::release_replaced_buffer`, which drops the bind groups over that buffer in every `GpuCache` and `BindGroupSlot` in the process, whether or not their owner is drawing. Nothing is destroyed: work already submitted, and a bind group someone still holds, remain valid.
+- **The rule.** A bind group over a scene buffer that lives longer than one frame must be held in a `GpuCache` or a `BindGroupSlot`, never in a field of its own. A cache key that only needs to tell whether a buffer is the same one should hold the buffer's identity, not the buffer itself. For example, `helio_core::acceleration` once kept the vertex and index pool that each ray structure was built from in its key, for as long as the structure lived.
+- **The check.** `services::render_runtimes::replaced_pools` counts a pool's live buffers in the allocator report 5 seconds after it grows. More than one is reported as a finding in the Problems panel ("Video memory is held by old buffers of a pool that grew"). The finding names the pool but not the holder, because wgpu does not say who holds a buffer.
+- **Fewer growths.** `VarLenGpuPool::expect(n)` says how many elements are still to come, so that the next growth makes room for all of them at once. Saying this allocates nothing. `meshes_component::expected_geometry` says it for a level's meshes, using the headers of their files and of their stored fallback cuts. A fallback that has never been cut has no known size, so the first load of a level still grows in steps.
+
+One problem remains open. A renderer thread that looked up the old buffer just before another thread grew it can create a bind group over it after the notice has gone out. If that thread then goes idle, it keeps the old buffer. The check above will show it.
+
+## Driver blocks
+
+Resources share memory blocks obtained from the graphics driver. The space that an allocator report reserves but does not allocate is free space inside these blocks. A block is returned to the driver only when nothing is left in it, so things that a load creates and then drops (old pool buffers, staging buffers and textures before the budget applies) can leave large, partly empty blocks behind.
+
+The setting **Video Memory Blocks** (`memory_blocks`, in the Renderer Device settings; it takes effect after a restart) controls how much is taken at a time. The default is Small (16 MiB, doubling up to 64 MiB, with system memory taking half of that), and the alternative is Large (128 to 256 MiB). The environment variable `PULSAR_MEMORY_BLOCKS=small` or `large` chooses for one run of the editor and saves nothing. A resource larger than the block size gets its own memory either way. The MCP tool `memory_heap` with `report` lists, by block size, how many blocks there are and how much of them is unused.
+
+## A budget for ray-tracing structures (design, not built)
+
+The test slice holds 891 MiB of compacted BLASes (the ray-tracing structures for individual meshes), one per mesh geometry in the ray-traced scene, for as long as the mesh is in the level. A larger level would grow this without limit. The following design has been proposed but is not built.
+
+- There would be one budget, in MiB, covering all BLASes on a device, as a setting. Leaving it unset keeps today's behaviour.
+- Above the budget, the structures that matter least would be removed first, ordered by the angular size of their bounding sphere as seen from the nearest camera rather than plain distance, because a distant mountain matters more to reflections and shadows than a nearby pebble. A band between removing and restoring would stop flickering at the edge.
+- An instance whose BLAS had been removed would be left out of the TLAS. Its reflection would fall back to screen space and the global illumination cache, and its ray-traced shadow would be lost, so objects that cast a visible shadow would need more weight.
+- Rebuilding on return would be limited per frame by number of triangles, as builds during loading are.
+- Before choosing a default, it must be decided what a missing shadow caster looks like next to one that is present, by measuring on the test slice.
+
+## The VRAM Map
+
+The VRAM Map (`crates/editor/ui_vram_map`) is a window of its own, opened from the Tools menu or the status bar under "VRAM Map". It draws the snapshot as a *treemap*, a picture in which each allocation is a box whose area is proportional to its size (using the squarified method of Bruls, Huizing and van Wijk), and refreshes every second.
+
+It has two arrangements.
+
+- **By owner** groups by device, then owner path (for example `Helio` › `shadow`), then label, and then each allocation when a label has several. A box called "Free in driver blocks" shows memory that the process holds but no allocation covers.
+- **By block** shows each driver memory block, with its allocations and free gaps in address order as a strip treemap (following Bederson, Shneiderman and Wattenberg, keeping reading order and nearly square boxes). This shows the physical layout, so fragmentation is visible.
+
+A box's area is its allocated bytes, and its hue comes from the first part of its owner path. In a leaf box, the part filled with full colour, from the bottom up, is the share that its owner reports as live, and the pale remainder is allocated but unused. A box with no report is drawn in full colour, and its hover text says "use not reported". The mouse wheel zooms around the pointer, dragging pans, double-clicking frames a box's group and **Fit** resets the view. Turning "Usage tracking" off reads only the allocator reports.
+
+A built game logs the same snapshot when `PULSAR_FRAME_STATS` is set, as `GPU_MEMORY` lines showing totals by owner, the largest by owner and label, and the unscoped labels.

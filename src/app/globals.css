@@ -1191,6 +1191,8 @@ html { font-size: 87.5%; }
   .docs-search-result h2 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
   .docs-search-result p { color: var(--muted); line-height: 1.6; }
   .docs-search-result:hover h2 { color: var(--accent); }
+  /* Page content at 90% size. The column width is set in DocsReadingLayout. */
+  .doc-content { zoom: .9; }
   .doc-page header h1 { font-size: clamp(26px,3vw,34px); font-weight: 600; letter-spacing: -.045em; line-height: 1.12; }
   .doc-page header > p { font-size: 15px; line-height: 1.6; }
   .doc-page header > div { flex-wrap: wrap; }
@@ -1202,7 +1204,9 @@ html { font-size: 87.5%; }
   .doc-content .prose h4, .doc-content .prose h5, .doc-content .prose h6 { font-size: 14px; }
   .doc-content .prose a { color: var(--accent); }
   .doc-content .prose strong { color: var(--foreground); font-weight: 600; }
-  .doc-content .prose :not(pre) > code { background: rgba(255,255,255,.06); color: var(--accent); }
+  /* Inline code is not a link: neutral text. Inside a link it takes the link colour and an underline. */
+  .doc-content .prose :not(pre) > code { background: color-mix(in srgb, var(--foreground) 14%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 24%, transparent); border-radius: 5px; padding: .1em .4em; color: var(--foreground); }
+  .doc-content .prose a > code { color: var(--accent); text-decoration: underline; }
   .docs-layout aside { background: var(--background); }
   .docs-layout aside nav { background: transparent; }
   .docs-layout aside a { font-size: 13px; }

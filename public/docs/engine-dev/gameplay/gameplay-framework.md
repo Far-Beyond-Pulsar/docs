@@ -1,0 +1,108 @@
+---
+title: "Gameplay framework: a whole game in Blueprints"
+description: "This page explains the components, events and nodes that let a project built only with Blueprints become a complete game."
+order: 4
+source: ".agents/GAMEPLAY_FRAMEWORK.md"
+sourceCommit: "90f65749d"
+---
+
+A game needs more than objects that move: it needs health, score, a way to win or lose, and a way for the player to use things. This page describes the components, events and nodes that let a project that contains only Blueprints (the engine's visual scripting) provide all of these, and it lists what is still missing.
+
+Related pages cover the neighboring topics: [roles and traits](/docs/engine-dev/gameplay/traits), [running a game and switching levels](/docs/engine-dev/gameplay/gameplay), [saved games](/docs/engine-dev/gameplay/save-games) and [multiplayer games](/docs/engine-dev/multiplayer/multiplayer-game).
+
+## The design
+
+The framework follows one system. **Components** report what happens to them through engine events, the game's **rules** are Blueprints attached to the roles (such as the Game Mode), and the engine offers script nodes only for the things that the running session alone can do. No new trait methods were added, so no contract version changed and no existing Blueprint breaks.
+
+The design also leaves room for server authority later. Health changes from damage in one place (the component), and respawning and the match result are requests made by a script, which the driver refuses on a client.
+
+## Health, death, respawn, winning and losing
+
+`HealthComponent`, from the gameplay plugin, holds `max_health`, `health` and `can_be_damaged`, and has `damage`, `heal`, `revive` and `is_alive`. It listens for `Damage` on its object. A project that has no instance of it pays no cost.
+
+The component raises two events. `On HealthChanged` (with entity, health and max health) is raised on the object's channel on any change, which is useful for heads-up displays and hit reactions. `On Died` (with entity and instigator) is raised both on the object's channel and globally, so the object can react with a `Self`-scoped handler while the game rules react globally.
+
+The nodes `Get Game Mode`, `Game State`, `Player Controller` and `Player Character` (`game::mode`, `state`, `controller` and `player`) find the role objects. `Respawn Player` and `Set Spawn Point` create a new character of the level's class, possessed by the player, at the checkpoint or at the start. `End Match` (with a flag for whether it was won) and `On MatchEnded` record and announce the result; the first result counts until the level is loaded again. `Restart Level` loads the current level again from its file.
+
+A typical game loop works like this. The Game Mode starts things in `on_game_start`. Hazards call `apply_damage`. Pickups send a custom score event to `Get Game State`, which updates its HUD widget. The Game Mode hears `On Died`, waits for a delay, and then calls `Respawn Player` or `End Match`. `On MatchEnded` shows a screen whose button calls `Restart Level`.
+
+Put the delay before a respawn in the Game Mode, because the dying character's script ends with the character. When the HUD first appears, read `health` with the component's getter in `begin_play`, since the event only reports changes.
+
+The tests are `plugins/installed/tests/game_loop.rs` (a packaged, headless game using only Blueprints) and the unit tests in `plugins/vendor/gameplay/src/health.rs`.
+
+## Score, finding objects, interaction and match time
+
+### Score
+
+A Blueprint variable cannot be read from another object, but a component's value can. `ScoreComponent` therefore holds `score`, with `add_points` and `reset_score`, and can be read by going from `Get Game State` to the component to `score`. Put it on the Game State for a team score, or on a controller or character for a personal one. `On ScoreChanged` (with entity, score and delta) is raised on the object's channel and globally, for HUDs and win conditions.
+
+### Finding objects
+
+The nodes `Find All Objects of Class`, `Count Objects of Class` and `Find Nearest Object of Class` (`world::find_all_of_class`, `count_of_class` and `nearest_of_class`) answer questions such as which doors to open or how many enemies are left. An object destroyed in this frame is left out, and one spawned in this frame appears in the next frame.
+
+### Interaction
+
+Two components make "press a key to use this" work. `InteractableComponent` (with `prompt`, `enabled` and `extra_reach`) marks what can be used. `InteractorComponent` (with `reach`, `half_angle_deg` and `interact`) goes on whoever acts. Its focus is the nearest interactable within reach and in front of it, where "in front" follows the camera's control yaw when the camera follows the actor, and the object's -Z axis otherwise.
+
+`On InteractionFocusChanged` (with entity, target and prompt) drives the "press E" text, and the prompt is empty when nothing is in reach. `On Interacted` (with entity and instigator) is raised `Self`-scoped on the thing used, and globally.
+
+To wire it up, define an input action in your project, handle `On <action>` on the character, and call `InteractorComponent.interact` from there. The default character has neither the component nor the action.
+
+### Match time
+
+The nodes `Get Match Time`, `Is Match Over` and `Was Match Won` report the clock and result. The clock starts with the game mode and stops at End Match. For a time limit, compare `Get Match Time`, or use a `delay` in the game mode.
+
+### How these events are registered
+
+The health, score and interaction events belong to the gameplay plugin (`plugins/vendor/gameplay/src/events.rs`). Each is offered by a `ComponentEventRegistration` of the component that raises it, which is the engine's extension point for a plugin's events. A name without a `Class.` part gets `On`, `Send` and `Broadcast` nodes like a built-in event. If the plugin is disabled, the events are on no hub and in no palette, and a Blueprint that names one fails to compile with a message that says which plugin it needs (`explain_disabled_plugin`; tested in `plugins/installed/tests/disabled_plugin_events.rs`). `MatchEnded` and the match clock belong to the core engine, because the match result and the game mode role live in the core game loop.
+
+Beyond events, objects can talk to each other with `Send <Event> to` an entity found by the nodes above, and with component getters and methods on that entity. Timers and spawning need nothing new: `delay`, `timer::set`, `schedule::*`, `world::spawn` and `destroy` cover them.
+
+The tests for this group are `plugins/installed/tests/gameplay_framework.rs` (one packaged, headless Blueprint project for each group of nodes) and the unit tests in the plugin's `score.rs` and `interaction.rs`.
+
+## Trait calls and HUD values
+
+### Calling a trait on another object
+
+A **trait** is a named set of methods that a class can implement (see the [traits page](/docs/engine-dev/gameplay/traits)). Two nodes work with every trait in a project, whether it is the project's own, the engine's or an enabled plugin's.
+
+The first is `trait::call::<trait id>::<method>`, shown as "Call <method>" in the category `Traits/<Trait>`. Its inputs are `target` (which means this object when left unwired) and the method's parameters. The compiler imports `trait::call@<id>.<method>`, a polymorphic native function that queues a `WorldCommand::CallTrait`. The driver applies it at the end of the script phase through the one dispatcher, so both Blueprint events and native implementers run. Trait events have no return value, so neither does this node. An object that does not implement the trait, or that no longer exists, is left alone. An object spawned in the same frame has no script yet.
+
+The second is `trait::implements`, which takes an entity and a trait id, path or name and returns a boolean.
+
+Calling a trait or method that does not exist, or with parameters different from the trait's current ones, is a compile error that names the node. A scope that discards commands, such as a level ending or the game instance shutting down, also discards trait calls made within it, just as it discards spawns.
+
+### Showing values on the HUD
+
+No new node is needed. Handlers for `ScoreChanged` and `HealthChanged` set widget parameters with `WidgetComponent`'s setters, and the clock is read with `game::match_time` on each tick (this is tested in `plugins/installed/tests/gameplay_framework.rs`). The UI and gameplay plugins know nothing about each other; your Blueprint connects them.
+
+Declarative widget binding, where a widget shows a game value without any script, was deliberately decided against. Values reach widgets through a script, as described above. The other half of that request, exposing a widget's parameters and functions as typed Blueprint nodes, is separate work.
+
+## The match and checkpoint in saved games
+
+The work in this section had not yet been run when it was written.
+
+A saved game, a level that you leave and enter again, and a kept world all hold the level's checkpoint (`game::set_spawn_point`), the match clock and the match result (`SaveData::rules`). They are restored before anything in the level begins and again after `begin_play`, so a `begin_play` that sets up a new game does not undo them (its `set_spawn_point` is dropped when the save has a checkpoint). `MatchEnded` is not announced again, so a HUD that shows the result should read `Is Match Over` and `Was Match Won` in `begin_play` or when `GameLoaded` happens. A kept world writes the clock in steps of 10 seconds. The test is `the_checkpoint_and_the_match_come_back_with_their_level` in `pulsar_game/src/save/tests/left.rs`.
+
+## Variables, protection, line of sight and multiple players
+
+The features in this section also had not yet been run when they were written.
+
+- **Player Start** is a World Settings field in `ui_level_editor` (`world_settings.player_start`, `pulsar_traits::roles::PLAYER_START_KEY`).
+- **Respawn protection** is set with `HealthComponent.spawn_protection`, in seconds, where 0 turns it off. The object takes no damage for that long after `begin_play` and `revive`. The `protect` and `is_protected` methods are available too.
+- **Line of sight** for interaction is enabled with `InteractorComponent.blocked_by_walls` (off by default). A solid collider between the interactor and an object then hides the object. The check uses the physics plugin's `raycast_all` (`gameplay/src/sight.rs`), and the physics plugin is an optional dependency.
+- **Another object's variables** can be read with `object::get_bool`, `get_int`, `get_float`, `get_string`, `get_entity` and `has_variable`, in the `Objects` category. A read sees the value as of the start of the scripts in this frame. The driver copies variables only while a loaded class imports one of these nodes (`scripting/object_natives.rs`).
+- **Trait replies** let a trait method answer. In a trait method's event, use `trait::reply_number`, `flag`, `text` or `object`; a component method's return value counts as a reply too. The caller hears `TraitReplied` (with from, method and value) on its own channel, and only the first reply counts. The reply is an event and not a value pin, because the call runs at the end of the script phase.
+- **Players** have their own nodes: `game::set_player_spawn_point` (a player's own checkpoint, which takes precedence over the level's; only the local player's checkpoint is saved), `game::player_count` and `game::player_at`.
+
+Respawning one player is done with `game::respawn`. State that belongs to a player should be kept on their controller, which survives a respawn and is found with `game::controller_of`.
+
+## What is still missing
+
+The gaps are listed with the largest first.
+
+- **Examples.** There is no template project or shipped example that is a whole game loop with a HUD.
+- **Object to object.** A trait method's default body does not run when a class places no node for it, and a trait return value is not available as a pin of the call node (that would need the virtual machine to call into another instance).
+- **Interaction.** The default character has no `Interactor` or Interact action, and there is no ready-made prompt widget.
+- **State.** There is no match phase, and a multiplayer client receives no match clock or result.
+- **Multiple players.** Other players' own checkpoints are not stored in saved games.

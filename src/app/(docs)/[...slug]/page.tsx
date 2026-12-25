@@ -74,7 +74,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
 
     return (
       <div className="doc-page">
-        <article className="doc-content max-w-4xl">
+        <article className="doc-content">
           <header className="mb-8">
             <h1 className="text-4xl font-semibold mb-4">{doc.title}</h1>
 

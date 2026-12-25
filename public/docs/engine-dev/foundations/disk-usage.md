@@ -1,0 +1,142 @@
+---
+title: "Disk usage"
+description: "Everything the engine writes to disk has a declared limit, and this page explains how to give a new cache, log or database one."
+order: 6
+source: ".agents/DISK_USAGE.md"
+sourceCommit: "90f65749d"
+---
+
+Pulsar follows one firm rule about the disk: **everything the engine generates has a declared limit.** This page explains how that rule is applied, how it is checked, and what the limits are for the main kinds of files. Read it before you add a cache, a log, a database or anything else that writes to disk.
+
+The rule exists because of real experience. One project once held a 27 GB texture cache, 7.8 GB of profiler recordings, a 4.3 GB database write-ahead log beside a database of 47 MB, and 1.2 GB of engine logs from 389 runs. Nobody had decided that any of these should be that large.
+
+The code that declares and enforces the limits is in `crates/core/engine_fs/src/disk_budget*`.
+
+## Adding something that writes to disk
+
+What you need to do depends on what you are adding:
+
+| You are adding | Do this |
+|---|---|
+| A folder or file under `.pulsar/` or the application data folder | Declare it in `disk_budget/locations.rs` with a `Policy`. |
+| A log or other stream that grows while the engine runs | Write it through `disk_budget::CappedLog`. |
+| A SQLite database in write-ahead logging (WAL) mode | Set `journal_size_limit` next to `journal_mode`. |
+| A file that is written to a temporary name and then renamed | Name the temporary (staging) file `*.tmp`. The sweep removes stale ones under `.pulsar/cache/`. |
+| A rescan that updates a database | Do it in one transaction, and write only the rows that changed. |
+
+### Choosing a policy
+
+A `Policy` states how the size of a location is kept under control.
+
+| Policy | Meant for | Enforced by |
+|---|---|---|
+| `Capped(Budget)` | Caches and disposable output | The sweep, which deletes the oldest entries |
+| `LimitedByOwner(why)` | A writer that has its own limit | That writer |
+| `UserData { warn_bytes }` | What the user made, or may want back | Nothing is deleted; the sweep only warns |
+| `DoesNotAccumulate(why)` | Settings and records that are rewritten in place | Nothing needs to be enforced |
+
+Never choose `Capped` for something that a user would miss.
+
+### When the sweep runs
+
+The sweep is the pass that enforces these budgets. `sweep_user` runs when the editor starts (from `engine/src/logging.rs`), and `sweep_project` runs when a project's first scene is created (from `engine_backend/src/scene/helio_bridge.rs`). Both run off the UI thread. A budget never removes the entries covered by its `keep_newest` setting, or anything written within its `min_idle` period, so that a second editor running at the same time keeps its files.
+
+### The one undeclared file
+
+The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its log is capped at 64 MB. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
+
+## The gate
+
+A gate is a test that fails the build when a project rule is broken. The disk gate is `crates/core/engine_fs/tests/disk_budget_gate.rs`, part of the workspace tests that continuous integration (CI) runs. It fails on three things:
+
+- A folder named under `.pulsar/` or `appdata_dir()` that `locations.rs` does not declare.
+- A WAL database without `journal_size_limit`.
+- A new file that opens with `.append(true)`. The permitted exceptions are listed in `architecture/unbounded-appends-allowed.txt`, a list that may only shrink.
+
+The gate works by reading source text, so it has blind spots. It does not see a folder name held in a constant, a path built in some other way, a file written outside these two roots, or a file that is rewritten ever larger. Code review has to catch those.
+
+## Session sync
+
+Session sync (`engine_fs::sync`) keeps project files in step between participants. It declares three locations:
+
+- `.pulsar/sync/` holds the agreed versions, which are rewritten in place. Merge bases are trimmed to 512 MiB.
+- `.pulsar/cache/sync/` is a hash cache. Partial transfers are removed after a week without use.
+- `.pulsar/trash/sync/` holds what a sync replaced or deleted. Its limit is `sync::TRASH_BUDGET`, which is 4 GiB or 32 runs. The newest run, and anything less than an hour old, is always kept.
+
+The rest of `.pulsar/trash/` belongs to the user and is never trimmed. It holds the sources that a convert-in-place import replaced and the files deleted in the file manager (`ui_file_manager::utils::trash`), each in a folder named after the moment it was moved there. Deleting something from inside the trash removes it permanently.
+
+## Logs
+
+The log of one run is at most three segments of 24 MB each: `engine.log` (the newest lines), `engine.start.log` (how the run started) and `engine.previous.log`. Logs of old runs are trimmed to 30 folders and 256 MB.
+
+A size cap limits the damage of a flood of log messages but does not fix it, and a flood pushes the useful lines out of the file. For that reason, do not log once per file, per frame or per loop pass at the `info` level. In one 84 MB log, 78 MB came from a file watcher that set the same task phase on every pass. `TaskContext::set_phase` now logs only when the phase changes.
+
+A file watcher must also not wake up in response to files that the engine itself writes. See `ENGINE_OUTPUT` in `watchers.rs`.
+
+## The derived-data cache
+
+The folder `<project>/.pulsar/cache/derived` holds derived data: cooked textures, converted mesh geometry and fallback cuts. Its limit is set by `streaming.derived_cache_mb`, which defaults to 32768.
+
+The limit is applied when a project opens and also while it is open. When a write would pass the limit, the thread doing the writing removes the least recently used files until the folder is one sixteenth below the limit. Files that are currently memory-mapped stay until they are released, so the folder can be over its limit in the meantime. A write that would leave less than 2 GiB free on the disk is not made at all; the data stays in memory, and the log reports this once. Temporary files (`.*.tmp`) left behind by an interrupted write are removed at the next pruning that happens at least an hour after they were written.
+
+## Driver pipeline cache
+
+Helio, the renderer, saves the pipelines that the graphics driver has compiled in the file named by `PULSAR_PIPELINE_CACHE`, with one file per graphics API (`pipeline_cache.dx12.bin` and `pipeline_cache.vulkan.bin`). The location depends on what is running:
+
+- The editor keeps its files in `<target>/pulsar/` or in the user cache folder.
+- A game run from its project keeps them in `.pulsar/cache/`.
+- A packaged game keeps them in the player's cache folder.
+
+Each file is rewritten in place, through a `*.tmp` file and a rename, after a build that changed it. It is never larger than 384 MiB (`MAX_CACHE_FILE_BYTES` in `helio_core`); a larger file is removed and the cache starts again. Temporary files left by a killed process are removed at the next save once they are an hour old. Note that the editor's two folders lie outside the two roots that the gate reads.
+
+## Level copies
+
+A file named `<level>.bak` may appear beside a level. It is the level as it was before the first editor save that put into it a class that older editors cannot read (`pulsar_class::records::NewerFormatClassRegistration`). There is at most one per level file, it is the size of that file, and it is never rewritten, so in kind it does not accumulate (the gate does not see project files). It belongs to the user, and nothing deletes it.
+
+## Generated files beside assets
+
+Some generated files are written next to the assets they were made from, so that they can ship with them.
+
+### Impostor atlases
+
+An impostor atlas is a set of pre-rendered pictures of a mesh, used to draw it cheaply at a distance. The atlases are written by `meshes_component::impostor_store` beside the `.mesh` file they belong to, one file per mesh and set of materials (`tree.mesh.impostor`, `tree.mesh.<variant>.impostor`). Each is rewritten in place when the mesh, its materials or the bake settings change, so they never accumulate (the gate does not look in `assets/`).
+
+The bake settings bound the size of one file: the 12x12 views are at most `bake_max_resolution` (448) texels a side. With the default texel size (`bake_texel_cm` of 5.5), the file for a 20 m tree is about 440 MB uncompressed, which is about 2.2 times the size of a fixed frame of 256. If the mesh's folder cannot be written, the atlas is kept in `.pulsar/cache/impostor/` instead. That folder is capped by `impostor_store::CACHE` at 16 GB and 1,024 files, enforced after each save.
+
+### Clade files
+
+Clade is the engine's system for drawing and storing plants. It produces several kinds of files, all of which are rewritten in place and therefore do not accumulate.
+
+**Plant sources** (`.plantsrc`, defined in `helio_clade_format::source`) describe a plant's pieces and the transforms that place them. They are the input to the Clade cook, the step that turns a source into the data the renderer draws. They are the user's own assets, written beside the model they come from, or written by the species generator, through a `*.tmp` file and a rename. No budget ever deletes them. Each file is limited to `helio_clade_format::source::MAX_SOURCE_BYTES` (512 MiB), and both encoding and decoding refuse a larger one. For scale, a composed beech of 52 million triangles is 6.3 MB.
+
+**Cooked plants** (`.clade`, defined in `helio_clade_format::cooked`) are written by the meshes' `clade_prepare` step, through `meshes_component::clade_store`, beside their source (for example `beech_B.plantsrc` becomes `beech_B.clade`), and they ship with it. A file is rewritten when the source, the cook revision or the cook options change. Each is limited to `helio_clade_format::cooked::MAX_ASSET_BYTES` (256 MiB), refused on both encode and decode; `beech_B` is 9.2 MB. If the source's folder cannot be written, the cooked file goes to `.pulsar/cache/clade/`, capped by `clade_store::CACHE` at 8 GiB and 1,024 files, enforced after each save.
+
+**Cook reports** (`.cladereport`, `helio_clade_build::report`) are written by `clade_prepare` through `Store::report` beside the `.clade` file. Each is limited to `report::MAX_REPORT_BYTES` (16 MiB); `encode` truncates a longer report and sets a truncated flag. A report whose folder cannot be written goes to `.pulsar/cache/clade/` under the same `clade_store::CACHE`. A stored plant that loads keeps the report it already has.
+
+**Plant edit layers** (`.plantedit`, `helio_clade_build::layer`) are written by the Clade editor beside the source, rewritten in place through a `*.tmp` file and a rename. A file above `layer::MAX_EDIT_BYTES` (16 MiB) is refused on both read and write.
+
+### Data derived from a mesh
+
+A mesh with no plant source beside it gets one derived from the mesh itself (`clade_store::source_for` and `derive`; the [Clade performance plan](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/CLADE_PERF_PLAN.md) records the design). Because everything derived this way can be made again from the mesh, all of it is kept in `.pulsar/cache/clade/` under the same cap, and `Store::save` enforces the cap for any file it writes there.
+
+Each mesh has at most five files there, all named by the hash of the mesh's path in the project and each rewritten in place:
+
+- the source (`.plantsrc`, limited by `MAX_SOURCE_BYTES`);
+- its stamp (`.cladederived`, a few lines of text, at most 16 KiB);
+- the cooked plant;
+- the composed plant;
+- the cook report.
+
+If a derived cook fails the fidelity gate (the check that the cooked plant still looks like the mesh), only the stamp is left, recording the reason.
+
+### Clade editor files
+
+The Clade editor's viewport writes two files of a few kilobytes each in `.pulsar/cache/clade_preview/`: a layer containing one plant and the level that names it. They are named after the plant, rewritten in place, and held to 4 MiB and 64 files (`preview::CACHE`) after each write. The editor's layout is a single file under 200 bytes, `configs/clade_editor_view.json`, also rewritten in place.
+
+The editor also saves pictures of whole trees (`clade_editor::pictures`): the plant seen at a distance, its original mesh, and the difference between them. These are files in `.pulsar/thumbnails/` named `clade-<hash>.png`, each a few hundred kilobytes at most, and they fall under that folder's own budget of 256 MB and 20,000 entries. There are at most 38 pictures for each plant and size. Each name is a hash of the plant's bytes, its textures and its original, so a changed plant writes new pictures and the sweep removes the old ones. Pictures of individual parts are drawn faster than a file can be read, so they are never written. The file drawer's own 128-pixel thumbnail of a `.clade` or `.plantsrc` file (`clade_editor::thumbnail`) is one more file of the shared thumbnail service, under the same budget.
+
+## Limits not yet covered
+
+The folder `.pulsar/profiling/` is only warned about, because the recordings in it belong to the user. Older SQLite recordings (`.db`) are far larger than the current `.pprec` format.
+
+Build output (`target/`) is handled separately. See the section "Disk and target directories" in the engine repository's `AGENTS.md`.

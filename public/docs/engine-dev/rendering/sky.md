@@ -1,0 +1,136 @@
+---
+title: "Sky texture layer"
+description: "How the atmosphere component draws the sky, including picture backgrounds, night clouds, stars, shooting stars and multiple planets."
+order: 4
+source: ".agents/SKY.md"
+sourceCommit: "90f65749d"
+---
+
+The sky in Pulsar is drawn by the `AtmosphereComponent`, which lives in `plugins/vendor/sky`. It draws the atmosphere, clouds, procedural stars, shooting stars and the disks of directional lights that have them, such as the moon. The **sky texture** is one more layer in this stack: an equirectangular panorama (a picture that wraps all the way around the viewer) drawn *behind* all of the other layers.
+
+This page explains how the layers combine, how to control them, and what the sky does at night, over distance and with several planets.
+
+## How the layers combine
+
+```
+panorama (additive, × air transmittance × darkness)
+  + atmosphere sky-view LUT           (already in the radiance)
+  + directional-light disks / emitter disks (moon)
+  + procedural stars + shooting stars (only when night_sky_enabled)
+  → clouds composite over the result
+```
+
+Each layer has its own switch on the component (`sky_texture_enabled`, `night_sky_enabled`, `shooting_stars_enabled`, `clouds_enabled`). Turning on the texture never turns off a procedural layer, and the reverse is also true. The panorama affects appearance only. Scene lighting, including moonlight, comes from `LightComponent`s.
+
+## Controls
+
+The following properties are in the **Sky Texture** category, except for the sky rotation angles, which are in the **Night Sky** category.
+
+| Property | Meaning |
+|---|---|
+| `sky_texture_enabled` | Off by default, so saved levels load unchanged |
+| `sky_texture_file` | A project texture asset (`TextureSrc`, chosen with the asset picker and stored as its asset id), in `.hdr`, `.exr`, `.png` or `.jpg` format. Levels saved with a path relative to the project still load. With no file chosen, only the procedural sky is drawn. |
+| `sky_texture_intensity` | Radiance multiplier. The default is 10, because the CC0 layers are physically faint. |
+| `sky_texture_opacity` | The share from 0 to 1 that is added over the atmosphere |
+| `sky_texture_{yaw,pitch,roll}_deg` | The orientation of the panorama in the sky: yaw about Y, then pitch about X, then roll about Z |
+| `sky_{yaw,pitch,roll}_deg` (Night Sky) | Turns the whole sky, in the same order: stars, shooting stars and panorama together. The sun and the moon are lights and stay where they are. Turning the sky rebuilds nothing, so it can be animated. |
+
+## Day and night
+
+The panorama, stars and shooting stars fade according to the brightness of the directional lights, not according to a test against the horizon. Once per frame, the sky's resolve kernel (`resolve` in `atmosphere_luts.wgsl`) adds up the luminance of each light, weighted by its elevation (`daylight`), and maps the sum to a darkness value from 0 to 1 (`sky_darkness_of`). The sky is fully dark below about 0.05 and fully day above about 0.6. For comparison, the default sun is about 2 and the default moon is 0.025. The result is stored in `SkyLayersFrame::night.x`, and both the composite and the clouds read that one value. This means that a dim moon being in the sky does not end the night. The panorama is not a daytime backdrop. The module `helio_pass_sky::night` is the CPU twin of these constants and formulas, and `tests/night.rs` holds it to the WGSL.
+
+On a planet (`PlanetAtOwner`), a light's elevation is measured from the camera's own horizon, where "up" is away from the planet's centre, so a round planet has a night side and sunrises. A flat ground level (`GroundAtOrigin`) has world +Y as up wherever the camera is. Above the air, the stars and panorama appear regardless of the sun, fading in from 15% to 45% of the way up.
+
+## Clouds at night
+
+The moon is not part of the sky component. It is a directional `LightComponent` with an emitter disk. The clouds add up every directional light, each with its own direction and radiance (`cloud_directional_radiance`), and use the air's irradiance (`sky_table_eval`, also per light) as their ambient light.
+
+At the engine's exposure, the authored moon (0.025, against 2 for the sun) scatters only about 0.002 towards the eye. The airglow and starlight that light a real night are not part of any light, so without help the clouds would render as black blobs. Two settings in the Night Sky category of the `AtmosphereComponent` (visible in World Settings and the inspector) add what the sum lacks. Both are multiplied by the darkness value, so a lit day is bit-identical.
+
+| Property | Meaning |
+|---|---|
+| `night_cloud_light` | Linear radiance of the airglow and starlight that fills the clouds, in the sky table's unit (irradiance over pi), with a cool tint (`CLOUD_NIGHT_TINT`). It is an ambient light that reaches what the moon does not: thin parts, sides turned away and cores. Default 0.02. |
+| `cloud_moon_boost` | Stops (EV) by which a celestial body (a light whose emitter disk is enabled, `sky_is_celestial`) lights the clouds more brightly in the dark than it is authored, imitating an eye adapted to the night. A value of 0 leaves it as authored. Default 5. |
+
+The moon's phase is expressed by the authored intensity of its light (the disk is already shaded according to the direction of the other lights). Its elevation and the air in front of it are accounted for through the transmittance table, in the same way as for the sun, so a low moon is dimmer and warmer. Stars behind thin cloud show through according to the cloud's transmittance, because the composite multiplies the sky by `1 - opacity`. Zeroed rows, from a host that sets neither setting, leave the clouds as they were before.
+
+## Atmosphere defaults
+
+A new `AtmosphereComponent` uses `AtmosphereRow::earth()`, the reference values from Hillaire 2020, on flat ground. Coefficients are per kilometre and heights are in kilometres.
+
+| Value | Default |
+|---|---|
+| Planet radius and air thickness | 6360 km and 100 km |
+| Rayleigh scattering and scale height | (5.802, 13.558, 33.1) e-3, 8 km |
+| Mie scattering, absorption, scale height and g | 3.996e-3, 0.404e-3 (extinction 4.4e-3), 1.2 km, 0.8 |
+| Ozone absorption, peak height and width | (0.65, 1.881, 0.085) e-3, 25 km, 30 km |
+| Ground albedo and sun angular radius | 0.3, 0.004675 rad |
+| Aerial perspective density | 1 |
+| Clouds | Off (they have a cumulus shape when turned on) |
+
+A level may author hazier air. The foliage benchmark level, for example, uses a `mie_scattering` of 0.004 and a `mie_scale_height_km` of 6. That is a choice made by that level and not the default.
+
+## Aerial perspective
+
+Aerial perspective is the effect of the air between the eye and a distant surface or cloud. The engine computes it in a volume of 32 by 32 by 32 froxels (cells of the view frustum), built by `aerial_kernel`, whose slices are spaced quadratically with distance out to the horizon and the shell past it. From space, it marches the ray per pixel instead. The authored coefficients for Earth describe clear air (a few percent over kilometres), so distant land keeps its contrast.
+
+The property `aerial_perspective_density` (Atmosphere category, default 1) scales the scattering and absorption of this near air only (`sky_aerial_air`). The sky, the sun's colour and the ambient light keep the authored air, and there is no added cost. Large values make distant land differ from the sky at the horizon. The row stores the value minus one, so a zeroed row is unchanged.
+
+## Stars and shooting stars
+
+Stars and shooting stars are both drawn in `atmosphere_composite.wgsl` (`night_radiance`) and share one look: `point_light` (a core with a faint halo, never drawn thinner than about a pixel, with its light spread to match so that sources smaller than a pixel do not blink), `star_color` (a palette from blue-white to orange) and `star_brightness`.
+
+A shooting star (`meteor_radiance`) is a head that crosses a short great-circle path (5 to 25 degrees, lasting 0.35 to 1.1 s at speed 1), starting 8 to 80 degrees above the horizon and heading mostly downward. The property `shooting_star_style` chooses how it is drawn. The schedule and paths are the same for both styles.
+
+- **Meteor**, the default: its brightness follows a light curve that peaks late and burns out quickly. Most are as bright as a bright star, and a few, following a power law, are far brighter. The train behind the head glows as the head did when it passed and decays (to e^-2.5 at `shooting_star_length` behind the head), so it briefly outlives the head.
+- **Star**: the head is one of the night's stars, with the same size, colour and brightness rules, plus four extras that are each off at 0: `shooting_star_flare` (3), `shooting_star_trail` (0.6), `shooting_star_afterglow` (0.4 s) and `shooting_star_heat` (0.5, a white tint). The extras have no effect in the Meteor style.
+
+Shooting stars arrive as a Poisson process at `shooting_star_rate` per minute. Time is divided into slots of fixed candidates, each present by chance, so several can share the sky at irregular times while each pixel tests only a bounded few.
+
+## Constellation lines
+
+The setting `constellation_lines` (Night Sky, off by default) joins every pair of procedural stars with a hairline. The light of a line is the product of the two stars' brightnesses, raised to `constellation_selectivity` (1.5), times a Gaussian of their separation (`constellation_reach`, 1 star spacing). `constellation_brightness` (0.06) is relative to `star_brightness`. The lines turn with the night sky.
+
+When the setting is off, it costs one branch. When it is on, every visible night-sky pixel gathers the stars in a bounded window (at most 11 by 21 cells and 28 stars) and tests their pairs (at most 378). This is a large cost per pixel that has not been timed on a GPU, so it is intended for skies where the figures are wanted.
+
+## Several planets
+
+A level has one sky over its ground (`AtmospherePlacement::GroundAtOrigin`, enforced by the level rule `ONE_GROUND_SKY`) and any number of planets with air (`PlanetAtOwner`). Each frame, `resolve` chooses the frame's sky: the atmosphere the camera is inside, or, from space, the one that looks largest. The tables, clouds and aerial volume, and everything that fog, global illumination, water and materials read, come from that sky.
+
+The next four largest atmospheres are drawn as shells (`SkyAir` in `sky_layers.wgsl`). The composite marches each one over the pixels it covers (`vs_shell`, `fs_shell`), farthest first, with its own transmittance and multiple scattering tables, behind or in front of the frame's sky as the ray meets them. From space, the frame's sky is marched the same way, so nothing visibly changes when two of them swap places. The clouds of the frame's sky fade out as another atmosphere comes to look as large, because a shell has no clouds. A level with a single atmosphere draws no extra pixels. The stars and panorama belong to the level, and the first row that has either one brings them. Tables are rebuilt when a medium changes, not when its planet moves. Clouds turn with the world's axes and not with a spinning planet.
+
+## Data flow
+
+This section describes how the component's settings reach the GPU.
+
+- The row carries `sky_texture_source` (`helio_pass_sky::sky_texture::source`: either none, or `FILE | index` into a table of resolved paths), `intensity`, `opacity`, and `yaw`, `pitch` and `roll`. It also carries the sky's own three angles (in the last words of the row, left out of the hash that rebuilds the tables) and `sun_light` (a `u32`, where `0` means fall back to the brightest directional light and `row + 1` is a row id in the light list; this replaces the older assumption of `lights[0]` in `atmosphere_luts.wgsl`). Together this makes a 384-byte (96-word) `AtmosphereRow`. `AtmosphereRow`, `host_rows` and the sky's own layers (`SkyLayers` in the sky plugin's `sky_layers.wgsl`) name these fields identically.
+- The row is the frame's medium (`SkyMedium`, in `frame_sky.wgsl` of `helio-frame-api`) followed by the sky's own layers (clouds, weather, night sky and panorama). The resolve kernel writes two things: the frame's `sky_frame`, which other kinds read (the medium, the suns and the irradiance), and the sky's `sky_layers` (`helio_pass_sky::SKY_LAYERS`), which only the sky's passes read.
+- The CPU needs the source in order to keep the correct texture resident, but the row is resolved on the GPU. The component's SceneDB dispatch therefore publishes it with `sky_texture::set_requested`, by row. `sky_texture::requested()`, which the composite pass reads, returns the source of the first row that brings a night sky, which is the row `resolve` takes it from.
+- The component resolves `sky_texture_file` to a path (`sky_texture_path`): an asset id goes through the project file index (`path_for_asset_id_kind("texture", id)`, as every texture reference does), and an older path is resolved under the project folder. If the index does not know the id, a warning is logged and the procedural sky is drawn.
+- `SkyTextureCache` decodes the file, caps it at 4096 pixels wide and builds its mips on a worker thread, and then uploads one `Rgba16Float` texture (bindings 11 and 12 of the composite). While it loads, a 1×1 black texture is bound, and because the layer is additive nothing flashes. Turning the layer off frees the texture. Files are reloaded when they are modified.
+- `.hdr` and `.exr` files are treated as scene-linear. The 8-bit and 16-bit formats are treated as sRGB and are converted to linear on load.
+- The centre of the image looks along -Z, its top is +Y, and the u coordinate wraps around the horizon. `direction_to_uv` is the CPU twin of the WGSL and is tested against it by comparing the text.
+
+## CC0 panorama presets
+
+No panorama is embedded in the engine and no build downloads anything. The sky feature has no `build.rs`, so a binary that links the sky carries none of the roughly 25 MB that the presets once added, and builds work offline.
+
+The presets are **Deep-Space Skybox by Toolbench**, released under CC0 1.0 (https://toolbenchdev.com/gamedev/cc0-game-assets/deep-space-skybox/). They consist of galaxy and nebula layers without stars. The editor offers them as **starter content** (`ui_level_editor::extend::StarterContent`, registered by the `editor.rs` of `sky_plugin`): choose "Starter Content" and then "Sky Panoramas (CC0 Deep-Space)" in the Tools menu. The menu shows the licence, checksum and destination before installing. The shell downloads the pinned archive on a worker thread, with progress and cancellation, and checks its SHA-256 against the registration. Then `install` in `plugins/vendor/sky/editor/src/panoramas.rs` writes the following into the project's `assets/sky/deep-space/` folder through `engine_fs::virtual_fs`:
+
+- the two layers, unchanged;
+- `deep_space_galaxy_nebula_4k.hdr` (the galaxy plus six times the nebula, which was the former default look);
+- `CREDITS.md` and `LICENSE-CC0-1.0.txt`.
+
+The file index lists these as texture assets, so you can pick one in the Sky Texture property. A game carries only the file it uses. The outcome of an installation (done, failed with the reason, or cancelled) appears as a notification and in the menu's line for the last attempt. See "Starter content" in `PLUGIN_SYSTEM.md`.
+
+## Known limits
+
+- The installer needs the network and a local project. Its menu, notifications and picker have not yet been exercised in a real editor session; the flow beneath them is covered headlessly by `plugins/vendor/sky/tests/starter_content.rs`.
+- The sky pass keeps its own single resident panorama. It is not part of the SceneDB texture asset and streaming system.
+- The panorama does not rotate with the sun, so you must orient it by hand.
+- The panorama contributes no image-based lighting or ambient light.
+
+## Related pages
+
+- [Render pipelines and render graphs](/docs/engine-dev/rendering/render-graph)
+- [Camera lens](/docs/engine-dev/rendering/lens)

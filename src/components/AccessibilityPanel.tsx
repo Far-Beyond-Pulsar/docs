@@ -13,7 +13,7 @@ export interface AccessibilitySettings {
 
 const defaultSettings: AccessibilitySettings = {
   dyslexiaFont: false,
-  fontSize: 'normal',
+  fontSize: 'large',
   highContrast: false,
   increaseSpacing: false,
   reduceMotion: false,
@@ -84,6 +84,8 @@ export default function AccessibilityPanel() {
 
   // Load persisted settings on mount
   useEffect(() => {
+    // The default text size is a class too, so it must be applied without saved settings.
+    applySettings(defaultSettings);
     try {
       const saved = localStorage.getItem('accessibility-settings');
       if (saved) {
@@ -213,9 +215,9 @@ export default function AccessibilityPanel() {
               <div className="flex items-center gap-1" role="group" aria-label="Text size options">
                 {(
                   [
-                    { value: 'normal', label: 'A', title: 'Normal text size', className: 'text-xs' },
-                    { value: 'large', label: 'A', title: 'Large text size', className: 'text-sm' },
-                    { value: 'larger', label: 'A', title: 'Extra large text size', className: 'text-base' },
+                    { value: 'normal', label: 'A', title: 'Small text size', className: 'text-xs' },
+                    { value: 'large', label: 'A', title: 'Default text size', className: 'text-sm' },
+                    { value: 'larger', label: 'A', title: 'Large text size', className: 'text-base' },
                   ] as const
                 ).map(({ value, label, title, className }) => (
                   <button

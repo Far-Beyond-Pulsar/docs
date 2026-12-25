@@ -1,0 +1,118 @@
+---
+title: "Continuous integration"
+description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
+order: 2
+source: ".agents/CI.md"
+sourceCommit: "90f65749d"
+---
+
+Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
+
+## The workflows
+
+| Workflow | When it runs | What it does |
+|---|---|---|
+| `ci.yml` | Pull requests that are not drafts, pushes to `main`, nightly and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
+| `workflow-lint.yml` | Pull requests, pushes to `main`, nightly and manually | Lints the workflows, actions and Dependabot configuration with `jactionlint` |
+| `live-edit.yml` | Pull requests that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
+| `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `main`, nightly and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
+| `security.yml` | Pull requests that touch manifests, and weekly | A dependency review (which needs the repository's dependency graph enabled) and `cargo audit` |
+| `release.yml` | A push to `main` with a version bump | The full release gate, then `package-engine.yml`, signing and publishing. The release stays a draft without the Windows x64 editor. |
+| `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
+| `pr-release-guard.yml` | Pull requests | Blocks commits marked `[FORCE-RELEASE]` |
+| `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS x86_64 and arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
+| `welcome.yml` | A first issue or pull request | Greets a new contributor |
+
+Windows builds use the release profile in `ci.yml` and `release.yml`. A debug build of `wgpui_dylib` exceeds the linker's limit of 65535 exports (error LNK1189), and even `cargo check` links it, because some build scripts do.
+
+The cargo steps of the smoke test job each build and then run a single package selection that includes `scenedb_impl`, `profiling_impl` and `pulsar_workspace_hack`. This matters because `cargo test` does not build the implementation libraries, and a different selection would rebuild the shared libraries under the same file names, which implementations built earlier cannot load into. [Build lessons](/docs/engine-dev/building/build-lessons) explains why.
+
+## Cost rules
+
+- Pushing a branch does not run CI; the pull request does. A new push cancels the superseded run for that pull request.
+- Changes that touch only documentation, and draft pull requests, skip CI.
+- Tests run on Linux only. Windows and macOS minutes are spent on `main` and nightly.
+- Tests that need a GPU are excluded by `.config/nextest.toml` (the `ci` profile).
+- To run a full cross-platform pass on a branch, use `gh workflow run CI --ref <branch> -f full=true`.
+
+### Caches
+
+Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `main` and the nightly run (`cache-save-if`), because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
+
+### The TODO check
+
+The Linux job also runs `cargo run -p todo_check`. It scans the source and configuration files tracked by Git in this repository (not the submodules) for TODO comment markers that lack an issue reference, such as `#123` or a GitHub issue URL. Existing TODOs without a reference are reported too, and they must be linked to issues before this check can pass.
+
+## Release versions
+
+The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. Every version below 1.0.0 is an alpha by policy, but it is released normally: a full release that is marked Latest, with the `:latest` image and the normal Discord post. A suffix such as `0.4.0-beta.1` is only for a declared beta. In that case `release.yml` publishes a pre-release that is not Latest, pushes no `:latest` image and posts a pre-release message. The Hub and the update check follow the Latest release.
+
+## Tests below version 1.0.0
+
+While the engine version is 0.x.y, only one test runs. `ci.yml` skips its test steps (the SceneDB test gates and both nextest steps) and the packaging smoke test job, and `release.yml` skips the unit tests. Formatting, clippy, the guards, the compile checks, the lockfile check and the audit still run and block as always, and `package-engine.yml` still checks that the packaged editor loads. From 1.0.0 onwards, everything runs, and the unit tests block a release.
+
+The one test that does run has its own job, `plugin-costs`. It is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in `PLUGIN_SYSTEM.md`). It builds the plugins as a game links them, without optimization, so it checks no times.
+
+## Clippy warnings
+
+Clippy in `ci.yml` uses the same allow list as `release.yml` (`-A warnings` plus a few named lints), so warnings are reported but do not fail the run, while errors and deny-level lints do. Locally, `just clippy` still denies warnings. So that new warnings in this repository's own crates are not hidden among those of the submodules, `ci.yml` also lints the libraries and binaries without `-A warnings` and counts the warnings from the crates outside the submodules (`scripts/clippy-warning-count.ps1`, which adds a table to the job summary). The step fails when the count is above the number in `architecture/clippy-warnings.txt`, and that number may only go down (issue #2295).
+
+The build of the whole workspace's tests links only while `tools/workspace_hack` is current; see section 2 of [Build lessons](/docs/engine-dev/building/build-lessons).
+
+## Release notes
+
+The body of a release is written by AI. If that job fails, the list of commits since the previous tag is used, if it fits in a release body. Otherwise the body says "Release notes coming soon.", and you edit the release afterwards. Missing notes never stop a release.
+
+The script `.github/scripts/generate_release_notes.py` checks each response before parsing it (the call to compare or list commits, and then the call to GitHub Models). A status other than 200, an empty body, a content type that is not JSON or invalid JSON fails the job, naming the request, the status, the content type and the first 300 characters of the body.
+
+## Release packages
+
+The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`, `pulsar_engine-macos-<arch>.app.zip` or `pulsar_engine-linux-<arch>.tar.gz`. A release has one `SHA256SUMS` file covering every asset, and one cosign signature of it (`SHA256SUMS.sig`). An archive contains:
+
+- the editor with every plugin linked in;
+- the shared libraries `wgpui_dylib`, `ui_dylib`, `helio_dylib`, `reflection_dylib`, `scenedb_api` and `profiling_api`;
+- the implementation libraries `profiling_impl` and `scenedb_impl`;
+- Rust's standard library for the target;
+- `DirectML.dll` on Windows;
+- `manifest.json`, which records the version, target, commit and `entry`, and lists every file with its size and hash. An installer checks this file and runs from it.
+
+The layouts are chosen so that Hubs released before the packages existed can still install them, so keep them.
+
+| Platform | Layout |
+|---|---|
+| Windows | One folder in the zip (old Hubs flatten it) |
+| Linux | Files at the top of the tar.gz (old Hubs do not flatten a tar archive) |
+| macOS | `Pulsar.app` at the top of the zip, with files in `Contents/MacOS`, `manifest.json` in `Contents/Resources`, and paths relative to `Pulsar.app` |
+
+An old Hub accepts any asset whose name contains its operating system and architecture words when nothing else matches. No other asset may therefore carry both words, and so the relay is named `pulsar-relay-{win-x64,gnu-x64,gnu-arm64,darwin-arm64}`.
+
+The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere and checks that the editor loads. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash. A release requires the Windows x64 build. Linux i686 and armv7 are experimental in the build matrix. The editor is not released for 32-bit Windows, although games can still be built for it.
+
+## Shared library releases
+
+The shared UI, reflection, profiling, SceneDB and renderer libraries (see "Shared libraries" in `.agents/PLUGIN_SYSTEM.md`) are released from the repository that owns each one. Each repository's `sdk-release.yml` is a short caller of one reusable workflow in this repository, `.github/workflows/library-release.yml`. When the version of its `*_dylib` crate is bumped, it builds five platforms (Linux x86_64, Windows x86_64 and arm64, and macOS x86_64 and arm64; wgpu's DirectX 12 shader compiler has no 32-bit Windows build). It publishes the following under the tag `shared-v<version>`, a series of its own so that the repository's other releases never count as it:
+
+- the library, and on Windows its import library;
+- `<package>-<platform>-sdk.tar.gz`, a Cargo SDK with the crates inside the library already compiled ([Cargo-SDK](https://github.com/Far-Beyond-Pulsar/Cargo-SDK), `cargo sdk`);
+- `<package>-<platform>-manifest.json`, which records the toolchain, the source and the hash of the `Cargo.lock` it was built with.
+
+The SDK is cut from `sdk_roots` (`tools/sdk_roots`), a package that depends on all six libraries and on the feature pin, so one build covers the whole chain. Helio sits on top of this, and Helio's SDK holds every crate of the six.
+
+### How plugin builds use the SDK
+
+Plugin builds fetch the SDK with `cargo sdk fetch` and run `cargo build` under `cargo sdk exec`, so the crates inside the libraries are served instead of compiled. A plugin release first checks that every library has a release (a different `Cargo.lock` only produces a warning). The libraries are released first, and then the plugins and the engine.
+
+The engine release and the nightly build do **not** use the SDK. A served crate is matched by its Cargo hash, which for a path dependency does not cover the source, so an SDK released before the current Helio pin (with the same version) hands out old code. This broke the nightly build of 2026-12-02 (`helio-tasks` lacked new trait methods). macOS plugin builds do not use the SDK either, because a stale `ui_dylib` broke their link (issue Pulsar-Native#2064). Windows and Linux plugin releases still carry this risk until the SDK is matched to the source commits it was built from.
+
+### What makes the SDK match
+
+Cargo derives the hash in a crate's file name from its source, features, dependencies, profile, target, flags and compiler. Builds of the same workspace can give a crate different features depending on what else is in the build, and under resolver 2 the copy used by a build script or procedural macro is unified separately from the copy used by target code. The crate `tools/workspace_hack` (generated by `cargo run -p hack_gen` and checked with `--check`) lists every crate inside the libraries with the union of its features, both as a dependency and as a build dependency, for each platform. The engine, every plugin build and `sdk_roots` include it, so every build resolves to the same hashes. Regenerate it whenever a dependency of a library or plugin changes.
+
+Measured on Windows x86_64 with one plugin and an empty target directory, a build took 640 seconds without an SDK and 222 with one (see `docs/benchmarks.md` in Cargo-SDK). The SDK for one platform is about 1 GB compressed. A release asset is limited to 2 GiB, and the workflow fails above that limit.
+
+The shared library mechanism has been verified on Windows x86_64 only. The Cargo configuration for the other five platforms (`prefer-dynamic` and rpath) and the export of native libraries are untested until their CI runners pass.
+
+## Related pages
+
+- [Build lessons](/docs/engine-dev/building/build-lessons)
+- [Building a game](/docs/engine-dev/building/game-build)

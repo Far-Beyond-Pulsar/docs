@@ -1,0 +1,78 @@
+---
+title: "ECS (pulsar_scenedb)"
+description: "SceneDB's World: entities, writes, queries, change journals and the schedule."
+order: 2
+source: ".agents/ECS.md"
+sourceCommit: "90f65749d"
+---
+
+Pulsar stores its scene in an *entity component system* (ECS). In an ECS, an *entity* is just an identifier, a *component* is a piece of data attached to an entity, and *systems* are functions that process components. The engine's ECS is the `World` type provided by SceneDB (the `pulsar_scenedb` crate, in the SceneDB repository). The `World` is an archetype store with dense `u32` component ids, and it also owns the scene's change journals, object subscriptions and GPU mirror. An older crate called `pulsar_ecs` no longer exists.
+
+This page describes the `World` itself. The [Scene data](/docs/engine-dev/scene-data/scene-data) page describes how Pulsar arranges scene objects and components inside it, and SceneDB's README documents the full API.
+
+## Entities
+
+An entity is a packed `u64` value (`#[repr(transparent)]`). The low 32 bits are the slot index, and the high 32 bits are a *generation* number. Because the generation changes when a slot is reused, an old handle to a recycled slot is rejected (you can check with `World::is_alive`). `Entity::DANGLING` is a special value used as a placeholder.
+
+## Writing data
+
+Every write goes through the `World`, which runs the same hooks no matter which path is used. These hooks update the change journal, notify object subscriptions and update the GPU mirror.
+
+```rust
+let e = world.spawn();
+world.insert(e, Transform::default());          // typed insert / overwrite
+world.get_mut::<Transform>(e).unwrap().scale = [2.0; 3]; // write on guard drop
+world.insert_dyn(e, boxed_value)?;              // type-erased insert
+world.get_dyn_mut(e, component_id);             // type-erased write guard
+world.remove::<Transform>(e);
+world.despawn(e);
+```
+
+A `get_mut` call returns a guard object, and the write happens when the guard is dropped. If you only read through the guard, it does not count as a write.
+
+## Archetypes and component ids
+
+Entities that have the same set of components share an `Archetype`, whose components are stored in tightly packed columns indexed by `ComponentId`. The function `component_id::<T>()` assigns an id to a type the first time it is used and caches it for each thread.
+
+## Queries
+
+A query lists all entities that have a particular set of components. The `WorldQuery` trait is implemented for `&T`, `&mut T`, `()` and tuples of these.
+
+```rust
+for (entity, (transform, velocity)) in world.query::<(&Transform, &Velocity)>() {
+    // ...
+}
+```
+
+A query visits every matching archetype. Code that processes changes incrementally therefore does one full scan at the start and then follows a change cursor, instead of querying again every frame.
+
+## Change journals and subscriptions
+
+There are two ways to find out that data has changed.
+
+- A *change cursor* is opened with `world.open_change_cursor::<T>()` and read with `world.read_changes(&mut cursor, &mut out)`. It returns every insert, write and removal of `T` since that reader last looked, and each reader has its own cursor. If the result is `ChangeRead::Overflowed`, the reader has fallen too far behind and must scan everything again.
+- A *subscription* is made with `world.subscribe_object(object, callback)`. The callback is called inside every write to the object's components, with the new value. Subscriptions are intended only for views, such as parts of the user interface.
+
+The [Observers](/docs/engine-dev/scene-data/scene-data#observers) section of the Scene data page says more.
+
+## The schedule
+
+A `Schedule` is an ordered list of systems.
+
+```rust
+pub type SystemFn = Box<dyn FnMut(&mut World, GameTime) + Send + 'static>;
+
+let mut schedule = Schedule::new();
+schedule.add_system("physics", |world, time| { /* ... */ });
+schedule.run(&mut world, time);
+```
+
+## Actors and component lifecycles
+
+SceneDB has no concept of an actor. Everything that begins, ticks and ends does so through the [component lifecycle](/docs/engine-dev/scene-data/component-lifecycle).
+
+## Components
+
+A component class is simply a typed Rust struct. A plugin's components are marked `#[world_component]` and registered by its root crate with `p.components().class::<T>(…)` (see the [Plugin System](/docs/engine-dev/foundations/plugin-system)). The few components that belong to the engine itself use `#[register_world_component]`, from `pulsar_world_registry`.
+
+Components are mirrored to the GPU with `#[derive(SceneStore)]` and the `#[gpu]` attribute, and they are attached to scene objects as *component-instance entities*, meaning each component lives on its own entity. There is no JSON component store: component lifecycles run directly on the live typed value.

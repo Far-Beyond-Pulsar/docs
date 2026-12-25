@@ -1,0 +1,81 @@
+---
+title: "Inspector (properties panels)"
+description: "How the editor's properties panels show any amount of data through one virtualized list."
+order: 5
+source: ".agents/INSPECTOR.md"
+sourceCommit: "90f65749d"
+---
+
+An inspector, or properties panel, shows the settings of whatever you have selected and lets you change them. Selections can contain very large data, such as an array with a million entries, so Pulsar builds every properties panel on one **virtualized list**. A virtualized list creates only the rows that are on screen. No scroll area is nested inside another and nothing is split into pages: content of any size, with rows of any height, is handled by the single `gpui::list` that the panel owns.
+
+This page explains the parts of the inspector, how to write an editor for a property so that it fits in, and the rules that keep the panel fast.
+
+## The parts
+
+| Part | Where it lives | What it does |
+|---|---|---|
+| `inspector_model` | `ui_common` | A pure data model: `CardDesc` and `PropDesc`, the search `Query`, `CollapseState`, and `flatten`, which produces `InspectorItem`s (`Card`, `Category`, `Property`, `Child`, `Body`). |
+| `Inspector<V>` | `ui_common` | The visible panel: search box, collapse-all button, scrollbar, the list, and the card and category frames. The host gives it `CardDesc`s and a `render_row` callback. |
+| `VirtualRows` | `pulsar_reflection` | The interface through which an editor offers its content as rows of the panel's list: `row_count`, `render_row`, `on_change(wake)` and `mark_stale`. It is carried by `BoundPropertyEditor::rows` and `.with_rows(..)`. |
+| `CompositeEditor` | `ui_common::composite_editor` | The fallback editor for any array, map or struct that has no editor of its own. It shows a tree over the value's JSON (`composite_model`), and only expanded branches become rows. |
+| `ReflectedListEditor` | `ui_common::reflected_list` | The editor for a `Vec<T>` of reflected items (`ReflectedListItem` in `helio_component`). It uses the same `VirtualRows` interface. |
+| The terrain layer stack | `plugins/vendor/voxel/editor/src/stack_editor.rs` | An example of a plugin's own list editor built on the same interface. |
+
+A *card* is one collapsible section of the panel, usually one component of an object. *Reflection* is the engine's ability to describe a type's fields at run time, which is how the inspector can show a type it has never heard of.
+
+## The shared look
+
+The details views for Blueprint and Material nodes use the same virtual inspector. In a graph, an editable pin that has no wire shows a small value chip drawn by the [graph canvas](/docs/engine-dev/editor/graph-canvas). Activating a chip places one reflected editor at the pin, and it edits the value through the same path as the side panel. The editor scales with the graph zoom while pin labels are visible. A texture input of a Material node that has an asset assigned reserves a preview row below its pin. Graphy lays out the following pins and wires around that row and asks for the thumbnail when the row is visible at a detailed zoom level.
+
+The way a reflected value looks is defined in exactly one place, `pulsar_reflection::prims::style` (behind the `prims-gpui` feature, in the reflection repository). The property editors, the frames of this panel, `CompositeEditor` and the [SceneDB Inspector](/docs/engine-dev/editor/scene-inspector) all share it. It provides `property_row` (the name in a column `NAME_SHARE` wide with the value beside it, at least `ROW_HEIGHT` tall), `control_box` for inputs, and helpers for values drawn according to their kind: `bool_value`, `vector_value`, `color_swatch`, `variant_box`, `heading`, `chevron` and `mono`.
+
+The rules for showing a value as a tree live in `pulsar_reflection::value_tree`. These rules cover which nodes start open, how long containers are split into ranges, how a closed node is summarised and how numbers are written. Change them there, because the properties panel and the SceneDB Inspector both follow them. Each of the two still walks its own tree, since the panel edits values while the inspector only reads them (following entity links, highlighting changed values and copying).
+
+## Writing a new editor
+
+Lay a new editor out with `property_row` (or `prims::editor_row`, which is the same thing) and take its widgets from the same module. Do not build your own row of label and control, or the columns will no longer line up. `Inspector::wrap_row` draws the thin separator lines, the tint on every second property and the hover highlight.
+
+## Changed values
+
+A property whose value differs from its default is marked with an accent-coloured bar before it and a revert button after it. This is done by `ui_common::decorate_property_override`, which reserves the space even when the marks are absent, so that nothing shifts. For a component that a class placed on an object, the default is the value in the class slot. Otherwise it is whatever the component declares (`PropertyDefaults`, described in `REFLECTION.md`). Both the properties panel and World Settings show these marks.
+
+The revert button runs `SceneCommand::RevertComponentProperty`. It can be undone, and when several objects are selected and edited as one, it reverts each to its own default. Whether a value differs is worked out when its row is first drawn and is kept until the card's values change, so that a long list is not compared again on every frame.
+
+## Status lines on cards
+
+Some components do work in the background, such as baking data. A plugin can show the progress by registering a `pulsar_world_registry::ComponentStatusRegistration`. Given the component's value, the registration returns a closure that reads the line to display. `Inspector::set_card_status` shows that line in a muted colour under the card title. The properties section calls the closure when the card is built, and then on a 250 ms interface tick while any card has one. The closure must not read the world. The first user of this is the bake state of the mesh impostor (`meshes_component::impostor_status`).
+
+## Rules
+
+**Keep property rows small.** Anything that can grow large implements `VirtualRows`. For example, the material slots of a static mesh offer one row per slot, and each slot's asset picker is set up only when the inspector asks for that row. In the picker, **Create** is the first result when it matches the search.
+
+**Report row counts to the host.** The host (`ObjectTypeFieldsSection`) reads `PropertyStateManager::virtual_row_counts` on each render and calls `Inspector::set_extra_rows`. Editors can wake the host through `PropertyStateManager::set_wake`.
+
+**Do no per-frame work that grows with the data.** An editor should skip `set_value` unless the address of the value has changed or `mark_stale` has been called. When the host reads a value again, it calls `PropertyStateManager::mark_stale(editor_key)`.
+
+**An editor receives only its own property.** If its choices depend on another property of the same card (for example, the channels of the chosen sound file), it reads that property with `ui_common::card_values::beside`, either while it is being created or when its value is set. The level editor publishes the card's values for this purpose. Where a panel does not, `beside` returns `None`, and the editor must cope with that.
+
+**Things start collapsed.** Cards and sections start closed, as does everything inside a composite value, and field editors are created when first drawn. The exception is a composite property with between 1 and `value_tree::OPEN_BY_DEFAULT` (16) children, which starts open in a host that registered a wake with `PropertyStateManager::set_wake`. This is decided when the editor is built, so later edits never open or close it.
+
+**Large containers are split into ranges.** A composite list or map with more than `value_tree::CHUNK` (100) children is shown as ranges, each of which opens to its items or to narrower ranges. A struct always lists its fields directly.
+
+**Nested scrolling is opt-in only.** It is requested with `composite_editor::request_subscroll` and is never used as a shortcut.
+
+**Resolve classes only when needed.** The level editor looks up the project's class registry only when the selection is a class root or a generated child of one, because only those can show class variables or slot defaults. Ordinary objects use their attached SceneDB components without scanning the class folders of the project. The selected section keeps its registry until the generation of the class definitions changes.
+
+## Measuring performance
+
+The inspector has a stress test covering a 1,000,000-leaf array, 200×50 feature spawns, a 300-layer stack and a 20,000-row card:
+
+`cargo test -p ui_level_editor --lib inspector_stress -- --include-ignored --nocapture --test-threads=1`
+
+Tests that draw a window must take `RENDER_LOCK`, because `render_stats` is shared by the whole process.
+
+To measure resizing of the sidebar, run:
+
+`cargo test -p ui_level_editor --lib properties_panel_resize_report -- --ignored --nocapture --test-threads=1`
+
+This test changes the panel width on every frame and prints the views that were rebuilt, the list rows that were built (marked `list: item built (visible)` or `(measure only)`) and the time taken per kind of row (`properties row: ...`). A resize must cost one draw per step and build only the rows on screen. Two behaviours make this true:
+
+- When the width of a `gpui::list` changes, it keeps the heights of off-screen rows as estimates, while rows on screen are measured again every frame anyway. Discarding all the heights would mean measuring the extra rows above and below the viewport on every frame.
+- A single-line `InputState` does not send a notification when only its size has changed. A notification sent during drawing would schedule a second frame that rebuilds every parent view.

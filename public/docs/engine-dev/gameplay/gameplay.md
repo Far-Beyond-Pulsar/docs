@@ -1,0 +1,369 @@
+---
+title: "Gameplay: Build & Run, role spawning, the player character"
+description: "This page explains how a game is built and launched, how a level's roles become actors, how the game instance and level switching work, and how the default player character and input latency behave."
+order: 3
+source: ".agents/GAMEPLAY.md"
+sourceCommit: "90f65749d"
+---
+
+This page follows a game from the editor's Build & Run button to a character walking around in a level. It explains how the editor packages and launches a game, how the gameplay roles that a level names become actors and what their scripts hear, how the game instance persists across levels, how the default player character works, and how long it takes for input to appear on screen. It ends with the problems that are known and not fixed.
+
+Related material is in the [traits page](/docs/engine-dev/gameplay/traits), which covers the role machinery ("What runs when a level plays"), and in the component lifecycle (`.agents/COMPONENT_LIFECYCLE.md`) and MCP (`.agents/MCP.md`) documents in the engine repository. Measurements of the built game are in [the game performance log](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/GAME_PERFORMANCE_LOG.md).
+
+## Build and Run
+
+The toolbar's Build split button runs the selected build configuration, which is defined in `.pulsar/build_configurations.toml` (`engine_state::build_config`; `Build & Run` is one of the defaults), through `ui_build::run_configuration`. The whole run is one editor task named `Build: <name>`, whose log is the build output, shown live in the Build Dashboard. It has four steps.
+
+1. **Regenerate the core project files** (`pulsar_project::sync`). The engine SDK is mirrored into `.pulsar/sdk/`, and the generated crates are written under `.pulsar/build/` (the game, the Play library and the crate of `src/`), along with the root virtual-workspace `Cargo.toml` and `Cargo.lock`. You write only `Pulsar.toml`, `src/` and `scripts/`. A project from the previous builder is migrated first, and its old files move to `.pulsar/trash/old-build/`. See `.agents/GAME_BUILD.md`.
+2. **Pack the content** (`pulsar_package::pack_content`, through the `pulsar_content::ContentPacker` registration). Every class is compiled with each language plugin (`ScriptLanguage::compile_project`), and every module is verified and linked against the engine's native functions and the project's declared events. Levels and classes are cooked, the plugin folders are snapshotted (`plugins/<Name>/`, including the Gameplay plugin's `PlayerCharacter.class`), and the pak set is written to `<target dir>/<profile>/Content/`, next to where the game binary will be.
+3. **Build** with `cargo build` the package that the target platform made around the project (see "Entry points" below). `CARGO_TARGET_DIR` and `.cargo/config.toml` are honoured, so the output folder is whatever Cargo says it is. This step is skipped, without starting Cargo, when nothing it reads has changed since the last build of this machine's target (see `.agents/GAME_BUILD.md`, "When Cargo does not run"), and the log names what caused a build to run.
+4. **Run**. The platform plugin starts the game, watches it and collects its output, wherever it runs. The engine starts no game itself.
+
+Running `cargo run` in a project folder does not start the game.
+
+### Running the game
+
+The platform's `ship` function receives a `LaunchRequest` (arguments, variables, number of copies and a `GameOutput` sink) and answers `ShipOutcome::Running` with a `RunningGame`. This is a future that passes output lines along until the game ends, and dropping it stops the game (the Stop button or `build_stop`). `ui_build` (in `runner/game.rs`) writes those lines into the build task's log, after the build's own output and a line that says "Running the game on <device> now", so the Build Dashboard shows one log. A failure keeps the last error output as a crash report in `.pulsar/crash-reports/`.
+
+How a game is run depends on the platform.
+
+- **This machine** (`pulsar_platforms::ship_here`, for Windows, Linux and macOS): the program runs with its libraries' folders on the library path, once for each multiplayer instance, with standard output and standard error piped.
+- **Android and Quest** (`platform_android_api`): the app is installed and started with `adb`, and `adb logcat` (the main, system, crash and events buffers) is followed from before the install. The watch records every line logged under the app's user (the game's, Android's and the graphics driver's), every other line that names the app, its user or its process (install, start, windows and end), and a native crash report. The game's standard output and error appear among these lines under `RustStdoutStderr`, forwarded by the native activity's glue code. The game writes how it ended (`pulsar_content::device_log`), and a crash or a vanished process is detected too. When the watch ends, the app is force-stopped. The run step's arguments are not passed.
+- **iOS**: `simctl launch --console-pty` or `devicectl ... --console`. This has never been run.
+
+There is one important shader rule for Adreno GPUs. On the Galaxy S25 (Adreno 830), a pipeline whose shader passes a large struct to a function **by value** can fail with `VK_ERROR_UNKNOWN` ("Failed to link shaders"), either every time or only sometimes, and the device is then lost. `Camera` and `SkyFrame` did this. Pass only the fields that the function reads instead, as `helio_view_clipped`, `gbuffer_motion`, `cloud_layer_params` and `sky_has_clouds` do. The SPIR-V is valid, so only the device reveals the problem.
+
+### When something fails
+
+Failures are never silent. A failed step shows the failure dialog, with one card for each compiler error, and records a **finding** in the Problems panel (`ui_build/src/findings.rs`, with the sources `Build` and `Game`, replaced by the next build or run). A finding is created for a failed build, a game that could not start and a game that crashed. The task log stores a multi-line error as one row per line (`editor_task_queue::TaskLog::push`), so the dashboard shows all of it.
+
+### Entry points
+
+A project contains no `main` function. Before every check or build, the target platform's `prepare` creates a small package in `<target dir>/pulsar/entry/<platform>/` (`pulsar_platforms::entry`) and passes it to Cargo with `--manifest-path` and the project's `--target-dir`. The package is a minimal `pmain.rs` around the generated game library (`.pulsar/build/game`), using the project workspace's patches, profiles and lockfile with paths made absolute. Desktop, web and iOS platforms build a program named `<package>_game`, while Android and Quest build a `cdylib` with `android_main`. `pmain.rs` also holds the content key.
+
+`pmain.rs` is normally hidden in that folder. The project setting "Entry Files" (Project Settings, Build) writes it to `platforms/<platform>/pmain.rs` instead, and removing its generated marker keeps your edits. The `pulsar_package` command line builds the game through the same `prepare`, so it needs a platform plugin for its target.
+
+The shared APIs load their implementations at run time (`scenedb_impl` and `profiling_impl`, listed in `entry::IMPLEMENTATION_LIBRARIES`), and nothing links to them. `prepare` therefore adds them to the generated manifest, from the same source as each API and with the API's features, and `Preparation::cargo_args` names them with `--package` next to the game. Every package carries them.
+
+### Target platforms
+
+The engine knows no platform's tools. A platform is a plugin that makes one `PlatformSupport` registration (`crates/core/pulsar_platforms`). It states which targets it handles, the requirements for building them, the settings Cargo needs and, optionally, how to package a finished build, find devices and put the package on one. One plugin each (`plugins/vendor/platform_*`) ships for Windows, macOS, iOS, Linux, Android, Meta Quest and Web. A target that no plugin handles (BSD, Solaris, Redox, Fuchsia or consoles) is built with plain Cargo and is not checked. Consoles cannot be built at all, because their SDKs are under non-disclosure agreements. Code that two platforms share is in a plugin's `api` crate: `platform_android_api` for Android and Meta Quest, and `platform_macos_api` for macOS and iOS.
+
+Before the first step of a build, every platform that the build compiles for is checked (`pulsar_platforms::preflight`). If something is missing, the build stops there, naming it and how to get it. The configurator lists the same checks under the selected platforms. Nothing is downloaded or installed, and no licence is accepted on your behalf. The Rust target is checked with the toolchain the **project** builds with (`rustup`, run in its folder), which need not be the engine's.
+
+| Platform | What is checked | Build settings |
+|---|---|---|
+| Windows | The Rust target; Visual Studio C++ tools and the Windows SDK (MSVC), or MinGW-w64 (GNU) | None |
+| Android, Meta Quest | The Rust target, the SDK, an NDK with the target's compiler at API level 26, `cargo-apk`, and a JDK (`JAVA_HOME`, else Android Studio's) | Exactly the compilers and flags that `cargo-apk` gives its own Cargo run, `CARGO_TARGET_DIR`, `ANDROID_NDK_HOME`/`ROOT`, `ANDROID_HOME`, `JAVA_HOME`, and the NDK tools first on `PATH` |
+| macOS, iOS | A Mac, the Xcode SDK and the Rust target | None |
+| Linux | The Rust target; on Linux, `cc` and `pkg-config`; elsewhere a cross linker, which is reported but not required | Linker flags: search the program's own folder (`$ORIGIN`), the engine's `--allow-multiple-definition`, and `lld` on arm64 |
+| Web | The Rust target and the "Web runtime", which is always reported as missing | None |
+
+**Web cannot be built yet.** The runtime loads shared libraries (the API dylibs and their implementations), reads content from disk, links SQLite and native code, and runs its own threads. The platform therefore reports a missing "Web runtime", and a build stops before Cargo runs. The list of targets is still `engine_state::build_config::TargetPlatform`, and plugins cannot add to it.
+
+### Devices
+
+Next to the Build button, the toolbar has a target device control (`ui_build::device`), set to "This device" by default. Each platform plugin looks for its own devices: `adb` (from which the Quest plugin takes the headsets), and `xcrun` on a Mac. On other systems, Apple devices connected by USB are listed but greyed out, because iOS builds ship from a Mac. Each answer joins the list as it arrives, a device reported by two plugins under one id is listed once, and the list is scanned again when it is opened.
+
+A device is greyed out, with the reason shown, unless the selected configuration's platform checkboxes include a platform it runs (a configuration with none checked means this machine). If you run a configuration that this machine cannot run and exactly one connected device can, it goes to that device without you choosing it; with several, you are asked to choose. When another device is chosen, a successful build is followed by a `Shipping to <device>` task, in which the platform plugin installs the game and starts it if the configuration has a run step. Installing and starting are part of the build: the Build Dashboard keeps running until the device has the game, and a failure counts as a failed build, with the failure dialog and a finding.
+
+### Packaging
+
+What a device installs is decided by the platform. After each successful Cargo build of a target, `ui_build` calls the platform's `package` function, if it has one, with a `PackageRequest`: the build folder, the game package as Cargo describes it, the profile and Cargo arguments, the packed content (when the build packed it) and an output folder (`<target dir>/<triple>/<profile>/package/`). It returns the artifact that `ship` is given, or the error that fails the build. `ui_build` itself knows no package format.
+
+- **Desktop packages** (`pulsar_platforms::folder`, for Windows and Linux) are a folder `package/<game>/` with the program, the shared libraries it names (followed from the program and implementations through the build folder, `deps/` and the toolchain's libraries) and `Content/`, hard linked where the disk allows. A Run starts that program with `ship_here`. The `pulsar_package` command line copies the libraries next to the program only for this machine's target. A Windows MSVC package also carries Visual Studio's redistributable C++ runtime. The project settings `project.windows` say whether release builds open a console window (by default they do not; this is the entry's `windows_subsystem`), and name a certificate thumbprint and timestamp server that `signtool` uses to sign the package's own files.
+- **Apple packages** (`platform_macos_api::bundle`) are `<game>.app` with an `Info.plist`, the libraries found next to the program (`@loader_path`) and the content. macOS apps keep the program and libraries in `Contents/MacOS` and the content in `Contents/Resources` (the macOS entry sets `PULSAR_CONTENT_DIR` to it). They are signed ad hoc for this machine, unless the project settings `project.macos` name a signing identity (with hardened runtime and secure timestamp, and optional entitlements) and a `notarytool` keychain profile (the app is submitted, waited for and stapled). iOS apps are flat. A simulator build is signed ad hoc, while a device build needs the project settings `project.ios` (bundle id, signing identity and provisioning profile).
+- **Android app settings** (`project.android`) include the app icon (a PNG, packaged as `mipmap-xxxhdpi/ic_launcher`) and the target SDK (if unset, the manifest's value, otherwise `cargo-apk`'s 30). When a game's process vanishes without reporting that it ended, it is looked up with `dumpsys activity exit-info` (Android 11 or later), so a kill for running out of memory is reported as such.
+
+An Android game is set up (the game library's `setup`) only after its content is unpacked, and it ends by returning from `android_main`. Ending the process instead made Android restart a failed game endlessly.
+
+### Android packages
+
+Android and Meta Quest share `platform_android_api::apk`, which makes packages with `cargo-apk`, a tool that wraps the game's library in a `NativeActivity` app.
+
+A project needs nothing specific to Android: the entry package is built as a library. `cargo-apk` reads only `[package.metadata.android]` and runs Cargo itself, so packaging adds what it needs to the generated manifest, never to the project's. The build step uses the same compilers, `CARGO_ENCODED_RUSTFLAGS` and target directory (`sdk::build_settings`), so the second run compiles nothing. The first build after an NDK or settings change compiles the whole game.
+
+The shared libraries that the game loads (`libscenedb_api.so`, `libreflection_dylib.so`, `libprofiling_api.so` and `libstd-<hash>.so`) remain shared. `cargo-apk` does not look in the Rust toolchain, so the standard library is handed to it, and the finished APK is checked for every library the game needs and every content file.
+
+The project settings `project.android` (Project Settings, Plugins, Android) choose where content goes (automatic, inside the APK or beside it; automatic puts it inside up to 2048 MiB), the package id, the app's name and the orientation. Whatever a manifest's `[package.metadata.android]` already says is kept unless a setting says otherwise. Debug and Release builds are signed with the Android debug key (`~/.android/debug.keystore`, created if missing), which `CARGO_APK_RELEASE_KEYSTORE` and `CARGO_APK_RELEASE_KEYSTORE_PASSWORD` can replace. A Shipping build requires them.
+
+### Content on Android
+
+Content inside the APK is stored as assets with an index (`pulsar_content::bundle`). The first time the game starts, it unpacks the content into its own storage on a separate thread while the event loop runs (`pulsar_game::android`), and it does so again after an install that has different content. The assets are unpacked once more for the file-based loaders (`ContentRoot::asset_root`), and what earlier content had unpacked is removed first (`remove_other_assets`). As a result, content can take up to three times its size on the device, including the compressed APK.
+
+When content is placed beside the APK, installing from the editor pushes `Content/` to `/sdcard/Android/data/<id>/files/Content` (changed files only) and opens it to the game with `chmod -R a+rX`. A folder created by the shell is closed to the app, which then finds no content in it; this was seen after a fresh install. In this case the APK alone does not run. An APK holds at most about 4 GB.
+
+A game compiles and links for `aarch64-linux-android` with NDK 28. It needs winit's `android-native-activity` feature (in `pulsar_game`), SQLite exported by the profiling library (`profiling_api/build.rs`, as on Linux) and LLVM's C++ runtime for `meshopt` (`helio-vg-build`'s build script; the NDK's `libstdc++` is a stub).
+
+### Background and pause
+
+On Android and iOS, when the app is suspended, the window drops its surface and the tick loop stops simulating (`GameControl::in_background`). On return, it creates a new surface on the same device, and the time spent away does not count as game time. Sounds stop half a second after the ticks stop. Gameplay code is not told about this.
+
+`TickLoop::set_paused(true)` calls every `game_hooks::PauseRegistration`, which handles whatever a plugin runs outside the tick; audio, for example, holds its sounds immediately. The next tick is the resume, and there is no separate hook for it.
+
+### What is not yet verified
+
+An APK produced by this packaging has not yet been installed or started on a device, and there are no touch controls. The Quest package is the flat Android app: there is no VR manifest, and `pulsar_game` has no OpenXR path (the editor's VR runtime depends on the editor's renderer and a desktop device). Desktop folders and Apple apps have not been built or run since they were written, and the Apple paths have never run on a Mac.
+
+### Logos
+
+Each platform plugin's icon (`icon.svg`) shows the platform's logo to identify the target it builds for. They are drawn in the repository and are not the owners' artwork, except for Meta's, which is the Simple Icons 16.38.0 tracing (CC0 artwork). The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License. The other marks belong to their owners and are used without a licence from them, and nothing implies their endorsement.
+
+## Troubleshooting builds
+
+### A missing event or native function during packing
+
+The pack step compiles the project's classes against what the **loaded plugin libraries** registered. A class from one library that uses an event or native function from a library of an older build therefore produces errors such as "no event `input::IA_Jump.triggered` is declared" or "no native function ... is registered". The error message ends with the library load report (the directory, the libraries that did not load and why, and those much older than the newest one) and the command that fixes it (`ui_build::runner::pack::with_library_hint`).
+
+The failure needs libraries from different builds in the directory that the engine loads, and it has happened with old libraries left in `target/release/plugins/editor` and `plugins/editor`. Packing right after launch and packing after a full `plugin_builder` run both succeed.
+
+### Multiple versions of SceneDB
+
+SceneDB is a submodule at `crates/external/scenedb` and is used by path. `pulsar_project` writes a game's manifest from the engine's own manifest (see `GAME_BUILD.md`), so a game uses the engine's SceneDB, and nothing in the game tooling names a revision. If a game build reports "Multiple versions of crate `pulsar_scenedb`", the engine that wrote the manifest is older than the sources, so rebuild the engine.
+
+### Files of a project's own plugins
+
+A plugin library has its own copy of `engine_fs`, without the host's mounts. Code in a plugin that lists or reads a project's files must mount the project first (`pulsar_class::find_class_dirs` does), otherwise it cannot see `plugins/<Name>/`.
+
+## Roles in a session
+
+A level names gameplay **roles** (Game Mode, Game State, Player Controller and Player Character), and `ScriptDriver::start_roles` spawns each one as an entity of its class through the world command path (see the [traits page](/docs/engine-dev/gameplay/traits)). This has been verified in a packaged game from its live log:
+
+```
+Game Mode spawned class=RoleProbeMode
+Game State spawned class=RoleProbeState
+Player Controller spawned class=RoleProbePad
+Player Character spawned class=PlayerCharacter
+Starting script instances (begin_play) instances=3   (then 1 for the character)
+```
+
+The character spawns at `world_settings.player_start` (`[x, y, z]`, in meters). The other roles do not occupy the world's space and spawn at the origin. With no key, the character also spawns at the origin. The key is an ordinary level setting, and World Settings has a field for it (`ui_level_editor/src/ui/world_settings/player_fields.rs`).
+
+Packaged games, headless games and Play-in-Editor (PIE, running the game inside the editor) all call `start_roles` in the first script phase after a level is in the world, once per level (see "The game instance and level switching"). The editor's edit mode spawns no roles, because a level in the editor is data, and roles are session objects that are never saved.
+
+A role's script receives its trait methods (such as `GameMode.on_game_start`) through the one dispatcher, then `begin_play`, `tick` every frame, and `end_play` when the session ends (the Blueprint nodes `begin_play`, `on_tick` and `on_end_play`). The possessed pawn (the character a player controls) also receives `input::<Action>.<phase>` events on its own channel.
+
+### The role probe fixture
+
+The fixture `crates/core/pulsar_package/tests/fixtures/role_game` is a level with no objects whose roles name three probe Blueprints and the Gameplay plugin's character. The test `tests/role_spawn.rs` packages it through the real path and runs the packaged content headless, the way a game's `main()` does. It then checks the probes' counters (hooks heard, `begin_play` and ticks), the four role entities, that an `IA_Jump` event reaches the pawn's Blueprint, and that no role entity outlives the session. The probes are written by a script (`mkprobe.js`) that keeps counters in class variables and logs one `log_info` for each event.
+
+## Overlap and hit events
+
+The events `On BeginOverlap`, `On EndOverlap` and `On Hit` (with scope `self`) are object events: any object hears them, whichever of its colliders was touched.
+
+Only the physics plugins (3D and 2D) raise them. Each plugin reports the shape pairs that started and stopped touching with `EventHub::report_contacts` (`pulsar_events::contacts`, the neutral contract) and registers a `ContactProducerRegistration` (`engine_backend::scene::game_hooks`). The hub publishes once for each pair of objects, however many shapes or plugins report it, and only where someone is listening. Nothing runs per frame.
+
+- **Overlap** happens when either shape is a trigger or sensor. Both objects get `BeginOverlap` and later `EndOverlap`, with `other`. An overlap also ends when a shape is destroyed, disabled or removed, or its simulation goes away, and `other` may then be a destroyed object. A collider that is rebuilt in place (such as a resized trigger) does not end and begin again.
+- **Hit** happens when two solid shapes start touching. Both get `impulse`, `point_x/y/z`, `normal_x/y/z` (pointing from `other` into the object), `speed` (in meters per second, at which they met), and `surface` and `other_surface` (the surface types of the two physics materials, or what a voxel terrain is made of where it was hit; 2D has none and leaves them empty). The event arrives one physics step after the touch, with the impulse of both steps. In 2D, z is 0. There is no generic "stopped touching" event; `collision_exit` on the collider serves that purpose.
+
+Two cases are not reported, just as for the collider events: two shapes that never move (with no body on either), and a character controller walking into static geometry, since no contact is solved. Solid ground provided by other plugins is reported when it belongs to an object (a voxel terrain does), as that object. With no physics plugin enabled, these three nodes are not in the palette, and a graph that uses them fails to compile with a message naming the missing plugin.
+
+The collider component events (`On Trigger Enter (ColliderComponent)` and the others) still exist. They say which component was involved, and in 3D `trigger_enter` is heard only by the trigger.
+
+## The game instance and level switching
+
+### What a project declares
+
+The file `Pulsar/project.json` is the single source, read by the game, the packer and the cooked content. Project Settings > **Game** edits its two keys in place and keeps every other key (`ui_settings::utils::game`, `pulsar_content::edit_project_file`).
+
+| Key | If absent | If `""` | Meaning of a value |
+|---|---|---|---|
+| `startup_level` | The editor's `project.default_map` (dev builds), else `scene/default.level`, `scenes/default.level` or `scenes/default_level.json` (`pulsar_content::default_level`) | **No level**: nothing loads until a script asks, with no fallback, in the editor, packer and game | That level (a missing one falls back to the default with a warning, and the packer refuses it) |
+| `game_instance` | No game instance | No game instance | A class folder (`classes/Main.class`); cooked content names it by class id |
+
+The cooked settings keep `""` as `""`. The packer checks the game instance and fails otherwise: it must be a project class, with a compiled module, that the trait index lists as implementing `pulsar.GameInstance`. This check happens at pack time because shipped content carries no trait index, so the game could not check it itself.
+
+### The game instance
+
+The **game instance** is a Blueprint class that implements the Game Instance trait (`pulsar.GameInstance`, in `plugins/Pulsar/traits/game_instance.trait.json`). Its methods are `on_init()`, `on_level_loaded(level: String)` and `on_shutdown()`, and all of them have default bodies. It is **not** a level role: World Settings does not list it, and switching levels does not end it (`pulsar_game/src/scripting/driver/game_instance.rs`). In this way it is similar to objects that survive scene loading in other engines.
+
+`TickLoop::start_game_instance` is called by every host after the project's setup has enabled scripting. It spawns the object `pulsar_game_instance` with its prefab components, and its script starts immediately (`begin_play`, then `on_init`) before any level is read. The `begin_play` of native components and the component systems (widgets and audio) start with the first tick, as for every component. While no level is in the world, the level roles and `LevelLoaded` wait (`ScriptDriver::hold_level_roles`).
+
+The game instance owns its object, everything parented under it and their components. Everything else in the world belongs to the level, **including objects that the game instance spawns at the root**. To keep an object across levels, spawn it as a child of `Get Game Instance`; root objects spawned before the first level leave with that level. The game instance's variables, timers, event subscriptions, global scripts and native script actors also persist.
+
+`on_level_loaded` runs in the new level's first script phase, after the `begin_play` of its objects and the roles' hooks (possession completes a frame later). The startup level raises it too.
+
+At shutdown (`TickLoop::end_session`), the level ends first, as in a level switch. Then `on_shutdown` runs while the game instance's components are still live, followed by its script's `end_play`, and finally the components end. Requests to the world made from `on_shutdown` are dropped. Without a game instance, the session ends as before.
+
+### Loading and switching levels
+
+The same flow (`pulsar_game/src/tick/levels.rs`) serves every host: the windowed game, headless runs and Play-in-Editor. It is started by `TickLoop::request_level` or the `game::load_level` native function. A new request replaces one that is still being prepared, so the latest wins, and loading the current level restarts it.
+
+1. **Prepare**, on the `level-prepare` worker, while the current level keeps running. The file is read, parsed, migrated and **validated** (`PreparedLevelFile::validate` checks the version, ids and parent order, and that every registered component's data decodes), classes are scanned, and roles and the render pipeline are resolved. A failure leaves the current level as it is; it is logged and reported as a script problem (`Load Level 'x' failed: ...`, in the PIE Problems panel or a headless run's `problems`).
+2. **Commit**, at the start of a tick. `TickLoop::end_level` performs, in order: unpossession, `GameMode.on_game_end`, `GameEnded`, level scripts' `end_play` (while components are still live), removal of role entities, the level components' `end_play` (`Session::end_owned`), removal of objects (sublevels and GPU rows go with them), and the plugins' level state (`game_hooks::LevelEndRegistration`: physics drops its simulation and thread, and audio stops what the level's objects play while the game instance's sounds continue). It never calls `end_session`. Requests to the world made by the leaving scripts' `end_play` are dropped. Then the new pipeline is selected and the hosts follow it (`SceneRenderer::follow_level_pipeline`). The same pipeline is not rebuilt, and the old one keeps drawing until a new one is built.
+3. **Hydrate**, which means building the level's objects, at `HYDRATION_BUDGET` (4 ms) per tick. While the level is only partly loaded, **no gameplay ticks**: no system, component, script or timer runs, and the game instance is paused too (input is still flushed to the hub and rendering continues). Then the level's roles and `world_settings` become the session's, so that gravity is set before any physics component begins, and the next tick runs. Physics starts a fresh simulation for the level, so it again waits for mesh collider geometry (`holds_for_geometry`).
+
+Headless runs and tests load in a blocking way: the whole switch happens in the tick that finds the request, so a run behaves the same on any machine. A failure of hydration after the commit, which validation cannot foresee, is reported, and the game runs with whatever loaded.
+
+### When no level is loaded
+
+Before the first level, or when none loads, the renderer runs the fallback pipeline that a plugin offers (`pipelines::FallbackPipeline`; `pulsar.default_pipelines` offers `Deferred.rendergraph`, which includes the widget nodes), so the game instance's widgets draw. The packer cooks this pipeline when the project has a game instance or starts with no level. A loaded level that names no pipeline still shows the "No render pipeline assigned" screen.
+
+### Saving and loading
+
+The `save::` nodes and `TickLoop::save_game` and `load_game` are described on the [saved games page](/docs/engine-dev/gameplay/save-games).
+
+### Game script nodes
+
+These nodes are available to every Blueprint, in the palette category Game, and are implemented in `scripting/game_natives.rs`.
+
+| Node | Native function | Pins |
+|---|---|---|
+| Load Level | `game::load_level` | `level` (a string; the pin editor is the `.level` picker, `pin_type.level = LevelPath`). A level the player left is as they left it, and loading the current one restarts it |
+| Set Input Mode | `game::set_input_mode` | `mode` (`Game` or `UI`; a dropdown, `pin_type.mode = InputModeName`) |
+| Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
+| Quit Game | `game::quit` | None |
+| Get Game Instance | `game::instance` | Result: the game instance's entity (null without one) |
+
+All of these except Get Game Instance are queued like `world::spawn` and applied by the tick loop after the script phase. Blueprint pin editors honour any native function's `pin_type.<pin>` attribute, which names a reflected type that has a property editor. The rest of the gameplay nodes (roles, respawning, match and finding objects, score and interaction) are on the [gameplay framework page](/docs/engine-dev/gameplay/gameplay-framework).
+
+#### Frame rate cap
+
+The cap applies only to standalone windows, not the editor or Play-in-Editor. It comes from the project setting `graphics.frame_rate_cap` (Project Settings > Graphics > Frame Rate; 0, the default, means no cap, so vertical sync is the only limit) and can be replaced at run time by the node or by `GameControl::set_frame_rate_cap`. Each window's next redraw has a deadline from `host_pacing::StepPacer::frame_drawn`, and a late frame is not made up. A profiler recording with `uncap_frame_rate` lifts the cap. The unfocused throttle used when several copies run (`PULSAR_INSTANCE_COUNT`) also applies to a window that never had focus.
+
+#### Input mode
+
+The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
+
+#### Flying in Play-in-Editor
+
+A level with no player is shown through the free camera (`game_control::GameControl::is_ejected`, `embed.rs`), which takes the panel's keys (WASD, Space and Shift, and dragging with a mouse button to look). When there is a player, the F8 key (`freecam::EJECT_KEY`) ejects from the character's view to the free camera. The character stays where it is and receives no input (`GameplayInputSuppressed`). Pressing F8 again puts the character down where the camera is (`GameControl::land`, applied to its `Transform` by the next tick), which lets you visit distant places of one level (another planet, for example) in one run. The camera flies faster the higher it is above the ground, and loading a level ends the flight. Packaged games do not have this key.
+
+#### Quitting
+
+Quit Game closes the window and ends the session in a windowed game, stops a headless run (`HeadlessReport::quit`), and stops Play in Play-in-Editor (PIE ABI v6 `control::QUIT_REQUESTED`).
+
+### Levels in Play-in-Editor
+
+Play-in-Editor plays the level that the editor has open, not the default level. The game instance starts first, and a Load Level in its `on_init` replaces the open level as it would the default one. Loading the open level reads the Play snapshot (`target/pie/play.level`, including unsaved edits; the ABI passes the open level's name). Stop restores the editor's world from its snapshot taken before Play, whatever levels were loaded. Saving is refused while Play runs, because the world belongs to the game. The fast path reuses a built game library only if this editor build made it (recorded in `<library>.engine-stamp`, which holds the PIE ABI and the editor executable) and no source file is newer.
+
+The test `plugins/installed/tests/game_instance.rs` covers these behaviors with packaged and headless runs: event order, a level not existing before a widget click, two switches and a reload, state surviving, nothing left behind, gravity per level, a failed load, Quit, `on_init`'s Load Level over the default, hydration across ticks with gameplay held, and Play-in-Editor switches with Stop restoring the world.
+
+### Not built
+
+- There is no loading screen while a level hydrates. The game instance cannot tick during hydration, and its widgets stay on screen unchanged.
+- There is no seamless or additive travel. Sublevels are provided by `SubLevelDisplayComponent`, but a second level cannot be streamed in beside the current one.
+- The input mode's `Game` state has no option to capture the cursor without a click at the start.
+
+## The default player character
+
+The plugin `plugins/vendor/gameplay` ships `PlayerCharacter.class`, mounted read-only at `plugins/Gameplay/classes/`. It is a Blueprint that implements the Player Character trait, on an object with a `CharacterComponent`, a `CharacterControllerComponent` (the capsule, with reflected properties `radius`, `height`, `skin_width`, `step_height`, `slope_limit_degrees`, `snap_to_ground` and `gravity_scale`), a `PlayerInputComponent` (using the mapping `IMC_Default`) and a `CameraComponent`. Its graph is generated by `plugins/installed/tests/regenerate_player_character_graph.rs` (with `REGENERATE_PLAYER_CHARACTER=1`).
+
+### Movement and crouching
+
+The input actions `IA_Move`, `IA_Jump` and `IA_Sprint` drive `CharacterComponent` through `set_move`, `request_jump` and `sprint` (which walks at `sprint_speed`). Its system `pulsar.character.move` turns these into the controller's desired velocity and vertical speed. The character reaches its speed, and stops, at `acceleration`, which is 20 m/s² unless set (a walk of 4 m/s is reached in a fifth of a second). It also tells an animation that asks where it is going (see Pose Search on the [animation page](/docs/engine-dev/gameplay/animation)).
+
+`IA_Crouch` (held, on the C key or the right face button) sets `CharacterComponent.crouch`, and the component handles the rest. The controller's `height` becomes `crouch_height`, the walk speed becomes `crouch_speed` (whether or not sprinting), the camera's `eye_offset` moves down with the top of the capsule, and a jump is ignored. The controller changes size with its feet and its object's origin staying in place, and grows back only where it fits (`capsule_height` is what it currently has), so a character that lets go of crouch under a ceiling stays crouched until it is out. A crouched animation is not built.
+
+### Looking and the control rotation
+
+`IA_Look` feeds only the character's **control rotation**, the direction the player is aiming, through `CharacterComponent.add_look(x, y)`. The shipped Blueprint passes the two axes of the look value. `add_look` turns the yaw by `look_degrees_per_unit` and clamps the pitch between `view_pitch_min` and `view_pitch_max`, so the Blueprint needs no axis math. The separate reflected methods `add_control_yaw` and `add_control_pitch` are also available to scripts.
+
+The control rotation (`control_yaw`, `control_pitch`, `control_roll`, with the pitch limits) is what the camera and the body read. It is stored on `CharacterComponent`, in the character plugin, and not on a separate controller object, because the Player Controller role is a Blueprint entity at the origin, and a rotation owned by it would need a link from pawn to controller that the role system does not yet have.
+
+Movement is relative to the control yaw. `set_move(x, y)` (right and forward) moves along the right and forward directions derived only from the control yaw (`movement_direction`: yaw 0 looks along -Z, +X is right, and a positive yaw turns left), so looking up or down never tilts the walk. `add_movement_input(x, y, z, scale)` adds a world direction for one frame.
+
+### Rotation options
+
+These reflected options appear in the Properties panel and on the Blueprint node. `use_controller_rotation_yaw`, `_pitch` and `_roll` make the body take the control rotation on that axis. `orient_rotation_to_movement` with `rotation_rate` (degrees per second) turns the body the short way to face its walking direction while the camera keeps the control rotation. The demo defaults are third-person style, with orientation to movement on and controller yaw off. For first-person or strafing play, turn `use_controller_rotation_yaw` on and `orient_rotation_to_movement` off. The character writes a rotation only when it changes, because a transform write makes the physics step take the body's position from it.
+
+### The camera
+
+`CameraComponent.use_pawn_control_rotation` is on in the shipped character's prefab. The view's yaw then comes from `control_yaw_deg`, which the character writes each frame, and the pitch from `pitch_deg`, which is the control pitch; the owner's own rotation is ignored. With the option off, the view uses the owner's rotation and the camera's own pitch. There is no separate spring arm component: the camera's `arm_length` is the boom. It inherits nothing from the body, so there are no options to inherit pitch, yaw or roll.
+
+The camera rig is `helio_component::CameraComponent`, with `eye_offset` (in owner space; the character's is 0.7 m above the capsule center), `arm_length` (0 gives first person, and more gives third person behind the eye), and `pitch_deg` with its limits, all reflected properties. The host builds each frame's camera from the owner's pose and this rig (`pulsar_game::camera_selection::render_camera`).
+
+There are no Blueprint helper nodes such as Get Control Rotation, Get Actor Forward or Right Vector, or make rotation from yaw only. The properties can be read and set from a graph, but there are no dedicated nodes.
+
+## Collision with a level's geometry
+
+A `ColliderComponent` with the shape `TriangleMesh` (or `ConvexHull`) and an empty `mesh` field is built from the geometry that its object shows **and that of every object under it** (`physics_plugin/src/components/collider_geometry.rs`). One collider on a level folder therefore makes everything in it solid. It reads the engine's content geometry (`content_triangles`, which meshes register), places each object's triangles through the hierarchy (`world_matrix_of`), and builds the shape on the physics thread. For the Bistro level, that is 2.8 million triangles in 0.8 s.
+
+- The simulation does not start while such a collider's level is still loading assets (`holds_for_geometry`, capped at 30 s), because the packaged game streams meshes in after play begins.
+- Geometry that appears later (a sublevel, or a streamed or spawned mesh) does not rebuild the collider until the collider itself changes, and a mesh named by path in `mesh` is not simulated.
+- Every triangle collides, including foliage.
+
+## Input latency
+
+Input latency is the time between a player doing something and the screen showing the result. This section describes how it is measured, what was done to reduce it and what remains.
+
+### The latency probe
+
+A probe is always running (`pulsar_game::latency`). It logs at most four debug lines per second with the target `pulsar_game::latency`, which you can see with `RUST_LOG=pulsar_game::latency=debug`. One sample follows the oldest input not yet shown through ten time stamps and nine stages: the operating system event (stamped on the raw input thread the moment the system delivers it); `wait_for_tick` (until the next tick starts); `input_and_systems` (the schedule and component phase, where input is drained, the character moves and physics is handed off); `scripts`; `scene_write` (the change window closes); `wait_for_frame` (until the frame reads the world); `sample` (the scene step and camera); `extract_upload` (scene flush and camera); `render_submit` (recording and submitting the graph); and `present`.
+
+While the profiler records, every sample is also published as scopes on the `Input latency` track (root `Latency::input_to_present`, one child per stage), so it appears in the same recording as everything else. The MCP tool **`profile_latency`** returns each stage's mean, p50, p95, p99, worst and share (see MCP.md, "Profiling"), and `latency::summary()` gives the mean and worst of the last 240 samples.
+
+The stamp after `present` is the earliest the display could show the frame, since the present queue (`max_frame_latency`, 1) and the scan-out come after it, and the monitor itself is not measured. The time from the operating system to the event handler used to be invisible, because the first stamp was taken when the handler ran, and the winit loop answers events between frames, so an event arriving during a 7 ms frame waited for it. It is now inside `wait_for_tick` and also measured on its own as `Latency::os_to_handler` (the time raw input waited for the event loop: a mean of 3 to 9 ms in captures, 9 ms when the frame took 15 ms). A total from before this change is therefore not comparable with a new one, which includes a wait that the old one missed.
+
+### Measurements
+
+These were measured in the packaged release game (RTX 4090, 144 Hz display, the Bistro level, with the mouse turning and the same capture each time).
+
+| Change | Mean | p95 | `wait_for_tick` | `wait_for_frame` | `render_submit` |
+|---|---|---|---|---|---|
+| Before (60 Hz tick, blocking GPU timestamp readback) | 29.6 ms | 38.9 ms | 9.9 ms | 5.8 ms | 12.7 ms |
+| Readback no longer blocks | 19.8 ms | 29.8 ms | 7.7 ms | 4.6 ms | 6.6 ms |
+| Tick follows the display (`simulation.tick_rate_hz`) | 14.5 ms | 16.8 ms | 3.3 ms | 3.5 ms | 6.0 ms |
+
+The first cause was that the render graph read GPU timestamps with `device.poll(wait_indefinitely)` every frame whenever it owned its device (in the packaged game), so the CPU waited for the whole GPU frame before starting the next. The second was that a fixed 60 Hz tick made every input wait for the next tick, up to 16.7 ms on a 144 Hz display. Earlier work removed delay from the shipped `IA_Look` action, which had had a `smooth` modifier (a 55 ms time constant), an exponent curve of 1.6 and an actuation threshold that dropped slow movement. It now has no modifiers (`gameplay_defaults::the_look_action_adds_no_delay_and_drops_no_slow_movement`).
+
+Of the remaining 14.5 ms, in order: `render_submit` takes 6 ms (3.3 ms of which is the command buffer finish of the Shadow pass); `wait_for_frame` takes 3.5 ms and `wait_for_tick` 3.3 ms, because the two loops run at different phases (a late-latched look would remove both for the camera); and the display takes the rest.
+
+### Input is sampled at the operating system
+
+The files `pointer.rs` and `frame_pacer.rs` contain the pieces that keep input fresh.
+
+**A raw input thread** (`pulsar-raw-input`, on Windows; `pulsar_game::pointer`) owns the process's raw mouse and keyboard registration, using a message-only window with `RIDEV_INPUTSINK`. It declares `user32` functions directly, so no `windows` crate feature set, and with it no feature hash, changes. It adds mouse motion to a lock-free accumulator and stamps arrival on the latency probe's clock. Because a process has one raw registration per device, winit no longer sends `DeviceEvent::MouseMotion` while the thread runs, so the free camera takes the same motion from the sampler (`take_view_motion`, drained in `about_to_wait`), where the event loop's wait is measured too.
+
+**The sample point** is where the tick drains the accumulator, when it reads input (`TickLoop::sample_pointer`, before the after-input flush), and publishes one `MouseMoved` with the sum. The data is as fresh as the tick, with one publish per tick however fast the mouse reports. Non-Windows builds feed the same accumulator from the event loop's device events.
+
+**The frame reads the world after the previous frame's present, and records before it acquires.** An earlier version acquired the surface first (the wait for the display) and then read the world, so the frame was recorded while the GPU was idle, and the frame period was the CPU time plus the GPU time. `GameWindow::render` now steps the scene and takes the camera (`Game::step_scene` and `Game::camera_for_frame`) at the start of the frame, records and submits into its own texture, and only then acquires (the display wait) and copies into the image. Input-to-present with vertical sync off improved from a mean of 13.2 ms to 9.8 ms. With vertical sync on and a windowed game, the mean went from 10.4 ms to 12.0 ms (p95 from 17.4 to 14.6 ms): the camera is now as old as the display wait, which is the price of the CPU running ahead.
+
+**The tick is placed just before that read.** Tick `k` is due at `start + k * step` and may run any time within one step of it. `FramePacer::next_start` picks the moment that ends the tick just before the predicted frame read (the last read plus the smoothed frame period, minus the high-water cost of a tick, the error of the prediction and 0.2 ms). The due times never drift, so the simulation runs at its rate on average. Previously each tick slept `step - elapsed`, and the game ran slower than real time by the tick's overhead. A loop that falls four steps behind starts over. When frames stop (hidden or occluded) or there is none yet, the tick keeps its own timer.
+
+**Age of the world when the frame reads it** (from the end of the last tick to `Game::camera_for_frame`, same machine, 8 ms frames) fell from a mean of 3.3 ms to 1.8 ms (p50 from 3.3 to 1.3 ms). With 15 ms frames under GPU contention, it fell from 3.3 to 2.7 ms. The p95 stays near 6 ms, which is a mispredicted frame. In the same capture, input-to-present was 16.3 ms mean before (its first stamp at the handler) and 14.4 ms after (its first stamp at the operating system), with `wait_for_frame` down from 4.9 to 2.5 ms.
+
+### The late-latched look
+
+To make turning the view feel immediate, the view shows what the last tick wrote plus the mouse motion that no tick has consumed yet, applied just when the frame reads the camera, right before its uniforms (`late_look.rs`, `pointer.rs` and `camera_selection::turned_rig`). The frame never writes to the world. It asks the plugins how much the pending motion turns the view and turns the camera rig. The next tick drains the same motion and applies it through its own look path, so it is counted once.
+
+The contract is defined in `engine_backend::scene::game_hooks`. `ControlRotationRegistration` (from the character plugin) says which action turns the control rotation, gives `ViewTurn` (degrees of yaw and pitch for an action value) and the pitch limits. `LookSourceRegistration` (from the input plugin) gives the value that an action takes for pointer motion alone. The kernel names neither plugin. The handler calls `CharacterComponent::add_look(x, y)`, as the shipped `IA_Look` Blueprint does, and the character owns `look_degrees_per_unit` and the limits, so the tick and the frame use one rule (`ViewTurn::pitched`).
+
+A character receives a late look only after a graph has driven it with `add_look` (`look_driven`), so a project whose own class maps the look another way keeps the tick's view. The input plugin provides a value ahead of time only when the mapping is linear (scale, negate and swizzle on the entry and action), no trigger or chord shapes it and no other device (such as a stick) moves the action; otherwise the frame shows the tick's view. The rig is turned only when the camera follows the control rotation (`use_pawn_control_rotation`), and the body (`use_controller_rotation_yaw`, `orient_rotation_to_movement`) is still updated only by the tick.
+
+**Each motion is applied exactly once.** `PointerSampler` keeps monotonic totals. The tick takes the difference at its sample point and brackets itself with a sequence number (`begin_tick` and `end_tick`, odd while it runs). What no finished tick has applied is `total - applied`. The frame reads it with the world held, and reads the world again if the sequence number changed (`read_with_pending_motion` waits at most 2 ms for a running tick, makes three attempts and then shows the tick's view). A motion is never counted by both the frame and the world, and never by neither.
+
+The tests check that the pending turn equals what the tick writes, in the same units (`character`: wrapping, each pitch limit, inverted pitch and a motion split across a tick; `camera_selection`: a turned pawn camera, including one with an arm, equals the camera the tick writes); that `InputSystem::pointer_value` equals the value that evaluation reports and is `None` for smoothing, a dead zone or a pushed stick; and the sampler and tick protocol (`late_look::tests`).
+
+The setting is `simulation.late_look` in `Pulsar/project.json` (on by default). A packaged game reads `Pulsar/project.json` (`pulsar_content::ProjectSettings`), where `window.present_mode` also lives, and the project's settings files (`.pulsar/project/*.toml`, loaded by `prepare_engine`); editor settings never ship (see `SETTINGS.md`, "In a built game").
+
+In a packaged game on a 165 Hz display, running the same scenario each time, the mouse look reaches `present` in a mean of 6.1 ms (p95 9.0) from the operating system, compared with 10.6 ms (p95 16.8) for the tick path of the same build and 13.7 ms (p95 18.7) for the previous build. `Latency::look_to_present` is its own root on the `Input latency` track. Of the remaining 6.1 ms, about 2 ms is spent until the frame reads the camera (the frame cadence), 3.8 ms in `render_submit` and 0.4 ms in extract and present; the display scan-out is not measured. Keys and mouse buttons still go through the event loop (`os_to_handler` mean 3.7 ms) and the tick (`wait_for_tick` 3.5 ms).
+
+Two further improvements are not done. Interpolating the character's pose between ticks would help smoothness (the tick follows the display, so a frame sees a new pose every frame, but physics steps at 60 Hz and its pose changes every 2.75 frames at 165 Hz; interpolating it renders it a step behind, which trades latency for smoothness and belongs to the physics plugin). Patching the camera again after the frame is recorded, to cover the 4 ms between the frame's read and its submit, would be a Helio camera late update.
+
+## Known problems
+
+These problems have been found and not fixed.
+
+- **A large static floor can let the capsule fall through** (`installed tests character`). A box collider with half extents 500 × 0.5 × 500 under a capsule falling from 1.5 m let it pass the floor and end at y = -0.3. Half extents of 50 and 400 left it standing at y = 0.92, and 150 left it resting 0.4 m low. The cause is not understood. The test floors use 50, and the voxel project's floor is 400.
+- **A mesh collider named by path is not simulated**, only an object's own geometry (see "Collision with a level's geometry"). The voxel project's default level still uses one flat box.
+- **Each plugin library has its own `engine_fs` mount state** (`engine_fs/src/virtual_fs/mounts/projects.rs:36` and `tree.rs`), so code in a plugin library that reads under `plugins/<Name>/` must mount the project first. Three call sites do so now. The structural fix would be an attach hook (`_plugin_attach_engine_fs`), like the engine-state and settings hooks, so that the mounts are the host's.
+- **The input plugin reports "the input mapping is not in this project"** while a Blueprint compile discovers asset events for `plugins/Gameplay/input/mappings/IMC_Default.inputmap` (`blueprint_editor_plugin::features::events::asset_events`), with a warning on every pack. The compile still succeeds and the events resolve at run time. This has not been traced.
+- **The game's file watcher floods the game log** with "Applying file changes" for the asset cache folder (thousands of lines per second at startup, `editor_task_queue::shared`), pushing real lines out of the 20000-line live log buffer. For now, filter with `exclude_text`.
+- **Compiling a class takes 10 seconds or more per Blueprint** in the pack step (the project's world generation class), which blocks the first minute of the build.
+- **Camera possession still uses a single player view target** (`pulsar_game::view_target`, `camera_selection`). A redesign (a renderer-owned possession resource keyed by output, with blend and priority rules, and Set View Target With Blend and Get Active Camera nodes) is **not built**: there are no `ViewTargets` keyed by player, no per-output ownership, no blending and no script nodes.
+- **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (`MCP.md`).
+
+The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.
+
+- Play-in-Editor crashed once with `HLSL: MissingValue("STAT_BATCHES")` while building the Deferred pipeline, although the packaged game built the same pipeline.
+- `entity::despawn` leaves the object's script running, and it fails every tick. `world::destroy` behaves correctly.
+- `Send <Event> to Class` goes nowhere, with no warning, unless a handler has the `class` scope.
+- When two MCP tools have the same name, the later one silently replaces the first (`plugin_manager/src/tool_bridge.rs`).
+- Over MCP you cannot create a class, add variables, events or event nodes, compile a single class, or send input to the game.
+- The packer may leave out assets referenced by id or by type: skeletal meshes, animation graphs, sky and cable textures, and input mappings.
+- The `SM_Torus` shape is about 100 times too large.
+- A reflected property write of the wrong type is ignored but reports success.
+- Every build opens another Build Dashboard window.
+- The saved layout holds absolute paths, so a copied project can open files of the original.
+- A Blueprint graph stays blank until the mouse moves over it.

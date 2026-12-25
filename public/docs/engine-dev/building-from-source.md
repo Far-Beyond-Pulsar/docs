@@ -5,36 +5,40 @@ order: 1
 icon: Terminal
 ---
 
-This guide is for contributors working on Pulsar itself. You will need a checkout of the [Pulsar-Native repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), the Rust toolchain and [Just](https://github.com/casey/just). The engine repository contains plugin submodules, so make sure they are available in your checkout.
+This page shows contributors how to compile Pulsar and start the development editor. You need it if you want to change the engine itself, as opposed to using a released copy to make a game.
 
-Run the following commands from the engine repository's root.
+## What you need
+
+You will need a checkout of the [Pulsar-Native repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), the Rust toolchain and [Just](https://github.com/casey/just), which is a command runner that reads recipes from a file called `justfile`. The engine repository keeps its plugins in git submodules, so make sure those submodules are present in your checkout.
+
+Run all of the following commands from the root of the engine repository.
 
 ## Build and launch
 
-Build the editor using:
+To build the editor, run:
 
 ```bash
 just build
 ```
 
-When you want to open a project from the development build, run:
+When you want to open a project with your development build, run:
 
 ```bash
 just run --project-path "/path/to/MyGame"
 ```
 
-The run command builds the required engine libraries, sets their search paths and starts the editor with the supplied arguments.
+The `run` recipe first builds the engine libraries that the editor requires, sets the paths where they can be found and then starts the editor with the arguments you supplied.
 
 ## Build plugins
 
-For a release build of the editor and its plugins, use:
+To make a release build of the editor together with its plugins, run:
 
 ```bash
 just plugins
 ```
 
-The plugin builder places the editor's plugin libraries in `plugins/editor` and its shared libraries beside the release executable in the build output.
+The plugin builder places the editor's plugin libraries in `plugins/editor`, and places the shared libraries beside the release executable in the build output.
 
-Keep the editor and its matching plugin libraries together. Building the editor separately with different Cargo features can make the libraries incompatible.
+Keep the editor and its matching plugin libraries together. If you build the editor separately with different Cargo features, the libraries may no longer be compatible with it.
 
-For the exact commands and platform-specific behavior, see the repository's [justfile](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/justfile).
+For the exact commands and any platform-specific behaviour, read the repository's [justfile](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/justfile). The [Architecture](./architecture) page explains how plugins fit into the editor.
