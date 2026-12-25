@@ -2,8 +2,6 @@
 title: "Editor tasks"
 description: "This page explains how the editor runs background work as tasks, threads and services, and what to use before you spawn anything yourself."
 order: 7
-source: ".agents/EDITOR_TASKS.md"
-sourceCommit: "90f65749d"
 ---
 
 An editor constantly does work that takes longer than a single moment: loading levels, building projects, importing assets, watching files. When one of these goes wrong, someone needs to be able to find out what happened. Pulsar therefore runs everything that is more than one callback of GPUI (the user interface framework) as a **task** in the `editor_task_queue` crate. A task can be listed, logged, audited, cancelled and diagnosed when it stalls.

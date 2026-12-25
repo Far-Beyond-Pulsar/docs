@@ -2,8 +2,6 @@
 title: "Add a Component"
 description: "How to create a component class, register it from its plugin and give it a lifecycle, script methods and events."
 order: 2
-source: ".claude/commands/add-component.md"
-sourceCommit: "90f65749d"
 ---
 
 A *component* is a piece of data, and optionally behaviour, that can be attached to an object in a level: a light, a fog volume or a physics body, for example. In Pulsar a component class is a typed value stored in SceneDB's `World` and registered by its plugin's root crate. It may have a lifecycle (`construct`, `begin_play`, `tick` and `end_play`) and methods that scripts can call. This page walks through creating one.
@@ -67,7 +65,7 @@ This is the lifecycle table, described in the next section. It is registered as 
 
 ### `streams` and `one_server`
 
-Set `streams` to `Some(reach)` if a streaming level may remove objects of this class from the world while they are far away (see the [level streaming plan](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/LEVEL_STREAMING_PLAN.md)). Leave it out for a class whose state or behaviour carries on while unseen. Set `one_server` to true if, when several dedicated servers share a world, only one of them should hold these objects (see [Multiplayer Game](/docs/engine-dev/multiplayer/multiplayer-game)).
+Set `streams` to `Some(reach)` if a streaming level may remove objects of this class from the world while they are far away (see the [level streaming plan](/docs/engine-dev/scene-data/level-streaming)). Leave it out for a class whose state or behaviour carries on while unseen. Set `one_server` to true if, when several dedicated servers share a world, only one of them should hold these objects (see [Multiplayer Game](/docs/engine-dev/multiplayer/multiplayer-game)).
 
 ### `presentation`
 

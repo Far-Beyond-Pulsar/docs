@@ -2,8 +2,6 @@
 title: "Crate layout"
 description: "This page is a map of the engine's crates and plugins, the layering rules between them, and how submodule versions are pinned."
 order: 2
-source: ".agents/CRATES.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar is written in Rust and is split into many *crates*, which are Rust's unit of compilation and packaging. This page explains how those crates are organised, which of them may depend on which, and what each one does. Use it as a map when you need to find where something lives, or decide where new code belongs.
@@ -72,7 +70,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `asset_export` | Writing native assets as standard files (see [Asset export](#asset-export)) |
 | `pulsar_download` | The single HTTPS downloader for things the engine installs on request, such as language servers and platform tools, checking each against a pinned size and SHA-256 hash |
 
-`engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them, as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
+`engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
 
 ### Plugins, reflection and types
 
@@ -242,7 +240,7 @@ The rest of the animation family (`.blendspace`, `.montage`, `.animgraph`, `.ani
 
 The animation editors are in `skm_editor/editor`: `src/studio/` holds the frame, transport, GPU canvas and 3D stage that they all share, `src/editors/` has one thin view per kind of asset, and `src/anim_editors/` holds the headless `*_model.rs` files that the views edit through. Shared pieces elsewhere are `ui_common::asset_ref_editor` (typed pickers for Skeletal Mesh and Animation Graph, registered through the reflected property editor registry), `pulsar_reflection::asset_refs` (JSON codecs for optional references), `graphy::authored` (the conversion between authored data and the canvas, used by the Blueprint and Animation Graph editors) and the properties of `SkeletalMeshComponent`.
 
-Named bone masks are stored on the Skeleton asset (`skeletal_assets::bone_mask::NamedBoneMask`, with migration in `skeletal_assets::mask_library`). State machine events, whole-skeleton physics blending and root-motion authority are features of `helio_component` and `SkeletalMeshComponent`. The Helio branch for this work is `animation-phase4-clean`, which contains the animation commits and the `helio-graph-asset` commit on top of Helio's `main`, with no water changes.
+Named bone masks are stored on the Skeleton asset (`skeletal_assets::bone_mask::NamedBoneMask`, with migration in `skeletal_assets::mask_library`). State machine events, whole-skeleton physics blending and root-motion authority are features of `helio_component` and `SkeletalMeshComponent`. The Helio branch for this work is `animation-phase4-clean`, which contains the animation commits and the user's `helio-graph-asset` zip-tie commit on top of Helio's `main`, with no water changes.
 
 ## The editor crates
 
@@ -290,8 +288,8 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 | `ui_friends` | The friends list |
 | `ui_multiplayer` | The Multiplayer window, which hosts and joins the project session directly or through a relay |
 | `ui_multiuser_status` | Indicators of who is present |
-| `project_session` | The project-wide editing session: transport, people, levels, the file replica and MCP tools (`.agents/PROJECT_SESSION_PLAN.md`, section 7.3) |
-| `engine_collaboration` | Shared editing of a level, with the scene as a `collab` document (`SceneAdapter`, operations, tags, diff). The bridge to the live world is `ui_level_editor::core::collab` (`.agents/MULTIUSER_EDITING_PLAN.md`) |
+| `project_session` | The project-wide editing session: transport, people, levels, the file replica and MCP tools ([project editing sessions](/docs/engine-dev/multiplayer/project-sessions)) |
+| `engine_collaboration` | Shared editing of a level, with the scene as a `collab` document (`SceneAdapter`, operations, tags, diff). The bridge to the live world is `ui_level_editor::core::collab` ([Live shared editing](/docs/engine-dev/multiplayer/shared-editing)) |
 | `hot_patch` | The editor's side of hot reloading a running game, without user interface |
 | `source_changes` | Compares two versions of Rust source and says whether a running program can take the edit |
 
@@ -406,7 +404,7 @@ The fluids simulation (`fluids_sim`) uses no engine types and works on whatever 
 | [`input_plugin`](https://github.com/Far-Beyond-Pulsar/Plugin_Input) | Input | Input actions and mappings, their editors and runtime |
 | [`mocap`](https://github.com/Far-Beyond-Pulsar/Plugin_Mocap) | `pulsar.mocap` | [Motion capture](/docs/engine-dev/gameplay/mocap): camera and sensor sources, body tracking, multi-camera calibration, the fused scene and the `.mocap` take editor |
 | [`sprites`](https://github.com/Far-Beyond-Pulsar/Plugin_Sprites) | `pulsar.sprites` | 2D sprites drawn over the scene |
-| [`light2d_plugin`](https://github.com/Far-Beyond-Pulsar/Plugin_Light2D) | `pulsar.light2d` | 2D light and occluder components, their rows, and the radiance cascades pass (`feature/radiance-cascades-2d`) |
+| [`light2d_plugin`](https://github.com/Far-Beyond-Pulsar/Plugin_Light2D) | `pulsar.light2d` | 2D light and occluder components, their rows, and the radiance cascades pass (`feature/radiance-cascades-2d`, which moved there from the sprites plugin) |
 | `sprite_editor` (in this repository, not yet a submodule) | `pulsar.sprite_editor` | The `.sprite` file type, the pixel and sprite editor and `SpriteAnimatorComponent` (see [sprite editor](/docs/engine-dev/gameplay/sprite-editor)) |
 
 The physics plugin also contains the components of the first component model (`legacy`), the interface others use (`api`, `physics_api`: the simulated scene, collider shapes, and driving of bodies and character controllers) and the `.physasset` schema. In the sprites plugin, `api` (`sprites_api`) defines the picture a sprite shows, for plugins that play one. In the character plugin, `api` (`character_api`) is how other code makes a character walk, and the component includes its movement system.
@@ -437,7 +435,7 @@ The gameplay plugin mounts a read-only default player character class (`PlayerCh
 | [`asset_viewer`](https://github.com/Far-Beyond-Pulsar/Plugin_AssetViewer) | Asset viewer | Viewers for model files, meshes and images |
 | [`render_bps`](https://github.com/Far-Beyond-Pulsar/Plugin_RenderGraph) | Render graph editor | The [render graph](/docs/engine-dev/rendering/render-graph) editor (`.rendergraph`) on the Graphy canvas, with no Blueprint code |
 | [`trait_editor`](https://github.com/Far-Beyond-Pulsar/Plugin_TraitEditor) | `pulsar.trait_editor` | The editor for trait definitions (`.trait.json`) |
-| `plant_species_plugin` (`plugins/vendor/plant_species`) | `pulsar.plant_species` | Editor only: the species panel over the plant generator, saving Clade plant sources (`.agents/CLADE_PLAN.md`, M1.C) |
+| `plant_species_plugin` (`plugins/vendor/plant_species`, repository `Plugin_PlantSpecies`) | `pulsar.plant_species` | Editor only: the species panel over the plant generator, saving Clade plant sources ([Clade: close-range plants built from repeated parts](/docs/engine-dev/geometry/clade), M1.C) |
 
 The code editor hosts Mockaco (`WgpuiEditorView`), and `text_editor/lsp.rs` answers Mockaco's requests through the language server of the open file (`LanguageServers::server_for`).
 
@@ -450,7 +448,7 @@ The code editor hosts Mockaco (`WgpuiEditorView`), and `text_editor/lsp.rs` answ
 - Server setup (`server.rs`): the project roots, `tsconfig` and `Pulsar/types/pulsar.d.ts` are written before the server starts, and it is considered ready at `Initializing JS/TS language features`.
 - The live compiler check (`ScriptLanguage::check_source`, source name `Pulsar`) and the plugin setting `compiler_diagnostics`.
 
-The package `typescript/compiler` is `pulsar_script_ts`, which compiles a subset of TypeScript to script modules. It uses the oxc parser, checks types against the native function registry and lowers code through `pulsar_script_vm::module_builder`. It is tested byte for byte against reference output, generates `.d.ts` files and handles field identity.
+The package `typescript/compiler` is `pulsar_script_ts`, which compiles a subset of TypeScript to script modules. It uses the oxc parser, checks types against the native function registry and lowers code through `pulsar_script_vm::module_builder`. It is tested byte for byte against reference output, generates `.d.ts` files and handles field identity. It was moved there from `crates/core`.
 
 **Rust** ([`rust`](https://github.com/Far-Beyond-Pulsar/Plugin_Rust), `pulsar.rust`, root crate `rust_plugin`) is enabled by default and is editor only. It provides the Rust `Language` (`.rs`, `Cargo.toml`, `rust-project.json`) and rust-analyzer's `LanguageServerSpec`: discovery and installation, initialization options, readiness from `serverStatus`, progress wording, quick fixes and the commands Go to Parent Module, Open Cargo.toml, Expand Macro and Reload Workspace. Its server settings were moved here from `engine.pulsar_lsp` (`SettingsMove`). Rust is not a script language here, so it has no compiler and no class markers.
 

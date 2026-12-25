@@ -2,8 +2,6 @@
 title: "Render runtimes"
 description: "Who owns each renderer in the engine, when it draws, and how to create one."
 order: 2
-source: ".agents/RENDER_RUNTIMES.md"
-sourceCommit: "90f65749d"
 ---
 
 A **render runtime** is a renderer together with the rules for when it draws. The engine owns every Helio renderer it runs. Helio itself is a library: it builds a renderer, runs a pipeline and draws a frame into a view, and it knows nothing about threads, tasks or plugins. The service `engine_backend::services::render_runtimes` owns the renderers and draws them. It does not depend on GPUI (the editor's user interface library), and it sits behind the `render` feature, so a game build has it too.
@@ -97,17 +95,17 @@ A runtime starts a frame only while the GPU still has fewer than two of that run
 
 `render_runtimes/memory.rs` manages video memory. The scheduler frees the GPU resources of a destroyed runtime's renderer even while something else still holds the renderer. A runtime whose output's device is lost frees its renderer and drops that output immediately, whether it is visible or not. Every 30 seconds, and after freeing, `engine.log` receives a `GPU memory:` line that lists the memory allocated and reserved on the live devices, the number of renderers, the runtimes and the largest owners. A lost device is not included, so compare with the total for the process in Task Manager.
 
-While a headset is drawing (`claim_for_headset`, `render_runtimes/headset.rs`), the viewport from which it was entered shows a copy of one eye at about 30 frames a second, and every other runtime waits and builds nothing (see `.agents/VR_EDITOR.md`).
+While a headset is drawing (`claim_for_headset`, `render_runtimes/headset.rs`), the viewport from which it was entered shows a copy of one eye at about 30 frames a second, and every other runtime waits and builds nothing (see [VR editor](/docs/engine-dev/editor/vr-editor)).
 
 ### Panics
 
-A panic while drawing or building one runtime does not stop the others. The scheduler catches it, clears the renderer's poisoned lock, frees its GPU resources and leaves the runtime in the failed state until it receives a new output.
+A panic while drawing or building one runtime does not stop the others. The scheduler catches it, clears the renderer's poisoned lock, frees its GPU resources and leaves the runtime in the failed state until it receives a new output. This matters because a single "Out of Memory" error from a failing GPU would otherwise end every viewport for good.
 
 ## The engine's device
 
 There is one graphics device for work that has no output of its own, such as thumbnails and tools. `RenderRuntimes::device` returns the device that was offered through `RenderRuntimes::offer_device` (the first `SurfaceTarget` offers the window's device), or otherwise a headless one made for the process. Nothing else creates a device.
 
-Every device is made by `render_runtimes::request_engine_device`. It takes an `engine_state::settings::DevicePolicy` (graphics backend, adapter preference, hardware ray queries, static BLAS build and frame latency) as an argument instead of reading one. The editor passes `DevicePolicy::editor()` (from `editor.renderer`, the settings for this machine), and a game passes `DevicePolicy::project()` (from `project.renderer_device`, which ships with its content and is loaded before the device). A host that makes its device another way, such as OpenXR, uses `engine_device_descriptor` for the same purpose. The section "In a built game" of `SETTINGS.md` explains the two mounts.
+Every device is made by `render_runtimes::request_engine_device`. It takes an `engine_state::settings::DevicePolicy` (graphics backend, adapter preference, hardware ray queries, static BLAS build and frame latency) as an argument instead of reading one. The editor passes `DevicePolicy::editor()` (from `editor.renderer`, the settings for this machine), and a game passes `DevicePolicy::project()` (from `project.renderer_device`, which ships with its content and is loaded before the device). A host that makes its device another way, such as OpenXR, uses `engine_device_descriptor` for the same purpose. The section "In a built game" of [Settings](/docs/engine-dev/foundations/settings) explains the two mounts.
 
 ## The Tasks window
 
@@ -174,7 +172,7 @@ The dock tells it. `TabPanel` (from `wgpui-component`) tells every panel whether
 
 Owners tell the service about the window with `ui_helio_viewport::follow_window` (used by the level viewport and the render graph preview). It sets the presence immediately and on every change of activation, and a change wakes the scheduler. A window that is focused again therefore draws on the next pass with its renderer and pipelines exactly as they were, with nothing to rebuild and no hitch on the first frame.
 
-The modes other than `WhenVisible` (`Always`, `OnDemand`) and the driven game runtimes follow the owner's pace and not this policy. `PacingPolicy` is a pure function with tests (`pacing::tests`), and its settings are described in `.agents/SETTINGS.md`. The renderer already knew whether it had anything new to draw (`detect_activity` looks at the SceneDB `World::revision`, the camera's velocity, pending editor commands, the temporal resolve's budget and the registered animated content). It now reports which kind of frame it drew, and the scheduler reads this after each draw.
+The modes other than `WhenVisible` (`Always`, `OnDemand`) and the driven game runtimes follow the owner's pace and not this policy. `PacingPolicy` is a pure function with tests (`pacing::tests`), and its settings are described in [Settings](/docs/engine-dev/foundations/settings). The renderer already knew whether it had anything new to draw (`detect_activity` looks at the SceneDB `World::revision`, the camera's velocity, pending editor commands, the temporal resolve's budget and the registered animated content). It now reports which kind of frame it drew, and the scheduler reads this after each draw.
 
 ### Heavy background views
 
@@ -192,7 +190,7 @@ To measure GPU time at the display's pace without changing the shared setting, s
 
 ### A setting change can leave the viewport on the loading card
 
-A setting change could leave the viewport showing "Building the render pipeline" until a debug view was changed. This was observed on 2026-12-10 and has not been fixed or ruled out.
+A setting change could leave the viewport showing "Building the render pipeline" until a debug view was changed. It was found on 2026-12-10 and is still recorded as not fixed.
 
 To reproduce it as observed, use a release linked editor with the benchmark forest project and the `forest_showcase.level` viewport, started with `PULSAR_VIEWPORT_AMBIENT_FPS=0` and `HELIO_SHADER_HOT_RELOAD=0`, with the window not focused (driven over MCP, the engine's tool server). Set `ambient_occlusion.intensity` to `0.0` with `level_editor_set_session_setting`, and then take `viewport_screenshot` captures for a minute or more. Every capture shows the loading card ("Building the render pipeline", `Deferred.rendergraph`).
 

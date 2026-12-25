@@ -2,8 +2,6 @@
 title: "Plugin system"
 description: "This page explains how plugins are identified, written, connected to one another and to the engine, built into libraries, and loaded."
 order: 4
-source: ".agents/PLUGIN_SYSTEM.md"
-sourceCommit: "90f65749d"
 ---
 
 Almost everything that makes Pulsar useful is a plugin: every kind of object in a scene, physics, animation, input, and the editor tools. This page explains how the plugin system works. It starts with how a plugin is described and written, goes on to how plugins use one another and meet the core of the engine, and ends with how plugins are built into libraries and loaded at run time. To follow a concrete recipe for creating one, see [add a plugin](/docs/engine-dev/how-to/add-plugin).
@@ -179,7 +177,7 @@ A *component class* is a type of data that can be attached to an object in a sce
 
 **`gpu`** declares the class's source rows and their join (a `SceneRowsRegistration`).
 
-**`streams`** set to `Some(reach)` lets a streaming level remove an object carrying the class from the world while it is far away. `reach` is how far the component matters around its object; `None` means this is not known, and the object stays. Leave the field out for a class with state or behaviour that must continue while unseen (`.agents/LEVEL_STREAMING_PLAN.md`).
+**`streams`** set to `Some(reach)` lets a streaming level remove an object carrying the class from the world while it is far away. `reach` is how far the component matters around its object; `None` means this is not known, and the object stays. Leave the field out for a class with state or behaviour that must continue while unseen ([Level streaming: ordinary objects by distance](/docs/engine-dev/scene-data/level-streaming)).
 
 **`presentation`** controls how the class appears in the editor. `Facade` shows one card in the inspector and one entry in the component tree for the class and its nested members, with each member's properties forming a section of the card. The members remain real components of their own plugins, and the script interface consists of the facade's properties and methods. `Internal` is for a class that the plugin creates itself on objects of its own, which the editor does not offer (such as the saved state of `pulsar.fluids`).
 
@@ -713,7 +711,7 @@ A plugin (or an engine crate standing in for one) lets people configure it by ad
 
 While the plugin is enabled, the host registers each group in the settings database (`pulsar-config`) under the namespace `plugin`, with the owner `[plugin id]`, or `[plugin id, group id]` for a second group. Disabling the plugin withdraws the group (`ConfigManager::unregister`), and `engine_state::set_project_path` synchronises them again. A plugin reads and observes its values through a `PluginSettingsHandle` (`pulsar_settings::plugin::handle(origin, id)`, with `get_*` and `on_change`). The database belongs to the host, and a plugin never creates a second `ConfigManager`.
 
-Plugins belong to projects, so their settings are project settings (`engine_state::plugin_settings`). The project's overrides are stored in `<project>/.pulsar/plugin/<owner>.toml`, a sparse file holding only what was overridden, and the effective value is the override if there is one, and otherwise the default. `read_project_layer` reads it without a user interface. The Plugins folder of the Project Settings window has one page for each plugin with settings, with sections taken from the schema's `page`, searchable and with a reset (setting a value back to its default removes the override). A plugin adds other project settings in the same way (`ProjectSettingsRegistration`, or a renderer group with `SettingsGroupRegistration`); it can never add an editor setting through these.
+Plugins belong to projects, so their settings are project settings (`engine_state::plugin_settings`). The project's overrides are stored in `<project>/.pulsar/plugin/<owner>.toml`, a sparse file holding only what was overridden, and the effective value is the override if there is one, and otherwise the default. `read_project_layer` reads it without a user interface. The Plugins folder of the Project Settings window has one page for each plugin with settings, with sections taken from the schema's `page`, searchable and with a reset (setting a value back to its default removes the override). A plugin adds other project settings in the same way (`ProjectSettingsRegistration`, or a renderer group with `SettingsGroupRegistration`); it can never add an editor setting this way (editor settings are registered separately, with `PluginEditorSettings`; see [settings](/docs/engine-dev/foundations/settings)).
 
 `pulsar_language::server_settings_schema` is the standard group that every language server receives (`enabled`, `path`, `args`, `initialization_options`, `trace`, `start` and `idle_stop_minutes`). It is registered under the plugin that owns the `Language` (for example `pulsar.rust/rust-analyzer`). A plugin can add its own group beside it with `PluginSettings`; `pulsar.typescript` has `compiler_diagnostics`, read through `pulsar_settings::plugin::handle(origin, "")`. A language's server may also offer a managed install (`LanguageServerSpec::installer`), which the footer runs only when the person chooses it.
 

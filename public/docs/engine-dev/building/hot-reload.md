@@ -2,8 +2,6 @@
 title: "Hot reload of a game's Rust code"
 description: "How to change a game's Rust code while the game is running, and how patches are built."
 order: 4
-source: ".agents/HOT_RELOAD.md"
-sourceCommit: "90f65749d"
 ---
 
 **Hot reload** lets you change a game's Rust code while the game runs. A game started with Build & Run can be set up so that you save a file in `src/`, and about two seconds later the running game does the new thing, with every object where it was. This is a switch in the build configuration ("Hot reload"), off by default. A **Shipping** build never has it.
@@ -23,7 +21,7 @@ An edit is handled in one of two ways. A **patch** adds new code to the running 
 
 A new start also happens when a patch turns out to be impossible while it is being built (see "What a patch cannot do"). In every case, the new code is compiled **before** the running game is touched.
 
-The state that a new start keeps is a saved game, and it follows that system's rule for what is kept: a class's `#[property]` fields and the scene, but not private fields (see `.agents/SAVE_GAMES.md`).
+The state that a new start keeps is a saved game, and it follows that system's rule for what is kept: a class's `#[property]` fields and the scene, but not private fields (see [Save games](/docs/engine-dev/gameplay/save-games)).
 
 ## Where the code is
 

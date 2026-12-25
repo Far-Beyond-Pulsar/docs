@@ -2,8 +2,6 @@
 title: "Animation"
 description: "This page explains how animation assets are stored and checked, how they run, and how the animation editors work."
 order: 7
-source: ".agents/ANIMATION.md"
-sourceCommit: "90f65749d"
 ---
 
 This page describes the engine's skeletal animation system. It explains how animation assets are stored, linked and checked; how they run (compiled graphs, state machines, Montages, inverse kinematics, retargeting and Pose Search); how notifies, events, root motion and physics ownership behave; and what the animation editors offer. Read it before you work on anything that poses a character.
@@ -457,6 +455,6 @@ A preview of a Montage, blend space or graph is a temporary `AnimInstance` that 
 - The plugin's `component` crate tests component links, notifies, Montages through the component, teardown and hot reload from disk.
 - `cargo test -p engine_fs --lib asset_dep` and `cargo test -p pulsar_reflection --lib animation_kind` cover the dependency index and the reference kinds.
 - `plugins/installed/tests/node_animations.rs` runs the component in a world with every plugin.
-- `cargo test --release -p skeletal_animation_editor` (with the implementation DLLs; see `BUILD_LESSONS.md`) covers every editor model, canvas layout and hit tests, the runtime previews and the renderer. GPU tests are skipped when there is no adapter.
+- `cargo test --release -p skeletal_animation_editor` (with the implementation DLLs; see [build lessons](/docs/engine-dev/building/build-lessons)) covers every editor model, canvas layout and hit tests, the runtime previews and the renderer. GPU tests are skipped when there is no adapter.
 - `editor/examples/studio.rs` opens one asset in its own window and plays a script (`STUDIO_SCRIPT`: click, drag, type and take a picture), which lets you look at a change without starting the editor.
 - `cargo test -p installed_plugins --test plugin_contracts skeletal_component_property_editors` checks the component's property editors and optional references.

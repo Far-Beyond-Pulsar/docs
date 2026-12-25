@@ -2,8 +2,6 @@
 title: "Inspector (properties panels)"
 description: "How the editor's properties panels show any amount of data through one virtualized list."
 order: 5
-source: ".agents/INSPECTOR.md"
-sourceCommit: "90f65749d"
 ---
 
 An inspector, or properties panel, shows the settings of whatever you have selected and lets you change them. Selections can contain very large data, such as an array with a million entries, so Pulsar builds every properties panel on one **virtualized list**. A virtualized list creates only the rows that are on screen. No scroll area is nested inside another and nothing is split into pages: content of any size, with rows of any height, is handled by the single `gpui::list` that the panel owns.
@@ -37,7 +35,7 @@ Lay a new editor out with `property_row` (or `prims::editor_row`, which is the s
 
 ## Changed values
 
-A property whose value differs from its default is marked with an accent-coloured bar before it and a revert button after it. This is done by `ui_common::decorate_property_override`, which reserves the space even when the marks are absent, so that nothing shifts. For a component that a class placed on an object, the default is the value in the class slot. Otherwise it is whatever the component declares (`PropertyDefaults`, described in `REFLECTION.md`). Both the properties panel and World Settings show these marks.
+A property whose value differs from its default is marked with an accent-coloured bar before it and a revert button after it. This is done by `ui_common::decorate_property_override`, which reserves the space even when the marks are absent, so that nothing shifts. For a component that a class placed on an object, the default is the value in the class slot. Otherwise it is whatever the component declares (`PropertyDefaults`, described in [Reflection](/docs/engine-dev/scene-data/reflection)). Both the properties panel and World Settings show these marks.
 
 The revert button runs `SceneCommand::RevertComponentProperty`. It can be undone, and when several objects are selected and edited as one, it reverts each to its own default. Whether a value differs is worked out when its row is first drawn and is kept until the card's values change, so that a long list is not compared again on every frame.
 

@@ -2,8 +2,6 @@
 title: "Gameplay framework: a whole game in Blueprints"
 description: "This page explains the components, events and nodes that let a project built only with Blueprints become a complete game."
 order: 4
-source: ".agents/GAMEPLAY_FRAMEWORK.md"
-sourceCommit: "90f65749d"
 ---
 
 A game needs more than objects that move: it needs health, score, a way to win or lose, and a way for the player to use things. This page describes the components, events and nodes that let a project that contains only Blueprints (the engine's visual scripting) provide all of these, and it lists what is still missing.

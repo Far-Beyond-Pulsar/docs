@@ -27,8 +27,8 @@ The remaining pages are grouped by the part of the engine they describe.
 - [Meshes, Plants and Terrain](./geometry) covers geometry systems.
 - [The Editor](./editor) covers the editor application.
 
-## Where these pages come from
+## Keeping these pages current
 
-The pages in this section are wiki articles written from the documents in the [engine repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), and they are edited here, in this documentation repository. Running `npm run sync:engine` imports new documents from the engine repository and reports the pages whose source document has changed since the page was written.
+These pages are the engine's design documentation, for developers and for coding agents alike. The engine repository mounts this documentation as a submodule, so a change to how the engine works should update the matching page here in the same piece of work.
 
 The [contributor guide](https://dev.pulsarnative.com) covers setup and workflow.

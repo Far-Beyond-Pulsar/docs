@@ -2,8 +2,6 @@
 title: "Add an Editor Panel"
 description: "How to add user interface to the Pulsar editor, whether a tool window, a file editor or an extension of the level editor."
 order: 5
-source: ".claude/commands/add-editor-panel.md"
-sourceCommit: "90f65749d"
 ---
 
 The Pulsar editor is extended by registering new pieces of interface, not by editing its core. This page explains the three kinds of addition and walks through building a tool window. The interface is built with GPUI, the UI framework the editor uses; see [GPUI Patterns](/docs/engine-dev/how-to/gpui-patterns) for its common idioms.
@@ -18,7 +16,7 @@ Each kind of addition has its own way in, and none of them is a line added to th
 | An editor for a file type. | A `plugin_manager::PluginEditorProvider`, from the plugin's `build`. | `crates/editor/ui_core/src/builtin_editors.rs` (the Level Editor's own) |
 | Something inside the level editor, such as a create entry, a tool mode, an overlay, a section or a panel belonging to a tool. | The types in `ui_level_editor::extend`, from the plugin's `build`. | `plugins/vendor/fog/src/editor.rs` and `crates/editor/ui_level_editor/docs/adding-a-tool-mode.md` |
 
-Interface for one kind of object, or for an optional feature, belongs in a plugin (see [Add a Plugin](/docs/engine-dev/how-to/add-plugin)). The kernel's editor crates may not depend on it, and `just arch` checks this. For the layout and conventions of UI crates, see the [UI Crates](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/UI_CRATES.md) document.
+Interface for one kind of object, or for an optional feature, belongs in a plugin (see [Add a Plugin](/docs/engine-dev/how-to/add-plugin)). The kernel's editor crates may not depend on it, and `just arch` checks this. For the layout and conventions of UI crates, see [UI Crate conventions](/docs/engine-dev/editor/ui-crates).
 
 ## Background work, loading and logging
 

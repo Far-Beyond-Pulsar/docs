@@ -2,8 +2,6 @@
 title: "Collision sources"
 description: "How the scene's colliders are published so that any effect can read them in the same way."
 order: 6
-source: ".agents/COLLISION_SOURCES.md"
-sourceCommit: "90f65749d"
 ---
 
 Several visual effects need to know where the solid objects in a scene are. Smoke has to flow around a wall, and sparks should land on the floor instead of falling through it. Rather than give each effect its own private copy of the colliders, Pulsar publishes them once, in one format that says nothing about what kind of effect will read it. The physics plugin produces this data, and any plugin may consume it. This is called a *contract*: a named, typed piece of data that one side publishes and another reads.

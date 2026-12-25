@@ -2,8 +2,6 @@
 title: "Quiet launch: scripted runs that stay out of the way"
 description: "How to start the editor from a script without it taking the focus from whoever is using the computer."
 order: 6
-source: ".agents/QUIET_LAUNCH.md"
-sourceCommit: "90f65749d"
 ---
 
 Scripts sometimes need to start the editor, for example to run a check through the [MCP server](/docs/engine-dev/building/mcp) or an automated test on a developer's machine. There is deliberately no headless editor (one without windows), because the editor is the runtime, so a scripted run starts the real windowed editor. This page describes two environment variables that keep its windows away from whoever is using the computer (issue #2355). Both are read once per process (through a `OnceLock`) in wgpui, the UI framework, so they must be set before the editor starts.

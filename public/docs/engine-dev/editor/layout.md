@@ -2,8 +2,6 @@
 title: "Layout persistence"
 description: "How the editor remembers your panels, tabs and windows from one session to the next."
 order: 2
-source: ".agents/LAYOUT.md"
-sourceCommit: "90f65749d"
 ---
 
 When you arrange the editor, you expect it to look the same the next time you open the project. The layout system remembers the dock tree (the arrangement of panels docked to the sides and centre), the tabs, the zoom state, the drawers, the window's size and position, pop-out windows, and every window of the project.
@@ -115,7 +113,7 @@ A tab can carry both. In that case the restorer wins, and if it declines, that d
 A **restorer** is a function that rebuilds a panel from saved data.
 
 1. Return `PanelState::new(self).with_restore("<crate>.<panel>", data)` from the panel's `dump()` method. The `data` is whatever the restorer needs; keep it small and stable. View state specific to the editor can travel here.
-2. Register a function of the form `kind -> fn(&Value, &mut Window, &mut App) -> Option<Arc<dyn PanelView>>`. A plugin calls `registry.register_restorer(kind, ...)` inside `register_editors` (see `plugin_editor_api::panel_restore` and the "Panel restorers" section of `PLUGIN_SYSTEM.md`; no new ABI symbol is needed). Built-in code calls `plugin_manager::panel_restorers().register(kind, ...)`.
+2. Register a function of the form `kind -> fn(&Value, &mut Window, &mut App) -> Option<Arc<dyn PanelView>>`. A plugin calls `registry.register_restorer(kind, ...)` inside `register_editors` (see `plugin_editor_api::panel_restore` and the "Panel restorers" section of [the plugin system](/docs/engine-dev/foundations/plugin-system); no new ABI symbol is needed). Built-in code calls `plugin_manager::panel_restorers().register(kind, ...)`.
 3. Return `None` when the data no longer makes sense. The restorer has then declined, and the tab is dropped.
 
 A panel that simply opens a file needs no restorer. It only needs `panel_file_path()`, which the file type decorator already forwards. A live singleton that the application creates itself needs nothing either, because it is claimed by `panel_name`. Keep that name stable.

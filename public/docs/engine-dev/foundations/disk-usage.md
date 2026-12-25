@@ -2,8 +2,6 @@
 title: "Disk usage"
 description: "Everything the engine writes to disk has a declared limit, and this page explains how to give a new cache, log or database one."
 order: 6
-source: ".agents/DISK_USAGE.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar follows one firm rule about the disk: **everything the engine generates has a declared limit.** This page explains how that rule is applied, how it is checked, and what the limits are for the main kinds of files. Read it before you add a cache, a log, a database or anything else that writes to disk.
@@ -117,7 +115,7 @@ Clade is the engine's system for drawing and storing plants. It produces several
 
 ### Data derived from a mesh
 
-A mesh with no plant source beside it gets one derived from the mesh itself (`clade_store::source_for` and `derive`; the [Clade performance plan](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/CLADE_PERF_PLAN.md) records the design). Because everything derived this way can be made again from the mesh, all of it is kept in `.pulsar/cache/clade/` under the same cap, and `Store::save` enforces the cap for any file it writes there.
+A mesh with no plant source beside it gets one derived from the mesh itself (`clade_store::source_for` and `derive`; the [Clade performance plan](/docs/engine-dev/geometry/clade-performance) records the design). Because everything derived this way can be made again from the mesh, all of it is kept in `.pulsar/cache/clade/` under the same cap, and `Store::save` enforces the cap for any file it writes there.
 
 Each mesh has at most five files there, all named by the hash of the mesh's path in the project and each rewritten in place:
 

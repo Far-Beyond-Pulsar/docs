@@ -2,8 +2,6 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
-source: ".agents/CI.md"
-sourceCommit: "90f65749d"
 ---
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
@@ -51,7 +49,7 @@ The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. 
 
 While the engine version is 0.x.y, only one test runs. `ci.yml` skips its test steps (the SceneDB test gates and both nextest steps) and the packaging smoke test job, and `release.yml` skips the unit tests. Formatting, clippy, the guards, the compile checks, the lockfile check and the audit still run and block as always, and `package-engine.yml` still checks that the packaged editor loads. From 1.0.0 onwards, everything runs, and the unit tests block a release.
 
-The one test that does run has its own job, `plugin-costs`. It is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in `PLUGIN_SYSTEM.md`). It builds the plugins as a game links them, without optimization, so it checks no times.
+The one test that does run has its own job, `plugin-costs`. It is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
 
 ## Clippy warnings
 
@@ -90,7 +88,7 @@ The script `scripts/package-release.sh` is the one place that builds and lays ou
 
 ## Shared library releases
 
-The shared UI, reflection, profiling, SceneDB and renderer libraries (see "Shared libraries" in `.agents/PLUGIN_SYSTEM.md`) are released from the repository that owns each one. Each repository's `sdk-release.yml` is a short caller of one reusable workflow in this repository, `.github/workflows/library-release.yml`. When the version of its `*_dylib` crate is bumped, it builds five platforms (Linux x86_64, Windows x86_64 and arm64, and macOS x86_64 and arm64; wgpu's DirectX 12 shader compiler has no 32-bit Windows build). It publishes the following under the tag `shared-v<version>`, a series of its own so that the repository's other releases never count as it:
+The shared UI, reflection, profiling, SceneDB and renderer libraries (see "Shared libraries" in [Plugin system](/docs/engine-dev/foundations/plugin-system)) are released from the repository that owns each one. Each repository's `sdk-release.yml` is a short caller of one reusable workflow in this repository, `.github/workflows/library-release.yml`. When the version of its `*_dylib` crate is bumped, it builds five platforms (Linux x86_64, Windows x86_64 and arm64, and macOS x86_64 and arm64; wgpu's DirectX 12 shader compiler has no 32-bit Windows build). It publishes the following under the tag `shared-v<version>`, a series of its own so that the repository's other releases never count as it:
 
 - the library, and on Windows its import library;
 - `<package>-<platform>-sdk.tar.gz`, a Cargo SDK with the crates inside the library already compiled ([Cargo-SDK](https://github.com/Far-Beyond-Pulsar/Cargo-SDK), `cargo sdk`);

@@ -2,8 +2,6 @@
 title: "Problems panel and findings"
 description: "This page explains what the Problems panel shows and how code in the engine or a plugin can report a finding to it."
 order: 9
-source: ".agents/PROBLEMS.md"
-sourceCommit: "90f65749d"
 ---
 
 The Problems panel is the place where the editor tells its user what needs attention. It lists two kinds of items: code diagnostics, such as compiler errors, and **findings**, which are actionable facts about performance, the project and the editor itself. If you write code that can detect a problem its user should know about, publishing a finding is the way to surface it.

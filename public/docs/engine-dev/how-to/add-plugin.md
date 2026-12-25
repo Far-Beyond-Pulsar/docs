@@ -2,8 +2,6 @@
 title: "Add a Plugin"
 description: "How to create a project plugin with a descriptor and a root crate, and how to wire it into the engine."
 order: 1
-source: ".claude/commands/add-plugin.md"
-sourceCommit: "90f65749d"
 ---
 
 Almost everything that is a kind of thing in Pulsar is a *plugin*: every object kind, physics, animation, input and the editor tools. A project plugin is a directory under `plugins/vendor/<dir>` with a descriptor file and a *root crate*, which is the one place where the plugin registers what it offers. This page explains how to create one.
@@ -21,7 +19,7 @@ plugins/vendor/<dir>/                 its own repository (Plugin_<Kind>), a git 
 ├── component/  <kind>_component      SceneDB components, methods, runtime, file formats
 ├── feature/    helio-pass-*          the Helio feature and passes
 ├── editor/     <kind>_editor         level editor UI, tools
-├── locales/    (optional)            the text it shows, translated (`.agents/PLUGIN_SYSTEM.md`)
+├── locales/    (optional)            the text it shows, translated (see the Plugin System page)
 ├── examples/, tests/, ledger.toml, README.md, AGENTS.md
 ```
 

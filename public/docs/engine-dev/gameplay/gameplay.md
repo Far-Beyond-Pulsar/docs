@@ -2,21 +2,19 @@
 title: "Gameplay: Build & Run, role spawning, the player character"
 description: "This page explains how a game is built and launched, how a level's roles become actors, how the game instance and level switching work, and how the default player character and input latency behave."
 order: 3
-source: ".agents/GAMEPLAY.md"
-sourceCommit: "90f65749d"
 ---
 
 This page follows a game from the editor's Build & Run button to a character walking around in a level. It explains how the editor packages and launches a game, how the gameplay roles that a level names become actors and what their scripts hear, how the game instance persists across levels, how the default player character works, and how long it takes for input to appear on screen. It ends with the problems that are known and not fixed.
 
-Related material is in the [traits page](/docs/engine-dev/gameplay/traits), which covers the role machinery ("What runs when a level plays"), and in the component lifecycle (`.agents/COMPONENT_LIFECYCLE.md`) and MCP (`.agents/MCP.md`) documents in the engine repository. Measurements of the built game are in [the game performance log](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/GAME_PERFORMANCE_LOG.md).
+Related material is in the [traits page](/docs/engine-dev/gameplay/traits), which covers the role machinery ("What runs when a level plays"), and in the [component lifecycle](/docs/engine-dev/scene-data/component-lifecycle) page and the [MCP](/docs/engine-dev/building/mcp) page, which describes the tools that drive and observe everything here. Measurements of the built game are in [the game performance log](/docs/engine-dev/gameplay/performance).
 
 ## Build and Run
 
 The toolbar's Build split button runs the selected build configuration, which is defined in `.pulsar/build_configurations.toml` (`engine_state::build_config`; `Build & Run` is one of the defaults), through `ui_build::run_configuration`. The whole run is one editor task named `Build: <name>`, whose log is the build output, shown live in the Build Dashboard. It has four steps.
 
-1. **Regenerate the core project files** (`pulsar_project::sync`). The engine SDK is mirrored into `.pulsar/sdk/`, and the generated crates are written under `.pulsar/build/` (the game, the Play library and the crate of `src/`), along with the root virtual-workspace `Cargo.toml` and `Cargo.lock`. You write only `Pulsar.toml`, `src/` and `scripts/`. A project from the previous builder is migrated first, and its old files move to `.pulsar/trash/old-build/`. See `.agents/GAME_BUILD.md`.
+1. **Regenerate the core project files** (`pulsar_project::sync`). The engine SDK is mirrored into `.pulsar/sdk/`, and the generated crates are written under `.pulsar/build/` (the game, the Play library and the crate of `src/`), along with the root virtual-workspace `Cargo.toml` and `Cargo.lock`. You write only `Pulsar.toml`, `src/` and `scripts/`. A project from the previous builder is migrated first, and its old files move to `.pulsar/trash/old-build/`. See [game builds](/docs/engine-dev/building/game-build).
 2. **Pack the content** (`pulsar_package::pack_content`, through the `pulsar_content::ContentPacker` registration). Every class is compiled with each language plugin (`ScriptLanguage::compile_project`), and every module is verified and linked against the engine's native functions and the project's declared events. Levels and classes are cooked, the plugin folders are snapshotted (`plugins/<Name>/`, including the Gameplay plugin's `PlayerCharacter.class`), and the pak set is written to `<target dir>/<profile>/Content/`, next to where the game binary will be.
-3. **Build** with `cargo build` the package that the target platform made around the project (see "Entry points" below). `CARGO_TARGET_DIR` and `.cargo/config.toml` are honoured, so the output folder is whatever Cargo says it is. This step is skipped, without starting Cargo, when nothing it reads has changed since the last build of this machine's target (see `.agents/GAME_BUILD.md`, "When Cargo does not run"), and the log names what caused a build to run.
+3. **Build** with `cargo build` the package that the target platform made around the project (see "Entry points" below). `CARGO_TARGET_DIR` and `.cargo/config.toml` are honoured, so the output folder is whatever Cargo says it is. This step is skipped, without starting Cargo, when nothing it reads has changed since the last build of this machine's target (see [game builds](/docs/engine-dev/building/game-build), "When Cargo does not run"), and the log names what caused a build to run.
 4. **Run**. The platform plugin starts the game, watches it and collects its output, wherever it runs. The engine starts no game itself.
 
 Running `cargo run` in a project folder does not start the game.
@@ -87,6 +85,10 @@ The shared libraries that the game loads (`libscenedb_api.so`, `libreflection_dy
 
 The project settings `project.android` (Project Settings, Plugins, Android) choose where content goes (automatic, inside the APK or beside it; automatic puts it inside up to 2048 MiB), the package id, the app's name and the orientation. Whatever a manifest's `[package.metadata.android]` already says is kept unless a setting says otherwise. Debug and Release builds are signed with the Android debug key (`~/.android/debug.keystore`, created if missing), which `CARGO_APK_RELEASE_KEYSTORE` and `CARGO_APK_RELEASE_KEYSTORE_PASSWORD` can replace. A Shipping build requires them.
 
+### Measurements of a running game
+
+`LaunchRequest::metrics` takes `GameSample`s: the game's memory (resident and swapped) and processor use, and the device's. Every field is optional. `ship_here` samples the copies it started (with `sysinfo`), the Android plugins read `/proc` over `adb`, and the iOS plugin reports none. Once the game of a build is running, the resource charts of the Build Dashboard show these samples in place of the build's, and a chart for which nothing is reported says so. Graphics memory is not included.
+
 ### Content on Android
 
 Content inside the APK is stored as assets with an index (`pulsar_content::bundle`). The first time the game starts, it unpacks the content into its own storage on a separate thread while the event loop runs (`pulsar_game::android`), and it does so again after an install that has different content. The assets are unpacked once more for the file-based loaders (`ContentRoot::asset_root`), and what earlier content had unpacked is removed first (`remove_other_assets`). As a result, content can take up to three times its size on the device, including the compressed APK.
@@ -119,7 +121,7 @@ The failure needs libraries from different builds in the directory that the engi
 
 ### Multiple versions of SceneDB
 
-SceneDB is a submodule at `crates/external/scenedb` and is used by path. `pulsar_project` writes a game's manifest from the engine's own manifest (see `GAME_BUILD.md`), so a game uses the engine's SceneDB, and nothing in the game tooling names a revision. If a game build reports "Multiple versions of crate `pulsar_scenedb`", the engine that wrote the manifest is older than the sources, so rebuild the engine.
+SceneDB is a submodule at `crates/external/scenedb` and is used by path. `pulsar_project` writes a game's manifest from the engine's own manifest (see [game builds](/docs/engine-dev/building/game-build)), so a game uses the engine's SceneDB, and nothing in the game tooling names a revision. If a game build reports "Multiple versions of crate `pulsar_scenedb`", the engine that wrote the manifest is older than the sources, so rebuild the engine.
 
 ### Files of a project's own plugins
 
@@ -145,7 +147,7 @@ A role's script receives its trait methods (such as `GameMode.on_game_start`) th
 
 ### The role probe fixture
 
-The fixture `crates/core/pulsar_package/tests/fixtures/role_game` is a level with no objects whose roles name three probe Blueprints and the Gameplay plugin's character. The test `tests/role_spawn.rs` packages it through the real path and runs the packaged content headless, the way a game's `main()` does. It then checks the probes' counters (hooks heard, `begin_play` and ticks), the four role entities, that an `IA_Jump` event reaches the pawn's Blueprint, and that no role entity outlives the session. The probes are written by a script (`mkprobe.js`) that keeps counters in class variables and logs one `log_info` for each event.
+The fixture `crates/core/pulsar_package/tests/fixtures/role_game` is a level with no objects whose roles name three probe Blueprints and the Gameplay plugin's character. The test `tests/role_spawn.rs` packages it through the real path and runs the packaged content headless, the way a game's `main()` does. It then checks the probes' counters (hooks heard, `begin_play` and ticks), the four role entities, that an `IA_Jump` event reaches the pawn's Blueprint, and that no role entity outlives the session. The probes were generated by a script (`mkprobe.js`, which is not part of the repository) that keeps counters in class variables and logs one `log_info` for each event.
 
 ## Overlap and hit events
 
@@ -291,7 +293,7 @@ Input latency is the time between a player doing something and the screen showin
 
 A probe is always running (`pulsar_game::latency`). It logs at most four debug lines per second with the target `pulsar_game::latency`, which you can see with `RUST_LOG=pulsar_game::latency=debug`. One sample follows the oldest input not yet shown through ten time stamps and nine stages: the operating system event (stamped on the raw input thread the moment the system delivers it); `wait_for_tick` (until the next tick starts); `input_and_systems` (the schedule and component phase, where input is drained, the character moves and physics is handed off); `scripts`; `scene_write` (the change window closes); `wait_for_frame` (until the frame reads the world); `sample` (the scene step and camera); `extract_upload` (scene flush and camera); `render_submit` (recording and submitting the graph); and `present`.
 
-While the profiler records, every sample is also published as scopes on the `Input latency` track (root `Latency::input_to_present`, one child per stage), so it appears in the same recording as everything else. The MCP tool **`profile_latency`** returns each stage's mean, p50, p95, p99, worst and share (see MCP.md, "Profiling"), and `latency::summary()` gives the mean and worst of the last 240 samples.
+While the profiler records, every sample is also published as scopes on the `Input latency` track (root `Latency::input_to_present`, one child per stage), so it appears in the same recording as everything else. The MCP tool **`profile_latency`** returns each stage's mean, p50, p95, p99, worst and share (see the [MCP page](/docs/engine-dev/building/mcp), "Profiling"), and `latency::summary()` gives the mean and worst of the last 240 samples.
 
 The stamp after `present` is the earliest the display could show the frame, since the present queue (`max_frame_latency`, 1) and the scan-out come after it, and the monitor itself is not measured. The time from the operating system to the event handler used to be invisible, because the first stamp was taken when the handler ran, and the winit loop answers events between frames, so an event arriving during a 7 ms frame waited for it. It is now inside `wait_for_tick` and also measured on its own as `Latency::os_to_handler` (the time raw input waited for the event loop: a mean of 3 to 9 ms in captures, 9 ms when the frame took 15 ms). A total from before this change is therefore not comparable with a new one, which includes a wait that the old one missed.
 
@@ -335,7 +337,7 @@ A character receives a late look only after a graph has driven it with `add_look
 
 The tests check that the pending turn equals what the tick writes, in the same units (`character`: wrapping, each pitch limit, inverted pitch and a motion split across a tick; `camera_selection`: a turned pawn camera, including one with an arm, equals the camera the tick writes); that `InputSystem::pointer_value` equals the value that evaluation reports and is `None` for smoothing, a dead zone or a pushed stick; and the sampler and tick protocol (`late_look::tests`).
 
-The setting is `simulation.late_look` in `Pulsar/project.json` (on by default). A packaged game reads `Pulsar/project.json` (`pulsar_content::ProjectSettings`), where `window.present_mode` also lives, and the project's settings files (`.pulsar/project/*.toml`, loaded by `prepare_engine`); editor settings never ship (see `SETTINGS.md`, "In a built game").
+The setting is `simulation.late_look` in `Pulsar/project.json` (on by default). A packaged game reads `Pulsar/project.json` (`pulsar_content::ProjectSettings`), where `window.present_mode` also lives, and the project's settings files (`.pulsar/project/*.toml`, loaded by `prepare_engine`); editor settings never ship (see [settings](/docs/engine-dev/foundations/settings), "In a built game").
 
 In a packaged game on a 165 Hz display, running the same scenario each time, the mouse look reaches `present` in a mean of 6.1 ms (p95 9.0) from the operating system, compared with 10.6 ms (p95 16.8) for the tick path of the same build and 13.7 ms (p95 18.7) for the previous build. `Latency::look_to_present` is its own root on the `Input latency` track. Of the remaining 6.1 ms, about 2 ms is spent until the frame reads the camera (the frame cadence), 3.8 ms in `render_submit` and 0.4 ms in extract and present; the display scan-out is not measured. Keys and mouse buttons still go through the event loop (`os_to_handler` mean 3.7 ms) and the tick (`wait_for_tick` 3.5 ms).
 
@@ -352,7 +354,7 @@ These problems have been found and not fixed.
 - **The game's file watcher floods the game log** with "Applying file changes" for the asset cache folder (thousands of lines per second at startup, `editor_task_queue::shared`), pushing real lines out of the 20000-line live log buffer. For now, filter with `exclude_text`.
 - **Compiling a class takes 10 seconds or more per Blueprint** in the pack step (the project's world generation class), which blocks the first minute of the build.
 - **Camera possession still uses a single player view target** (`pulsar_game::view_target`, `camera_selection`). A redesign (a renderer-owned possession resource keyed by output, with blend and priority rules, and Set View Target With Blend and Get Active Camera nodes) is **not built**: there are no `ViewTargets` keyed by player, no per-output ownership, no blending and no script nodes.
-- **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (`MCP.md`).
+- **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (see the [MCP page](/docs/engine-dev/building/mcp)).
 
 The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.
 

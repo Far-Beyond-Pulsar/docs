@@ -2,8 +2,6 @@
 title: "The profiler"
 description: "Pulsar's single profiler for the editor, games and VR, and how to use Tracy alongside it."
 order: 10
-source: ".agents/PROFILER.md"
-sourceCommit: "90f65749d"
 ---
 
 A profiler records how long the parts of a program take, so that you can find out what makes it slow. Pulsar has one profiler for every kind of profiling: the editor, a running game and VR. It records events with the `profiling` library (Pulsar-Profiling, in `crates/external/pulsar-profiling`), stores them with `profiling_store` (in the same submodule) and shows them in the `ui_flamegraph` window.
@@ -150,7 +148,7 @@ The reason for this design is cost. Drawing through ordinary interface elements 
 
 A frame has a **CPU part**, which is exactly what its producer marked (from `start` to `start + duration`), and, when a renderer reports it, a **GPU part**. The **bounds** of the frame run from the CPU start to whichever part ends last. A frame is never stretched to the start of the next one. Because a pipelined GPU runs one frame while the CPU records later ones, the bounds of neighbouring frames overlap.
 
-The renderer sends `FrameGpuWork { stream, submitted_ns, start_ns, end_ns }` once a frame's timestamps have been read back. The reader joins it to the frame of that stream that was running at `submitted_ns`. Several views, such as the two eyes of a headset, join into one GPU part (`Frame::{gpu, bounds_end_ns, cost_ns}`). Only calibrated times are sent, because an estimated position cannot bound anything. Every GPU frame is published: Helio keeps the last few completed frames (`GpuProfiler::completed_frames`) because a single poll can finish several.
+The renderer sends `FrameGpuWork { stream, submitted_ns, start_ns, end_ns }` once a frame's timestamps have been read back. The reader joins it to the frame of that stream that was running at `submitted_ns`. Several views, such as the two eyes of a headset, join into one GPU part (`Frame::{gpu, bounds_end_ns, cost_ns}`). Only calibrated times are sent, because an estimated position cannot bound anything. Every GPU frame is published: Helio keeps the last few completed frames (`GpuProfiler::completed_frames`) because a single poll can finish several. Keeping only the newest, as it once did, lost 133 of 920 viewport GPU frames in one editor recording.
 
 The budget is compared against `cost_ns`, the longer of the two parts. The time from start to finish is latency. It is shown beside the cost but not judged, since the latency of a healthy pipeline exceeds the budget.
 

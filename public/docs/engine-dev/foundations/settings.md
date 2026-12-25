@@ -2,8 +2,6 @@
 title: "Settings"
 description: "This page explains how settings are declared, stored, shown in the settings windows and read by code, and lists the engine's texture and plant settings."
 order: 8
-source: ".agents/SETTINGS.md"
-sourceCommit: "90f65749d"
 ---
 
 A setting is a value that a person can change to alter how the editor or a game behaves. Pulsar keeps all settings in one database and builds its settings windows from their declarations, so that adding a setting does not require writing any interface code. This page explains who may declare settings and where they are saved, how to declare and read them, how the two settings windows work, and what the larger groups of settings do.
@@ -338,7 +336,7 @@ A texture keeps the format it was loaded in. Changing the key marks its source s
 | `texture_sampling.anisotropy_method` | `global` | `global`, `gradient` | `helio_mats::sampling::SceneSampling::current` (the shared read's code and the table's sampler, `SamplerSettings::descriptor`) | Rebuilds the graph |
 | `texture_quality.<group>_anisotropy` | -1 (inherit) | -1, or 1 to 16 (rounded down to 1, 2, 4, 8 or 16) | `Quality::sampler_class` to `texture_groups::resolve_full` to `texture_assets::note_entry_sampler` | Live, within a frame; no texture loads again |
 
-With `global`, the project's value applies to every texture and the shared read contains no extra code. With `gradient`, there is one 16x sampler and each texture's limit is applied in the read, at the cost of a few arithmetic operations and one texture query per sample (measurements are recorded in section 19 of the source notes). A third method, `classes`, is built and tested in `helio_mats` but is not offered, because it was slower than the default on every device tried. Any filter other than trilinear behaves as `global`.
+With `global`, the project's value applies to every texture and the shared read contains no extra code. With `gradient`, there is one 16x sampler and each texture's limit is applied in the read, at the cost of a few arithmetic operations and one texture query per sample (measured at 63 to 83 % more on a pass that does nothing but read textures; see the [texture streaming page](/docs/engine-dev/memory/texture-streaming)). A third method, `classes`, is built and tested in `helio_mats` but is not offered, because it was slower than the default on every device tried. Any filter other than trilinear behaves as `global`.
 
 The group value is stored on the texture's SceneDB entry (`set_sampler`). It is written under every preset, but the sampler reads it only when the method is not `global`. The settings window cannot grey it out based on another owner's key, so its description says this. A texture claimed by two groups takes the larger limit unless either inherits, in which case inherit wins, because the group registry does not know the project's value. A project with neither key reads, writes and renders exactly as before.
 

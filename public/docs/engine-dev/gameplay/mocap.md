@@ -2,8 +2,6 @@
 title: "Motion capture (pulsar.mocap)"
 description: "This page explains how the motion capture plugin records performances from cameras and devices, how cameras are calibrated, and how a take becomes an animation."
 order: 8
-source: ".agents/MOCAP.md"
-sourceCommit: "90f65749d"
 ---
 
 Motion capture records how a person moves so that a character can move the same way. This page describes the engine's motion capture plugin: how it captures from cameras and devices, the file format it records into, how several cameras are calibrated and fused into one body, and how a recording (a **take**) becomes an animation.
@@ -92,7 +90,7 @@ Each open `.mocap` file or live session has one dockable, resizable, restorable 
 
 A toolbar above the dock holds record, marker and calibration state, and a status bar below shows a status line, recording statistics and live sources. The right dock has Setup and Inspector as tabs, the left has Sources, the center has the camera and scene, and the bottom has the timeline. Overlays (`PanelCanvas`) are not used: anything that needs room is a panel, and anything small goes into the toolbar or status bar.
 
-Every asynchronous job (enumeration, opening a camera, recording and baking) is an editor task (see `.agents/EDITOR_TASKS.md`). The camera runs on its own capture thread, registered as a service, and the viewport only reads the mailbox.
+Every asynchronous job (enumeration, opening a camera, recording and baking) is an editor task (see [editor tasks](/docs/engine-dev/foundations/editor-tasks)). The camera runs on its own capture thread, registered as a service, and the viewport only reads the mailbox.
 
 ## Body tracking from cameras
 

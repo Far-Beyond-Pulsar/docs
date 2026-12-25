@@ -2,8 +2,6 @@
 title: "Graph canvas (Graphy render + interaction)"
 description: "The shared node-graph canvas that every graph editor in Pulsar draws and edits through."
 order: 7
-source: ".agents/GRAPH_CANVAS.md"
-sourceCommit: "90f65749d"
 ---
 
 Several of Pulsar's editors show a graph: boxes called nodes, with connection points called pins, joined by wires. Rather than each editor drawing its own graph, they all use one shared **graph canvas**. This canvas lives in the **Graphy** submodule at `crates/third-party/graphy`. The Blueprint (visual scripting), Animation Graph and material editors are built on it. None of them owns a renderer, layout engine, hit testing, spatial index or input handling of its own.
@@ -95,7 +93,7 @@ Some controls are part of the inspector and not the canvas: properties grouped b
 
 ## The material graph editor
 
-The plugin `plugins/vendor/materials/graph_editor` edits `.material` files as a Graphy `GraphDescription` on the canvas. Note that the render graph editor (`plugins/vendor/render_bps`) does not use the canvas. It shows a table of render passes against the columns they are wired to, as described in `.agents/RENDER_GRAPH.md` under "Editor".
+The plugin `plugins/vendor/materials/graph_editor` edits `.material` files as a Graphy `GraphDescription` on the canvas. Note that the render graph editor (`plugins/vendor/render_bps`) does not use the canvas. It shows a table of render passes against the columns they are wired to, as described in the "Editor" section of [the render graph](/docs/engine-dev/rendering/render-graph).
 
 **There is one document and no conversion.** The asset's `main_graph` *is* a `graphy::GraphDescription`. Loading (`io::save_load::decode`) hands the graph to the `GraphCanvas` as it is, and saving writes the canvas's graph back (`ShaderEditorPanel::to_shader_asset`). The other fields of the file (`editor_state`, `shader_metadata` including fields carried by older files, and unknown top-level fields) are kept in `DocMeta` and written back unchanged, while the saved view and shader model are updated. Property values remain `serde_json::Value`s rather than text, so a vec4 default is a JSON array. Comments keep their id, colour and members.
 

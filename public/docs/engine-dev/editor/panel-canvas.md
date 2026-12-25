@@ -2,8 +2,6 @@
 title: "Panel Canvas: movable, resizable overlay cards"
 description: "The component set for cards that float over a view and can be moved and resized."
 order: 4
-source: ".agents/PANEL_CANVAS.md"
-sourceCommit: "90f65749d"
 ---
 
 The level editor draws small panels on top of the 3D viewport: toolbars, performance readouts and warnings. You can drag these **cards** around and resize them. All of this comes from one component set, `ui::panel_canvas`, which is the single way to build cards that float over something and can be moved and resized. It is part of the WGPUI component library, in `crates/ui/wgpui-component/crates/ui/src/panel_canvas/`.

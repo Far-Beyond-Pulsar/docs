@@ -2,8 +2,6 @@
 title: "Sprite editor (pulsar.sprite_editor)"
 description: "This page explains how the sprite editor authors and animates sprites, how it draws its canvas and how its panels are laid out."
 order: 10
-source: ".agents/SPRITE_EDITOR.md"
-sourceCommit: "90f65749d"
 ---
 
 A **sprite** is a flat 2D image, often with several frames of animation. The sprite editor is where you draw sprites and animate them. This page explains its crates, the `.sprite` file, the animator component, how the editor draws its surfaces and how its panels are arranged.

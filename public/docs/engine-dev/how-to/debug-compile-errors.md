@@ -2,8 +2,6 @@
 title: "Debug Compile Errors"
 description: "How to understand and fix the compile errors that come up most often in this codebase."
 order: 8
-source: ".claude/commands/debug-compile-errors.md"
-sourceCommit: "90f65749d"
 ---
 
 Some build errors in Pulsar have causes that are not obvious from the message. This page collects the ones that come up most often, explains why each happens and shows how to fix it.

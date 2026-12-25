@@ -2,8 +2,6 @@
 title: "One asset system: handles, processing and GPU residency"
 description: "How components refer to assets by handle, and how SceneDB loads, shares and releases them."
 order: 4
-source: ".agents/ASSET_SYSTEM.md"
-sourceCommit: "90f65749d"
 ---
 
 An *asset* is a file the project uses, such as an image, a material or a mesh. In Pulsar, a component that needs an asset does not load it itself. It names the asset and holds only its handle, and the database does the rest: it loads the file, runs the processor supplied by the code that owns that kind of asset, shares the result both in main memory and on the GPU, and releases it once nothing uses it. This page explains how that works, because every component that touches a file depends on it.

@@ -2,8 +2,6 @@
 title: "Engine lifecycle"
 description: "This page explains how the editor starts up and how engine-wide state is shared once it is running."
 order: 3
-source: ".agents/ENGINE_LIFECYCLE.md"
-sourceCommit: "90f65749d"
 ---
 
 This page follows the editor from the moment the program is launched until its user interface is on screen. It also introduces `EngineContext`, the object through which the rest of the engine reaches shared state. You will want this information when you add something that has to be set up at startup, or when you need to find out where a piece of global state lives.

@@ -2,8 +2,6 @@
 title: "Camera lens"
 description: "How the physically based camera lens works in Pulsar, from its components and render pass to field of view and overscan."
 order: 5
-source: ".agents/LENS.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar has a physically based camera lens that works in screen space. It simulates the things a real lens does to an image: the focus field and thin-lens defocus, the shape of the pupil, a ray map (projection, distortion and lateral colour), transmission effects such as vignetting and filters, aberrations in the in-focus image, diffusion filters and contaminants on the glass, and real lens designs (prescriptions) that are baked in advance.
@@ -83,7 +81,7 @@ Every host builds its frame through `SceneRenderer::prepare_frame`. It takes the
 - A `CameraLensComponent` or `CameraPostProcessComponent` with `view_id` 0 applies in the game wherever it is attached. It is not tied to the camera that provides the view. A lens on the possessed character's camera object works, and so does one on a level settings object. The lens is read from the lowest enabled row of the view.
 - Changing which object's `CameraComponent` provides the view does not change the view id, so switching the view target keeps the same lens and post-process. A different lens for each `CameraComponent` is not supported. The place to add it would be for the host to give the frame's `Camera` a view id taken from the selected camera.
 
-`CameraComponent` (projection, clip planes and priority, from `helio-component`) is the authored viewpoint of the game's frame; see "Camera and view target" in `TRAITS.md`. It has no GPU row and none of the lens fields.
+`CameraComponent` (projection, clip planes and priority, from `helio-component`) is the authored viewpoint of the game's frame; see "Camera and view target" in [Traits](/docs/engine-dev/gameplay/traits). It has no GPU row and none of the lens fields.
 
 ## Field of view
 

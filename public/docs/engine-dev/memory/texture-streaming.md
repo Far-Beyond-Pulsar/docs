@@ -2,8 +2,6 @@
 title: "Texture streaming"
 description: "How the engine decides how much of each texture to keep in video memory, and how shaders read it."
 order: 3
-source: ".agents/TEXTURE_STREAMING.md"
-sourceCommit: "90f65749d"
 ---
 
 Textures are usually the largest thing in video memory, and most of the time only part of their detail can be seen. *Texture streaming* means keeping in memory only the detail that is needed. This page explains how the engine decides how much of each texture to hold and how a shader reads it. It describes what is built. The settings and their defaults are on the [Settings](/docs/engine-dev/foundations/settings) page (under "Texture Quality" and "Texture streaming settings"), memory in general is on [Memory](/docs/engine-dev/memory/memory) and loading is on [Level loading](/docs/engine-dev/scene-data/level-loading).

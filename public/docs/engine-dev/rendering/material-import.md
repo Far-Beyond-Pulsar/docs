@@ -2,8 +2,6 @@
 title: "Material graphs from imported models"
 description: "How material graphs store textures and coverage, and how materials are built when a model is imported."
 order: 6
-source: ".agents/MATERIAL_IMPORT.md"
-sourceCommit: "90f65749d"
 ---
 
 When you import a model, the engine creates materials for it as **material graphs**: node graphs that are compiled into shader code and describe how a surface looks. This page explains how a material graph stores its textures, how it decides what parts of a surface are covered and which sides are visible, what the importer writes for each file format, and how glass, translucent leaves and other surface effects work.

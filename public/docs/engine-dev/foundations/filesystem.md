@@ -2,8 +2,6 @@
 title: "Filesystem"
 description: "This page explains the virtual filesystem through which the engine, editor and plugins read and write every file."
 order: 5
-source: ".agents/FILESYSTEM.md"
-sourceCommit: "90f65749d"
 ---
 
 A Pulsar project does not have to live on your own disk. It can be a local folder, a project on a remote server, or a project shared by a collaborator over a peer-to-peer connection. To make all of these behave the same way, every file that the engine, the editor and the plugins read or write goes through one module, `engine_fs::virtual_fs`, often called the VFS (virtual filesystem). This page explains how the VFS works, how plugins contribute folders to it, and why direct use of Rust's `std::fs` is banned.
@@ -79,7 +77,7 @@ These functions should not be called on the UI thread, where they are reported a
 
 ## Shared editing sessions
 
-In a project-wide editing session, several people work on the same project. `engine_fs::sync` is the file synchronisation behind these sessions (the design document is `PROJECT_SESSION_PLAN.md`, section 7.2, "Engine API").
+In a project-wide editing session, several people work on the same project. `engine_fs::sync` is the file synchronisation behind these sessions (the design document is [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions), section 7.2, "Engine API").
 
 For each project file, `engine_fs::sync_status::store()` reports whether this machine is the authority for the file, has a matching copy, lacks it, is transferring it, is ahead or is in conflict, and who is working on it. Outside a session the store is empty. The file manager (`ui_file_manager`) displays this status, and `engine_fs::sync` feeds it from the session's `Replica` (`crates/editor/project_session/src/sync.rs`).
 

@@ -3,8 +3,6 @@ title: "Architecture"
 description: "How the engine, the renderer and the plugins fit together."
 order: 1
 icon: "Network"
-source: "ARCHITECTURE.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar is a game engine written in Rust, and its editor is the program that runs your game while you make it. This page explains the main parts of the engine and how they connect, and it assumes you have never opened the code. It is the best place to start, because every other developer page builds on the ideas introduced here. Each section names the crates (Rust's unit of a library or program) that you would open, and links the page that owns the details. All of the developer pages are listed by topic on the [Engine Development](/docs/engine-dev) front page.
@@ -155,7 +153,7 @@ A project's behaviour is written as **classes**. A class can be a Blueprint (a v
 
 Both kinds of code reach the engine through the same doors: component methods, nodes from the `pulsar_std` library and events. What a class *is* within a game, such as the player or the game mode, comes from **traits**, and the World Settings choose which class fills each role.
 
-For details, see [Script Languages](/docs/engine-dev/gameplay/script-languages), the [Rust game code guide](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/docs/rust-game-code.md), [Traits](/docs/engine-dev/gameplay/traits), [Gameplay](/docs/engine-dev/gameplay/gameplay) and the [Blueprint System](/docs/engine-dev/how-to/blueprint-system) (the `/blueprint-system` skill).
+For details, see [Script Languages](/docs/engine-dev/gameplay/script-languages), the [Rust game code guide](/docs/guides/rust-game-code), [Traits](/docs/engine-dev/gameplay/traits), [Gameplay](/docs/engine-dev/gameplay/gameplay) and the [Blueprint System](/docs/engine-dev/how-to/blueprint-system) (the `/blueprint-system` skill).
 
 ## From the editor to a running game
 
@@ -186,7 +184,7 @@ There are also three different ways to change code while something is running, a
 The word "multiplayer" refers to two separate systems. They share the network transport crate (`pulsar_net`) and nothing else.
 
 - **A multiplayer game** means players connected to a server that has the final word on the game state (`pulsar_game::net`, `server` and `zones`). See [Multiplayer Game](/docs/engine-dev/multiplayer/multiplayer-game).
-- **Editing together** means several people working in one project in the editor (`project_session` and `engine_collaboration`). See the [project session plan](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/PROJECT_SESSION_PLAN.md).
+- **Editing together** means several people working in one project in the editor (`project_session` and `engine_collaboration`). See the [project session plan](/docs/engine-dev/multiplayer/project-sessions).
 
 ## How the editor starts
 

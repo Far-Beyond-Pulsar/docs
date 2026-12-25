@@ -1,0 +1,88 @@
+---
+title: "Ray fog"
+description: "A fog that is seen only where light crosses it, used for shafts under foliage and light beams, with its components, settings and limits."
+order: 52
+---
+
+**Ray fog** is a medium that is only seen where light crosses it. It adds scattered light and nothing else: it does not dim or tint what is behind it and adds no ambient or sky glow. It therefore cannot wash out a picture or impair vision. It is used for sun shafts under a tree canopy and for visible beams from point and spot lights inside a volume.
+
+It is deliberately not physically consistent, since a medium that scatters also absorbs in reality. The ordinary volumetric fog is the physical one, and both can be on together.
+
+Ray fog is **off by default**. It has been verified on a small probe scene only; it has not been looked at or timed in a forest level.
+
+## Components
+
+Ray fog belongs to the fog plugin (`pulsar.fog`) as a second feature, `helio.ray_fog`. Core and editor know nothing about it. Both components are in the level editor's environment entries.
+
+`RayFogComponent` is the global fog: density (scattering per metre), intensity, anisotropy (a forward lobe makes shafts), maximum distance, height falloff and height, steps, tint and `max_brightness` (the soft cap).
+
+`RayFogVolumeComponent` is a local volume: box or ellipsoid, sized and rotated by its owner, with the lights that take part (sun only, local lights only or all), a quality bias (0.5 to 2, multiplying its steps) and a **uniform** or **wispy** mode. Wispy mode shapes the density with a tiling noise texture made once at startup, warped and drifting. Its controls are speed, contrast, warp, detail, drift and how far it follows the level's wind (which needs the foliage plugin; without it only the authored drift applies). Overlapping volumes add, up to the cap.
+
+## How it works
+
+For each pixel the march integrates, from the camera to the first surface or the maximum distance, the density times the sum over lights of intensity, visibility, phase function and falloff. There is no transmittance term. The graph node `ray_fog` runs after the froxel fog:
+
+1. A noise pass, once.
+2. A resolve pass that picks the view's volumes.
+3. A march at a quarter of the resolution (by default), with jittered steps.
+4. A temporal pass at the same resolution. History is dropped unless the camera and world origin are unchanged.
+5. The result is published as a media layer (`ray_fog_layer` and `ray_fog_layer_info`), and Helio's media composite places it at its depth among fog, smoke and clouds.
+
+With the setting off, the graph has no ray fog pass and the picture is bit-identical.
+
+A screen-space march was chosen over the froxel grid because shafts from leaf gaps are far smaller than a froxel, and it needs no large grid memory. A radial blur from the sun's screen position was rejected because it knows no depth or volumes and cannot do local lights.
+
+### Brightness cap
+
+Nothing adds a floor to the picture, and a soft knee limits the scattered light: `cap × (1 − exp(−S / cap))`. The sun and local lights have separate caps, because a sun's intensity is in lux and a lamp's in candela. The sun's cap is `shaft_cap × E_sun / π`; a local light's uses its intensity over the mean squared distance along the lit part of the ray. Results that are not finite are dropped and counted.
+
+## Sun visibility
+
+Shafts need to know, at points in mid-air, whether the canopy blocks the sun. This is the main limitation.
+
+- **On devices with ray queries** (`sun_visibility = auto`), the march traces the ray-traced scene, including alpha-tested cut-outs (at most 16 alpha tests and 1024 candidates a ray). **Stored foliage is not in that scene, so it makes no shafts.**
+- **`ray_fog.sun_maps`** (off by default) also compares lit samples against the sun's shadow maps, which do hold stored plants. This is how stored forests get shafts on ray-query devices. It costs the shadow atlas memory (160 MiB budget by default) plus the stored plants' face rows, and the shadow passes may cost considerably more than the march.
+- **On other devices**, or with `maps`, the march reads the sun's shadow cascades. There is no dedicated near shadow face.
+
+With the default 4 megatexel shadow update budget, each sun cascade is 1024 texels, so a texel is about 3 cm up to 16 m, 14 cm from 16 to 80 m and 34 cm beyond. Leaf gaps are 5 to 30 cm, so past 16 m the maps do not resolve them. A 2048 tile needs `update_megatexels` of at least 12.6. On the maps tier, entity trees past the second cascade are not in the maps unless `impostors.traced_shadow_first_cascade` is raised or `impostors.fog_shadows` is on. Near Clade plants cast no shadow yet.
+
+## Settings
+
+Project Settings, group `ray_fog`.
+
+| Key | Default | Values |
+|---|---|---|
+| `enabled` | off | |
+| `preset` | custom | low, medium, high, custom (sets resolution and steps) |
+| `resolution` | quarter | quarter, third, half |
+| `steps` | 16 | 8, 12, 16, 24, 32; a component's own count replaces it |
+| `max_distance` | 120 m | 20 to 500; caps every component |
+| `shaft_cap` | 0 (none) | 0 to 2; a ceiling over every component's `max_brightness` |
+| `sun_visibility` | auto | auto, maps |
+| `sun_maps` | off | |
+| `local_lights` | on | |
+| `temporal_blend` | 0.1 | 0.03 to 0.5 |
+| `flutter` | 0.1 | 0 to 0.3; a slow noise standing in for moving leaves |
+
+## Limits
+
+All loops are bounded by constants shared with the shader: 8 global rows, 1024 volume rows of which 64 are used a view (those the frustum touches, nearest first) and 8 a pixel, 8 lights a volume, 2 suns, 256 lights scanned, 32 steps and 64 visibility taps a pixel. What is cut is counted and reported.
+
+Transparent surfaces do not receive ray fog in front of them.
+
+## Debugging and cost
+
+Debug views 400 to 404 show the scatter alone, the shadow provider, taps used, cap hits and volumes. Statistics are `ray_fog.pixels`, `grid_pixels`, `taps`, `taps_cut`, `cap_hits`, `rays_cut`, `volumes`, `volumes_dropped`, `volume_rows_full`, `provider_maps`, `provider_rays` and `nonfinite`.
+
+Measured on the probe scene (RTX 4090):
+
+| GPU time (ms) | 640×360 | 2560×1440 |
+|---|---|---|
+| Ray fog pass | 0.13 | 0.46 |
+| Whole graphics queue, off | 0.57 | 2.41 |
+| Whole graphics queue, on | 0.96 | 2.75 |
+| On with `sun_maps` | 1.31 | 3.12 |
+
+Regression cases are in `plugins/vendor/fog/regression/cases.toml` (off is identical, zero density, canopy shafts, a local beam, wispy smoke, volume stress and a temporal burst). The last two are not blessed yet.
+
+A rule learned from a black-viewport fault: a pass that publishes its input as its output must declare it with `publish_alias`, or the pooled texture may be handed to a later pass.

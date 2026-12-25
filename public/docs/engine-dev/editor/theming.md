@@ -2,8 +2,6 @@
 title: "Theme system"
 description: "How the editor's colours, syntax highlighting and window backgrounds are defined in theme files."
 order: 3
-source: ".agents/THEMING.md"
-sourceCommit: "90f65749d"
 ---
 
 A **theme** defines how the editor looks: its colours, the highlighting of code and the background of its windows. Themes are JSON files in the `themes/` folder, and the engine loads them at startup by calling `ui::themes::init(cx)`. There are 26 theme files, including adventure, ayu, catppuccin, default, everforest, fahrenheit, flexoki, gruvbox, harper, hybrid, jellybeans, kibble, macos-classic, matrix, molokai, solarized, tokyonight and twilight.

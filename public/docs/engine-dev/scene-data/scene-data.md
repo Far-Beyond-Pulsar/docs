@@ -2,8 +2,6 @@
 title: "Scene data"
 description: "How a scene is stored in SceneDB, who writes it, who watches it and how it reaches the GPU."
 order: 1
-source: ".agents/SCENE_DATA.md"
-sourceCommit: "90f65749d"
 ---
 
 The *scene* is everything in an open level: the objects, their positions and names, and the components attached to them. In Pulsar, a database called SceneDB owns all of that state. This page explains how the scene is stored, who is allowed to write it, how other code watches for changes and how the data reaches the graphics card. Almost every engine feature reads or writes the scene, so these rules matter throughout the codebase.

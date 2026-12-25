@@ -2,11 +2,9 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
-source: ".agents/GAME_BUILD.md"
-sourceCommit: "90f65749d"
 ---
 
-A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [`docs/rust-game-code.md`](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/docs/rust-game-code.md) instead.
+A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [`docs/rust-game-code.md`](/docs/guides/rust-game-code) instead.
 
 ## The pipeline at a glance
 
@@ -22,7 +20,7 @@ To *sync* a project is to generate the Cargo workspace it needs. To *cook* conte
 | Step | Owner |
 |---|---|
 | Generate the Cargo workspace | `pulsar_project::sync` |
-| Compile scripts to modules | The compiler of each `Language` (see `SCRIPT_LANGUAGES.md`) |
+| Compile scripts to modules | The compiler of each `Language` (see [Script languages](/docs/engine-dev/gameplay/script-languages)) |
 | Decide whether Cargo runs | `pulsar_project::native`, driven by `ui_build/src/runner/reuse.rs` |
 | Cook and pack the content | `pulsar_package` and `pulsar_content::pak` |
 | Order the steps | Three callers, each with its own order: Build & Run (`ui_build/src/runner`), Play (`pie.rs` in `ui_level_editor`) and `pulsar package` (`pulsar_package`) |
@@ -34,7 +32,7 @@ To *sync* a project is to generate the Cargo workspace it needs. To *cook* conte
 | `Pulsar.toml` | User | Yes | Name, version, plugins and `[rust.dependencies]` |
 | `src/` | User | Yes | The game's code and script classes; nothing generated |
 | `scripts/<crate>/` | User | Yes | Optional extra crates, which refer to engine crates as `{ workspace = true }` |
-| `extensions/<plugin>/` | User | Yes | The project's own plugins (see `PLUGIN_SYSTEM.md`) |
+| `extensions/<plugin>/` | User | Yes | The project's own plugins (see [Plugin system](/docs/engine-dev/foundations/plugin-system)) |
 | `Cargo.toml` | Generator | Yes | The workspace; every path is relative, so it is the same on every machine |
 | `Cargo.lock` | Generator seeds it, then Cargo | Yes | Starts from the engine's lockfile |
 | `.pulsar/sdk/` | Generator | No | The engine's crates that a game links, copied here on each machine |

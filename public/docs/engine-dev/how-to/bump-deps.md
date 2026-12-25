@@ -2,8 +2,6 @@
 title: "Bump Dependency Chain"
 description: "How to get a change made in another repository, such as Helio or a plugin, into Pulsar-Native."
 order: 9
-source: ".claude/commands/bump-deps.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar-Native is assembled from several repositories. When you change code in one of them (Helio, a plugin, Graphy, SceneDB or Profiling), the change does not appear in the engine until you *bump* it, which means moving Pulsar-Native to point at the new commit. This page explains how.

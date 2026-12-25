@@ -12,12 +12,10 @@ Read [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game) to l
 
 Shared editing in the editor is described in the plans listed below.
 
-## Plans and records
+## Design and internals
 
-These documents are not kept as descriptions of the engine today, so they stay in the engine repository.
+These pages go deeper into individual systems, including their limits and the choices behind them.
 
-| Document | Kind | About |
-|---|---|---|
-| [MULTIPLAYER_LOAD_TEST](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/MULTIPLAYER_LOAD_TEST.md) | Record | Many players on one server, measured |
-| [PROJECT_SESSION_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/PROJECT_SESSION_PLAN.md) | Built | Several people in one project in the editor. Section 7.3 is the session today |
-| [MULTIUSER_EDITING_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/MULTIUSER_EDITING_PLAN.md) | Built | The mechanism under it: shared documents, text, undo, state sync (sections 14 to 18) |
+- [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions): How several people work in one project in the editor: joining, file sync, trust, settings and what each editor shares.
+- [Live shared editing](/docs/engine-dev/multiplayer/shared-editing): How several people change one document at once: the collab crate, scene replication, the net thread, undo and the transport.
+- [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing): How to put many headless players on a server with net_bots, what the results mean and the figures measured so far.

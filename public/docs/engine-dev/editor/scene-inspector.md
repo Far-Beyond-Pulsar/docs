@@ -2,8 +2,6 @@
 title: "SceneDB Inspector"
 description: "A read-only window for looking inside a live scene's data."
 order: 11
-source: ".agents/SCENE_INSPECTOR.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar stores a scene in **SceneDB**, a database of **entities** (the things in the scene) and the **components** attached to them. The SceneDB Inspector is a window that lets you look inside a live `pulsar_scenedb::World` while the engine is running. It is useful when you need to see exactly what data an object holds, down to its bytes. The window only reads, and offers no way to edit a scene.
@@ -59,4 +57,4 @@ Run `cargo test -p ui_scene_inspector`. The tests cover the data model on plain 
 
 ## Limitations
 
-GPU mirror buffers (the row buffers and variable-length pools) are not read back. The VRAM Map shows how much memory they take (see `VRAM.md`). Values cannot be edited; editing would have to go through the level editor's commands so that it could be undone.
+GPU mirror buffers (the row buffers and variable-length pools) are not read back. The VRAM Map shows how much memory they take (see [VRAM](/docs/engine-dev/memory/vram)). Values cannot be edited; editing would have to go through the level editor's commands so that it could be undone.

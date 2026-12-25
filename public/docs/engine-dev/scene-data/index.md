@@ -20,12 +20,11 @@ Components usually refer to files such as textures and materials. [One asset sys
 
 [Component lifecycle](/docs/engine-dev/scene-data/component-lifecycle) describes when `begin_play`, `tick` and `end_play` are called, what one frame of the game looks like and what it costs. [Component events](/docs/engine-dev/scene-data/component-events) describes the events a component can raise, whether from its own code or from the assets it names. [Collision sources](/docs/engine-dev/scene-data/collision-sources) describes how the scene's colliders are published so that effects such as fluids and particles can all read them in one way.
 
-## Plans and records
+## Design and internals
 
-The documents below are not kept as descriptions of the engine as it is today, so they remain in the engine repository.
+These pages go deeper into individual systems, including their limits and the choices behind them.
 
-| Document | Kind | About |
-|---|---|---|
-| [FRAMES](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/FRAMES.md) | Built | Objects inside objects, sublevels and portals: how positions are resolved. |
-| [LEVEL_STREAMING_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/LEVEL_STREAMING_PLAN.md) | Plan | Objects that leave the world by distance (the first phase is built). |
-| [PHYSICS_SHARED_ACCESS_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/PHYSICS_SHARED_ACCESS_PLAN.md) | Plan | Physics writing while others read. |
+- [Object groups, rigid frames and sublevels](/docs/engine-dev/scene-data/frames): How an object's position is resolved through its parents, and how rigid frames and sublevels move large groups cheaply.
+- [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals): How portals draw their destination into the main frame, how the camera crosses them and what they cost.
+- [Level streaming: ordinary objects by distance](/docs/engine-dev/scene-data/level-streaming): How a level can keep only the objects near the viewer in the world, which objects may stream and what it costs.
+- [Physics and shared access to the scene](/docs/engine-dev/scene-data/physics-shared-access): How the physics step exchanges data with SceneDB, what it costs and what is needed to write without the scene-wide lock.

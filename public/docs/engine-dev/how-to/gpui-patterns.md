@@ -2,8 +2,6 @@
 title: "GPUI Patterns for Pulsar Engine"
 description: "The GPUI-ce user interface idioms that come up constantly in this codebase."
 order: 7
-source: ".claude/commands/gpui-patterns.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar's editor is built with GPUI-ce, the Pulsar fork of the GPUI user interface framework. This page collects the patterns you will meet constantly when reading or writing editor code. It starts with layout and styling, then covers interaction, state, asynchronous work, notifications and animation.

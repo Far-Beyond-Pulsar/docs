@@ -2,8 +2,6 @@
 title: "NPCs (pulsar.npcs)"
 description: "This page explains how computer-controlled characters are built from behavior trees, a navigation mesh and senses, and what they cost to run."
 order: 6
-source: ".agents/NPCS.md"
-sourceCommit: "90f65749d"
 ---
 
 A **non-player character** (NPC) is a character that the computer plays. To behave convincingly it must decide what to do, find a way to where it wants to go, and notice what is around it. This page explains how the `pulsar.npcs` plugin provides these things: behavior trees and tasks for decisions, a navigation mesh for movement, and senses for perception. It covers the components an author uses, how the runtime works, the file formats, the editors, performance at large scale and what is still missing.
@@ -85,7 +83,7 @@ A behavior compiles to flat arrays that every NPC running it shares, while each 
 
 In each frame the order is: senses, then trees, then agents, then `pulsar.character.move`, then `pulsar.physics.step`, then scripts. A Blueprint task started by a tree starts in that frame's script phase, and its result reaches the tree in the next frame. A tree gets a fixed number of node steps per frame. A tree that loops without waiting stops at the limit and is reported by name in the Problems panel, instead of hanging the game. The recorder writes what changed and why (a value, sense or task result) into a fixed-size ring for each watched NPC, in memory only, and is off when nobody is watching.
 
-The code is divided as follows. `npcs_behavior` holds the file (`document.rs`), the kinds of card (`kinds.rs`), the flattened tree (`tree.rs`) and the decisions (`runner.rs`), and none of it knows about the engine. `npcs_component` runs it (`controller.rs` and `tasks.rs`) and reads files on a worker thread (`behaviors.rs`). Only the authority (the server, or the single-player game) runs behaviors.
+The code is divided as follows. `npcs_behavior` holds the file (`document.rs`), the kinds of card (`kinds.rs`), the flattened tree (`tree.rs`) and the decisions (`runner.rs`), and none of it knows about the engine. `npcs_component` runs it (`controller.rs` and `tasks.rs`) and reads files on a worker thread (`behaviors.rs`), and the editor is in `editor/src/behavior/`. Only the authority (the server, or the single-player game) runs behaviors.
 
 ## Custom tasks and conditions
 
@@ -178,7 +176,7 @@ Measured with `cargo bench -p npcs_nav --bench routes` (1 km² of hills, woods a
 Ten thousand agents move in one frame, and a corridor or door full of them clears.
 
 - **Neighbors** (`nav/src/crowd.rs`): a hashed grid of 2 m squares, with a row's squares side by side, and each agent looks at its eight nearest on its floor.
-- **Steering**: in the open, the formula in `nav/src/avoid.rs`. Where three others are within 1.3 m, or someone among others gets nowhere for half a second, a small neural network of 2,626 numbers takes over (`nav/src/steer.rs`, `nav/steer.net`), processing eight agents at a time. It is not used beside whoever does not give way, such as a player. Other sizes and speeds are scaled to the body the network learned with. Its answer is limited to 8 m/s², touching agents are pushed apart, and the navmesh still keeps everyone on the ground.
+- **Steering**: agents steer around each other by reciprocal velocity avoidance. In the open this is the formula in `nav/src/avoid.rs`. Where three others are within 1.3 m, or someone among others gets nowhere for half a second, a small neural network of 2,626 numbers takes over (`nav/src/steer.rs`, `nav/steer.net`), processing eight agents at a time. It is not used beside whoever does not give way, such as a player. Other sizes and speeds are scaled to the body the network learned with. Its answer is limited to 8 m/s², touching agents are pushed apart, and the navmesh still keeps everyone on the ground.
 - **Training** (`nav/training/steer.py`, a quarter of an hour on four cores): the trainer walks made-up crowds and traces back through time what went wrong. There are no recordings of real people. A test holds the Rust side to the answers of the Python one.
 - **Per frame** (`component/src/agent.rs`): an agent decides 20 times a second, not all in the same frame, and moves every frame, or less often where that cannot be seen (see "Many NPCs on a server"). A frame reads the world, steps the agents in groups of 256 on every core, and writes their transforms in batches. An agent's state is borrowed where it lies (`OnItsWay`) rather than moved out and back.
 
@@ -221,7 +219,7 @@ The test `plugins/installed/tests/npcs_multiplayer.rs` runs a server and two pla
 
 ### Many NPCs on a server
 
-A server has every NPC in the level and no screen. With 250 players and 10,000 NPCs that patrol, wander and chase, it keeps 30 ticks a second on four cores that the players' side of the test also uses: a tick takes 23 ms at the median and at most 32.5 ms in 99 of 100, out of 33.3 ms (see `.agents/MULTIPLAYER_LOAD_TEST.md`, `just net-bots --npcs`). Before the following four measures, it took 54 and 72 ms.
+A server has every NPC in the level and no screen. With 250 players and 10,000 NPCs that patrol, wander and chase, it keeps 30 ticks a second on four cores that the players' side of the test also uses: a tick takes 23 ms at the median and at most 32.5 ms in 99 of 100, out of 33.3 ms (see [MULTIPLAYER_LOAD_TEST](/docs/engine-dev/multiplayer/load-testing), `just net-bots --npcs`). Before the following four measures, it took 54 and 72 ms.
 
 - **An NPC decides when something has happened to it** (`component/src/controller.rs`). `Brain::is_due` asks, on every core and without changing anything, whether a task ended, a time has come, what the NPC senses changed or a script wants something. Only those NPCs are run, for at most 1.5 ms a frame, longest waiting first. With more than 1,000 NPCs, each is checked every third frame. A tree is told how long it has been since it last ran, so its timing stays right.
 - **An agent moves when it can be seen to** (`component/src/agent/turns.rs`). With more than 500 agents, one waits until its step would be visible from the nearest player: 2 mm for each meter between them (4 mm on a server), and at most a quarter of a second. It takes the same path at the same speed in longer steps. Between turns it is a small slot in one array, moved along its velocity so that others keep clear of it, and nothing else about it is read. Characters move every frame, and so does everyone when nobody is known to be looking, which is the case on a server without `SensesComponent`s.
@@ -280,7 +278,7 @@ The tree stores no positions; its layout is computed from its structure, so a fi
 
 ### `.navmesh`
 
-The file has a header (`PNAV`, version and body ids), a tile directory and independently compressed tiles, in tile-local 32-bit coordinates with a 64-bit origin. Each tile stores a hash of its input, so opening a level rebuilds only stale tiles, and tiles load with their sublevel. The file is written by the editor and by packaging, and what a game builds again is not saved. It has not yet been checked whether asset preparers are asked about what a level's components need, as opposed to individual assets (see `.agents/ASSET_PREPARATION.md`, "Open").
+The file has a header (`PNAV`, version and body ids), a tile directory and independently compressed tiles, in tile-local 32-bit coordinates with a 64-bit origin. Each tile stores a hash of its input, so opening a level rebuilds only stale tiles, and tiles load with their sublevel. The file is written by the editor and by packaging, and what a game builds again is not saved. It has not yet been checked whether asset preparers are asked about what a level's components need, as opposed to individual assets (see [asset preparation](/docs/engine-dev/rendering/asset-preparation), "Open").
 
 ### Packaging
 
@@ -348,7 +346,7 @@ What an NPC remembers is stored in its component (`AiControllerComponent::rememb
 
 ## Testing
 
-The tests in `plugins/installed/tests` run in release (see `.agents/BUILD_LESSONS.md` for how to build them).
+The tests in `plugins/installed/tests` run in release (see [build lessons](/docs/engine-dev/building/build-lessons) for how to build them).
 
 | Test | What it covers |
 |---|---|

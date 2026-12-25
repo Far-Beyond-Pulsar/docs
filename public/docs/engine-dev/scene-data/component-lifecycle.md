@@ -2,8 +2,6 @@
 title: "Component lifecycle"
 description: "When construct, begin_play, tick and end_play run, what one frame of the game does and what it costs."
 order: 7
-source: ".agents/COMPONENT_LIFECYCLE.md"
-sourceCommit: "90f65749d"
 ---
 
 A component is more than stored data: it can run code when it is created, when the game starts, once every frame and when it goes away. These four moments are called `construct`, `begin_play`, `tick` and `end_play`, and together they form the component's *lifecycle*. This page explains when each call happens, the order of work in a frame, and how scripts and hand-written game objects use the same mechanism. To write a component with a lifecycle, see [Add a Component](/docs/engine-dev/how-to/add-component) (the `/add-component` skill). For the events components raise, see [Component events](/docs/engine-dev/scene-data/component-events).

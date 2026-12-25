@@ -2,8 +2,6 @@
 title: "Preparing assets"
 description: "How the engine makes impostor atlases, virtual geometry and other derived data from assets before they are needed."
 order: 7
-source: ".agents/ASSET_PREPARATION.md"
-sourceCommit: "90f65749d"
 ---
 
 Some assets cannot be used at full quality until extra data has been made from them. An impostor atlas (a set of pictures of a mesh, drawn in its place at a distance) and virtual geometry (mesh data split into clusters so that only the detail needed on screen is drawn) are the two examples today. Making this data is called **preparing** the asset. Preparation is expensive, so it has its own system with queues, tasks and cancellation. This page explains how that system works, what it prepares, and what it does not do yet.

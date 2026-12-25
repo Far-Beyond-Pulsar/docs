@@ -2,8 +2,6 @@
 title: "VR editor"
 description: "Editing a level from inside it in a VR headset, with real editor panels placed in the scene."
 order: 9
-source: ".agents/VR_EDITOR.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar lets you edit a level from inside it. You put on a headset, stand in your scene and use real editor panels that float in the world. Two forms exist: the editor in a headset, using **OpenXR** (the open standard for VR hardware) with Vulkan and hand controllers, and a desktop preview that needs no headset.
@@ -64,7 +62,7 @@ Existing code connects to these crates in a few places:
 
 ## A packaged game in a headset
 
-The module `pulsar_game::headset` (for Windows, Linux and Android) runs a game through OpenXR without the editor. `HeadsetGpu` creates the device through the VR runtime, and `HeadsetGame` paces the game loop on `xrWaitFrame`, draws each eye with its own renderer and publishes the controllers as `GamepadChanged` events. It also gives the game tick the player's head (`head_view`), so that component systems, sounds above all, see and hear from the head instead of from the camera where the player is seated. Android reaches it through `pulsar_game::android::run_headset`, and the Quest platform plugin builds that entry point (see `.agents/PLATFORM_PLUGINS_PLAN.md`, section 6). No desktop entry point calls it yet, and none of it has ever run.
+The module `pulsar_game::headset` (for Windows, Linux and Android) runs a game through OpenXR without the editor. `HeadsetGpu` creates the device through the VR runtime, and `HeadsetGame` paces the game loop on `xrWaitFrame`, draws each eye with its own renderer and publishes the controllers as `GamepadChanged` events. It also gives the game tick the player's head (`head_view`), so that component systems, sounds above all, see and hear from the head instead of from the camera where the player is seated. Android reaches it through `pulsar_game::android::run_headset`, and the Quest platform plugin builds that entry point (see [Platform support status](/docs/engine-dev/building/platform-support), section 6). No desktop entry point calls it yet, and none of it has ever run.
 
 ## Building on the VR system
 

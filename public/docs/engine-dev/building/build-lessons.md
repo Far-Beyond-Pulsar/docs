@@ -2,13 +2,11 @@
 title: "Build lessons: why builds went wrong, and what not to do"
 description: "The causes behind real build failures, and the patterns to avoid before changing linking, features or CI."
 order: 1
-source: ".agents/BUILD_LESSONS.md"
-sourceCommit: "90f65749d"
 ---
 
 Building Pulsar is unusually demanding. The editor's plugins were moved out of the executable into separate DLLs (one per plugin); the user interface, reflection, profiling, SceneDB and Helio crates were placed in shared Rust dynamic libraries; and releases are built for every plugin on five platforms. This page records the problems that this work actually ran into, why each one happened and how it was diagnosed.
 
-Read it before you change how anything is linked, how Cargo features are chosen, or how a CI build is run. The mechanism itself is described in `.agents/PLUGIN_SYSTEM.md` and in [Continuous integration](/docs/engine-dev/building/ci). The sections are numbered because other notes refer to them by number.
+Read it before you change how anything is linked, how Cargo features are chosen, or how a CI build is run. The mechanism itself is described in [Plugin system](/docs/engine-dev/foundations/plugin-system) and in [Continuous integration](/docs/engine-dev/building/ci). The sections are numbered because other notes refer to them by number.
 
 ## 1. One copy of everything that is shared
 

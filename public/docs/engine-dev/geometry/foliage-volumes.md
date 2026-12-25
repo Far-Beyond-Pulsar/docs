@@ -1,0 +1,87 @@
+---
+title: "Foliage volumes"
+description: "The FoliageVolume component: procedural and stored plants, editing and painting, converting objects and migrating old levels."
+order: 55
+---
+
+A foliage volume holds the plants of a level. It is one component, `FoliageVolume` (category Rendering), owned by the foliage plugin (`pulsar.foliage`, `plugins/vendor/foliage`), and a level may have any number of them. A volume can hold two kinds of plants:
+
+- **Procedural plants** are grass and other ground cover. They are placed on the GPU around the camera and never stored.
+- **Stored plants** are trees, bushes and rocks, kept one by one in a `.foliage` file beside the level. A level object per tree would cost an entity, a transform row and a component each, and load time would grow with the count. Four million stored plants are about 64 MB.
+
+See [the file format](/docs/engine-dev/geometry/stored-foliage-format), [stored plant rendering](/docs/engine-dev/geometry/stored-foliage-rendering) and [foliage lighting](/docs/engine-dev/geometry/foliage-lighting).
+
+The goal the stored path was built towards is: full lighting as the project configures it, stable frames without flicker, and every tree drawn at 120 fps on the 4.16 million plant, 10 km map.
+
+## Component properties
+
+| Property | Meaning |
+|---|---|
+| `file` | The stored `.foliage` file, or empty |
+| `enabled` | Draw the volume |
+| `virtual_geometry` | Draw near plants with Clade (virtual geometry) instead of classic meshes |
+| `receives_decals` | Decals apply to the plants |
+| `plants` | Up to 8 procedural plant types |
+| `brush_rules` | How the brush scatters each stored mesh |
+| `draw_distances` | Where each stored kind stops being drawn |
+
+Hiding the volume's object, or a parent of it, draws nothing but keeps the layer loaded.
+
+### Procedural plant types
+
+Each entry in `plants` has a name, a registered plant kind (`PlantKindRegistration`), and its own general, placement, tufts, wind, interaction and rendering settings. The registered kinds are `blades` (smooth strips) and `blocks` (stacks of cubes on voxel ground, with the edge set by the minimum width). `mesh` is the kind of the stored plants. Wind is per type and placement, while the `WindComponent` stays one per level because the water reads it too.
+
+### Draw distances
+
+`draw_distances` is a list of entries `{ "mesh", "fade_start", "draw_distance" }`, in whole metres from the camera to the plant's middle. `mesh` names the plant as the foliage file does (for example `assets/meshes/fern.mesh`). An entry with an empty `mesh` applies to every kind without its own. Without an entry, or with a `draw_distance` of 0, a kind is drawn at any distance. The list belongs to the volume, not the file, so two volumes of one file can end their plants at different distances.
+
+From `fade_start` to `draw_distance` the plants of a kind leave one by one, each at its own distance that every consumer computes the same way (`stored_draw_end`, `plant_draw_end`). A plant's Clade, impostor or point, its shadow and its share of the traced canopy therefore go together. Cached shadow faces and the sun tracer's grid measure from a point that follows the eye in steps of 16 m (`LIMITS_EYE_STEP`) and cast one step farther. They are rebuilt at each step, but only while a shown volume has a draw distance. The statistic `foliage.stored.past_draw_distance` counts plants in view that were left out. Picking ignores draw distance, so a plant beyond it can still be selected.
+
+## Editing stored plants
+
+The stored file on disk is never modified in place while you edit. The volume keeps the layer it loaded plus the edits made over it (`helio_foliage_api::PlantEdits`): removed, moved and added plants. Only the cells an edit touches are packed again, and every other cell's records stay at the same place. The GPU copy is updated in 1 KiB blocks (`#[gpu(patch)]`), so an edit uploads only the edited cells. The first edit of a file that several volumes share uploads this volume's own copy whole, so shared data is never changed.
+
+Each plant has a number that no edit or save changes (`PlantNumbers`), which keeps selections and undo steps valid. An undo step stores which plants were removed rather than the plants themselves, and the undo history holds 32 steps. One volume can hold at most 1,000,000 edited plants.
+
+### Selection and tools
+
+A plant has no hitbox object. The viewport ray walks the layer's cells and tests only the plants in the cells it crosses, against a shape built from the plant's record and the mesh's outline. Until the mesh is loaded it is tested as a capsule from the type's radius and height. A selection is a set of index ranges (`InstanceHandle`), so the layer never turns into objects. You can box-select plants and move, turn and scale them as one group with the gizmo, or delete them with the Delete key or the gizmo.
+
+The Foliage tool mode has these brushes, shown as a green ring:
+
+| Tool | Effect |
+|---|---|
+| Paint | Fills to each mesh's density on a jittered lattice fixed to the volume |
+| Scatter | Places random plants once per click |
+| Replace type | Changes the type of plants under the brush |
+| Erase | Removes plants |
+
+A stroke is one undo step (`foliage.stroke`). A volume accepts only the plant types its file already holds, so a volume with no file cannot be painted. The brush uses `brush_rules`, one per mesh: plants per 100 m² (default 4), minimum and maximum uniform scale (0.8 to 1.2), random yaw, align to the ground's normal, and height offset from the ground. The record states that `align_to_normal` and slope are currently ignored by the placement. The ground is found along world Y.
+
+### Saving
+
+Saving the level writes a volume's edits back to its file (save hook `foliage.plants`). The file is replaced atomically, or left as it was. A layer too large to load is refused. If the file changed on disk, the unsaved edits are dropped with a warning. If two volumes edited one file apart, only the first is saved, with a warning. In a shared project only the machine that owns the files writes them.
+
+Unsaved edits are carried over when the component value is re-created (the `carry_over` hook on `WorldComponentRegistration`). Two cases are not covered: a viewport delete or move step taken after a file change on disk, and undoing the deletion of a child volume of a placed class, which loses the edits.
+
+## Converting plant objects
+
+The "Convert trees to foliage volumes" command turns the selected plant objects, or all of them with nothing selected, into one file and one volume per category, as one undo step. It runs on the UI thread. Undoing it leaves the files on disk.
+
+A plant object is one with no parent, no children and no props, that is visible and has exactly one component: an enabled mesh that the rules call a plant and that is not placement ground cover (`foliage_ground`). The default `PlantRules` sort meshes into trees, shrubs and ground cover by path fragments, have a list of paths that are never plants, and classify unnamed streamed plants by height. A JSON rules file of the same shape replaces them.
+
+The same conversion can be run from the command line:
+
+```bash
+cargo run --release -p foliage_component --example convert_level -- <level> <out level> <out foliage prefix> [--rules <rules.json>]
+```
+
+Each non-empty category is written to `<prefix>_<category>.foliage` and gets one `FoliageVolume`. Plant sizes come from the glTF beside each mesh (`<mesh>.gltf`, else `<folder>.gltf`); the converter reads the `POSITION` accessors, because an earlier version gave every type the default size of 8 m radius and 16 m height.
+
+## Migrating old levels
+
+The older classes `FoliageComponent` and `StoredFoliageComponent` were replaced by `FoliageVolume` and have no aliases. A level that still uses them keeps the record unchanged, warns once and draws no plants. To migrate by hand, rename the `class_name`. A stored component uses the same data; a procedural `FoliageComponent`'s settings go under `plants[0]`. The first editor save that adds a `FoliageVolume` copies the level to `<level>.bak`.
+
+## Not built
+
+Storing plant records inside the level, autosave of edits, sharing edits between collaborators, per-volume bounds, render and wind settings, and the ray scene or selection mask for stored plants are not built.

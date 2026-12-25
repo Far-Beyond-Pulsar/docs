@@ -2,8 +2,6 @@
 title: "Repo map"
 description: "Where to look to find things in Pulsar-Native and the repositories it pulls in."
 order: 10
-source: ".claude/commands/repo-map.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar is spread across the main Pulsar-Native repository and the repositories mounted inside it. This page does not describe the layout itself. It tells you which page owns that knowledge, so that the description lives in only one place.

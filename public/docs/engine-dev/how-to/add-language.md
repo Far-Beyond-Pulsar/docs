@@ -2,8 +2,6 @@
 title: "Add a Language"
 description: "How to add a scripting language, and optionally its language server, as a plugin."
 order: 3
-source: ".claude/commands/add-language.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar can run classes written in more than one scripting language. Each language is added as a single plugin whose root registers one `Language`. Its *front end* compiles a class's source code into a script `Module` (the bytecode the virtual machine runs) using `ModuleBuilder`. A language may also come with a *language server*, a separate program that gives the editor completions and diagnostics.

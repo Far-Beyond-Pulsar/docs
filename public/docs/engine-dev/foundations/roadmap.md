@@ -2,8 +2,6 @@
 title: "What Pulsar is for"
 description: "This page explains what the Pulsar engine aims to be, who it serves today, and the principles that shape its design."
 order: 1
-source: ".agents/ROADMAP.md"
-sourceCommit: "90f65749d"
 ---
 
 Before reading about how any particular part of Pulsar works, it helps to know what the engine is trying to achieve. Many design decisions that might otherwise look unusual follow directly from a small set of principles. This page states the aim, names the people the engine serves today, and walks through those principles. The structure of the engine is described separately on the [architecture page](/docs/engine-dev/architecture), and current work is tracked on the [Pulsar Tracker board](https://github.com/orgs/Far-Beyond-Pulsar/projects/1).

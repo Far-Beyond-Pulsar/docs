@@ -16,14 +16,12 @@ For working inside a level, see [Game controller input in the level viewport](/d
 
 The editor also has AI features. [Code editor AI integration](/docs/engine-dev/editor/code-editor-ai) covers AI in the script editor and what the chat can see, [Agent chat prompt commands](/docs/engine-dev/editor/agent-chat-commands) covers a project's own chat commands, and [Agent chat tool permissions](/docs/engine-dev/editor/agent-chat-permissions) covers what the chat may do without asking.
 
-## Plans and records
+## Design and internals
 
-These documents are not kept as descriptions of the engine today, so they stay in the engine repository.
+These pages go deeper into individual systems, including their limits and the choices behind them.
 
-| Document | Kind | About |
-|---|---|---|
-| [HIERARCHY_PERF_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/HIERARCHY_PERF_PLAN.md) | Plan | A fast outliner (waves 0 to 3 built) |
-| [UI_REFACTOR_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/UI_REFACTOR_PLAN.md) | Plan | A UI frame that costs only what changed |
-| [UI_COMPOSITOR_DESIGN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/UI_COMPOSITOR_DESIGN.md) | Plan | The compositor thread (built, off by default) |
-| [UI_ELEMENT_INVENTORY](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/UI_ELEMENT_INVENTORY.md) | Plan | The elements that refactor converts |
-| [UI_TEST_BASELINE](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/UI_TEST_BASELINE.md) | Record | Test results before it |
+- [Hierarchy (outliner) performance](/docs/engine-dev/editor/hierarchy-performance): How the hierarchy panel avoids doing work proportional to the whole level, and what still does.
+- [UI compositor thread](/docs/engine-dev/editor/ui-compositor): How wgpui presents windows from a separate thread so a busy UI thread does not stall the 3D viewport.
+- [UI rendering cost and the retained node tree plan](/docs/engine-dev/editor/ui-retained-rendering): Why a UI frame costs what it does, what is retained today and the planned design for a frame that costs only what changed.
+- [Writing elements that survive retention](/docs/engine-dev/editor/ui-element-retention): The hidden state and side effects in GPUI elements and canvases that make skipping them show stale content, and how to avoid them.
+- [Testing the UI framework](/docs/engine-dev/editor/ui-framework-testing): How to run the framework, component library and motion tests, and what they do not cover.

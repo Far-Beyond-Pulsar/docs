@@ -2,8 +2,6 @@
 title: "Component events"
 description: "How components raise events that scripts and Rust can hear, and how the Blueprint editor finds them."
 order: 8
-source: ".agents/COMPONENT_EVENTS.md"
-sourceCommit: "90f65749d"
 ---
 
 A component often needs to announce that something has happened: a block was broken, an animation reached a particular frame, or a button was pressed. It does this by raising an *event*, which scripts and Rust code can listen for. This page explains the three places events come from and how the Blueprint editor learns which events a given component has.

@@ -2,13 +2,11 @@
 title: "Script languages"
 description: "This page explains how a text or visual language becomes a scripting language of the engine, including its language server."
 order: 1
-source: ".agents/SCRIPT_LANGUAGES.md"
-sourceCommit: "90f65749d"
 ---
 
 The engine lets game developers write behavior in more than one language. This page explains how a language, whether textual or visual, becomes a scripting language of the engine. It covers the registration a language plugin makes, the contract its compiler implements, language servers in the editor, what the engine's virtual machine can express, and the builder that helps a compiler produce modules. Read it before adding a language or changing how languages work.
 
-The plugin mechanism itself is described in `.agents/PLUGIN_SYSTEM.md`, and the step-by-step instructions for adding a language are in the `/add-language` skill.
+The plugin mechanism itself is described on the [plugin system page](/docs/engine-dev/foundations/plugin-system), and the step-by-step instructions for adding a language are in [adding a language](/docs/engine-dev/how-to/add-language) (the `/add-language` skill).
 
 ## A language is one plugin
 

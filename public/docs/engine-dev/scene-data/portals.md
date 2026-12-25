@@ -1,0 +1,62 @@
+---
+title: "Portals as coordinate spaces"
+description: "How portals draw their destination into the main frame, how the camera crosses them and what they cost."
+order: 51
+---
+
+A portal is a **rigid map between two coordinate spaces**. It is never a second camera view. Whatever a chain of portals shows is drawn into the main frame's G-buffer at its true depth. Portals share the coordinate-space table with rigid frames and sublevels; see [Object groups, rigid frames and sublevels](/docs/engine-dev/scene-data/frames).
+
+Portals author only a `PortalComponent`. Both ends of a link must be present in the scene.
+
+## Where portals work
+
+The editor viewport, the standalone game window and Play in Editor all build their renderer as a `SceneRenderer` with the same space synchronisation and pipeline, so linked portals show their destination in a running game without any toggle. A portal shows nothing when any of these is true:
+
+- its own `enabled` property is off (then its partner shows nothing either),
+- its object is hidden,
+- its Link ID has no single partner,
+- the project setting `project.portals.enabled` is off, or
+- the plugin is disabled.
+
+The checkerboard drawn over openings is an editor overlay and appears only in editor mode. The test `portals_show_their_destination_in_every_runtime_until_disabled` in `plugins/installed/tests/runtime_render_parity.rs` covers this.
+
+## Settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `project.portals.max_chain_depth` | 3 | How many portals deep a route may go. The viewport camera toolbar has a **Portal depth** stepper for the same setting. |
+| `project.portals.max_chains` | 300 | The most routes uploaded in one frame, kept shallowest first. |
+| `project.foliage.portal_eyes` | | Controls where foliage keeps tiles resident around places that chains show. |
+
+## Camera traversal
+
+The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. In this editor mode the W and S keys follow the view direction, including pitch.
+
+The standalone game window's free camera crosses through `SceneRenderer::traverse_camera`. The Play in Editor free camera only looks, and a possessed pawn's camera takes its owner's space, so a pawn walking into an opening is not carried across. Pawn traversal does not exist.
+
+## A frame with portals
+
+1. The host publishes every opening and every route to the configured depth. Each route's maps are composed on the CPU into one `content_to_drawn` matrix, projected with the frame's own camera.
+2. The chains pass keeps the routes whose every opening faces the camera and is on screen, and uploads the chains, their stages (each stage's opening and each chain's holes), the view remaps and, for CPU consumers, the list of live chains.
+3. A mask pass stamps the outermost openings into a portal mask and clears the depth behind them. The stamp stays correct when the eye is within one near plane of the opening.
+4. Each drawer draws its content through the chains. The mesh occurrence cull emits (instance, chain) pairs for one multi-draw, and the G-buffer program clips the outer stage by the mask and the inner stages by exact ray tests.
+
+There are no per-portal passes. The cost is one cull and one draw per drawer, whatever the number of chains. Foliage culls its tiles per chain into its own occurrence draw. Virtual geometry runs its cluster pipeline a second time over virtual instances, walking the instance hierarchy against each chain's volume and culling against its own depth pyramid. Classic mesh occurrences skip instances that virtual geometry is drawing.
+
+## Lighting, materials and effects through a portal
+
+A pixel drawn through a chain carries its remap in the surface tag. Mesh materials evaluate world-space inputs in content space, the G-buffer stores normals in drawn space, and lighting, transmission and decals use the view remaps to recover content-space positions and normals. Deferred lighting matches each light's authored space to the chain destination. Billboards draw matching occurrences through the same aperture and hole tests.
+
+## Water reflections are not portals
+
+Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every render feature that draws in capture slots appears in it, but voxel terrain does not draw secondary views yet. Captures run no temporal history and no exposure of their own. The capture renders only while a placed water volume is in the view frustum, at `project.water.reflection_scale` (0.25 to 1.0, default 0.5) of the internal size, within `rendering.capture_depth` and `rendering.max_captures`.
+
+## Limits
+
+- Directional shadow coverage and screen-space visibility still depend on the primary camera. Resident local-light shadows can be sampled for unpartitioned portal content, but light does not travel across an opening.
+- Fog and media are integrated only up to the portal's plane. Destination fog and scattering beyond the plane would need a separate ray segment.
+- Portal chain composition and rigid frame composition are two separate code paths.
+
+## Testing portals
+
+A test scene must face the near portal at the camera (for example `rotate_y(.., 180.0)`) and keep the far portal thousands of metres away. A report that "content shifts with portal distance" turned out to be a scene where the far content was large enough to be seen directly while the near portal faced away from the camera.

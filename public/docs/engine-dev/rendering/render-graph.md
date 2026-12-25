@@ -2,8 +2,6 @@
 title: "Render pipelines and render graphs"
 description: "How a level chooses a render pipeline, how render graph files are built from pass nodes, and how the editor and engine work with them."
 order: 1
-source: ".agents/RENDER_GRAPH.md"
-sourceCommit: "90f65749d"
 ---
 
 A **render pipeline** is the whole recipe for turning a scene into a picture. In Pulsar, a pipeline is usually a **render graph**: a graph of **pass nodes**, where each node builds one rendering pass (one step of GPU work), and the pins of a node come from what its pass declares. This page explains how a level chooses a pipeline, the layers that make up the system, the pass nodes that exist today, how graphs are wired and laid out, the pipelines that ship with the engine, and what is still missing.
@@ -117,11 +115,11 @@ Every pass that the default deferred pipeline can hold from these plugins is a n
 | meshes | `helio.pass.virtual_geometry_portals`, `virtual_geometry_sets` | The same chain for what portals show, and for instance sets | GBuffer drawers |
 | meshes | `helio.pass.portal_occurrence_cull`, `gbuffer_portal_occurrences` | Culling and Geometry: Through Portals | Slot Visibility, 20; GBuffer drawer |
 | meshes | `helio.pass.gbuffer_classic_sources` | Geometry: GBuffer Offered Instances | GBuffer drawer for instances another plugin offers |
-| meshes | `helio.pass.mesh_instance_sets`, `mesh_instance_set_shadow` | Instance sets: cull, and their shadows | See `MESH_INSTANCE_SETS.md` |
-| meshes | `helio.pass.impostor_*` (cull, gbuffer, gbuffer_late, trace_grid, trace, coarse_sun and two debug nodes) | Mesh impostors | See `MESH_IMPOSTOR_PLAN.md` |
+| meshes | `helio.pass.mesh_instance_sets`, `mesh_instance_set_shadow` | Instance sets: cull, and their shadows | See [Mesh instance sets](/docs/engine-dev/geometry/mesh-instance-sets) |
+| meshes | `helio.pass.impostor_*` (cull, gbuffer, gbuffer_late, trace_grid, trace, coarse_sun and two debug nodes) | Mesh impostors | See [Mesh impostors: activation, atlases and baking](/docs/engine-dev/geometry/mesh-impostors) |
 | meshes | `helio.pass.mesh_ground` | Meshes: Foliage Ground | Before phase GBuffer, 1 |
 | meshes | `helio.pass.canopy_sky_occlusion` | Meshes: Canopy Sky Occlusion | Slot LightingInputs, -20 |
-| meshes | `helio.pass.gbuffer_feedback`, `transparent_feedback`, `forward_lit_feedback` | Feedback: ... Textures | Slot Feedback (`TEXTURE_STREAMING.md`) |
+| meshes | `helio.pass.gbuffer_feedback`, `transparent_feedback`, `forward_lit_feedback` | Feedback: ... Textures | Slot Feedback ([Texture streaming](/docs/engine-dev/memory/texture-streaming)) |
 | meshes | `helio.pass.transparent` | Transparency: Accumulate | Transparent drawer (described below) |
 | meshes | `helio.pass.transparent_composite` | Transparency: Composite | Described below |
 | meshes | `helio.pass.mesh_selection_select` | Selection: Selected Meshes | Before phase SelectionMask (editor only) |
@@ -159,7 +157,7 @@ Splines draw through the debug lines and have no pass of their own. The tests ar
 | portals | `helio.pass.portal_editor_overlay` | Overlay: Portal Openings (Editor) | `Overlay` drawer 20 |
 | voxel | `helio.pass.voxel_chunks` | Voxel: Chunk Terrain | `GBuffer` drawer 40 |
 | voxel | `helio.pass.voxel_feedback` | Feedback: Voxel Textures | Slot Feedback, 30. Records texture demand of the terrain on screen, one pixel of each 4x4 block. |
-| kernel (spine) | `gbuffer_clear`, `background`, `hiz`, `unlit`, `tsr`, `post_process` | Clear G-Buffer, Clear Background, Depth Pyramid (Hi-Z), Unlit, TSR anti-aliasing, Tone Map + Grade | As the preset places them |
+| kernel (spine) | `gbuffer_clear`, `background`, `hiz`, `unlit`, `tsr`, `post_process` | Scene: Clear G-Buffer, Scene: Clear Background, Culling: Depth Pyramid (Hi-Z), Lighting: Unlit, Anti-Aliasing: TSR, Post: Tone Map + Grade | As the preset places them |
 | kernel | `ssr`, `ssr_composite`, `planar_reflection`, `fxaa`, `buffer_view`, `perf_overlay`, `debug_draw_scene`, `debug_draw` | Provided by feature crates and `helio-presets` `RendererNodes` | See their features |
 | kernel | `helio.pass.debug_overlay` | Output: Debug Overlay | No shipped pipeline draws it; place it after the display slot's nodes |
 | kernel | `helio.pass.selection_mask_clear`, `helio.pass.selection_outline` | Selection: Clear Mask, Output: Selection Outline | Opens phase SelectionMask; slot Display, 5 (editor only) |
@@ -382,14 +380,14 @@ A static mesh can have a box of its surface removed from the camera's view, so t
 
 ## The 2D canvas
 
-`Slot::Canvas`, which comes before `Display`, is where a 2D world is drawn straight into the frame image. Only the `Canvas2D` preset (`pulsar.default_pipelines`, role `world2d`) runs it, so a 3D frame never clears or draws a canvas. Its content is the sprites plugin's node `helio.pass.sprite2d_world` ("Canvas: 2D World"), which runs cull and batch passes over the `sprite2d_instances` rows and follows the frame's orthographic camera. A `.level2d` file selects this pipeline. The design, open issues and what has not been verified are in `.agents/2D.md`. While a 2D sprite is unlit or is on a light layer above 0, `helio.pass.sprite2d_lit_mask` draws the culled sprites again into the `canvas_lit_mask` that the 2D lighting reads (`helio_frame_api::canvas`).
+`Slot::Canvas`, which comes before `Display`, is where a 2D world is drawn straight into the frame image. Only the `Canvas2D` preset (`pulsar.default_pipelines`, role `world2d`) runs it, so a 3D frame never clears or draws a canvas. Its content is the sprites plugin's node `helio.pass.sprite2d_world` ("Canvas: 2D World"), which runs cull and batch passes over the `sprite2d_instances` rows and follows the frame's orthographic camera. A `.level2d` file selects this pipeline. The design, open issues and what has not been verified are in [2D](/docs/engine-dev/gameplay/2d). While a 2D sprite is unlit or is on a light layer above 0, `helio.pass.sprite2d_lit_mask` draws the culled sprites again into the `canvas_lit_mask` that the 2D lighting reads (`helio_frame_api::canvas`).
 
 ## Known gaps
 
 - A pass keeps its history across a shader edit when its feature declares it swappable (`FeatureRegistrar::swappable`, `swap_group`). Fog, GI, lights and most mesh passes do. An edit in a pass that does not replaces the whole graph (the unedited pipelines are taken over), so the passes lose their history for a moment.
 - Plugin passes join by their slot and phase placement at registration. A plugin node that must sit between two kernel nodes inside one slot is ordered only by its `order` value; there is no hint for placing it before or after a particular pin.
 - `render_bps::model::registry()` keeps its first snapshot of the node registry for the life of the process, so the editor's palette does not follow a plugin set that changes after it opens (the engine's `graph_node_registry` does).
-- `Forward` draws only static and skeletal meshes, with no shadows on them and no ambient light (see `PIPELINE_AUDIT.md`).
+- `Forward` draws only static and skeletal meshes, with no shadows on them and no ambient light (see [Forward pipeline and pipeline switching](/docs/engine-dev/rendering/forward-pipeline)).
 - The preview has no sky, no gizmos or picking, and simple pacing.
 - Project render graphs (including plugin folders) are compiled and registered by the engine the first time a renderer or the picker asks for a pipeline of the open project (`pipelines::ensure_project_pipelines`), and again on each `.rendergraph` change (the "Render pipeline assets" service). A game registers them in `load_level`. A packaged game needs the `.rendergraph` files in its content.
 - The level stores the asset's path relative to the project, not a typed `AssetRef` id, so moving or renaming the file breaks the reference (the panel says so). A typed `AssetKind` for render graphs is the next step.

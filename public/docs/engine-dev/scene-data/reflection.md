@@ -2,8 +2,6 @@
 title: "Reflection system"
 description: "How types describe themselves at run time, so the editor, scripts and files can use them."
 order: 3
-source: ".agents/REFLECTION.md"
-sourceCommit: "90f65749d"
 ---
 
 *Reflection* means that a program can ask a value about its own type while it is running: what it is called, which fields it has and which methods it offers. Pulsar relies on this so that the properties panel, scripts and level files can work with a component they were never specifically written for. This page describes the reflection system.

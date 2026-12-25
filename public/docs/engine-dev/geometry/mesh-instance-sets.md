@@ -2,11 +2,9 @@
 title: "Mesh instance sets"
 description: "Drawing one mesh millions of times from a binary file of placements."
 order: 3
-source: ".agents/MESH_INSTANCE_SETS.md"
-sourceCommit: "90f65749d"
 ---
 
-A large level may place the same piece, such as a rock or a plank, hundreds of thousands of times. Giving each copy its own object in the scene would cost far too much memory and processing time. **Mesh instance sets** solve this. A single component, `InstancedMeshComponent` (from the plugin `pulsar.meshes`), draws a mesh many times from a binary file of transforms, with no scene object, component or CPU row for each copy. It was made for levels with hundreds of thousands to millions of placed pieces drawn with [virtual geometry](/docs/engine-dev/geometry/lod), which draws large meshes as small clusters of triangles at whatever detail the screen needs.
+A large level may place the same piece, such as a rock or a plank, hundreds of thousands of times. Giving each copy its own object in the scene would cost far too much memory and processing time. **Mesh instance sets** solve this. A single component, `InstancedMeshComponent` (from the plugin `pulsar.meshes`), draws a mesh many times from a binary file of transforms, with no scene object, component or CPU row for each copy. It was made for levels with hundreds of thousands to millions of placed pieces drawn with [virtual geometry](/docs/engine-dev/geometry/virtual-geometry), which draws large meshes as small clusters of triangles at whatever detail the screen needs.
 
 This page describes the file format, the component, how the renderer draws the sets, what it costs, the settings and the limits. A short Python writer for the file format is included.
 
@@ -145,7 +143,7 @@ def write_meshinstances(path, sets):
 
 All of this belongs to the meshes plugin. The file, the record and the GPU rows with their shader code (WGSL) are in `helio-mesh-api` (`instance_sets`). The component, loader and memory management are in `meshes_component`, and the render passes are in `helio-pass-instance-sets`. The core of Helio, the renderer, knows nothing about instance sets. The mesh itself is held by the existing holder for owners without objects (`OwnedGeometryWant`): one hidden holder for each distinct mesh, which cooks and streams its clusters and keeps its fallback mesh.
 
-Instance sets are a second source of work for the existing cluster rendering path. Virtual geometry already draws "runs" over instances that another pass lists (such as `VgRun::FOLIAGE`), and sets are one more run, `VgRun::SETS`. The culling, raster and shading passes are used unchanged.
+Instance sets are a second source of work for the existing cluster rendering path. Virtual geometry already draws "runs" over instances that another pass lists, and sets are one such run, `VgRun::SETS`. The culling, raster and shading passes are used unchanged.
 
 ### GPU stages in a frame
 

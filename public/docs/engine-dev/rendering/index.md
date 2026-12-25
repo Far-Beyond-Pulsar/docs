@@ -12,13 +12,11 @@ The best place to start is [Render pipelines and render graphs](/docs/engine-dev
 
 The remaining pages cover particular features. The [Sky texture layer](/docs/engine-dev/rendering/sky) page describes the sky, including picture backgrounds, night skies and planets. The [Camera lens](/docs/engine-dev/rendering/lens) page describes the physically based lens. [Material graphs from imported models](/docs/engine-dev/rendering/material-import) explains how materials are built when you import a model, and [Preparing assets](/docs/engine-dev/rendering/asset-preparation) explains how data such as impostor atlases and virtual geometry is made in advance.
 
-## Plans and records
+## Design and internals
 
-These documents do not describe the engine as it is today, so they stay in the engine repository.
+These pages go deeper into individual systems, including their limits and the choices behind them.
 
-| Document | Kind | About |
-|---|---|---|
-| [PIPELINE_AUDIT](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/PIPELINE_AUDIT.md) | Record | What the Forward pipeline lacks (2026-12-24) |
-| [SHADER_LOOP_AUDIT](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/SHADER_LOOP_AUDIT.md) | Record | Shader loops that can run too long |
-| [RAY_FOG_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/RAY_FOG_PLAN.md) | Built | Fog seen where light crosses it |
-| [NEURAL_TEXTURE_COMPRESSION_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/NEURAL_TEXTURE_COMPRESSION_PLAN.md) | Record | Why neural texture compression is not built, and rules for packing |
+- [Forward pipeline and pipeline switching](/docs/engine-dev/rendering/forward-pipeline): What the Forward pipeline does and lacks compared with Deferred, how switching pipelines behaves and how to check it.
+- [Shader loop safety](/docs/engine-dev/rendering/shader-loop-safety): Why every shader loop must be bounded by a constant, how to do it and which loops are still data-bounded.
+- [Ray fog](/docs/engine-dev/rendering/ray-fog): A fog that is seen only where light crosses it, used for shafts under foliage and light beams, with its components, settings and limits.
+- [Texture and buffer compression](/docs/engine-dev/rendering/data-compression): The rules for compressing textures and packing GPU buffers, what exists today and why neural texture compression is not built.

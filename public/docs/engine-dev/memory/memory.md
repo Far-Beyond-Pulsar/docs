@@ -2,8 +2,6 @@
 title: "Memory: how it is held, bounded and inspected"
 description: "How the engine holds and limits memory for assets, and how to find where it is using it."
 order: 1
-source: ".agents/MEMORY.md"
-sourceCommit: "90f65749d"
 ---
 
 This page explains how Pulsar holds asset data in memory, what limits it and how to find out where memory has gone. It matters to anyone who adds code that loads or keeps large data.
@@ -82,7 +80,7 @@ This view shows the allocator report of wgpu (the graphics library) for every en
 
 ### Owners
 
-This view shows what each plugin says it owns, item by item, in columns of bytes that the plugin names (`engine_backend::services::memory_owners`). A plugin submits a `MemoryOwnerRegistration` from its root, and the engine names no kind of object. The meshes plugin reports every virtual-geometry asset of every renderer: its full classic geometry on the GPU (zero once only its fallback is resident), its fallback and its resident cluster pages (`meshes_component::virtual_geometry_host::memory_rows`, from `VgRuntime::asset_memory`; see section 2.3 of the [virtual geometry plan](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/plans/virtual-geometry.md)).
+This view shows what each plugin says it owns, item by item, in columns of bytes that the plugin names (`engine_backend::services::memory_owners`). A plugin submits a `MemoryOwnerRegistration` from its root, and the engine names no kind of object. The meshes plugin reports every virtual-geometry asset of every renderer: its full classic geometry on the GPU (zero once only its fallback is resident), its fallback and its resident cluster pages (`meshes_component::virtual_geometry_host::memory_rows`, from `VgRuntime::asset_memory`; see section 2.3 of the [virtual geometry plan](/docs/engine-dev/geometry/virtual-geometry)).
 
 ### Textures
 
@@ -96,7 +94,7 @@ Clicking a row edits that texture's own entry in `.pulsar/texture_groups.json` (
 
 This view uses the Windows function `VirtualQuery` over the whole address space. Regions marked `PAGE_WRITECOMBINE` are memory visible to the GPU (windows into video memory and upload heaps), never ordinary heap. A 256 MB write-combined block is a device-memory block of the `gpu-allocator` library, and a 64 MB one is a host-memory block.
 
-The same split of the process, including what is resident and the driver's share, is available from the MCP tool `memory_process` (see the [RAM attribution record](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/RAM_ATTRIBUTION.md)). On NVIDIA with DirectX 12, the 32 MiB write-combined resident blocks and the roughly 15.6 MiB heap segments of driver objects are command-allocator memory, one share per wgpu command encoder.
+The same split of the process, including what is resident and the driver's share, is available from the MCP tool `memory_process` (see the [RAM attribution record](/docs/engine-dev/memory/process-memory)). On NVIDIA with DirectX 12, the 32 MiB write-combined resident blocks and the roughly 15.6 MiB heap segments of driver objects are command-allocator memory, one share per wgpu command encoder.
 
 ### Exporting
 

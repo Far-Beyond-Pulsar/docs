@@ -1,0 +1,93 @@
+---
+title: "Level streaming: ordinary objects by distance"
+description: "How a level can keep only the objects near the viewer in the world, which objects may stream and what it costs."
+order: 52
+---
+
+By default a level holds every object in the world from load to end. With **level streaming**, objects far from the viewer wait in cells, and the game brings them in and takes them out while it runs. Terrain (`pulsar.voxel`), foliage and textures stream through their own systems and are not affected.
+
+## Turning it on
+
+Streaming is chosen per level in its `world_settings`, shown in the World Settings panel under "Level Streaming".
+
+| Key | Default | Meaning |
+|---|---|---|
+| `level_streaming` | `false` | Whether this level streams. |
+| `streaming_cell_size` | 64 m | The side of the smallest cell. |
+| `streaming_load_range` | 256 m | How near a source must be to bring in a smallest cell. |
+
+Values below 1 m or non-finite values fall back to the defaults.
+
+## Which objects may stream
+
+A plugin class opts in by declaring a reach in its `ClassSpec`:
+
+```rust
+.class::<StaticMeshComponent>(ClassSpec { streams: Some(reach), ..Default::default() })
+```
+
+The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static meshes, LOD groups, virtual geometry, lights and audio declare themselves.
+
+The unit of streaming is a whole subtree. It streams only when all of these hold:
+
+1. Every component in it belongs to a class that streams and has a known reach.
+2. No object outside the subtree names one of its ids anywhere in its data, so no reference can dangle.
+3. Nothing in it defines a coordinate space, belongs to a content space or is a camera.
+
+Scripted class instances, dynamic bodies, singletons, sublevel displays and undeclared classes therefore stay in the world. An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
+
+To find out why a level streams less than expected, read the log: it reports how many objects each non-streaming class kept in the world.
+
+## Cells
+
+Each unit is a sphere built from its objects' reaches under their world transforms. It goes to grid level `k`, the first level whose cell size `cell_size * 2^k` is at least its diameter, in the cell that holds its centre. A cell is wanted when a source is within `load_range * 2^k` of its box, and released when every source is beyond 1.15 times that distance. Larger objects therefore appear from proportionally further away, so what pops in has about the same size on screen.
+
+The sources are the renderer's asset focus and the camera the player looks through. After the frame's scripts, each tick does the following:
+
+1. It reads the sources under the world's read lock. If none has moved more than a sixteenth of a cell since everything was in place, the tick is finished, so the write lock the renderer would wait for is not taken.
+2. Otherwise it picks the nearest wanted cell that is missing, or the furthest unwanted one.
+3. It hydrates or removes objects within `STREAMING_BUDGET` (2 ms). One cell may span several ticks.
+
+Loading goes before unloading. When a level starts, the cells around the sources and the saved editor camera are hydrated before the level counts as loaded.
+
+The search is linear in the number of cells. One square kilometre at 64 m is 256 cells; a 16 km level is 65,536 cells at roughly 0.1 ms per search. A spatial tree over cells has not been built.
+
+## What play changes
+
+- An object comes back with the same `StableId`.
+- An object destroyed by play is remembered and left out when its cell returns.
+- A unit whose objects were moved, reparented, renamed, hidden, or given or lost a component or child since it arrived stays in the world until the level ends.
+- A value that a script writes to a streaming component itself (such as a light's colour) is not detected, and the component comes back as authored.
+- Unloading is not destroying. [Save games](/docs/engine-dev/gameplay/save-games) distinguish streaming changes from play changes by reading the change journals before and after each step, and a level loaded from a save keeps the saved objects out of its cells.
+
+## Where streaming does not apply
+
+- The editor always holds the whole level. Play in Editor adopts the editor's world, so its first level is also whole; a level it switches to streams.
+- A multiplayer session keeps the whole level, because a server must stream around every player and a client must not remove what the server replicates.
+- Colliders are not declared for streaming, so a mesh with a collider stays until the physics plugin declares static colliders.
+- A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
+- Unloaded cells remain in memory as parsed records. The saving is in world rows, GPU rows and assets, not in the file.
+- There is nothing beyond the load range. Impostors only draw what is in the world, so choose the range by what may disappear.
+
+## The code
+
+| Part | Where |
+|---|---|
+| Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
+| Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
+| In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
+| Declaring a class | `ClassSpec::streams`, registered as a `StreamingClassRegistration` that disappears when its plugin is disabled |
+
+## Measurements
+
+On a CPU-only release run with 99,856 objects over 3.2 by 3.2 km and default settings, the world held 1,303 objects at the start and 3,140 at most. Putting the level into the world took 10 ms (after 210 ms of sorting on the worker), compared with 910 ms for the whole level, and a tick while moving at 100 m/s had a p99 of 1.1 ms.
+
+On a laptop GPU (20,667 objects, crossed at 100 m/s), the median frame fell from 28 to 30 ms without streaming to 25.4 to 26.0 ms with it, and frames over 33.3 ms fell from 23 to 29 percent to 0.1 to 0.5 percent. The machine was GPU-limited; a frame in which cells change costs about 2 ms more CPU, and the CPU-limited case was not measured.
+
+An earlier version made the median frame much worse while cells moved. The causes, which are useful to remember, were: a new object that named a loaded asset rebound that asset to every object naming it (now only the new holders), each changed column made its own GPU submit (now one `ScatterBatch`), decoding a mesh component looked its file up on disk while the world was locked, and the write lock was taken on every tick. A step still ends only between objects, so one slow object can overrun the budget by itself.
+
+## Not built
+
+- Static collider declarations, with a guarantee that there is ground under a fast-moving player, and storing a level on disk per cell.
+- Letting a changed unit leave and return with its changes.
+- Multiplayer streaming sources, Play in Editor streaming from a snapshot, and far stand-ins for cells that are out.

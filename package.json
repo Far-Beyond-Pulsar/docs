@@ -13,8 +13,7 @@
     "generate:docs": "node scripts/generate-docs-structure.js",
     "generate:search": "node scripts/generate-search-index.js",
     "generate:redirects": "node scripts/generate-legacy-redirects.js",
-    "generate:mermaid": "node scripts/compile-mermaid.mjs",
-    "sync:engine": "node scripts/sync-engine-docs.mjs"
+    "generate:mermaid": "node scripts/compile-mermaid.mjs"
   },
   "dependencies": {
     "@fontsource/opendyslexic": "^5.2.5",

@@ -2,8 +2,6 @@
 title: "Clade editor"
 description: "The editor tab for checking how a plant's Clade looks, what it costs and which part is at fault."
 order: 4
-source: ".agents/CLADE_EDITOR_PLAN.md"
-sourceCommit: "90f65749d"
 ---
 
 **Clade** is Pulsar's system for drawing detailed plants up close. Instead of one large mesh, a plant is stored as a set of repeated parts, such as leaves and twigs, that are placed many times. Preparing a plant in this form is called **cooking** it, and the Clade editor is where you inspect the result.

@@ -2,8 +2,6 @@
 title: "Game controller input in the level viewport"
 description: "Using a game controller to fly the camera, select objects and move them in the level editor."
 order: 8
-source: ".agents/VIEWPORT_CONTROLLER.md"
-sourceCommit: "90f65749d"
 ---
 
 The level viewport, the 3D view in which you build a level, can be driven with a game controller. You can fly the camera, select objects at a crosshair and move the selection. The mouse and keyboard work as before and can be mixed with the controller. This page describes the controls, the behaviour behind them and the code.
@@ -67,4 +65,4 @@ Near the ground, "forward" is level with the ground and the view turns with the 
 
 **Focus.** Pressing F, or double-clicking in the viewport, flies to the selected object (`HelioEditorMailbox::fly_camera_to` and `camera_travel`). The flight takes 0.4 seconds to something in the same room and about 3 seconds to another planet, with a speed that is even on a logarithmic scale at both ends. The path leaves along the vertical of the starting point and arrives along the vertical of the destination, so it passes through neither planet. Any camera input during the flight takes over.
 
-A click on the ground of a planet selects it from any distance (described in `INSTANCE_PICKING_PLAN.md`, part P1).
+A click on the ground of a planet selects it from any distance (described in [Picking and sub-objects](/docs/engine-dev/geometry/instance-picking), part P1).

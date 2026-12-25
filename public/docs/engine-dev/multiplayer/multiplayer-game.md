@@ -2,11 +2,9 @@
 title: "Multiplayer in a game"
 description: "How a networked Pulsar game works, from replication and prediction to dedicated servers, zones, browsers and voice chat."
 order: 1
-source: ".agents/MULTIPLAYER_GAME.md"
-sourceCommit: "90f65749d"
 ---
 
-This page explains how a networked game built with Pulsar works: who decides what happens, what information is sent, how players join, how a dedicated server runs and what has been measured. Read it if you are making a multiplayer game or working on the networking code. Measurements at large scale are in [MULTIPLAYER_LOAD_TEST.md](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/MULTIPLAYER_LOAD_TEST.md). Several people working together in one *editor* session is a different feature, described in [PROJECT_SESSION_PLAN.md](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/PROJECT_SESSION_PLAN.md).
+This page explains how a networked game built with Pulsar works: who decides what happens, what information is sent, how players join, how a dedicated server runs and what has been measured. Read it if you are making a multiplayer game or working on the networking code. Measurements at large scale are in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). Several people working together in one *editor* session is a different feature, described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
 
 ## The basic model
 
@@ -91,7 +89,7 @@ To start a session, call `TickLoop::host` or `connect`, or pass `--listen [PORT]
 
 `TickLoop::replicate(entity)` marks an object for replication. Its spawning, despawning and stored transform then replicate. Level objects are matched by stable id, and interest is measured by distance from the camera that the client reports. Every tick, a client overwrites the transforms of other objects with the server's values, shown about 3 sends in the past (`net::shown`), except for its own character. Rotation and scale are sent in fixed steps, and the size of the position step is a setting.
 
-The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 objects, two clients and a late joiner, all in one process over a loopback connection. Packet loss is covered by the `pulsar_net` tests. The tool `tools/net_bots` measures how much load a server can take; see [MULTIPLAYER_LOAD_TEST.md](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/MULTIPLAYER_LOAD_TEST.md).
+The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 objects, two clients and a late joiner, all in one process over a loopback connection. Packet loss is covered by the `pulsar_net` tests. The tool `tools/net_bots` measures how much load a server can take; see [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing).
 
 ### Limits
 
@@ -251,7 +249,7 @@ A game sends few bytes but needs them early, so the transport watches the queue 
 
 The sockets ask the operating system for buffers of 8 MB. Linux grants at most `net.core.rmem_max` (often 208 kB), so a busy server should raise it: `sysctl net.core.rmem_max=8388608`, and likewise `wmem_max`.
 
-Measurements are in `MULTIPLAYER_LOAD_TEST.md` under "Slow links and fake joins".
+Measurements are in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing) under "Slow links and fake joins".
 
 ### Not built
 
@@ -277,11 +275,11 @@ Not built: platform tickets (such as Steam's), which prove ownership of an accou
 
 ## What stays of a player
 
-A player who leaves and comes back finds their character, with what it was carrying, where they left it, and finds their script variables. The server keeps a record for each identity, in memory while it runs and in every saved game. How this works, and what a game's scripts need to know, is described in [SAVE_GAMES.md](/docs/engine-dev/gameplay/save-games) under "Players on other machines" and "Players who left". Keeping these records when a dedicated server stops or crashes is covered next.
+A player who leaves and comes back finds their character, with what it was carrying, where they left it, and finds their script variables. The server keeps a record for each identity, in memory while it runs and in every saved game. How this works, and what a game's scripts need to know, is described in [Saved games](/docs/engine-dev/gameplay/save-games) under "Players on other machines" and "Players who left". Keeping these records when a dedicated server stops or crashes is covered next.
 
 ## A server that keeps its world
 
-A server can write its world to storage as it is played, so that the next server continues where the last one left off: the level, every object, the scripts and every player with what they own. Enable this with `--world FILE` or `--world postgres://user@host/database#name` (or the `PULSAR_WORLD` variable, because an address may contain a password). The `--level` option is for starting a new world. The internal design is described in [SAVE_GAMES.md](/docs/engine-dev/gameplay/save-games) under "A server that keeps its world".
+A server can write its world to storage as it is played, so that the next server continues where the last one left off: the level, every object, the scripts and every player with what they own. Enable this with `--world FILE` or `--world postgres://user@host/database#name` (or the `PULSAR_WORLD` variable, because an address may contain a password). The `--level` option is for starting a new world. The internal design is described in [Saved games](/docs/engine-dev/gameplay/save-games) under "A server that keeps its world".
 
 - **A crash loses at most the seconds since the last save**, set by the `project.multiplayer` setting `keep_world_every_s` (5 seconds). A clean stop loses nothing.
 - **What belongs together stays together.** A save is the world at the end of one tick, written in one transaction. A trade that happened in one tick is there for both players after a crash, or for neither.
@@ -334,7 +332,7 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 **Its role** is `NetRole::DedicatedServer`, started with `TickLoop::serve`. Nobody plays on the server itself: the game mode and game state run, but no player controller or character is spawned. A player who connects gets both, and the game mode receives `on_player_joined`.
 
-**How it is built.** `pulsar_platforms::entry::prepare_server` creates a package from the generated game crate without its `client` feature. That feature is what turns on `pulsar_game/client` (the renderer and window), the plugins' `gpu` features and the `client_only` plugins (see "What a dedicated server leaves out" in `PLUGIN_SYSTEM.md`). What remains of the renderer is 16 small `helio-*` crates that only hold the values from which components take their defaults (`helio-mats`, `helio-settings` and the row types of some passes). They link no GPU code.
+**How it is built.** `pulsar_platforms::entry::prepare_server` creates a package from the generated game crate without its `client` feature. That feature is what turns on `pulsar_game/client` (the renderer and window), the plugins' `gpu` features and the `client_only` plugins (see "What a dedicated server leaves out" in [the plugin system](/docs/engine-dev/foundations/plugin-system)). What remains of the renderer is 16 small `helio-*` crates that only hold the values from which components take their defaults (`helio-mats`, `helio-settings` and the row types of some passes). They link no GPU code.
 
 **Content.** Textures, materials, sounds, render pipelines and the files of `client_only` plugins are left out (`pulsar_package::client_only`), and nothing is prepared for drawing. Meshes are included whole, because physics makes colliders from them.
 
@@ -371,7 +369,7 @@ All three processes also need the same secret of at least 16 characters, given w
 | `zones/moves.rs`, the rules alone | 1,000,000 moves with random crashes and lost messages. | 0 lost, 0 doubled. |
 | `save/tests/zones.rs`, `PULSAR_ZONE_MOVES` | Three game worlds with players, trades, objects and crashes. | 1,000,041 moves and 4,639 crashes: 0 lost, 0 doubled. |
 | `save/tests/killed_zones.rs`, `PULSAR_ZONE_KILLS` | Three server processes killed at random moments. | 1,000 kills and 151,963 moves: 0 lost, 0 doubled. |
-| `net_bots --zones 4 --check` | Many players through a gateway, with objects walking across zones. | See [MULTIPLAYER_LOAD_TEST.md](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/MULTIPLAYER_LOAD_TEST.md). |
+| `net_bots --zones 4 --check` | Many players through a gateway, with objects walking across zones. | See [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). |
 
 ### What a game has to know
 
@@ -421,7 +419,7 @@ The code is `zones/directory.rs` (the borders and how they may change), `zones/d
 | `zones/director_tests.rs`, `PULSAR_DIRECTOR_HOURS` | The decisions alone, through a simulated day of crowds and crashes. | Over 24 hours: up to 39 zones, none longer than 0.5 seconds without a server while the director was running, and one zone again at the end. |
 | `save/tests/zones_that_change.rs`, `PULSAR_ZONE_STEPS` | Game worlds with players and objects, while borders change and servers stop at random. | 24,000 steps, 380 splits and 382 joins: 0 lost, 0 doubled. |
 | `save/tests/directed.rs`, `PULSAR_DIRECTED_KILLS` | The real programs: director, servers, gateway and a player. | 12 kills, some of them of the director: the player kept their connection and character, and a zone was at most 6.0 seconds without a server. |
-| `net_bots --servers N --kill-every S --check` | Many players and a wandering crowd, with servers killed meanwhile. | See [MULTIPLAYER_LOAD_TEST.md](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/MULTIPLAYER_LOAD_TEST.md). |
+| `net_bots --servers N --kill-every S --check` | Many players and a wandering crowd, with servers killed meanwhile. | See [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). |
 
 Not built: starting and stopping machines automatically (the numbers are available to whatever does this), moving a zone to a better machine and more than one level.
 
@@ -471,11 +469,11 @@ The test `just page-player --check --loss 0.05` (`tools/page_player`) builds the
 | Chromium | 0%, 5% and 15% | 0.5 to 0.8 s | Seen by both | 2 mm |
 | Firefox | 0%, 5% and 10% | 2.2 s, including its start-up | Seen by both | Within the same limit |
 
-The cost of a browser player to the server is recorded in [MULTIPLAYER_LOAD_TEST.md](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/MULTIPLAYER_LOAD_TEST.md).
+The cost of a browser player to the server is recorded in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing).
 
 ### Not built
 
-- **A whole game in a browser.** What runs there is the game without its renderer (`pulsar_game` without `client`): the world, its replication and the native functions of scripts. Drawing it is covered by [PLATFORM_PLUGINS_PLAN.md](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/PLATFORM_PLUGINS_PLAN.md), section 7.
+- **A whole game in a browser.** What runs there is the game without its renderer (`pulsar_game` without `client`): the world, its replication and the native functions of scripts. Drawing it is covered by [Platform support status](/docs/engine-dev/building/platform-support), section 7.
 - Joining by code through a relay. A page needs an address.
 - Letting a page find a server's address by itself, and passing the hash of a server-made certificate to pages.
 

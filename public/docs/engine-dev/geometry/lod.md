@@ -2,8 +2,6 @@
 title: "Authored mesh LOD"
 description: "How an object switches between hand-made mesh versions according to its distance from the camera."
 order: 1
-source: ".agents/LOD.md"
-sourceCommit: "90f65749d"
 ---
 
 **Level of detail** (LOD) means drawing a simpler version of an object when it is far away, where the extra detail would not be seen. Pulsar has two separate layers of LOD. **Authored** LOD uses mesh assets that an artist made, and is controlled by the `LODComponent`. The renderer also has its own geometric LOD, which it computes internally. This page describes authored LOD: what the component does, how a selected level reaches the screen and what rules a developer must keep.
@@ -12,7 +10,7 @@ sourceCommit: "90f65749d"
 
 The `LODComponent` chooses an authored mesh asset for an object according to distance thresholds and a bias. The choice is made separately for each render view.
 
-The chosen asset can then use the renderer's geometric LOD. Helio's **virtual geometry** (described in `.agents/plans/virtual-geometry.md`), which picks detail from small clusters of triangles automatically, is an alternative to authored LOD and not a layer on top of it. While an instance is using virtual geometry, its `LODComponent` does nothing. Renderers that draw ordinary ("classic") meshes do not need to use virtual geometry.
+The chosen asset can then use the renderer's geometric LOD. Helio's **virtual geometry** (described in [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry)), which picks detail from small clusters of triangles automatically, is an alternative to authored LOD and not a layer on top of it. While an instance is using virtual geometry, its `LODComponent` does nothing. Renderers that draw ordinary ("classic") meshes do not need to use virtual geometry.
 
 The component expresses only which representation to use. It does not manage memory budgets, pinning or eviction. Switches between levels are immediate. A future renderer may add a per-view cross-fade, but the component exposes no transition fields until a renderer consumes them.
 
@@ -46,6 +44,6 @@ A level's own materials are never drawn, so a level that merges several material
 
 ## Verification
 
-The test `plugins/installed/tests/render_acceptance.rs` checks that the rendered mesh changes across a distance threshold, that a positive bias selects the coarser asset sooner, and that disabling `LODComponent` restores the base mesh.
+The test `plugins/installed/tests/render_acceptance.rs` checks that the rendered mesh changes across a distance threshold, that a positive bias selects the coarser asset sooner, and that disabling `LODComponent` restores the base mesh. The `LODComponent` is no longer registered as an unfinished component.
 
 The work on this feature is tracked in [Pulsar-Native#1053](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/1053).

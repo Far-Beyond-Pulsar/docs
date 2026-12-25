@@ -12,13 +12,11 @@ If you are about to change how the engine is linked, how Cargo features are chos
 
 Two pages cover changing code while it runs. [Hot reload of a game's Rust code](/docs/engine-dev/building/hot-reload) is for people making games, and [Live edits of the engine](/docs/engine-dev/building/live-edit) is for people changing the engine itself. Finally, [Quiet launch](/docs/engine-dev/building/quiet-launch) explains how to start the editor from a script without it taking the focus, and [MCP server](/docs/engine-dev/building/mcp) describes how external tools and AI clients drive the running editor.
 
-## Plans and records
+## Design and internals
 
-These documents do not describe the engine as it is today, so they stay in the engine repository.
+These pages go deeper into individual systems, including their limits and the choices behind them.
 
-| Document | Kind | About |
-|---|---|---|
-| [COOK_GRAPH_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/COOK_GRAPH_PLAN.md) | Plan | Packing only what a level can reach |
-| [PLATFORM_PLUGINS_PLAN](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/PLATFORM_PLUGINS_PLAN.md) | Plan | Where each target platform stands |
-| [DEPENDENCY_REDUCTION](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/DEPENDENCY_REDUCTION.md) | Plan | Which dependencies could go, measured on one commit |
-| [LEGACY_MARKERS](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/LEGACY_MARKERS.md) | Record | Code marked legacy, and what to do with it |
+- [Platform support status](/docs/engine-dev/building/platform-support): Which target platforms work, which are untested or unfinished, and what a web or Quest build still needs.
+- [What a build includes](/docs/engine-dev/building/cook-reference-graph): How a build chooses the levels, classes and assets it ships, and the planned reference graph that is not built yet.
+- [Dependencies and how to reduce them](/docs/engine-dev/building/dependencies): What makes the dependency tree large, which removals are safe, which cost a feature, and how to keep the count down.
+- [Legacy and compatibility code](/docs/engine-dev/building/legacy-code): Code marked legacy or deprecated, which of it can be removed, and which still reads data that exists on disk.

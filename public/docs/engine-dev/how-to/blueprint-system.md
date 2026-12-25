@@ -2,8 +2,6 @@
 title: "Blueprint System Architecture"
 description: "How a Blueprint goes from the editor graph to code the game runs."
 order: 6
-source: ".claude/commands/blueprint-system.md"
-sourceCommit: "90f65749d"
 ---
 
 A *Blueprint* is a class written visually, as a graph of connected nodes, instead of as text. This page follows one from the editor graph all the way to code that a running game executes. It is useful if you work on the Blueprint editor or compiler, or if you want to understand why a Blueprint behaves the way it does.

@@ -2,8 +2,6 @@
 title: "Add a Blueprint Node"
 description: "How to add a new callable node to the Blueprint graph, such as a debug print, a maths operation or a game function."
 order: 4
-source: ".claude/commands/add-blueprint-node.md"
-sourceCommit: "90f65749d"
 ---
 
 A *Blueprint* is a visual script made by connecting nodes in a graph. Each node performs one operation, such as printing a message, adding two numbers or calling a game function. This page shows how to add a new node of your own. You write an ordinary Rust function, mark it with an attribute, and the editor picks it up.

@@ -2,8 +2,6 @@
 title: "Sky texture layer"
 description: "How the atmosphere component draws the sky, including picture backgrounds, night clouds, stars, shooting stars and multiple planets."
 order: 4
-source: ".agents/SKY.md"
-sourceCommit: "90f65749d"
 ---
 
 The sky in Pulsar is drawn by the `AtmosphereComponent`, which lives in `plugins/vendor/sky`. It draws the atmosphere, clouds, procedural stars, shooting stars and the disks of directional lights that have them, such as the moon. The **sky texture** is one more layer in this stack: an equirectangular panorama (a picture that wraps all the way around the viewer) drawn *behind* all of the other layers.
@@ -121,7 +119,7 @@ The presets are **Deep-Space Skybox by Toolbench**, released under CC0 1.0 (http
 - `deep_space_galaxy_nebula_4k.hdr` (the galaxy plus six times the nebula, which was the former default look);
 - `CREDITS.md` and `LICENSE-CC0-1.0.txt`.
 
-The file index lists these as texture assets, so you can pick one in the Sky Texture property. A game carries only the file it uses. The outcome of an installation (done, failed with the reason, or cancelled) appears as a notification and in the menu's line for the last attempt. See "Starter content" in `PLUGIN_SYSTEM.md`.
+The file index lists these as texture assets, so you can pick one in the Sky Texture property. A game carries only the file it uses. The outcome of an installation (done, failed with the reason, or cancelled) appears as a notification and in the menu's line for the last attempt. See "Starter content" in [Plugin system](/docs/engine-dev/foundations/plugin-system).
 
 ## Known limits
 

@@ -2,8 +2,6 @@
 title: "ECS (pulsar_scenedb)"
 description: "SceneDB's World: entities, writes, queries, change journals and the schedule."
 order: 2
-source: ".agents/ECS.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar stores its scene in an *entity component system* (ECS). In an ECS, an *entity* is just an identifier, a *component* is a piece of data attached to an entity, and *systems* are functions that process components. The engine's ECS is the `World` type provided by SceneDB (the `pulsar_scenedb` crate, in the SceneDB repository). The `World` is an archetype store with dense `u32` component ids, and it also owns the scene's change journals, object subscriptions and GPU mirror. An older crate called `pulsar_ecs` no longer exists.

@@ -2,8 +2,6 @@
 title: "Saved games"
 description: "This page explains how games are saved and loaded, what a server keeps, and how the saving system works."
 order: 5
-source: ".agents/SAVE_GAMES.md"
-sourceCommit: "90f65749d"
 ---
 
 This page explains the engine's saved game system: how a script saves and loads a game, how levels the player has left are remembered, how multiplayer players and dedicated servers keep their state, how a save is stored, and what is not saved. Read it if your game needs saving, or if you are changing the code that does it.
@@ -102,7 +100,7 @@ The only plugin that does this so far is `pulsar.fluids` (`plugins/vendor/fluids
 
 ### Levels that stream
 
-A level can hold only the objects near the viewer (see `.agents/LEVEL_STREAMING_PLAN.md`). A save still covers the whole level and is the same whether the level streams or not.
+A level can hold only the objects near the viewer (see the [level streaming plan](/docs/engine-dev/scene-data/level-streaming)). A save still covers the whole level and is the same whether the level streams or not.
 
 - **Gone is not destroyed.** The tick reads the journals just before and just after cells come and go (`SaveFlow::around_streaming`), so what streaming did is distinguished from what play did. An object that arrived belongs to the level, one that left is not in the save, and one that play destroyed is in the save, even after its cell has left.
 - **What the save mentions stays in the world.** The loaded level keeps out of its cells every object whose id appears anywhere in the save (`SaveData::strings`, `split_for_streaming(kept)`): the changed ones, what hangs under them and what a script variable refers to. The saved values are therefore written once and are not lost when the player walks away. The price is that these objects no longer stream out.

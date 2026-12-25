@@ -2,8 +2,6 @@
 title: "Agent chat prompt commands"
 description: "A project can ship its own reusable chat commands as Markdown files."
 order: 13
-source: ".agents/AGENT_CHAT_COMMANDS.md"
-sourceCommit: "90f65749d"
 ---
 
 The agent chat is the panel in the editor where you talk to an AI model about your project. Teams often find themselves typing the same long instructions into it again and again. Prompt commands solve this problem. When a message in the composer (the box where you write a chat message) begins with `/name`, the editor expands it into a prompt template that is stored in the project. Because the templates live with the project, a team can ship reusable prompts in the repository instead of pasting them every time.

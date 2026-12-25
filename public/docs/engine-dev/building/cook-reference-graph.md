@@ -1,0 +1,34 @@
+---
+title: "What a build includes"
+description: "How a build chooses the levels, classes and assets it ships, and the planned reference graph that is not built yet."
+order: 51
+---
+
+A packaged game should ship exactly what its levels can reach, say why each item is there, and fail with a clear reason when a reachable item cannot be cooked. Today only part of that is true. This page describes the current selection rules and the design that would complete them. For the mechanics of cooking and packing, see [Building a game](/docs/engine-dev/building/game-build).
+
+## What ships today
+
+**Levels** are selected by reference. `pulsar_package` cooks the levels that the project lists (Project Settings > Game), the startup level, and then every level that those levels or their classes show through a level display (sublevel) component, at any depth. A listed level that does not exist is reported and left out. A startup level that does not exist is an error, and a project with no startup level gets a warning.
+
+**Classes** are not yet selected by reference. The cook compiles and validates every class it finds in the project's class registry. Two safeguards reduce false failures:
+
+- The sample classes under a plugin's `examples/` folder are not project content and are left out of the registry.
+- Two classes with the same name are one error that names the folders, because the runtime keys classes by name.
+
+Validation links classes the same way the game does: it runs each plugin's game-session setup hooks (so events declared from project data, such as the input plugin's one event set per action, exist), registers component events, declares every module's events, and then links each class.
+
+**Assets** are found by walking cooked levels and prefabs. A string is treated as an asset reference when its key is in `ASSET_KEYS` (`crates/core/pulsar_package/src/cook.rs`), ends in `_asset`, or its value has an asset file extension. References inside assets (a material's textures, a mesh's materials, an animation graph's clips) are followed only as far as the specific cook handlers do, so an asset that nothing names directly may be left out.
+
+## Not built: a full reference graph
+
+The planned design replaces the guessing with a graph. Nothing of it exists in code yet (there is no `ReferenceExtractor` and no `graph.json`).
+
+- **Nodes** are cookable items identified by kind and content-relative path: levels, classes, assets (meshes, materials, textures, animation graphs, input maps, render graphs and so on) and the project files every build ships.
+- **Edges** are `(from, to, role, via)`. A `hard` edge is needed to load; a `soft` edge is named by a script or setting, is cooked, and only warns when its target is missing. `via` records the field or node it came from. The shape matches the file index's `AssetDep` on purpose.
+- **Roots** would be the startup level, the listed levels, every global script, and an "always include" list in `Pulsar.toml` (`[cook] always = ["assets/ui/**", ...]`) for things that scripts load by a name computed at run time.
+- **Extractors** would be registered by the owner of each file format, so that core knows no kind. Component properties would be followed by their reflected type (an asset path type), not by key name.
+- **Script references** would come from compiled modules: natives would declare which parameters name a class, level or asset, and the extractor would take constant arguments as soft edges. A computed name cannot be followed, so the cook would report it and ask for an "always include" entry.
+- **The cook** would walk the graph from sources, never from an editor cache, so a build is correct whatever the editor did. It would cook and validate only reachable items, compile a reachable class that has no module in memory without writing to read-only plugin folders, and write `.pulsar/build/cook/graph.json` saying why each item was included. The same extractors would fill the file index's `asset_deps`, so "Used By" in the editor and the cook would agree.
+- An **incremental cook** could then cache output per node, keyed by source hash and extractor version.
+
+The animation editor already extracts asset references for the file index, but only when it opens or saves an asset, which is why the cook cannot trust that index.

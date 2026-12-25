@@ -2,8 +2,6 @@
 title: "Video memory: the VRAM tracker and the VRAM Map"
 description: "How every allocation of video memory is tagged with its owner, and how to see the result in the VRAM Map."
 order: 2
-source: ".agents/VRAM.md"
-sourceCommit: "90f65749d"
 ---
 
 *VRAM* is the memory on the graphics card. It is usually the scarcest memory a game has, and it is hard to see from ordinary tools. This page explains how Pulsar records who owns every allocation of it, and how to look at the result. It covers GPU memory only; process memory (the heap, the address space and the residency cache) is covered by [Memory](/docs/engine-dev/memory/memory) and the Memory Explorer.
@@ -77,4 +75,4 @@ It has two arrangements.
 
 A box's area is its allocated bytes, and its hue comes from the first part of its owner path. In a leaf box, the part filled with full colour, from the bottom up, is the share that its owner reports as live, and the pale remainder is allocated but unused. A box with no report is drawn in full colour, and its hover text says "use not reported". The mouse wheel zooms around the pointer, dragging pans, double-clicking frames a box's group and **Fit** resets the view. Turning "Usage tracking" off reads only the allocator reports.
 
-A built game logs the same snapshot when `PULSAR_FRAME_STATS` is set, as `GPU_MEMORY` lines showing totals by owner, the largest by owner and label, and the unscoped labels.
+A built game logs the same snapshot when `PULSAR_FRAME_STATS` is set, as `GPU_MEMORY` lines showing totals by owner, the largest by owner and label, and the unscoped labels (see round 5 of the [game performance log](/docs/engine-dev/gameplay/performance)).

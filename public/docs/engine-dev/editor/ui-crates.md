@@ -2,8 +2,6 @@
 title: "UI Crate conventions"
 description: "How the editor's user interface crates are organised and the rules every panel follows."
 order: 1
-source: ".agents/UI_CRATES.md"
-sourceCommit: "90f65749d"
 ---
 
 The editor's user interface is split into many **crates** (Rust packages), most of which provide one **panel**, such as the file manager. They live in `crates/editor/`. Following the same layout and rules in all of them means that once you understand one panel, you can find your way around any other. This page describes that layout and those rules. The step-by-step procedure for adding a panel is the `/add-editor-panel` skill in the engine repository.

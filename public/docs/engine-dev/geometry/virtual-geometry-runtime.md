@@ -1,0 +1,100 @@
+---
+title: "Virtual geometry at run time"
+description: "How virtual geometry instances are prepared, culled, rasterised, shaded and streamed each frame, and the rules that keep this correct."
+order: 51
+---
+
+This page describes what happens once a mesh has been cooked. For the concepts, settings and file format, read [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry) first.
+
+## Instances and the fallback copy
+
+A mesh with stored cluster data is loaded with only a **fallback copy**: one cut through its DAG at a fixed error, with every material section preserved. The full triangles exist on the GPU only as cluster pages. The fallback is what shadows and rays see, and what the main view draws until the clusters are resident.
+
+The host (`virtual_geometry_host.rs`) decides which instances swap, and the swap is a world write made only on frames that need one. The rules are:
+
+- An instance shows its fallback only when its switch is on, the mode is not `off`, and the graph found a capable device.
+- The fallback is written into the world, which every renderer of that world draws. It is therefore shown only while **all** of those renderers draw virtual geometry. A second viewport with virtual geometry off keeps the full geometry for both. Without this rule two renderers swap the same meshes back and forth every frame.
+- Turning virtual geometry off, an incapable device or a failed build show the full geometry again.
+- Picking and the cluster builder always read the full geometry.
+- The host follows the component change journal. A still scene costs nothing per asset. Each request for an asset is paired with a release, so a level change gives the memory back.
+
+Where the copy's error comes from, in order: the asset's own `vg_fallback_error`, else `virtual_geometry.fallback_relative_error`, never more than `fallback_largest_error` in metres. A share of the radius alone is metres on a terrain tile, whose dips would then lie in the shadow of its own copy. Rays that leave a surface pass a hit on the copy of that same surface, because the drawn cut may stand slightly off the copy.
+
+## Runs
+
+The VG passes are grouped into **runs**. Each run has its own buffers, targets and depth pyramid, so two runs never share state.
+
+| Graph node | Draws |
+|---|---|
+| `virtual_geometry` | Every instance that stands where it is: the scene's meshes, and instances published by an owner without level objects, such as stored foliage. |
+| `virtual_geometry_portals` | The scene's instances again through portal chains. |
+| `virtual_geometry_sets` | [Mesh instance sets](/docs/engine-dev/geometry/mesh-instance-sets). |
+| `virtual_geometry_plants` | Mesh objects with a cooked Clade, drawn twig by twig, when the project asks for it. |
+
+The main run draws after the terrain, so that terrain hides meshes, and before impostors, which meshes hide.
+
+An owner that publishes instances into the main run supplies four buffers: instances (each flagged `INST_PUBLISHED`), object rows, a part table and a count. All four are published or none.
+
+## Passes of one frame
+
+In order: stream begin, instance tree (BVH), inputs, early cull, early raster, depth pyramid, late cull, late raster, stream end, shade.
+
+### Culling
+
+The traversal starts from the tree over instances and continues into each asset's cluster hierarchy through one job queue, so one huge asset and very many small ones follow the same code. There is no per-instance dispatch.
+
+Each node or cluster is tested against the frustum, the screen-space error rule, a backface cone and the depth pyramid. Occlusion is **two-phase**: the early phase uses last frame's depth, and whatever it rejects is tested again against this frame's depth. As a result nothing appears a frame late. If a needed child page is not resident, the resident parent is drawn and the page is requested, so there are never holes. Frustum, depth, cone and density tests use the cluster's own box; only the error rule uses the group sphere.
+
+Three refinements keep the cut stable and affordable:
+
+- **Hysteresis.** A group that was refined last frame stays refined until its error is below `tau / (1 + level_hysteresis)`. The error bound `error <= tau` always holds; only the finer side is held. The choice between the two rasterisers has a 15 % band for the same reason.
+- **Crowded meshes.** A mesh with far more triangles than pixels it covers (a tree, typically) has its errors counted by less, down to `plant_detail`. The measure (`helio_vg_format::crowding`) is read from the hierarchy when the asset is registered. Measured on a GPU cull of 60 firs, this reduced 3.5 million triangles to 1.2 million.
+- **Budget.** When a bin would overflow, the cull raises its error threshold until the cut fits, small instances first, so clusters are not dropped arbitrarily.
+
+### The overdraw valve
+
+Each 16×16 screen tile estimates how many triangles it holds per covered pixel. A tile above `tile_density_limit` scales the error of the clusters over it, up to 32 times. The valve exists for pathological stacks of sub-pixel triangles such as dense foliage; it is not a quality control. Its constants in `feature/vg-cull` are stability rules, not dials, and a wrong value makes the picture oscillate:
+
+| Constant | Value | Protects against |
+|---|---|---|
+| `TILE_BAND` | 0.25 | Oscillation: coarsen above 1.25 × limit, relax below limit / 1.25, hold between. |
+| `TILE_STEP_UP`, `TILE_STEP_DOWN` | 1.2, 0.95 | Limit cycles. Coarsening is fast and relaxing slow. A step must not be able to jump the dead band. |
+| `TILE_SCALE_MAX` | 32 | Unbounded coarsening. At 4 it could not bring dense forest foliage down. |
+| Parking | | A cut that changes in one large step, so that no scale lands in the band: the tile holds its scale until its density moves by more than the band. |
+| Tile estimate radius | 32 px | Work per cluster (at most 25 tiles). Larger clusters are never dense enough to matter. |
+
+Measured on a museum and a forest scene (RTX 4090), turning the valve off selected 203 million triangles in 29 ms of GPU time in an overview; at 16 it selected 26 million in 9.6 ms, and 32 measured the same within 3 %. In the densest forest tiles the 32 times cap, not the limit, is what bounds the triangle count.
+
+### Rasterisation
+
+There are two rasterisers, both writing a visibility id and depth:
+
+- **Hardware.** The vertex shader fetches clusters itself (vertex pulling) through indirect draws. Bins are a surface family (one-sided, two-sided, cut-out) times a triangle class of 32, 64, 96 or 128 triangles.
+- **Compute.** A cluster whose longest triangle edge on screen is under `compute_edge` pixels is rasterised in a compute shader with 64-bit `atomicMax`. Without 64-bit atomics a tiled shared-memory kernel is used instead, and masked clusters fall back to the hardware path. An edge over 128 pixels is never sent to compute.
+
+Alpha testing happens at raster time, before a pixel can compete for depth, with the same rule as classic drawing (`helio_mats::vg_alpha`). Two-sided materials skip the backface cone test.
+
+### Shading
+
+A compute pass recomputes perspective-correct barycentrics from the three vertices of each visible triangle and writes the same G-buffer and depth as classic meshes, so lighting and everything after it are unchanged. Materials are shaded by kernels binned by material program, at most 256 programs with visible pixels in a frame. A program that has no bin yet is shaded through the material table until the GPU's request has been read back.
+
+While virtual geometry is drawing an instance, the classic main view skips it (`classic_suppressed`). Shadow lists are not affected: shadows use the classic fallback copy.
+
+## Streaming and memory
+
+The hierarchy and the root pages are always resident, so streaming only adds detail. The rules of the page pool are:
+
+- A page is uploaded only after the pages it depends on, and is not evicted while a dependent page is resident. The cut therefore stays closed.
+- Each page's priority is the error that shows on screen without it, recorded as one of 16 classes. The largest error is served first, parents before children.
+- A full pool gives up unused pages, then prefetched ones, then pages in use whose error is at least two classes smaller than the one waiting. A rule based on how often a page was requested starved meshes near the camera and must not return.
+- With `page_budget_mb` 0, the limit follows the card's free memory less a reserve of an eighth of the budget (512 to 2048 MiB), and is at least 512 MiB.
+
+Statistics are named `meshes.vg_detail_*` (held, limit, wanted and the largest error waiting), and the Problems panel reports "Detail Memory is full". The Memory Explorer lists each asset's fallback, classic and page bytes.
+
+## Rules for changes
+
+**Indirect draws and `instance_index`.** An indirect draw whose vertex shader indexes data with `@builtin(instance_index)` must not rely on a nonzero `first_instance`. On DX12 without indirect-call validation (the editor's `InstanceFlags::empty()`), `SV_InstanceID` starts at 0 even though the adapter reports `INDIRECT_FIRST_INSTANCE`, so the draw reads the wrong rows. Pass the base as an instance-rate vertex attribute instead, either through `helio_mesh_api::draw_slots` or, as the VG raster does, with `first_instance = 0` and a stride-0 attribute. Tests for indirect draws must create their wgpu instance with `InstanceFlags::empty()`, or they hide the fault.
+
+**No spinning on another workgroup.** A GPU does not promise that another workgroup runs, so the traversal offers a job only after it is written and never waits in a loop for a slot.
+
+**Every loop is bounded** by a constant shared with Rust and tested. See [Shader loop safety](/docs/engine-dev/rendering/shader-loop-safety).

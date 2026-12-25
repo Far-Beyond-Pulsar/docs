@@ -2,8 +2,6 @@
 title: "Agent chat tool permissions"
 description: "The rules that decide what the agent chat may do without asking you first."
 order: 14
-source: ".agents/AGENT_CHAT_PERMISSIONS.md"
-sourceCommit: "90f65749d"
 ---
 
 The agent chat is the AI assistant built into the editor. It has no general access to your filesystem and no shell. Everything it can do is a tool call, where a tool is one named operation such as listing files or committing to git. Changes to files always end in an inline review, which is described in [Code editor AI integration](/docs/engine-dev/editor/code-editor-ai).

@@ -1,0 +1,125 @@
+---
+title: "Virtual geometry"
+description: "How very detailed static meshes are cut into clusters and drawn at the detail their size on screen needs, and how to use and change the feature."
+order: 50
+---
+
+**Virtual geometry** (VG) draws a very detailed static mesh as many small **clusters** of triangles. For each part of the mesh, and for each frame, the GPU picks a level of detail that is as simple as possible while still differing from the original by less than a set number of pixels. The cost of a mesh then follows the pixels it covers rather than the number of triangles in its source.
+
+This page explains the idea, how to turn it on, the settings, the code layout and the file format. Two further pages cover [how a frame is drawn and streamed](/docs/engine-dev/geometry/virtual-geometry-runtime) and [testing, debug views and known limits](/docs/engine-dev/geometry/virtual-geometry-testing). How closely simplified meshes match their originals is measured in [VG shape fidelity](/docs/engine-dev/geometry/vg-shape-fidelity).
+
+## Terms
+
+- A **cluster** holds at most 128 triangles and 128 vertices and belongs to one material section.
+- A **group** is a set of neighbouring clusters that are simplified together.
+- The **DAG** (directed acyclic graph) is the ladder of finer and coarser groups that the builder makes.
+- A **cut** is the set of clusters drawn for one view. Every path from a root to a leaf crosses it exactly once.
+- A **page** is a 128 KiB block of clusters. Pages are what is loaded into video memory.
+- **Tau** is the allowed error on screen, in pixels. The setting is called Shape Error.
+- **Cooking** is preparing a mesh for virtual geometry.
+
+## Using it
+
+Virtual geometry is a property of each mesh instance. `StaticMeshComponent::virtual_geometry` is reflected, so the level editor shows it as a checkbox and scripts can set it. Each mesh asset also has a default, set with the Virtual Geometry switch under "Mesh Settings" in the mesh viewer (`MeshAssetSettings::virtual_geometry`). A component takes the asset's value when it is placed or when its `mesh_asset` changes; after that it keeps its own value.
+
+The optional `VirtualGeometryComponent` only tunes an instance: a raster tier lock, an error scale (`lod_error_scale`), "root only" and whether it casts shadows. A virtual-geometry mesh without this component uses the defaults.
+
+When an instance has virtual geometry on for the first time, the host builds the cluster data on a background task named "Build virtual geometry: *mesh*". The mesh draws classically until the coarsest pages are resident, and then switches. A failed build is reported in the Problems panel with the reason.
+
+The following cannot use virtual geometry and stay classic:
+
+- Skeletal meshes and static meshes whose movability is `Dynamic` (deforming), because clusters are built once.
+- Blended (transparent) material slots. Alpha-tested ("masked") and two-sided materials are supported.
+- Meshes whose coarsest level is larger than 16 pages (see "Limits" below).
+
+Virtual geometry and authored [mesh LOD](/docs/engine-dev/geometry/lod) are alternatives, not layers. While an instance is using virtual geometry, its `LODComponent` does nothing. If virtual geometry is on but not ready, the authored LOD still applies, so there is never a frame with neither.
+
+Virtual geometry needs a graphics device with `INDIRECT_FIRST_INSTANCE`, at least 22 storage buffers and 8 storage textures per shader stage, and 4 bind groups (`virtual_geometry_supported` in `feature/vg`). On other devices the graph is exactly the classic one and meshes keep their full geometry.
+
+## Settings
+
+The settings are in Project Settings, group `virtual_geometry` (`component/src/vg_settings.rs`). All apply while the editor runs, except Keep Thin Shapes, which needs a restart. None rebuilds the renderer.
+
+| Key | Default | Range | Meaning |
+|---|---|---|---|
+| `mode` | `auto` | `auto`, `force_hw_raster`, `off` | `off` draws every mesh in full. `force_hw_raster` uses only the hardware rasteriser, for comparison. |
+| `shape_error` | 1.33 | 0.1 to 16 | Tau, in display pixels. Halving it draws up to four times as many triangles. |
+| `plant_detail` | 0.35 | 0.1 to 1 | How much the errors of plants and other crowded meshes count. Lower is coarser. |
+| `level_hysteresis` | 0.25 | 0 to 1 | How much closer to the threshold a part must get before changing back to the coarser level. |
+| `level_fade_band` | 0 | 0 to 1 | Cross-fades between levels over this share of the threshold. Replaces hysteresis while on. |
+| `prefetch_factor` | 2 | 1 to 8 | How early finer pages are loaded before the cut needs them. |
+| `ask_in_view`, `ask_margin` | off, 10 % | 0 to 50 % | Request detail only inside the picture and a margin around it. |
+| `fallback_relative_error` | 0.01 | 0.0001 to 0.25 | Error of a mesh's simple copy, as a share of its radius. |
+| `fallback_largest_error` | 0.02 m | 0.001 to 10 m | Largest error of a simple copy, however large the mesh. |
+| `coarsest_copy_error` | 0 (off) | 0 to 0.25 | Allows rougher copies where they keep at least 80 % of the surface. |
+| `fallback_budget_mb` | 0 (automatic) | 0 to 16,384 | Video memory for all simple copies together. |
+| `keep_thin_shapes` | off | | Widens simplified vines, roots and grass so that they do not fade out. Changing it cooks every mesh again. |
+| `two_phase_occlusion` | on | | Leaves out hidden pieces, using last frame's depth and then this frame's. |
+| `fit_cut_outs` | on | | Draws leaf and two-sided clusters with only the triangles they hold. |
+| `compute_edge`, `compute_edge_leaves` | 4 px | 0 to 32 | Longest triangle edge that the compute rasteriser draws, for solid and for cut-out or two-sided surfaces. |
+| `tile_density_limit` | 16 | 0 to 256 | Most triangles per pixel in a 16×16 tile before meshes there get coarser. 0 means no limit. |
+| `page_budget_mb` | 0 (automatic) | 0 to 65,536 | Video memory for loaded detail. A fixed value is at least 64. |
+| `coarser_when_full`, `coarser_limit` | off, 16 px | 1 to 64 px | Raises the error of everything together while the view needs more memory than the pool holds. |
+| `page_uploads` | 16 | 1 to 256 | Most pages uploaded in one frame. |
+| `swap_budget_ms` | 4 | 0 to 1000 | Most time a frame spends switching instances to loaded detail. 0 means no limit. |
+| `max_visible_clusters` | 4,194,304 | 4,096 to 33,554,432 | Ceiling on clusters drawn in a frame. Memory grows only as needed. |
+
+## Where the code is
+
+The whole feature lives in the meshes plugin, `plugins/vendor/meshes`. Helio's core knows nothing about it.
+
+| Part | Path |
+|---|---|
+| Shared formats and WGSL mirrors (no GPU dependency) | `vg/format` (`helio-vg-format`) |
+| Page codec | `vg/codec` (`helio-vg-codec`) |
+| Builder: clustering, grouping, simplification, packing | `vg/build` (`helio-vg-build`) |
+| Page streaming and memory budget | `vg/stream` (`helio-vg-stream`) |
+| Graph node, inputs and runs | `feature/vg` |
+| Instance tree, cull, raster, shade | `feature/vg-bvh`, `feature/vg-cull`, `feature/vg-raster`, `feature/vg-shade` |
+| Components, host, settings, instance derivation | `component/src` (`virtual_geometry_host.rs`, `virtual_geometry_instances.rs`, `vg_settings.rs`) |
+
+`helio-vg-format` is the single definition of every struct and bit layout that crosses the builder, the streamer and the GPU passes. Its tests pin sizes and validate the WGSL. Change a layout there and nowhere else.
+
+The scene database stays the only owner of the scene. Virtual geometry derives its instance rows on the GPU from the scene join's `static_objects` rows; it keeps no second CPU copy of the scene and runs no `World::query` in render code.
+
+## How a mesh is built
+
+1. **Cluster** each material section into clusters of at most 128 triangles.
+2. **Group** neighbouring clusters with `meshopt_partitionClusters` (16 clusters a group, limited by what fits a page).
+3. **Simplify** each group to fewer triangles while the group's border stays locked, so that neighbouring groups cannot open cracks. Edges shared between material sections and the mesh's own open border are locked too. Simplification (`meshopt_simplifyWithUpdate`) accounts for normals and texture coordinates and may place new vertices. Texture seams are not locked.
+4. **Split** the result into parent clusters and repeat until one group remains.
+
+A group that cannot shrink enough within its error limit passes its clusters up unchanged. Small disconnected pieces such as leaf cards are simplified on their own, and left out only once they are about a pixel wide. Meshes that would otherwise keep too much in their coarsest level are continued with more freedom (vertices at chart joins and open borders may move).
+
+The stored error of a group is measured against the original surface in both directions, includes a term for tilted normals and sliding texture coordinates, and never decreases from child to parent. That ordering is required: the GPU draws a cluster exactly when
+
+```text
+project(self_error) <= tau  &&  project(parent_error) > tau
+```
+
+Every cluster can be tested alone with this rule, with no communication between neighbours.
+
+## File format and layouts
+
+The cluster data is a `.vgeo` image. It is stored as an optional chunk inside the native `.mesh` file (`PMSH`, version 4 and later), after the untouched classic geometry. For geometry without a native `.mesh`, it is kept at `.pulsar/cache/vgeo/<content id>.v<FORMAT_VERSION>.vgeo`. It is keyed by the content id of the source geometry. Two constants decide when caches are rebuilt: `FORMAT_VERSION` (8) in `vg/format` and `COOK_REVISION` (20) in `vg/build`. Raise `COOK_REVISION` when the builder's output changes.
+
+| Item | Layout |
+|---|---|
+| Header (`VgeoHeader`, 88 bytes) | Magic, version, content id, asset header and offsets of the hierarchy, group table, page directory and pages. The builder's meta block, which begins with the position lattice (`origin`, `step`), follows at offset 88. |
+| Page directory (`PageDirEntry`, 16 bytes a page) | File offset, stored size, cluster count, range of DAG levels. |
+| Page (128 KiB on the GPU) | A 32-byte header, then cluster records, cluster bounds, positions, attributes and indices. |
+| Cluster record (`GpuCluster`, 64 bytes) | Own and parent error spheres, backface cone, own and parent error, triangle and vertex counts with the material slot, stream offsets, producing group, flags. |
+| Cluster bounds (`GpuClusterBounds`, 28 bytes) | The box of the cluster's own vertices and its longest edge. |
+| Attributes (16 bytes a vertex) | Normal and tangent (snorm8), UV0 and UV1 (f16). |
+| Positions | Quantised on an 18-bit lattice for the whole asset, so that neighbouring clusters decode to identical values. |
+
+On disk each page is **coded** without loss (`vg/codec`): triangles refer to shared edges, positions and attributes store what a prediction leaves, and zstd packs the result. Files take roughly 8 to 19 bytes for each source triangle, including every level; uncoded they took 42 to 68. Decoding one page takes about 0.6 ms on one core and happens on loading threads. Predictions use only integers and exactly rounded operations, so every platform decodes the same bytes.
+
+The two error spheres and the culling bounds have different jobs. All clusters of a group must be cut at the same distance, so the error is projected at the group's sphere. That sphere is several times larger than a cluster, so culling uses the cluster's own box instead.
+
+## Limits
+
+- A visibility id has 25 bits for the cluster and 7 for the triangle.
+- The coarsest pages stay resident permanently and may take at most 16 pages (2 MiB) for one asset (`MAX_ROOT_PAGES`).
+- A group holds at most 32 clusters.
+- The page pool is one storage buffer and therefore at most about 2 GiB.

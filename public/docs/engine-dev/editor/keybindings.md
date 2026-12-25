@@ -2,8 +2,6 @@
 title: "Keybindings"
 description: "How keyboard shortcuts are changed, stored per project and applied over the defaults."
 order: 6
-source: ".agents/KEYBINDINGS.md"
-sourceCommit: "90f65749d"
 ---
 
 A keybinding connects a combination of keys to an action in the editor. Every action has a default binding (or none), and each project can override the defaults. This page describes the Keyboard Shortcuts window, the file it writes and how the overrides are applied. You open the window from `Help > Shortcuts` or with `Ctrl+K Ctrl+S`. Its code is in `crates/editor/ui_keybindings`.

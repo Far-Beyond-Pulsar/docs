@@ -1,0 +1,183 @@
+---
+title: "Project editing sessions"
+description: "How several people work in one project in the editor: joining, file sync, trust, settings and what each editor shares."
+order: 50
+---
+
+An editing session lets several people work in one project at once, in the editor. It is not the multiplayer of a running game, which is described in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game). Joining a session is all a person has to do: there is no "share this level" step and no sharing panel. Every participant can open any file of the project in any editor, sees who is working on what, and receives missing or different files automatically. The live editing inside documents is described in [Live shared editing](/docs/engine-dev/multiplayer/shared-editing).
+
+The person who hosts holds the **authoritative copy** of the project and is called the authority. Everyone else is a participant. A participant's own local copy of the project is the cache: synchronising changes their own files. A guest without a copy starts with an empty folder.
+
+## Where the code is
+
+One session exists per process. It lives in `crates/editor/project_session`: `Session::host` and `Session::join` run a network thread and, as the "Project file sync" service, the file-sync replica from `engine_fs::sync`. The transport is `pulsar_net`, either directly over TCP or inside the relay's `CollabFrame`s. Both are encrypted and the host checks the join password. There are channels for control (people and levels), file sync, shared fields and levels. Direct connections reconnect by themselves, and the relay window rejoins its relay session with backoff, after which both ends repeat the handshake.
+
+The Multiplayer window (`ui_multiplayer`) is the entry point. The same actions are available over MCP: `session_status`, `session_host`, `session_join`, `session_leave`, `session_sync_mode` and `session_resolve`.
+
+The editor shell (`ui_core::app::session`) starts the shared-field system, announces the files of open tabs, draws the File Explorer badges, rebuilds a tab whose file someone else saved (with a notification if the tab has unsaved changes), and opens the sync review when a participant's copy needs one.
+
+## Trust and safety
+
+Participants in an editing session are **trusted**, so no edit is checked for permission or plausibility and none is rejected for one. This applies to editing only; game multiplayer still validates everything. What protects a session is protection against outsiders and faults: the join credential and encryption, bounds on every decoded length, no path outside the project, secrets and ignored files are never sent, and concurrent writes are detected so that no work is lost.
+
+## File status
+
+`engine_fs::sync_status` is the one store the whole engine reads. A path has no entry outside a session.
+
+| State | Meaning |
+|---|---|
+| `Authority` | This machine holds the authoritative copy |
+| `Cached` | A local copy that matches the authority's |
+| `RemoteOnly` | Listed by the authority but not downloaded |
+| `Syncing` | Transfer in progress, either direction, with progress |
+| `Modified` | The local copy is ahead and not yet accepted by the authority |
+| `Conflict` | Both sides changed; a person must decide |
+
+Each entry also lists who is working on the file, folders summarise their contents, and a generation counter lets the UI ask whether anything changed for the price of one atomic read.
+
+## Sync modes
+
+Each participant picks a sync mode on first connecting to a host and can change it later in Project Settings, Multi user. It is kept with their copy and never shared.
+
+| Mode | On every connection | Offline |
+|---|---|---|
+| **Authority is law** (default) | Every local file that differs is replaced by the authority's, with no conflict screen, and local files the authority does not have are removed | The project cannot be edited |
+| **Merge** | The join plan below: resolve what can be resolved and ask about conflicts | Also not editable |
+
+In both modes, ignored files and secrets are left alone, and everything replaced or removed is kept in `.pulsar/trash/`. In Authority is law mode the project is marked as a multi-user project, so opening it while not connected opens it read-only, and losing the connection makes it read-only at once. Saves made while connected but not yet confirmed are sent first on reconnect, before anything is overwritten. While connected, when two people save one file and the changes do not merge, a participant in this mode receives the authority's version at once, their own is kept in the trash and they are told (`SyncStatusStore::take_notices`, shown as a notification with "Show kept copy"). In Merge mode the file stays in `Conflict`.
+
+With **no mode stored**, joining changes nothing. It stops at `AwaitingAccept` with the plan that Authority is law would carry out, ignores `Accept`, and does not mark the copy.
+
+## The join plan
+
+`engine_fs::sync_plan` compares three sorted file lists: the last synced state, the authority and the local copy.
+
+| Situation | What happens |
+|---|---|
+| Changed on one side only | That side wins, deletions included |
+| Text changed on both sides | Line merge; a conflict only where the changes overlap |
+| Binary changed on both, or changed on one and deleted on the other | Conflict |
+| First join, file only on the authority | Downloaded |
+| First join, file only here | Kept, not sent |
+| First join, differs, version control shows one side is older | The newer wins |
+| First join, differs, no history | Conflict |
+
+The join screen (`ui_session_sync`) lists conflicts first, each with a difference view and both modification times, and suggests the newer file. Conflicts can be settled file by file or all at once ("all mine", "all theirs", "all newer"). A deletion has no time, so it is always chosen by side. Nothing changes until the plan is accepted, and guest times are corrected by the clock offset measured at the handshake.
+
+## Editing is locked until the copy is safe
+
+A participant cannot change anything until their copy is synced: the plan accepted, every needed download verified by hash, and everything it replaces kept in the trash. Until then they may look, but nothing they do is written or replicated. The rule is enforced below the UI in one place: the session filesystem and the replication session both refuse while `SyncStatusStore::may_edit()` is false. A failed or interrupted sync leaves them unable to edit, and a reconnect syncs again first. The authority can always edit. `ReadOnlyBanner` shows over the editor while editing is locked, and a project opened without its host offers "Edit without the host", confirmed in a dialog.
+
+## Saving
+
+Editors save through `virtual_fs` as usual. Before the copy is synced a participant's writes fail (`engine_fs::sync::is_edit_locked(&error)`). Afterwards each save is atomic, applies at once and is sent. A save that cannot reach the authority stays `Modified` and is retried, never dropped. The authority sends every accepted change to the others.
+
+Code that writes a project file some other way (a native library or another program) is picked up by a rescan that runs every 30 seconds, or at once with `store().note_write(relative_path)`, and is not held back by the edit lock. Writers outside the filesystem layer, such as database files, should go through `engine_fs::sync::external_write`, which applies the lock and reports the change. Plugin libraries in DLL mode share the host's status store through `_plugin_attach_sync_status`, emitted by `export_plugin!`.
+
+## Engine API
+
+The editor side uses only the status store (`engine_fs::sync_status::store()`):
+
+| Call | Meaning |
+|---|---|
+| `progress()` | Phase (`Idle`, `Connecting`, `Scanning`, `Comparing`, `AwaitingAccept`, `Transferring`, `Ready`, `Disconnected`, `Failed`), file and byte counts, review number, conflicts, pending uploads and failures |
+| `generation()` | Changes with any status, progress or plan change |
+| `subscribe(callback)` / `unsubscribe(id)` | Called after each change on the thread that made it; the callback must be quick and must not block |
+| `plan()` | At `AwaitingAccept`, the join plan; at `Ready`, the conflicts that arose since |
+| `send(SyncCommand::Choose { path, choice })` | Settle one conflict, or all with `path: None` |
+| `send(SyncCommand::Accept)` | Carry out the plan; ignored while it has conflicts |
+| `send(SyncCommand::Stop)` | Stop an accepted join; files in place stay and partial downloads resume later |
+| `send(SyncCommand::Prioritize(path))` | An editor is opening this file |
+| `send(SyncCommand::Rescan)` | Files changed outside the engine |
+| `read_theirs(path, timeout)` | The authority's copy of a planned file, for a difference view. It blocks, so never call it on the UI thread or the task driving the replica |
+| `may_edit()` | False for a participant until `Ready` |
+| `file(path)`, `folder(path)` | Badges; a folder gives participants and up to four colours |
+
+After `Accept` the engine goes to `Transferring` and then `Ready` or `Failed`. It returns to `AwaitingAccept` only when there is something new to review, which can happen without any other phase being visible to a poller, so compare `progress().review` with its previous value.
+
+Whoever owns the transport drives the replica from one task that is never a UI thread:
+
+```rust
+let store = engine_fs::sync_status::store_handle();
+store.set_waker(move || wake_the_task());            // saves leave at once
+let mut replica = Replica::open(root, is_host, store, Options::default(), now_ms)?; // scans and hashes
+replica.connect(participant_id, peer_is_host, now_ms);      // transport up
+replica.receive(participant_id, &bytes, now_ms)?;           // one call per message; Err: drop the peer
+for (participant_id, bytes) in replica.poll(now_ms) { .. }  // after receives, on wake, and every ~20-200 ms
+replica.disconnect(participant_id);                         // transport down
+replica.close();                                            // leave: saves state, clears the store
+```
+
+Messages are at most `engine_fs::sync::MAX_MESSAGE` (256 KiB). On a stream transport use `engine_fs::sync::frame` and `FrameReader`. The transport may lose, repeat or reorder messages. Run the replica as an editor task, because opening and joining can take seconds on a large project.
+
+## How transfer works
+
+The authority sends a manifest (path, size and content hash) and then only changes. Files are content-addressed, split into 64 KiB chunks, resumable, and sent several at a time, with what an editor is opening first. Small files travel many to a message and are written, flushed and renamed in parallel batches, with partial files spread over 256 folders and renames grouped by target folder. Content hashes are cached by size and modification time and computed in parallel, and folder digests mean only differing subtrees are exchanged.
+
+Each file version carries a version vector, so concurrent saves are detected without a central order. A host and a participant are the same `Replica`; who is told of a change is the `Routing` trait, and `ThroughAuthority` is the only implementation. Text merges by line when the changes do not overlap; otherwise the version the authority received first stays and the other person keeps theirs in `Conflict` until they choose.
+
+**Ignored files** come from the central list in `sync/rules.rs` plus every `.gitignore` in the project, read as git reads them. In Authority is law mode the authority's `.gitignore` files are fetched before the plan is shown, so that a file the authority ignores is not removed. The edit lock consults the central list only.
+
+**Empty folders** travel as a virtual zero-byte entry that exists only while the folder is empty and is never written to disk.
+
+**On disk:** `.pulsar/sync/` holds the last agreed versions and the merge bases (512 MiB limit), `.pulsar/cache/sync/` holds hashes and partial transfers, and `.pulsar/trash/sync/<time>/` holds everything replaced or deleted (4 GiB or 32 runs; the newest run and anything under an hour old are always kept).
+
+### Measured speed
+
+Release build on one desktop with one local disk, both sides in one process over a simulated pipe, so there is no network delay:
+
+| | 20,000 files + 512 MiB | 50,000 files + 1 GiB |
+|---|---|---|
+| Open and hash | 1.3 s | 3.3 s |
+| Reopen with cached hashes | 57 ms | 176 ms |
+| First join, up to the plan | 0.8 s | 0.8 s |
+| Download everything | 29 s | 55 s |
+| Rejoin an identical copy | 1.3 s | 3.5 s |
+| 5,000 saves reaching the authority | 14 s | 14 s |
+
+Reproduce with `cargo test -p engine_fs --release --test integration sync_session::measure -- --ignored --nocapture`, with sizes set by `SYNC_FILES`, `SYNC_MIB` and `SYNC_UPLOADS`.
+
+## What each editor shares
+
+| Editor | What is shared |
+|---|---|
+| Level editor | Structured live editing, selections, cameras, carets and control rings in properties |
+| Script editor (Rust, JS, TS, Python, Lua, TOML, Markdown and others) | Live shared text with remote carets and selections |
+| Documentation window | Live shared text |
+| Blueprint (graphs, macros, variables, events, metadata, prefab) | Live fields and carets |
+| Material graph and render graph | Live fields and carets |
+| Input actions and mappings, physics material, collision layers, skeletal physics, trait, UI widget | Live fields and carets |
+| Animation assets and the skeleton, sequence and mesh panels | Live fields and carets |
+| Sprite (layers as 128 px PNG tiles) | Live fields and carets |
+| Plant/Clade, matter layers, asset viewer | Live fields, carets where there is a text box |
+| Data table | Each committed cell writes the database, which file sync carries; open views refresh in place; cell carets |
+| Mocap | Presence only, as it saves no edits |
+
+**Live fields** (`ui::collab::{share_model, SharedModel, ModelShare}`) are how an editor without its own replication takes part. The editor gives its document as JSON, which is flattened into one shared field per leaf under `model/`. Lists whose items carry an `id` or `uuid` are keyed per item, deletions are tombstones, changes settle for 40 ms and each leaf may be 1 MiB. Only what the editor puts in the JSON replicates, and carets (`share.caret`) live under `ui/` as presence only. An editor that reads its file again on purpose calls `share.reloaded()`. While a document is live, the shell does not rebuild its tab for a changed file.
+
+**Undo takes back only your own changes.** Input, physics, widget and animation documents record the fields each edit changed and restore only those that nobody has changed since. Graph editors undo the part of a change set that is still as it was left, and sprite, plant and level undo drop or skip steps that other people's changes overtook. Items in lists carry saved ids (sprite layers, frames, tags and slices, and skeleton material slots); files without them get ids from their positions, the same for everyone who reads them, so that two items added at once both keep their places.
+
+## Settings
+
+| Page | What it holds | Stored |
+|---|---|---|
+| Project Settings, Multi user | The sync mode, and for a participant's copy "Edit without the host" (`forget_participation`) | With the project; the sync mode per participant and never synced |
+| Editor Settings, Multi user | Personal settings such as the display name | With the editor |
+
+A setting appears only once what it controls exists.
+
+## Known limits
+
+- A shared value is last-writer-wins, and a list without ids is one value.
+- Two concurrent additions with the same id can merge.
+- A physics layer rename or widget reparent is a removal followed by an addition.
+- A skeletal key drag can overwrite others' keys, and a remote change may interrupt an animation graph node drag.
+- On Windows, a database held open in a table editor tab may refuse to be replaced by another participant's version until the tab is closed (not verified).
+- A multi-cursor edit or Replace All in the script editor is sent as one change.
+- A change made by another program to a text file merges only if its earlier version was already kept; otherwise it is a conflict.
+
+## Not built or not verified
+
+- A provider that fetches files only when opened (`SessionFsProvider`): every remote file is fetched before `Ready`.
+- Peer-to-peer routing between participants. The intended design uses CRDTs from an existing library and version vectors, not a voting consensus such as Raft, which would add a round trip to every edit.
+- Running the sync between two processes on two machines, and on Linux or macOS (which would also need a folder flush after renames).

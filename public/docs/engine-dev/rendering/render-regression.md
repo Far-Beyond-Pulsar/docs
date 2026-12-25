@@ -2,8 +2,6 @@
 title: "The render regression suite"
 description: "How stored pictures and numbers are used to catch rendering faults on the day they are introduced."
 order: 3
-source: ".agents/RENDER_REGRESSION.md"
-sourceCommit: "90f65749d"
 ---
 
 A change to the renderer can break a picture in ways that no unit test notices. The **render regression suite** guards against this. It is a fixed set of rendering cases, each with stored reference images and numbers, and it runs in the gate of every rendering phase (see section 7 of Helio's `docs/architecture/rendering.md`), so that a fault shows up on the day it is introduced. The tool that runs it is `tools/render_regress`, and the cases themselves belong to the plugins. This page explains where the pieces are, how to run the suite, how to read its report, and how to add and update cases.
@@ -34,7 +32,7 @@ just render-regress-build [cases]
 just render-regress run --lock <gpu lock script> --who <name>
 ```
 
-`render-regress-build` is a single cargo invocation that builds the tool, the cases' executables and the implementation libraries that they load at run time (`scenedb_impl` and `profiling_impl`, which are the `impls` in the justfile; see `PLUGIN_SYSTEM.md`). The single invocation matters because shared libraries are built once for a package selection. A program built by another invocation, such as a plain `cargo run -p render_regress`, rebuilds those libraries underneath the case executables, which then fail to start.
+`render-regress-build` is a single cargo invocation that builds the tool, the cases' executables and the implementation libraries that they load at run time (`scenedb_impl` and `profiling_impl`, which are the `impls` in the justfile; see [Plugin system](/docs/engine-dev/foundations/plugin-system)). The single invocation matters because shared libraries are built once for a package selection. A program built by another invocation, such as a plain `cargo run -p render_regress`, rebuilds those libraries underneath the case executables, which then fail to start.
 
 Because the tool names the cases' executables, the recipe builds the tool first and then runs the build command that `render_regress exes [cases]` prints. That command covers the cases' targets, the tool, the implementation libraries and the features this selection gives them (`plugin_builder::implementation_arguments`, which owns that list). After building, `just render-regress <args>` runs the built tool.
 

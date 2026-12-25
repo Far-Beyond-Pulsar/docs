@@ -2,8 +2,6 @@
 title: "VG shape fidelity"
 description: "Measurements of how closely a simplified virtual-geometry mesh matches the original."
 order: 2
-source: ".agents/VG_SHAPE_FIDELITY.md"
-sourceCommit: "90f65749d"
 ---
 
 **Virtual geometry** (VG) draws a mesh as many small clusters of triangles and picks, for each part of the screen, a level of detail simple enough to be cheap but close enough that you cannot tell. This works only if the simplified versions really do look like the original. This page records how that is measured, what the measurements show, how the builder handles meshes that are hard to simplify, and which ideas were tried and rejected.
@@ -20,7 +18,7 @@ The diagnostics `cpu_ab_real_meshes` (run with `VGFIX_MESHES="name=path.mesh;...
 
 ## Cook revision 19
 
-The measurements describe cook revision 19 (`COOK_REVISION` in `vg/build/src/lib.rs`). In this revision `simplify.rs` simplifies each small piece by itself, without merging cards, and `thin.rs` leaves pieces out only once they are about a pixel wide at the level's error.
+The measurements describe cook revision 19 (`COOK_REVISION` in `vg/build/src/lib.rs`). The meshes plugin has since moved to revision 20, so measure again before relying on the figures. In this revision `simplify.rs` simplifies each small piece by itself, without merging cards, and `thin.rs` leaves pieces out only once they are about a pixel wide at the level's error.
 
 The next table shows a test of the benchmark aspen trees with their leaf texture (`cpu_textures_real_meshes`, 1440 × 1080, 1.33 pixel error). It gives the colour difference between the cut and the full mesh on a scale of 0 to 255, as the mean and the 99th percentile, over the meshes aspen_A to aspen_D.
 
@@ -126,7 +124,7 @@ A freed mesh takes about twice as long to build, because the first attempt is di
 These are listed so that nobody tries them again without a new idea. Unless stated otherwise, they were measured on the CPU on a hazel tree of 891,000 triangles.
 
 - **Merging leaf cards** (removed in revision 19). Enlarged leaves over-cover the crown, and at the edges of a level they showed as oversized cards.
-- **Instanced leaf parts beside a `.vgeo` file** ("smart parts", removed). The middle-distance cut fell from 570,000 to 290,000 triangles, but with an IoU of 0.972 (0.84 at far range). Instanced plant parts are now the job of [Clade](/docs/engine-dev/geometry/clade-editor-plan) (`CLADE_PLAN.md`). The remainder, twigs with leaves fused to them (151,670 of 221,884 triangles), was the largest cost, and neither connectivity nor material can separate it.
+- **Instanced leaf parts beside a `.vgeo` file** ("smart parts", removed). The middle-distance cut fell from 570,000 to 290,000 triangles, but with an IoU of 0.972 (0.84 at far range). Instanced plant parts are now the job of [Clade](/docs/engine-dev/geometry/clade-editor-plan) ([Clade: close-range plants built from repeated parts](/docs/engine-dev/geometry/clade)). The remainder, twigs with leaves fused to them (151,670 of 221,884 triangles), was the largest cost, and neither connectivity nor material can separate it.
 - **Cutting fused leaves off by smooth patches** (`segment_fused`). This also tears bark into false leaves, with an IoU of 0.816 at middle distance. A cut based on thickness along the stem is the next thing to try.
 - **Thinning from the inside out**, so that outer leaves survive first. The far IoU was 0.723 instead of 0.837: the crown becomes hollow and the background shows through.
 - **The `meshopt Permissive` option**, which collapses edges across attribute seams. The far IoU of a horse model fell from 0.985 to 0.978, and the arches it was meant to help did not move.
@@ -134,6 +132,6 @@ These are listed so that nobody tries them again without a new idea. Unless stat
 
 ## Open problems, by value
 
-1. A tree at middle distance is still far from one triangle per pixel at an IoU of 0.99 (about 50 triangles per pixel on the hazel). Replacing a leaf with anything but itself deviates by the size of a leaf, so this needs a different representation rather than a better error measure: either instanced parts (`CLADE_PLAN.md`) or switching to an impostor, a flat picture of the object, sooner (`MESH_IMPOSTOR_PLAN.md`). The distance at which the handover happens has not been measured.
+1. A tree at middle distance is still far from one triangle per pixel at an IoU of 0.99 (about 50 triangles per pixel on the hazel). Replacing a leaf with anything but itself deviates by the size of a leaf, so this needs a different representation rather than a better error measure: either instanced parts ([Clade: close-range plants built from repeated parts](/docs/engine-dev/geometry/clade)) or switching to an impostor, a flat picture of the object, sooner ([Mesh impostors: activation, atlases and baking](/docs/engine-dev/geometry/mesh-impostors)). The distance at which the handover happens has not been measured.
 2. Meshes with non-manifold edges stall (a procedural arch stays at 36% of its source). What remains are group borders and corners where three wedges meet. The next step is to merge planar regions before simplifying.
 3. GPU frame times, virtual geometry compared with the classic path, and the GPU's level selection have not been measured.

@@ -2,8 +2,6 @@
 title: "Live edits of the engine"
 description: "How to change the engine's own code while the editor is running."
 order: 5
-source: ".agents/LIVE_EDIT.md"
-sourceCommit: "90f65749d"
 ---
 
 **Live edits** let you change the engine's own code while the editor runs. The command `just live --project-path <project>` builds the editor, starts it and keeps watching the Rust source of every crate in your checkout: core, editor, plugins and Helio. When you save a file, the running editor does the new thing, with its project, camera and selection where they were. Only the edited crate is compiled, and only the functions that changed are replaced.
@@ -42,7 +40,7 @@ Not built: opening an error goes to the file but not the line (the row shows the
 
 ## A new start
 
-Press Enter in the tool's terminal. The next editor opens the same project with the same tabs, panels and windows (the layout; see `.agents/LAYOUT.md`), and each open level as it was, including unsaved changes, camera and selection. The level files are not written, and the levels are still marked as unsaved.
+Press Enter in the tool's terminal. The next editor opens the same project with the same tabs, panels and windows (the layout; see [Editor layout](/docs/engine-dev/editor/layout)), and each open level as it was, including unsaved changes, camera and selection. The level files are not written, and the levels are still marked as unsaved.
 
 - On Linux, the new editor is built while the old one keeps running, and if it does not build, the old one stays. Windows does not allow anyone to replace the files of a running program, so there the editor ends first and starts once the build works.
 - The editor refuses, gives the reason and continues if another tab (a class, a script or a material) or a settings window has unsaved changes, or if an unsaved level is being played. Save or stop, then press Enter again.

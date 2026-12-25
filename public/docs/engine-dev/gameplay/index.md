@@ -14,11 +14,8 @@ To see a game run, read [Gameplay: Build & Run, role spawning, the player charac
 
 Several pages cover particular kinds of game content. [NPCs](/docs/engine-dev/gameplay/npcs) explains behavior trees, navigation meshes and senses for characters the computer plays. [Animation](/docs/engine-dev/gameplay/animation) covers animation assets, graphs, montages, retargeting and the runtime, and [motion capture](/docs/engine-dev/gameplay/mocap) explains how to record performances that become animations. For flat games, [2D levels, sprites and lighting](/docs/engine-dev/gameplay/2d) describes the 2D pipeline (tilemaps are not built), and the [sprite editor](/docs/engine-dev/gameplay/sprite-editor) page explains the tool for drawing and animating sprites.
 
-## Plans and records
+## Design and internals
 
-These are not kept as descriptions of the engine today, so they stay in the engine repository.
+These pages go deeper into individual systems, including their limits and the choices behind them.
 
-| Document | Kind | About |
-|---|---|---|
-| [docs/rust-game-code](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/docs/rust-game-code.md) | Ref | For game developers: writing a game in Rust |
-| [GAME_PERFORMANCE_LOG](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/.agents/GAME_PERFORMANCE_LOG.md) | Record | The built game measured: what was slow, what fixed it, what stayed open |
+- [Performance of a built game](/docs/engine-dev/gameplay/performance): Where a packaged game spends its frame, how to measure it, what was fixed and why, and what is still open.

@@ -2,8 +2,6 @@
 title: "Code editor AI integration"
 description: "How AI works inside the script editor and what the agent chat can see."
 order: 12
-source: ".agents/CODE_EDITOR_AI.md"
-sourceCommit: "90f65749d"
 ---
 
 Pulsar's script editor has AI assistance built in. You can prompt a model in a small box inside the code, review every change it proposes before it takes effect, and let the agent chat panel read and edit the files you have open. This page explains how those parts fit together, which matters if you want to extend the script editor or add a chat tool.
