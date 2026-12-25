@@ -65,4 +65,17 @@ for (const docPath of docPaths) {
   written++;
 }
 
+// Pages that moved. Both the address readers used and the legacy one redirect.
+const MOVES = {
+  'guides/building-from-source': '/docs/engine-dev/building-from-source',
+};
+
+for (const [from, to] of Object.entries(MOVES)) {
+  for (const root of ['public', path.join('public', 'docs')]) {
+    const outDir = path.join(process.cwd(), root, from);
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'index.html'), redirectHtml(to));
+  }
+}
+
 console.log(`Generated ${written} legacy redirect files in public/docs/`);

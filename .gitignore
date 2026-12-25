@@ -48,3 +48,6 @@ public/search-index.json
 # Precompiled Mermaid artifact (regenerated during CI)
 .project-generated/
 /.generated/
+
+# redirect shims for moved pages
+/public/guides/

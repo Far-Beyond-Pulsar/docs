@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { docRoute } from '@/utils/doc-routes';
+import { DevModeSwitch, useDevMode } from '@/components/DevMode';
+import { isDevDoc } from '@/utils/audience';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, ChevronDown } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
@@ -39,6 +41,7 @@ interface DocsSidebarProps {
 
 export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   const rawPathname = usePathname();
+  const { dev } = useDevMode();
   // item.path values are absolute like /docs/core-concepts/Helio.
   // usePathname() strips basePath, so /core-concepts/Helio comes back — prepend it.
   const pathname = rawPathname === '/' ? '/docs' : `/docs${rawPathname}`;
@@ -214,6 +217,8 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       <Link href="/search" className="flex items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white">
         Search documentation <span aria-hidden="true">⌕</span>
       </Link>
+      <DevModeSwitch className="mb-5" />
+
       {/* Logo/Title */}
       <Link
         href="/"
@@ -221,13 +226,13 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
         onClick={() => setIsMobileOpen(false)}
       >
         <LucideIcons.BookOpen className="w-4 h-4" />
-        <span>Documentation</span>
+        <span>{dev ? 'Developer documentation' : 'Documentation'}</span>
       </Link>
 
       {/* Navigation sections */}
       {navigation && navigation.length > 0 ? (
         <div className="space-y-6">
-            {navigation.map(section => {
+            {navigation.filter(section => isDevDoc(section.slug) === dev).map(section => {
               const isExpanded = expandedSections.has(section.slug);
               const SectionIcon = section.icon && (LucideIcons as any)[section.icon]
                 ? (LucideIcons as any)[section.icon]

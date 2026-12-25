@@ -6,11 +6,14 @@ import { ArrowRight, Search } from "lucide-react";
 import Link from "next/link";
 import DocsSearchForm from "@/components/DocsSearchForm";
 import { docRoute } from "@/utils/doc-routes";
+import { DevModeSwitch, useDevMode } from "@/components/DevMode";
+import { isDevDoc } from "@/utils/audience";
 
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
 
 function Results() {
   const params = useSearchParams();
+  const { dev } = useDevMode();
   const query = (params.get("q") || "").trim();
   const [docs, setDocs] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -29,7 +32,7 @@ function Results() {
 
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   const results = query && docs ? docs.filter(doc =>
-    terms.every(term => doc.searchText.includes(term))
+    isDevDoc(doc.slug) === dev && terms.every(term => doc.searchText.includes(term))
   ).sort((a, b) =>
     Number(b.title.toLowerCase().includes(query.toLowerCase())) -
     Number(a.title.toLowerCase().includes(query.toLowerCase()))
@@ -38,7 +41,8 @@ function Results() {
   return (
     <section className="docs-search-page">
       <Link href="/" className="text-accent text-sm">← Documentation</Link>
-      <h1>Search documentation</h1>
+      <h1>{dev ? "Search developer docs" : "Search documentation"}</h1>
+      <DevModeSwitch className="dev-switch-inline" />
       <DocsSearchForm query={query} />
       <p className="text-muted my-8" role="status">
         {failed ? "The search index could not load. Try refreshing." : !docs ? "Loading documentation…" : !query ? "Enter a search term." : `${results.length} results for “${query}”`}

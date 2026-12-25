@@ -13,8 +13,8 @@ const LEFT_SIDEBAR_MIN = 180;
 const LEFT_SIDEBAR_MAX = 600;
 const RIGHT_SIDEBAR_MIN = 150;
 const RIGHT_SIDEBAR_MAX = 500;
-const LEFT_SIDEBAR_DEFAULT = 320;
-const RIGHT_SIDEBAR_DEFAULT = 256;
+const LEFT_SIDEBAR_DEFAULT = 272;
+const RIGHT_SIDEBAR_DEFAULT = 224;
 
 function useBannerVisibility() {
   const [visible, setVisible] = useState(true);

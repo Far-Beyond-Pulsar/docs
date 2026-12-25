@@ -27,7 +27,7 @@ On Linux or macOS:
 ./pulsar_engine --project-path "/path/to/MyGame"
 ```
 
-These examples assume the executable and the libraries it needs are installed together. If you're running the engine from a source checkout, follow the [source build guide](../guides/building-from-source) instead.
+These examples assume the executable and the libraries it needs are installed together. If you're running the engine from a source checkout, follow the [source build guide](../engine-dev/building-from-source) instead.
 
 ## If the editor doesn't open
 

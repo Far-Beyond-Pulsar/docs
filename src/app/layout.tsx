@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useState } from "react";
 import "./globals.css";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import { DevModeProvider } from "../components/DevMode";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { usePathname } from "next/navigation";
 
@@ -160,6 +161,7 @@ export default function RootLayout({
       </head>
 
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-gray-100`}>
+        <DevModeProvider>
         <Header />
         <NoticeBanner visible={bannerVisible} headerHeight={headerHeight} />
 
@@ -181,6 +183,7 @@ export default function RootLayout({
             <Footer />
           </div>
         )}
+        </DevModeProvider>
       </body>
     </html>
   );

@@ -19,4 +19,4 @@ The engine is still in development, so the editor and its tools are changing. Th
 
 To keep track of everything in one place, read [Managing Projects](./managing-projects).
 
-If you're working on the engine itself, see [Building Pulsar from source](../guides/building-from-source).
+If you're working on the engine itself, see [Building Pulsar from source](../engine-dev/building-from-source).

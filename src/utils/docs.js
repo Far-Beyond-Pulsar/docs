@@ -1,5 +1,6 @@
 // src/utils/docs.js
 import fs from 'fs/promises';
+import { isDevDoc } from './audience';
 import path from 'path';
 import matter from 'gray-matter';
 
@@ -304,6 +305,8 @@ export async function getRelatedDocs(doc, limit = 5) {
     const scoredDocs = [];
 
     for (const otherDoc of allDocs) {
+      // User and developer pages do not suggest each other.
+      if (isDevDoc(otherDoc.slug) !== isDevDoc(doc.slug)) continue;
       // Skip self and explicit related
       if (normalizedSlug(otherDoc.slug) === normalizedSlug(doc.slug)) continue;
       if (explicitRelated.some(d => normalizedSlug(d.slug) === normalizedSlug(otherDoc.slug))) continue;
