@@ -62,6 +62,10 @@ The command writes PNG files to `target/graphy-scenes/`. The visual system and t
 
 The plugin `plugins/vendor/blueprint_editor` draws and edits through `GraphCanvas`, and has no renderer, hit testing, spatial index or input code of its own.
 
+![The Blueprint editor with an On BeginPlay node wired to a print_string node](/docs/assets/blueprint-basics/08-wired.png)
+
+*The Blueprint editor. The graph canvas is in the middle, between the class lists and the properties of the selected node.*
+
 Each open tab is a `GraphCanvasPanel` (`editor/graph_canvas_panel.rs`). It holds an `Entity<GraphCanvas>`, which owns the tab's `graph::GraphDescription`. A tab that does not have a canvas yet carries a `TabDoc`, which the canvas takes over when it is mounted.
 
 The module `io::canvas_doc` is the only place that converts between the `.blueprint` file schema (`graphy_blueprint`) and the document being edited. It uses `from_authored` when loading, and `to_authored` when saving, compiling, and taking prefab or AI snapshots. Comment and connection ids, and the fields that exist only in the authored file (`AuthoredSidecar`), survive the round trip.
@@ -75,6 +79,10 @@ The parts that are specific to Blueprints stay in the plugin: context menu entri
 ## The Animation Graph editor
 
 The plugin `plugins/vendor/skm_editor` edits `.animgraph` files on `GraphCanvas`. Like the Blueprint editor, it has no renderer, hit testing or input code of its own.
+
+![The Animation Graph editor with a parameter, a Blend Space Player and an Output Pose node](/docs/assets/animation/12-anim-graph.png)
+
+*The Animation Graph editor, with its live preview in the corner of the canvas.*
 
 The file `editor/src/editors/graph/canvas.rs` contains `AnimProfile`, which implements `GraphProfile` and `Presenter`. It supplies the following:
 
@@ -94,6 +102,10 @@ Some controls are part of the inspector and not the canvas: properties grouped b
 ## The material graph editor
 
 The plugin `plugins/vendor/materials/graph_editor` edits `.material` files as a Graphy `GraphDescription` on the canvas. Note that the render graph editor (`plugins/vendor/render_bps`) does not use the canvas. It shows a table of render passes against the columns they are wired to, as described in the "Editor" section of [the render graph](/docs/engine-dev/rendering/render-graph).
+
+![The material editor with a texture sample multiplied into the base colour of the output node](/docs/assets/materials/06-connected.png)
+
+*The material graph editor. The preview on the left shows the compiled material.*
 
 **There is one document and no conversion.** The asset's `main_graph` *is* a `graphy::GraphDescription`. Loading (`io::save_load::decode`) hands the graph to the `GraphCanvas` as it is, and saving writes the canvas's graph back (`ShaderEditorPanel::to_shader_asset`). The other fields of the file (`editor_state`, `shader_metadata` including fields carried by older files, and unknown top-level fields) are kept in `DocMeta` and written back unchanged, while the saved view and shader model are updated. Property values remain `serde_json::Value`s rather than text, so a vec4 default is a JSON array. Comments keep their id, colour and members.
 
