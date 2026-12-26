@@ -17,6 +17,14 @@ Step-by-step guides for making games. Screenshots are taken at 1920×1080.
 5. [Lighting and sky](./lighting-and-sky)
 6. [Foliage](./foliage)
 
+## Scripting and game systems
+
+- [Blueprint basics](./blueprint-basics)
+- [Gameplay with Blueprints](./blueprint-gameplay)
+- [Game UI and HUD widgets](./game-ui)
+- [Audio](./audio)
+- [Save games](./save-games)
+
 ## More topics
 
-Guides for these are written separately: Blueprints, user interfaces, audio and save games; physics, vehicles, input and force feedback; animation, NPCs, the profiler, and building and packaging.
+Guides for these are written separately: physics, vehicles, input and force feedback; animation, NPCs, the profiler, and building and packaging.
