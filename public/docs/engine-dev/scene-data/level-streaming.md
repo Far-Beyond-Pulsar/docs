@@ -60,9 +60,17 @@ The search is linear in the number of cells. One square kilometre at 64 m is 256
 - A value that a script writes to a streaming component itself (such as a light's colour) is not detected, and the component comes back as authored.
 - Unloading is not destroying. [Save games](/docs/engine-dev/gameplay/save-games) distinguish streaming changes from play changes by reading the change journals before and after each step, and a level loaded from a save keeps the saved objects out of its cells.
 
+## In Play in Editor
+
+Play in Editor normally adopts the editor's world, with the open level already in it. When the open level streams, `PieSession::new` takes the level out of that world before anything of it plays (`TickLoop::take_out_streaming_level`) and requests it like any other level. It is read from the Play snapshot, `target/pie/play.level`, so unsaved edits are included, and it starts around the editor camera. As in a packaged game, the game ticks without a level for the moment the snapshot is being read.
+
+Stop restores the editor's world from the undo snapshot taken before Play, so the editor gets its whole level back whatever was streamed out or changed.
+
+Pressing Play while the game runs keeps the Play snapshot the session began with, because the world then holds only part of the level. If the project's native code changed, the new game library starts the level over from that snapshot; a level that does not stream keeps its world across such a reload. Changes to script classes alone reload in place in both cases.
+
 ## Where streaming does not apply
 
-- The editor always holds the whole level. Play in Editor adopts the editor's world, so its first level is also whole; a level it switches to streams.
+- The editor always holds the whole level. Play in Editor streams it (see above).
 - A multiplayer session keeps the whole level, because a server must stream around every player and a client must not remove what the server replicates.
 - Colliders are not declared for streaming, so a mesh with a collider stays until the physics plugin declares static colliders.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
@@ -76,6 +84,7 @@ The search is linear in the number of cells. One square kilometre at 64 m is 256
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
+| In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |
 | Declaring a class | `ClassSpec::streams`, registered as a `StreamingClassRegistration` that disappears when its plugin is disabled |
 
 ## Measurements
@@ -90,4 +99,4 @@ An earlier version made the median frame much worse while cells moved. The cause
 
 - Static collider declarations, with a guarantee that there is ground under a fast-moving player, and storing a level on disk per cell.
 - Letting a changed unit leave and return with its changes.
-- Multiplayer streaming sources, Play in Editor streaming from a snapshot, and far stand-ins for cells that are out.
+- Multiplayer streaming sources, and far stand-ins for cells that are out.
