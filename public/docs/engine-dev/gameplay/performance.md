@@ -59,6 +59,10 @@ What still costs time: `create_window_renderer` builds device-side state on the 
 
 A material or pipeline compiled on first use caused hitches of 60 to 140 ms. Material variants now compile on the task system and draw with the default material until ready. The render graph is built off the frame thread (`Renderer::set_pipeline`); while it builds, the renderer either keeps drawing the previous pipeline or shows "Building the render pipeline". The windowed game and the editor viewport use `PipelineBuildMode::Background`; tools and tests block, because they read the first frame.
 
+![A game window showing the progress of building its render pipeline](/docs/assets/build-and-package/07-game-loading.png)
+
+*A game reports the progress of the pipeline build before it draws the scene.*
+
 The editor used to take 11 to 13 seconds to build the deferred pipeline where a game took under 2 seconds. The cause was the graphics backend: the editor on that machine ran on **Direct3D 12** (a setting in the user's `renderer.toml`, offered because of intermittent Vulkan render-target write losses), and the game on **Vulkan**. Direct3D 12 compiles each pipeline through DXC one after another and wgpu has no pipeline cache there. The engine now logs the adapter and backend. What helped:
 
 - A build whose inputs changed is abandoned at its next node instead of finished and rebuilt (`Renderer::supersede_build`), which matters because the upscaler preset picked from the scene arrives shortly after the first build starts.
