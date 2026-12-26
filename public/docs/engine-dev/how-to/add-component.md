@@ -33,6 +33,10 @@ The `#[engine_class]` attribute gives the type *reflection*, meaning its propert
 
 In the root crate's `build` function, register the class (see `plugins/vendor/fog/src/runtime.rs`).
 
+![The Add Component list in the Properties panel](/docs/assets/audio/08-component-list.png)
+
+*A registered component appears in the Add Component list.*
+
 ```rust
 p.components().class::<MyComponent>(ClassSpec {
     requires: &["OtherComponent"],                       // placed together

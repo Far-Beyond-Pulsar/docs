@@ -17,6 +17,10 @@ Run all of the following commands from the root of the engine repository.
 
 To build the editor, run:
 
+![The level editor after it has started with a project open](/docs/assets/editor-tour/01-overview.png)
+
+*The editor after a successful build and launch.*
+
 ```bash
 just build
 ```
