@@ -17,6 +17,14 @@ Step-by-step guides for making games. Screenshots are taken at 1920×1080.
 5. [Lighting and sky](./lighting-and-sky)
 6. [Foliage](./foliage)
 
+## Characters and shipping
+
+- [Animation](./animation)
+- [NPCs](./npcs)
+- [Profiling and the Problems panel](./profiling-and-problems)
+- [Project settings](./project-settings)
+- [Build and package your game](./build-and-package)
+
 ## More topics
 
-Guides for these are written separately: Blueprints, user interfaces, audio and save games; physics, vehicles, input and force feedback; animation, NPCs, the profiler, and building and packaging.
+Guides for Blueprints, user interfaces, audio, save games, physics, vehicles, input and force feedback are still being written.
