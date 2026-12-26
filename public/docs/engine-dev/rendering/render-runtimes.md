@@ -111,6 +111,10 @@ Every device is made by `render_runtimes::request_engine_device`. It takes an `e
 
 Each runtime appears in the Tasks window as a persistent task without a thread of its own (`editor_task_queue::PersistentTask`, category `render.runtime`). Its log holds what its renderer logs while drawing (the scheduler enters the task's span). Its phase is its state, and its heartbeat is one beat per frame drawn (idle while it deliberately draws nothing). Its details (`TaskContext::set_details`: owner, scene, size, mode, state, visibility, frame time and frame count) are what the Tasks window's **Renderers** view lists.
 
+![The Renderers tab of the Editor Tasks window listing two level viewport runtimes](/docs/assets/render-runtimes/01-renderers-tab.png)
+
+*The **Renderers** tab of the Tasks window, one row per render runtime.*
+
 ## Host-driven runtimes
 
 A game draws its frame as the last step of its tick: it simulates, then draws what was simulated. This happens on the window's event loop in a standalone game, or on the editor's play-in-editor (PIE) tick. Such a renderer is a `DrivenRuntime`. The service lists it in the Renderers view (a persistent task with a heartbeat, its CPU time per frame and its size), and the controls still reach it: `begin_frame()` returns `None` while the runtime is paused, and the host then draws nothing. Moving a game's drawing onto the scheduler would split its tick across threads, as in the game and render thread split of some engines or Bevy's pipelined rendering. That would be a game loop design of its own and is not part of this service.
