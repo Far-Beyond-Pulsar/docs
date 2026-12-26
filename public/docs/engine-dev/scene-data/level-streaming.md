@@ -57,7 +57,8 @@ The search is linear in the number of cells. One square kilometre at 64 m is 256
 - An object comes back with the same `StableId`.
 - An object destroyed by play is remembered and left out when its cell returns.
 - A unit whose objects were moved, reparented, renamed, hidden, or given or lost a component or child since it arrived stays in the world until the level ends.
-- A value that a script writes to a streaming component itself (such as a light's colour) is not detected, and the component comes back as authored.
+- A unit also stays when a value of one of its streaming components (such as a light's colour) differs from the one in the level file.
+- What a component fills in by itself while it loads is not a change by play. A mesh adds the material slots of its file when the level does not list them, for example. Its class says so with `ClassSpec::as_loaded`, which does the same to the value from the level file before the two are compared.
 - Unloading is not destroying. [Save games](/docs/engine-dev/gameplay/save-games) distinguish streaming changes from play changes by reading the change journals before and after each step, and a level loaded from a save keeps the saved objects out of its cells.
 
 ## Where streaming does not apply
