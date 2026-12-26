@@ -167,7 +167,7 @@ Call `resolve` once per frame to look the names up. After that, `get` borrows th
 
 ## Component classes
 
-A *component class* is a type of data that can be attached to an object in a scene. A plugin registers each class with `p.components().class::<T>(ClassSpec { requires, systems, actor, gpu, streams, one_server, presentation })` (`engine_backend::scene::class_spec`). The main fields are as follows.
+A *component class* is a type of data that can be attached to an object in a scene. A plugin registers each class with `p.components().class::<T>(ClassSpec { requires, systems, actor, gpu, streams, solid, one_server, presentation })` (`engine_backend::scene::class_spec`). The main fields are as follows.
 
 **`requires`** lists classes that are placed together with this one. Placing the class (`pulsar_world_registry::place_component`, used by the editor's Add Component and Create entries and by a script's `attach_class`) attaches each required class that the object lacks, as its own component instance nested under it. Loading a level never places components. The loader accepts a requirement only for a class whose plugin provides it in a `class` contract that the requiring plugin's descriptor requires (`required_class`). An optional one whose plugin is absent is skipped. Refusals appear in `class_problems()`.
 
@@ -178,6 +178,8 @@ A *component class* is a type of data that can be attached to an object in a sce
 **`gpu`** declares the class's source rows and their join (a `SceneRowsRegistration`).
 
 **`streams`** set to `Some(reach)` lets a streaming level remove an object carrying the class from the world while it is far away. `reach` is how far the component matters around its object; `None` means this is not known, and the object stays. Leave the field out for a class with state or behaviour that must continue while unseen ([Level streaming: ordinary objects by distance](/docs/engine-dev/scene-data/level-streaming)).
+
+**`solid`** takes the place of `streams` for a class that bodies stand on or run into. Its reach is in metres, whatever the object's scale, and a streaming level keeps such an object in the world wherever a body is or is going. A plugin whose own objects fall or walk registers them with a `StreamingBodiesRegistration`.
 
 **`presentation`** controls how the class appears in the editor. `Facade` shows one card in the inspector and one entry in the component tree for the class and its nested members, with each member's properties forming a section of the card. The members remain real components of their own plugins, and the script interface consists of the facade's properties and methods. `Internal` is for a class that the plugin creates itself on objects of its own, which the editor does not offer (such as the saved state of `pulsar.fluids`).
 
