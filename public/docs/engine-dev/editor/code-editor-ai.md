@@ -77,9 +77,15 @@ The agent chat panel can work with code through these tools: `code_editor_list_o
 
 The chat runs tools on a worker thread, but open documents are GPUI objects that live on the user interface thread. To bridge the two, each `TextEditor` registers a request channel for each open path (`ai::tools::register`) and answers requests on the UI thread in `buffer_tools.rs`. A tool waits up to 20 seconds for an answer. Reading returns the live buffer, including unsaved edits. Editing tools only make proposals: they open the inline review and return `awaiting_user_review`. A file can have one pending review at a time.
 
+### Which file a tool works on
+
+A tool called with a `path` works on that file, and finds its open tab under any spelling of the path. Called without one, it works on the file the chat is about, even if that file is closed and another one is open. If the chat is not about a file, it works on the open file when there is exactly one.
+
 ### Files that are not open
 
-The tools also work on files you have not opened. `_read` falls back to reading from disk, and its result says `"source": "disk"`. With a project open, such reads are kept inside the project, using the same containment check as the chat's filesystem tools.
+The tools also work on files you have not opened. `_read` falls back to reading from disk, and its result says `"source": "disk"`. A file that cannot be read is not opened.
+
+With a project open, `_read`, `_propose_edit`, `_replace_file` and `_go_to` all refuse a closed file outside the project, using the same containment check as the chat's filesystem tools. A file from outside that you opened yourself stays usable.
 
 For `_propose_edit`, `_replace_file` and `_go_to`, the file has to be opened first. The most recently created `TextEditor` holds a global "open handler" slot, which it claims in its constructor and releases only if the slot is still its own. The tool asks that editor to open the path in a new tab that does not take focus (`open_new_tab`). Every edit therefore still arrives as an inline review, and your focus is never stolen. A bad proposal is rejected before anything is opened. `_get_diagnostics` does not open files, because a closed file has no language server attached, and its answer says so.
 
