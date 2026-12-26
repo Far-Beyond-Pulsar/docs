@@ -75,19 +75,26 @@ The benchmark covers data work only. It did not reveal what once made the timeli
 
 Events travel from the code being measured (the **producers**) to a file, and from the file to the screen.
 
-```text
-producers ──► profiling queue (bounded, drops counted) ──┐
-  scopes (ProfileEvent), records (profiling::records)    │ in-process, or
-                                                         ▼ shared-memory ring v2
-                               ui_flamegraph::collector (4 ms)
-                                                         │ streams
-                                                         ▼
-                               profiling_store::Writer ──► .pprec
-                                                         ▼
-                     profiling_store::Recording (index + budgeted chunk cache)
-                       │                    │                     │
-             view (timeline, strip,   view::queries        sql (virtual table)
-             panels, tables)          (background jobs)    ──► MCP profile_* tools
+```mermaid
+flowchart TB
+  producers["<b>producers</b><br/>scopes (ProfileEvent), records (profiling::records)"]
+  queue["profiling queue<br/>(bounded, drops counted)"]
+  collector["ui_flamegraph::collector<br/>(4 ms)"]
+  writer["profiling_store::Writer"]
+  pprec[".pprec"]
+  rec["profiling_store::Recording<br/>(index + budgeted chunk cache)"]
+  view["view<br/>(timeline, strip,<br/>panels, tables)"]
+  queries["view::queries<br/>(background jobs)"]
+  sql["sql (virtual table)"]
+  mcp["MCP profile_* tools"]
+  producers --> queue
+  queue -->|"in-process, or<br/>shared-memory ring v2"| collector
+  collector -->|streams| writer
+  writer --> pprec --> rec
+  rec --> view
+  rec --> queries
+  rec --> sql
+  sql --> mcp
 ```
 
 ## What is recorded

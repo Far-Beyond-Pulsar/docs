@@ -12,19 +12,33 @@ The script editor is the plugin at `plugins/vendor/code_editor`. It is a host fo
 
 The diagram below shows how the agent chat panel, the code editor plugin and Mockaco relate to each other.
 
-```text
-agent chat panel (ui_core)                    code_editor plugin
-  provider + model the user picked              script_editor/ai/
-        │  sync_editor_llm()                      prompt.rs   what is asked / how a reply is read
-        ▼                                         inline.rs   the prompt box (a Mockaco block)
-plugin_editor_api::llm  ───────────────────────►  tools.rs    chat tools + UI-thread bridge
-  EditorLlm: complete(request, on_chunk)        text_editor/buffer_tools.rs   answers tool requests
-
-                                      Mockaco (mockaco-gpui / -diff / -renderer)
-                                        blocks        reserved rows with a host view in them
-                                        review        hunk-by-hunk accept / reject of a rewrite
-                                        events        SelectionChanged, InlineAssistRequested (Ctrl+I),
-                                                      QuickFixRequested (Ctrl+.), ReviewUpdated/Finished
+```mermaid
+flowchart TB
+  panel["<b>agent chat panel</b> (ui_core)<br/>provider + model the user picked"]
+  llm["<b>plugin_editor_api::llm</b><br/>EditorLlm: complete(request, on_chunk)"]
+  subgraph plugin["code_editor plugin"]
+    direction TB
+    subgraph ai["script_editor/ai/"]
+      direction TB
+      prompt["prompt.rs<br/>what is asked / how a reply is read"]
+      inline["inline.rs<br/>the prompt box (a Mockaco block)"]
+      tools["tools.rs<br/>chat tools + UI-thread bridge"]
+      prompt ~~~ inline ~~~ tools
+    end
+    buffer["text_editor/buffer_tools.rs<br/>answers tool requests"]
+    ai ~~~ buffer
+  end
+  subgraph mockaco["Mockaco"]
+    direction TB
+    blocks["<b>blocks</b><br/>reserved rows with a host view in them"]
+    review["<b>review</b><br/>hunk-by-hunk accept / reject of a rewrite"]
+    events["<b>events</b><br/>SelectionChanged,<br/>InlineAssistRequested (Ctrl+I),<br/>QuickFixRequested (Ctrl+.),<br/>ReviewUpdated/Finished"]
+    crates["mockaco-gpui / -diff / -renderer"]
+    crates ~~~ blocks ~~~ review ~~~ events
+  end
+  panel -->|"sync_editor_llm()"| llm
+  llm --> plugin
+  plugin ~~~ mockaco
 ```
 
 ## One language model, chosen in the chat panel

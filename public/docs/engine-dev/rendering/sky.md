@@ -10,12 +10,19 @@ This page explains how the layers combine, how to control them, and what the sky
 
 ## How the layers combine
 
-```
-panorama (additive, × air transmittance × darkness)
-  + atmosphere sky-view LUT           (already in the radiance)
-  + directional-light disks / emitter disks (moon)
-  + procedural stars + shooting stars (only when night_sky_enabled)
-  → clouds composite over the result
+```mermaid
+flowchart TB
+  pano["panorama<br/>(additive, × air transmittance × darkness)"]
+  lut["atmosphere sky-view LUT<br/>(already in the radiance)"]
+  disks["directional-light disks / emitter disks (moon)"]
+  stars["procedural stars + shooting stars<br/>(only when night_sky_enabled)"]
+  sum(("+"))
+  clouds["clouds composite over the result"]
+  pano --> sum
+  lut --> sum
+  disks --> sum
+  stars --> sum
+  sum --> clouds
 ```
 
 Each layer has its own switch on the component (`sky_texture_enabled`, `night_sky_enabled`, `shooting_stars_enabled`, `clouds_enabled`). Turning on the texture never turns off a procedural layer, and the reverse is also true. The panorama affects appearance only. Scene lighting, including moonlight, comes from `LightComponent`s.

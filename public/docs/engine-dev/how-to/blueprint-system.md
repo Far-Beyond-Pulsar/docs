@@ -8,18 +8,20 @@ A *Blueprint* is a class written visually, as a graph of connected nodes, instea
 
 ## The pipeline
 
-```
-editor graph ──save──▶ graph_save.json
-     │
-     ▼ Compile (F7)
-validation ──▶ blueprint_compiler::compile ──▶ pulsar_script_vm::Module
-                                                   │
-                                                   ▼
-              <project>/target/pulsar/scripts/<class id>/module.json      (pulsar_class::ModuleStore)
-                         │                                       │
-                         ▼ always                                ▼ class set to "Rust"
-              loaded by the ScriptRuntime            pulsar_project::sync writes the game's
-              (packaged: Pulsar/modules/<id>.pvm)    .pulsar/build/game/src/classes/<name>.rs
+```mermaid
+flowchart TB
+  graphed["editor graph"]
+  json["graph_save.json"]
+  val["validation"]
+  comp["blueprint_compiler::compile"]
+  mod["pulsar_script_vm::Module"]
+  store["#lt;project#gt;/target/pulsar/scripts/#lt;class id#gt;/module.json<br/>(pulsar_class::ModuleStore)"]
+  rt["loaded by the ScriptRuntime<br/>(packaged: Pulsar/modules/#lt;id#gt;.pvm)"]
+  rust["pulsar_project::sync writes the game's<br/>.pulsar/build/game/src/classes/#lt;name#gt;.rs"]
+  graphed -->|save| json
+  json -->|"Compile (F7)"| val --> comp --> mod --> store
+  store -->|always| rt
+  store -->|"class set to #quot;Rust#quot;"| rust
 ```
 
 The file `graph_save.json` is the *source of truth*, meaning that it is the authoritative definition of the class. The compiled module is build output and is never stored in the class folder. In this page, paths belonging to the plugin are relative to `plugins/vendor/blueprint_editor/` (the `Plugin_Blueprints` submodule).

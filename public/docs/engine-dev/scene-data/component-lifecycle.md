@@ -10,13 +10,15 @@ A component is more than stored data: it can run code when it is created, when t
 
 Several crates share the work, as this diagram shows.
 
-```text
-pulsar_component_lifecycle   the traits (Actor, WorldActor), the per-class ActorTable, the session scope
-        │
-pulsar_world_registry        tick_live_components: calls the tables, over the live values in the World
-        │
-        ├── pulsar_game      TickLoop: a play session
-        └── engine_backend   EditorConstructPump: an editing session (only `construct`)
+```mermaid
+flowchart TB
+  life["<b>pulsar_component_lifecycle</b><br/>the traits (Actor, WorldActor), the per-class ActorTable, the session scope"]
+  reg["<b>pulsar_world_registry</b><br/>tick_live_components: calls the tables, over the live values in the World"]
+  game["<b>pulsar_game</b><br/>TickLoop: a play session"]
+  back["<b>engine_backend</b><br/>EditorConstructPump: an editing session (only #96;construct#96;)"]
+  life --- reg
+  reg --> game
+  reg --> back
 ```
 
 SceneDB, the database underneath, knows nothing about any of this. It has no concept of an actor or a lifecycle.

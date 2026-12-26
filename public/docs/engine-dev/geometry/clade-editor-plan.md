@@ -10,15 +10,25 @@ A plant, either a `.plantsrc` file or a `.clade` file with or without its source
 
 ## The window
 
-```text
-+ beech_B | Side by side  Wipe  Difference  Original  Clade | Highlight part | Only this part      Up to date   Rebuild +
-| Parts            | Viewport | Atlas                                                    | Whole tree                 |
-|  search, sort    |                                                                     |  Does it match?            |
-|  a card a block  |   the original mesh        the Clade at 25 m                        |  Needs attention           |
-|   its leaves     |   (one camera)                                                      |  Build details (folded)    |
-|   its twigs      |                                                                     |  or the selected block,    |
-|                  | At 25 m this Clade draws 2.1 times as many triangles as the original |  or the selected piece     |
-|                  | [10 m] [25 m] [60 m] [150 m]                                        |                            |
+```mermaid
+flowchart TB
+  subgraph window["Clade editor tab"]
+    direction TB
+    bar["beech_B | Side by side · Wipe · Difference · Original · Clade<br/>Highlight part | Only this part | Up to date | Rebuild"]
+    subgraph body[" "]
+      direction LR
+      parts["<b>Parts</b><br/>search, sort<br/>a card a block<br/>its leaves<br/>its twigs"]
+      subgraph center["Viewport | Atlas"]
+        direction TB
+        views["the original mesh | the Clade at 25 m<br/>(one camera)"]
+        note["At 25 m this Clade draws 2.1 times<br/>as many triangles as the original<br/>[10 m] [25 m] [60 m] [150 m]"]
+        views ~~~ note
+      end
+      insp["<b>Whole tree</b><br/>Does it match?<br/>Needs attention<br/>Build details (folded)<br/>or the selected block,<br/>or the selected piece"]
+      parts ~~~ center ~~~ insp
+    end
+    bar ~~~ body
+  end
 ```
 
 The tab has a list of parts on the left, the viewport or the atlas in the middle, and an inspector on the right.

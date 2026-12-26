@@ -436,19 +436,15 @@ Plugins built as native Rust `cdylib` libraries are loaded at startup and **neve
 
 `plugin_editor_api` is the software development kit that plugins are written against, and `plugin_manager` is the host inside the editor. The boundary between them is the edge of the dynamic library.
 
-```
-plugin_editor_api (SDK)         plugin_manager (host)
-┌──────────────────────┐        ┌─────────────────────────┐
-│  EditorPlugin trait  │        │  PermanentLibrary       │
-│  EditorHandle trait  │        │  FileTypeRegistry       │
-│  export_plugin! macro│        │  EditorRegistry         │
-│  PluginMetadata      │        │  BuiltinEditorRegistry  │
-│  FileTypeDefinition  │        │  PluginToolBridge       │
-│  PluginError         │        │  global() accessor      │
-│  StatusbarButtonDef  │        └─────────────────────────┘
-└──────────────────────┘
-         │                           │
-         └─────── DLL boundary ──────┘
+```mermaid
+flowchart LR
+  subgraph sdk["plugin_editor_api (SDK)"]
+    s["EditorPlugin trait<br/>EditorHandle trait<br/>export_plugin! macro<br/>PluginMetadata<br/>FileTypeDefinition<br/>PluginError<br/>StatusbarButtonDef"]
+  end
+  subgraph host["plugin_manager (host)"]
+    h["PermanentLibrary<br/>FileTypeRegistry<br/>EditorRegistry<br/>BuiltinEditorRegistry<br/>PluginToolBridge<br/>global() accessor"]
+  end
+  s <-->|"DLL boundary"| h
 ```
 
 ### Where the libraries live

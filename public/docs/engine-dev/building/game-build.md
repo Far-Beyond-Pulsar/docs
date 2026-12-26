@@ -8,11 +8,14 @@ A user of the engine writes code in the project's `src/` folder and scripts anyw
 
 ## The pipeline at a glance
 
-```
-sync                scripts              cargo                cook and pack         run
-Pulsar.toml,   ->   each language   ->   the game, only  ->   Content/ beside  ->   the program
-src/, scripts/      compiles its         when something       the program           reads its content
--> .pulsar/build/   classes to modules   it reads changed
+```mermaid
+flowchart LR
+  A["<b>sync</b><br/>Pulsar.toml,<br/>src/, scripts/<br/>-> .pulsar/build/"]
+  B["<b>scripts</b><br/>each language<br/>compiles its<br/>classes to modules"]
+  C["<b>cargo</b><br/>the game, only<br/>when something<br/>it reads changed"]
+  D["<b>cook and pack</b><br/>Content/ beside<br/>the program"]
+  E["<b>run</b><br/>the program<br/>reads its content"]
+  A --> B --> C --> D --> E
 ```
 
 To *sync* a project is to generate the Cargo workspace it needs. To *cook* content is to convert assets into the form the game reads, and to *pack* is to put them into container files. The steps have these owners:

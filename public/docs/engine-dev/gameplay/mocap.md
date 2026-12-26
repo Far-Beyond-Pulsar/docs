@@ -50,9 +50,16 @@ The reader always scans the chunk headers to find blocks. `INDX` is meant for ex
 
 ## Capturing
 
-```
-CaptureSource  --poses-->  PoseBus (bounded SPSC, drop-oldest, counted)  --> Processor --> Recorder (.mocap)
-               --video-->  VideoMailbox (latest frame wins)              --> Viewport / PoseEstimator
+```mermaid
+flowchart LR
+  source["CaptureSource"]
+  bus["PoseBus<br/>(bounded SPSC, drop-oldest, counted)"]
+  proc["Processor"]
+  rec["Recorder (.mocap)"]
+  mail["VideoMailbox<br/>(latest frame wins)"]
+  view["Viewport / PoseEstimator"]
+  source -->|poses| bus --> proc --> rec
+  source -->|video| mail --> view
 ```
 
 A **source** is an object that owns its own thread. It is described by a `SourceDescriptor` (id, kind, label and capabilities) and has a `SourceStatus` that the editor lists. Sources are discovered by `SourceProvider`s: cameras by enumeration, and VMC sources by a port that you add.

@@ -292,14 +292,25 @@ The editors follow house rules: only the theme's tokens, three columns, one sele
 
 The behavior editor opens `.behavior` files. Its layout looks like this.
 
-```text
-+ Save Undo Redo | Add node  Find                          Watching: Guard 2   [Edit | Watch a run] +
-| Memory | Outline |  Guard --+-- Fight -------+-- Move To              | Properties of the selection |
-|  Target   seen   |          |   if Target set +-- Swing Baton         |  Runs only if               |
-|  Route    per NPC|          +-- Investigate --+-- ...                 |  Settings / Limits          |
-| Nodes            |          +-- Patrol -------+-- ...                 |  Meanwhile / Order          |
-|  search, yours   |------------------------------------------------------|                             |
-|                  | Decisions: a timeline, and the reason in a sentence  |                             |
+```mermaid
+flowchart TB
+  subgraph window["Behavior editor"]
+    direction TB
+    bar["Save · Undo · Redo | Add node · Find | Watching: Guard 2 | [Edit | Watch a run]"]
+    subgraph body[" "]
+      direction LR
+      left["<b>Memory</b><br/>Target: seen<br/>Route: per NPC<br/><br/><b>Nodes</b><br/>search, yours"]
+      subgraph center[" "]
+        direction TB
+        tree["<b>Outline</b><br/>Guard<br/>Fight (if Target set):<br/>Move To, Swing Baton<br/>Investigate: ...<br/>Patrol: ..."]
+        log["Decisions: a timeline,<br/>and the reason in a sentence"]
+        tree ~~~ log
+      end
+      props["<b>Properties of the selection</b><br/>Runs only if<br/>Settings / Limits<br/>Meanwhile / Order"]
+      left ~~~ center ~~~ props
+    end
+    bar ~~~ body
+  end
 ```
 
 The tree arranges itself. Because order is behavior, a card's place always equals its order: dragging a card past its neighbor reorders them, and dragging it onto another card moves it there. Nothing can be laid out in a misleading way. The tree reads left to right: cards are wide and short, so a column of siblings reads as a priority list from the top, and it matches the direction of every other graph in the engine. Every card says what it does in one line with its real values, so reading the tree takes no clicking. Pressing `Tab`, or dragging from a card, opens the shared node picker, filtered to what fits. **New task** adds a graph to the behavior with Task Input and Finish Task already placed, opens it and puts its card in the tree. Double-clicking a task card opens its graph in the same tab, and the path `Guard > Swing Baton` above the canvas leads back; there is no second file and no second save.
