@@ -70,6 +70,10 @@ The default sampler for materials (`filter`, `anisotropy` and `wrap`: trilinear 
 
 No single tool covers a process in which half of the "RAM" is actually video memory, so the Memory Explorer (a tab in Mission Control) offers five views.
 
+![The Memory Explorer tab of Mission Control with cache and load budget figures and heap tracking off](/docs/assets/memory/01-memory-explorer.png)
+
+*The Memory Explorer in Mission Control, opened from the Tools menu. Heap tracking starts off.*
+
 ### Heap
 
 This view lists live allocations at or above a threshold (4, 16, 64 or 256 MiB), grouped by call stack with up to 48 frames, and attributes each to the first frame that is not internal plumbing. It is *off by default*, because it captures a backtrace for every large allocation: turn on "Heap tracking" and then load the assets. Allocations made before tracking was enabled are not listed. The code is in `ui_log_viewer/src/utils/large_allocs.rs`. The same view shows the residency cache (resident, budget, evicted, rebuilt, prefetched and joined) and the derived-data cache (hits, cooks and bytes).
