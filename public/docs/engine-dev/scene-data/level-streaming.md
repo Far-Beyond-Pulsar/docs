@@ -87,6 +87,8 @@ On a laptop GPU (20,667 objects, crossed at 100 m/s), the median frame fell from
 
 An earlier version made the median frame much worse while cells moved. The causes, which are useful to remember, were: a new object that named a loaded asset rebound that asset to every object naming it (now only the new holders), each changed column made its own GPU submit (now one `ScatterBatch`), decoding a mesh component looked its file up on disk while the world was locked, and the write lock was taken on every tick. A step still ends only between objects, so one slow object can overrun the budget by itself.
 
+Two other causes of single slow ticks were the indexes that find objects by id and by parent (see [Indexes](/docs/engine-dev/scene-data/scene-data#indexes)). An index that nothing read while cells moved made the next reader pay for all of them, and one that outgrew its hash table moved every entry at once. Both are now spread over the ticks. What remains is SceneDB's component columns: a column is one contiguous array, so when the number of objects in the world first passes a power of two, the columns are copied in the tick that does it. The ignored test `what_a_streaming_tick_costs` measures all of this.
+
 ## Not built
 
 - Static collider declarations, with a guarantee that there is ground under a fast-moving player, and storing a level on disk per cell.
