@@ -24,6 +24,10 @@ A plugin takes no part in saving. Components are saved through reflection and se
 
 The nodes are in the Blueprint category Save Game.
 
+![A Blueprint graph in which an On Interacted event is wired to a Save Game node](/docs/assets/save-games/05-wired.png)
+
+*Saving from a Blueprint with the Save Game node.*
+
 | Node | Native function | What it does |
 |---|---|---|
 | Save Game | `save::save(slot)` | Saves to a slot, replacing what it held |

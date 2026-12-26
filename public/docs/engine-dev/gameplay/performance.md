@@ -14,6 +14,10 @@ This page collects what was measured in packaged games in November and December 
 - `RUST_LOG=pulsar_game::latency=debug` shows the input latency probe.
 - The profiler's `uncap_frame_rate` does nothing to a game; set `window.present_mode` to `immediate` to turn vsync off.
 
+![The profiler listing a running game that can be recorded](/docs/assets/profiling-and-problems/06-profiler-targets.png)
+
+*A running game listed in the profiler, ready to record.*
+
 Comparison rules that were learned the hard way:
 
 - Use a fixed scripted scenario, at least two runs of each build, and count a change only when it beats the spread between two runs of the same build (0.05 to 0.3 ms of GPU mean).

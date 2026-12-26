@@ -18,6 +18,10 @@ The design also leaves room for server authority later. Health changes from dama
 
 `HealthComponent`, from the gameplay plugin, holds `max_health`, `health` and `can_be_damaged`, and has `damage`, `heal`, `revive` and `is_alive`. It listens for `Damage` on its object. A project that has no instance of it pays no cost.
 
+![A Blueprint with Health and Score components and an On Died event wired to Respawn Player](/docs/assets/blueprint-gameplay/06-wired.png)
+
+*Death and respawn wired in a Blueprint. The gameplay components are listed on the left.*
+
 The component raises two events. `On HealthChanged` (with entity, health and max health) is raised on the object's channel on any change, which is useful for heads-up displays and hit reactions. `On Died` (with entity and instigator) is raised both on the object's channel and globally, so the object can react with a `Self`-scoped handler while the game rules react globally.
 
 The nodes `Get Game Mode`, `Game State`, `Player Controller` and `Player Character` (`game::mode`, `state`, `controller` and `player`) find the role objects. `Respawn Player` and `Set Spawn Point` create a new character of the level's class, possessed by the player, at the checkpoint or at the start. `End Match` (with a flag for whether it was won) and `On MatchEnded` record and announce the result; the first result counts until the level is loaded again. `Restart Level` loads the current level again from its file.
