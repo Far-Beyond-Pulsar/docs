@@ -409,6 +409,39 @@ Progress and problems are **shown** in the Tasks window (with Cargo's output in 
 
 **Not supported** are editor tools. Plugins marked `editor_only` are still refused, and an `editor` feature that needs editor crates that the SDK does not give to games fails the game build.
 
+## A vendor's files
+
+A plugin that needs files it may not carry, such as a vendor's SDK under the vendor's own licence, lists them as `[[external]]` entries in its `pulsar-plugin.toml`. The repository never holds the files themselves.
+
+```toml
+[[external]]
+id = "sdk"
+name = "Example SDK"
+vendor = "Example Corporation"
+version = "1.2.3"
+url = "https://example.com/sdk/1.2.3"      # the vendor's own https address of this version
+license = { path = "LICENSE.txt", size = 1200, sha256 = "..." }
+files = [
+    { path = "include/example.h", size = 900, sha256 = "..." },
+    { path = "bin/example.dll", size = 5000, sha256 = "...", os = "windows", ship = true },
+]
+notices = "NOTICES.txt"                    # optional, in the plugin's folder
+```
+
+**Licence first.** The plugin's entry in the Extensions window has a "Files from its vendor" part. Its button opens the licence, read from the vendor, with a notice that Pulsar is not affiliated with them. The files are downloaded only after the user ticks the box and presses the button (`pulsar_project::external`, `ui_plugin_manager::license_window`). A new licence text or version is asked about again.
+
+**Pinned files.** A file whose size or SHA-256 differs from the descriptor is not kept.
+
+**Location.** Files go to `<app data>/external/<plugin>/<id>/<version>/` (`pulsar_install_layout::external_dir`), never into a project. The plugin's build script finds them there. Until they are there, the plugin is left out of the game with a problem that says so, and the project builds without it.
+
+**In a shipped game.** A file with `ship = true` is copied beside the program of a packaged game, with the licence as `Licenses/<plugin>-<id>.txt`. When the entry names `notices` (a text in the plugin's folder holding what the vendor requires a program shipped with its files to say), that is copied too (`pulsar_project::external::beside_game`, placed by `pulsar_platforms::folder::assemble`). A dedicated server gets none of these files.
+
+## Credits
+
+A `[[credits]]` entry (`name`, with optional `text` and an optional `logo`, which is a PNG, JPEG, WebP or SVG file in the plugin's folder) is shown in the About window and on the project's loading screen while the plugin is in the project (`pulsar_project::credits`, drawn by `ui_common::credits`). An engine plugin, or one that a game is to credit itself, also compiles the image in from its root `build` function (`pulsar_plugins::CreditLogo`). A project plugin's image is read from its folder, so the loading screen has it before any of the project's libraries are loaded.
+
+A vendor's logo is the vendor's property and is not covered by the repository's licence. The plugin's repository says so beside the file, and a logo is added only where the vendor's terms allow it.
+
 ## Translations
 
 A plugin ships its own text. The crate that draws the text (the root or its editor crate) has:
