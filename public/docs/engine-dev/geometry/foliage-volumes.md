@@ -25,6 +25,10 @@ The goal the stored path was built towards is: full lighting as the project conf
 | `brush_rules` | How the brush scatters each stored mesh |
 | `draw_distances` | Where each stored kind stops being drawn |
 
+![A FoliageVolume component selected in the editor, with its plant settings in the Properties panel and grass in the viewport](/docs/assets/foliage/05-grass.png)
+
+*A foliage volume and its plant settings.*
+
 Hiding the volume's object, or a parent of it, draws nothing but keeps the layer loaded.
 
 ### Procedural plant types
