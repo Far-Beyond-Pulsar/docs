@@ -10,6 +10,10 @@ Almost everything that makes Pulsar useful is a plugin: every kind of object in 
 
 Pulsar has two kinds of plugin, which share one notion of identity and one catalog.
 
+![Project Settings with a Plugins group that has one page for each plugin, showing the NPCs page](/docs/assets/project-settings/07-plugin-page.png)
+
+*Plugins contribute their own pages to Project Settings.*
+
 **Project plugins** are all the plugins under `plugins/vendor/<dir>` that have a `pulsar-plugin.toml` file: every object kind, animation, physics, input and the editor tools. Games link them statically (through `plugins/installed`, except for editor tools). The editor loads each of them, except `render_bps`, from a library of its own, built by `tools/plugin_builder` (see [Plugin libraries](#plugin-libraries)). It links `render_bps` directly (through `plugins/linked`). A project enables some of these plugins in its `Pulsar.toml`.
 
 **Dynamic editor plugins** are native dynamic libraries (Rust `cdylib`s) that are loaded at startup and never unloaded, following the permanent library pattern described [further down](#the-permanent-library-pattern). A library that exports its plugins' build functions (with `pulsar_plugins::export_library!`) joins the installed set and the catalog just like a linked plugin.
