@@ -6,6 +6,10 @@ order: 53
 
 The physics plugin (`plugins/vendor/physics_plugin`, repository `Plugin_Physics`) simulates on its own thread and exchanges typed messages with the game thread. This page explains that exchange and the rules that limit how far it can be made parallel. SceneDB's shared access types (`SharedWorld`, `SharedView`, `SharedSlot`, `write_many`, coalesced change cursors) are documented in `crates/external/scenedb/docs/SHARED_ACCESS.md`.
 
+![A simulated cube resting on the ground during Play in Editor](/docs/assets/physics/06-play-cube-landed.png)
+
+*Physics running in Play in Editor: the cube has fallen and come to rest.*
+
 ## Data flow
 
 The simulation thread, named `Pulsar-Physics` (one per session), never sees the `World`. Rapier's state lives on that thread. Each tick, the `pulsar.physics.step` system does four things on the game thread:
