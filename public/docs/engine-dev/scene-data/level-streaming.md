@@ -52,6 +52,28 @@ Loading goes before unloading. When a level starts, the cells around the sources
 
 The search is linear in the number of cells. One square kilometre at 64 m is 256 cells; a 16 km level is 65,536 cells at roughly 0.1 ms per search. A spatial tree over cells has not been built.
 
+## Far stand-ins
+
+A static mesh with `impostor` on is drawn while its cell is out, from the same [impostor atlas](/docs/engine-dev/geometry/mesh-impostors) its object is drawn from at a distance. Nothing more is baked or stored, and there is no setting: a streaming level has stand-ins for every such mesh, up to the project's `impostors.draw_distance`.
+
+A stand-in goes only once its object is in the world with its geometry, and it is back in the step that removes the object, so the two may overlap for a frame but leave no gap. An object that play destroyed has no stand-in. A hidden object, a disabled component, a mesh that is cut away and a mesh that deforms never have one.
+
+Three limits follow from drawing the level as it was saved:
+
+- A stand-in stays where the level has it, even if play moves or hides a parent that remains in the world.
+- Stand-ins cast no shadows.
+- The atlas of every distinct mesh with a stand-in stays resident while the level runs, and so does its geometry in system memory.
+
+On the GPU a stand-in takes 216 bytes, and each view's cull reads all of them. The rows are relative to the frame's origin, so all are written again when the viewer crosses into another kilometre cell. Neither cost has been measured on a large level.
+
+A class of another plugin gets stand-ins by naming a maker in its `ClassSpec`:
+
+```rust
+.class::<StaticMeshComponent>(ClassSpec { stand_ins: Some(maker), ..Default::default() })
+```
+
+While the level is split into cells, on the worker, the maker is shown every component of its class that may stream, with its object's place in the world. What it makes is put on an entity of its own when streaming starts. From then on `ObjectsOut` tells it which objects are out.
+
 ## What play changes
 
 - An object comes back with the same `StableId`.
@@ -67,7 +89,7 @@ The search is linear in the number of cells. One square kilometre at 64 m is 256
 - Colliders are not declared for streaming, so a mesh with a collider stays until the physics plugin declares static colliders.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
 - Unloaded cells remain in memory as parsed records. The saving is in world rows, GPU rows and assets, not in the file.
-- There is nothing beyond the load range. Impostors only draw what is in the world, so choose the range by what may disappear.
+- Beyond the load range only [far stand-ins](#far-stand-ins) are drawn. A mesh without an impostor, a light and a sound end there, so choose the range by what may disappear.
 
 ## The code
 
@@ -75,6 +97,7 @@ The search is linear in the number of cells. One square kilometre at 64 m is 256
 |---|---|
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
+| Far stand-ins | `engine_backend::scene::level_streaming::stand_ins`; for meshes `meshes_component::stand_ins` and `helio_pass_impostor::StandIns` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | Declaring a class | `ClassSpec::streams`, registered as a `StreamingClassRegistration` that disappears when its plugin is disabled |
 
@@ -90,4 +113,5 @@ An earlier version made the median frame much worse while cells moved. The cause
 
 - Static collider declarations, with a guarantee that there is ground under a fast-moving player, and storing a level on disk per cell.
 - Letting a changed unit leave and return with its changes.
-- Multiplayer streaming sources, Play in Editor streaming from a snapshot, and far stand-ins for cells that are out.
+- Multiplayer streaming sources and Play in Editor streaming from a snapshot.
+- One merged stand-in for a whole cell, which meshes without impostors would need. Shadows from stand-ins.
