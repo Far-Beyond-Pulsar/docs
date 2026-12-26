@@ -36,6 +36,18 @@ Triangles submitted per frame, with fog off and near trees only in the Clade lay
 
 Shadow casters and terrain are not counted. The floor figure shows that shrubs and ground cover, not trees, dominate what is left there.
 
+### Triangles drawn per frame in the forest
+
+These counts were read on 2026-12-25 over the editor's MCP server, on an RTX 4090 with the level `forest_ref_layout` (virtual geometry on for the tree layer only), fog off, `impostors.switch_pixels` at 320, and a 3052x1169 viewport rendered at 2045x784 (TSR balanced). The camera was held at the stations of `bench\cameras\forest_ref_layout.json`, with three samples per station that agreed to 0.2%.
+
+| Station | Clade (near trees) | Full meshes (shrubs, ground cover) | Impostors (12 triangles per box) | Total | Full meshes if the classic drawer replaced Clade |
+|---|---|---|---|---|---|
+| floor | 2,340,000 | 27,418,646 | 1,261,000 (105,086 impostors) | 31,020,000 | 61,688,850 |
+| canopy | 257,000 | 0 | 1,249,000 (104,102 impostors) | 1,506,000 | 3,143,352 |
+| ridge | 0 | 0 | 915,000 (76,221 impostors) | 915,000 | 0 |
+
+To repeat the measurement, call the `clade_frame_report` tool twice, a few seconds apart; its `triangles` value is what the Clade cull emits after culling. `show_performance` gives `foliage.stored.near_triangles` (what the near drawer's indirect draws submit after view culling) and `foliage.stored.as_impostors`. Shadow casters and the terrain are not counted. A level saved with `StoredFoliageComponent` must name `FoliageVolume` first, because there is no alias, or it loads with no foliage.
+
 ## What worked
 
 - **The hierarchy above the pieces.** Before it, a far plant could not get cheaper than its number of parts. With merged levels, beech_B at 150 m went from 408,000 triangles to 125,000 and an aspen from 54,000 to 6,900.

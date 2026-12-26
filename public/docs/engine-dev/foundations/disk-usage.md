@@ -67,6 +67,8 @@ The rest of `.pulsar/trash/` belongs to the user and is never trimmed. It holds 
 
 The log of one run is at most three segments of 24 MB each: `engine.log` (the newest lines), `engine.start.log` (how the run started) and `engine.previous.log`. Logs of old runs are trimmed to 30 folders and 256 MB.
 
+Every panic of the editor, and of the libraries that share its Rust standard library, is written to `engine.log` under the target `panic`, whether or not it is caught. The entry holds the message, the place and the thread. A backtrace is added the first time a place panics with a given message, with at most four per place and 64 per run. The file `engine/src/panic_log.rs` writes the entry before the panic unwinds, so it is there even when the process ends at once.
+
 A size cap limits the damage of a flood of log messages but does not fix it, and a flood pushes the useful lines out of the file. For that reason, do not log once per file, per frame or per loop pass at the `info` level. In one 84 MB log, 78 MB came from a file watcher that set the same task phase on every pass. `TaskContext::set_phase` now logs only when the phase changes.
 
 A file watcher must also not wake up in response to files that the engine itself writes. See `ENGINE_OUTPUT` in `watchers.rs`.

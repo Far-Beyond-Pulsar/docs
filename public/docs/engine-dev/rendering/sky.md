@@ -63,7 +63,7 @@ A new `AtmosphereComponent` uses `AtmosphereRow::earth()`, the reference values 
 | Mie scattering, absorption, scale height and g | 3.996e-3, 0.404e-3 (extinction 4.4e-3), 1.2 km, 0.8 |
 | Ozone absorption, peak height and width | (0.65, 1.881, 0.085) e-3, 25 km, 30 km |
 | Ground albedo and sun angular radius | 0.3, 0.004675 rad |
-| Aerial perspective density | 1 |
+| Aerial perspective density and start distance | 1 and 100 m |
 | Clouds | Off (they have a cumulus shape when turned on) |
 
 A level may author hazier air. The foliage benchmark level, for example, uses a `mie_scattering` of 0.004 and a `mie_scale_height_km` of 6. That is a choice made by that level and not the default.
@@ -73,6 +73,8 @@ A level may author hazier air. The foliage benchmark level, for example, uses a 
 Aerial perspective is the effect of the air between the eye and a distant surface or cloud. The engine computes it in a volume of 32 by 32 by 32 froxels (cells of the view frustum), built by `aerial_kernel`, whose slices are spaced quadratically with distance out to the horizon and the shell past it. From space, it marches the ray per pixel instead. The authored coefficients for Earth describe clear air (a few percent over kilometres), so distant land keeps its contrast.
 
 The property `aerial_perspective_density` (Atmosphere category, default 1) scales the scattering and absorption of this near air only (`sky_aerial_air`). The sky, the sun's colour and the ambient light keep the authored air, and there is no added cost. Large values make distant land differ from the sky at the horizon. The row stores the value minus one, so a zeroed row is unchanged.
+
+The property `aerial_haze_start_m` (default 100 m, `AERIAL_START_KM`) sets where the haze begins. The volume holds sunlit air and knows no shadow except that of the clouds, so without a start distance the air in a room or a shaded street would glow with a sun that does not reach it. Levels saved while the setting was called `aerial_perspective_start_m`, which defaulted to 0, take the new default.
 
 ## Stars and shooting stars
 
