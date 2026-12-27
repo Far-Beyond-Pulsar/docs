@@ -100,9 +100,17 @@ Only the cells' solid content counts, so a light or a mesh without a collider do
 - State that a component does not serialize is not compared, and is as in a new game when the object comes back. A save does not hold it either.
 - Unloading is not destroying. [Save games](/docs/engine-dev/gameplay/save-games) distinguish streaming changes from play changes by reading the change journals before and after each step, and a level loaded from a save keeps the saved objects out of its cells.
 
+## In Play in Editor
+
+Play in Editor normally adopts the editor's world, with the open level already in it. When the open level streams, `PieSession::new` takes the level out of that world before anything of it plays (`TickLoop::take_out_streaming_level`) and requests it like any other level. It is read from the Play snapshot, `target/pie/play.level`, so unsaved edits are included, and it starts around the editor camera. As in a packaged game, the game ticks without a level for the moment the snapshot is being read.
+
+Stop restores the editor's world from the undo snapshot taken before Play, so the editor gets its whole level back whatever was streamed out or changed.
+
+Pressing Play while the game runs keeps the Play snapshot the session began with, because the world then holds only part of the level. If the project's native code changed, the new game library starts the level over from that snapshot; a level that does not stream keeps its world across such a reload. Changes to script classes alone reload in place in both cases.
+
 ## Where streaming does not apply
 
-- The editor always holds the whole level. Play in Editor adopts the editor's world, so its first level is also whole; a level it switches to streams.
+- The editor always holds the whole level. Play in Editor streams it (see above).
 - A multiplayer session keeps the whole level, because a server must stream around every player and a client must not remove what the server replicates.
 - Objects with a mesh-shaped collider or a trigger stay in the world. Use primitive shapes for scenery that should stream.
 - Ray casts and overlap queries find only the colliders that are in the world. A script or a character that looks further than the load range sees nothing there.
@@ -121,6 +129,7 @@ Only the cells' solid content counts, so a light or a mesh without a collider do
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
+| In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |
 | Declaring a class | `ClassSpec::streams` or `ClassSpec::solid`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
 
 ## Measurements
@@ -136,4 +145,4 @@ An earlier version made the median frame much worse while cells moved. The cause
 - Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
 - Storing a level per cell in a package or in the project's cache, so that loading and saving read only the cells they need.
 - Letting a changed unit leave and return with its changes.
-- Multiplayer streaming sources, Play in Editor streaming from a snapshot, and far stand-ins for cells that are out.
+- Multiplayer streaming sources, and far stand-ins for cells that are out.
