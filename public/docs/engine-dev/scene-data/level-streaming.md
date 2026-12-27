@@ -38,6 +38,8 @@ A class whose reach does not follow its object's scale declares `streams_metres`
 | `AmbientSoundComponent` | It plays on start and has a radius. Its reach is the radius with the fade. |
 | `ImpactSoundComponent`, `FootstepComponent` | Always: they matter where their object does. |
 
+Such a reach does not count as size. What is large is seen from afar and comes in from further away; a sound comes in a little before it is heard, or at the load range if that is further.
+
 Every other sound stays. One that plays once would play again each time it returns, and one that a script starts would lose its place. A looping sound starts from the beginning when it returns, also when a script had stopped it: set `enabled` to false to silence one for good. Music, sound effects and voice chat stay too.
 
 Water stays in the world. It has no far stand-in, so a lake would vanish in plain sight, and what floats on it would fall.
