@@ -193,7 +193,7 @@ export default function DocsReadingLayout({ children, navigation }: { children: 
         </div>
 
         <main ref={mainRef} className="h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0">
-          <div className="px-5 lg:px-8 xl:px-12 py-8 lg:py-12 max-w-[69.25rem] mx-auto">
+          <div className="px-5 lg:px-8 xl:px-12 py-8 lg:py-12 lg:w-[90%] max-w-[62.325rem] mx-auto">
             <Breadcrumbs />
             {children}
           </div>
