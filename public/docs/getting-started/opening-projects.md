@@ -7,6 +7,10 @@ icon: FolderOpen
 
 A project is the folder that holds your game's settings, assets and code. You can open it through Pulsar Hub or launch the editor directly with its folder path.
 
+![The level editor just after a project is opened](/docs/assets/editor-tour/01-overview.png)
+
+*An opened project. The status bar shows the project name in the bottom right corner.*
+
 ## Open from Pulsar Hub
 
 Launch the project through the Hub. Pulsar opens a loading screen while it prepares the editor and then opens the project.

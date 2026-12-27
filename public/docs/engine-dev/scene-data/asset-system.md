@@ -6,6 +6,10 @@ order: 4
 
 An *asset* is a file the project uses, such as an image, a material or a mesh. In Pulsar, a component that needs an asset does not load it itself. It names the asset and holds only its handle, and the database does the rest: it loads the file, runs the processor supplied by the code that owns that kind of asset, shares the result both in main memory and on the GPU, and releases it once nothing uses it. This page explains how that works, because every component that touches a file depends on it.
 
+![The Files drawer showing the meshes, materials and texture made from an imported crate](/docs/assets/importing-models/04-files-models.png)
+
+*Native assets made from one imported model, in the Files drawer.*
+
 The system is SceneDB's asset layer, the module `pulsar_scenedb::assets`. It provides reference counts for each world, loading on worker threads, quality tiers, priorities, memory budgets, reloading, a budget for the payload cache, `Residency<T>` for CPU-side forms of an asset and `derive_cached` for results cached on disk.
 
 ## The rules

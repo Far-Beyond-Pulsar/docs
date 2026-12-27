@@ -104,6 +104,14 @@ The category headings of the Blueprint Add menu (`blueprint_editor`'s `canvas_pr
 
 The `ui_settings` crate has two windows, both built on one `SettingsScreen`.
 
+![Project Settings filtered by the search word reflection](/docs/assets/project-settings/06-search.png)
+
+*Searching the settings.*
+
+![The Game page of the Project Settings window with the page list on the left](/docs/assets/project-settings/02-game-page.png)
+
+*The Project Settings window on the Game page.*
+
 - **Project Settings** (`ProjectSettingsWindow`) is opened from the Project menu, from the app menu's Project Settings entry, or from the "Settings..." item in the language server footer, which opens a plugin's page. The engine's project pages are at the top level (Graphics, Renderer Device, Rendering and Streaming). Below them a **Plugins** folder has one page for each enabled plugin that has settings, combining its project owners and its `plugin` groups.
 - **Editor Settings** (`EditorSettingsWindow`) is opened from the app menu's Editor Settings entry, from the command palette, or with `Ctrl+,`. It has one page for each of the engine's `editor` owners, and then a **Plugins** folder with one page for each plugin that has editor settings.
 

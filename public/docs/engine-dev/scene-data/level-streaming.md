@@ -65,7 +65,8 @@ The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the playe
 - An object comes back with the same `StableId`.
 - An object destroyed by play is remembered and left out when its cell returns.
 - A unit whose objects were moved, reparented, renamed, hidden, or given or lost a component or child since it arrived stays in the world until the level ends.
-- A value that a script writes to a streaming component itself (such as a light's colour) is not detected, and the component comes back as authored.
+- A unit in which play changed a component's own value (such as a light's colour) stays too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
+- State that a component does not serialize is not compared, and is as in a new game when the object comes back. A save does not hold it either.
 - Unloading is not destroying. [Save games](/docs/engine-dev/gameplay/save-games) distinguish streaming changes from play changes by reading the change journals before and after each step, and a level loaded from a save keeps the saved objects out of its cells.
 
 ## Where streaming does not apply
@@ -84,6 +85,7 @@ The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the playe
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
+| Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | Declaring a class | `ClassSpec::streams`, registered as a `StreamingClassRegistration` that disappears when its plugin is disabled |
 

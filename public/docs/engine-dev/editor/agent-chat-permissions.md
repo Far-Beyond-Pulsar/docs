@@ -90,6 +90,10 @@ The rules file `.pulsar/agent_permissions.json` is declared in `engine_fs::disk_
 
 The mode menu in the composer offers a **Plan** mode, for investigating a problem without changing anything. In this mode `request_prep` offers the model only the tools for which `policy::is_read_only` is true, and adds a system message telling the model to investigate and write out a plan. `execute_tool_calls` also refuses any call to another tool.
 
+![The mode menu under the chat composer listing Agent, Plan and AFK](/docs/assets/agent-chat-permissions/01-mode-menu.png)
+
+*The mode menu under the composer. **Plan** investigates and proposes without making changes.*
+
 The read-only mark is positive, which means that anything nobody has marked is withheld. A curated built-in tool must appear in the list `CHANGES_NOTHING`. Level editor edits, undo and redo, camera and view changes, and code editor proposals are not on that list, even though they run without asking in Agent mode. A catalogue tool must be the engine's own and be annotated `read_only`. Plugin tools and the plugin router tools are never offered in Plan mode.
 
 ## What is not built

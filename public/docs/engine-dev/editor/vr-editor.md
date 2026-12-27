@@ -24,6 +24,10 @@ Panels are not windows of their own, and there is no second user interface rende
 
 The VR page of Editor Settings has three groups.
 
+![The VR options menu with dominant hand and the placement of the content drawer, hierarchy and properties](/docs/assets/vr-editor/01-vr-options.png)
+
+*The **VR options** menu: the dominant hand and where each panel sits.*
+
 - **Interface** controls the scale of panels and the hand dock, the distance used when placing a floating panel and the slide animation of the in-view panel. Floating panels that already exist keep their place in the world until you reposition them.
 - **Controls** contains the dominant hand and the speed at which the thumbstick scrolls panels.
 - **Movement** controls horizontal speed, vertical speed and the snap-turn angle. Set any of these to zero to disable that movement.

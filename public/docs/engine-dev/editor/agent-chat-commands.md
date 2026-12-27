@@ -6,6 +6,10 @@ order: 13
 
 The agent chat is the panel in the editor where you talk to an AI model about your project. Teams often find themselves typing the same long instructions into it again and again. Prompt commands solve this problem. When a message in the composer (the box where you write a chat message) begins with `/name`, the editor expands it into a prompt template that is stored in the project. Because the templates live with the project, a team can ship reusable prompts in the repository instead of pasting them every time.
 
+![The Agent Chat panel docked beside the level viewport, with the message box at the bottom](/docs/assets/agent-chat-commands/01-composer.png)
+
+*The Agent Chat panel. Prompt commands are typed into the message box at the bottom, the composer.*
+
 ## Where commands live
 
 Each command is a single Markdown file at `.pulsar/commands/<name>.md`, relative to the project root. The file name without its extension is the name of the command. The folder is optional, and a project without it simply has no commands.

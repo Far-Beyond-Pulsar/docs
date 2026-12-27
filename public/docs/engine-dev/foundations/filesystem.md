@@ -212,6 +212,10 @@ engine_fs::events::emit(path, kind) / emit_remote(path, kind) / emit_move(from, 
 
 For local projects, `engine_fs::open_project_file_index(project_root)` returns a `ProjectFileIndex`, a disposable SQLite database at `.pulsar/cache/files.db` that is shared by the whole process. The loading screen fills it and reconciles it from `virtual_fs::manifest`, including the mounts.
 
+![The Files drawer listing the top folder of a project](/docs/assets/editor-tour/06-files.png)
+
+*The Files drawer of a project.*
+
 For each file the index stores the project-relative path, name, extension, registered file type, whether it is a directory, size and modification time. The file type comes from `engine_fs::FileTypeClassifier` registrations. The editor's file-type registry (`plugin_manager`) submits one; without it, files are indexed with no type. Search the index with `FileIndexQuery`.
 
 The index also maps stable asset IDs to paths. `record_asset_id` and `paths_for_asset_id` store IDs that plugins define, and `.pulsar/asset_ids.json` is the durable record of them. Runtime component crates resolve asset GUIDs (globally unique identifiers) through this mechanism. A single resolver for packaged games is tracked as Pulsar-Native#1601. A manifest entry for a file that the index does not list (such as one under `target/`, which the manifest skips) is not restored when the project opens, because `asset_ids.path` refers to `files.path`. A failed attempt to open the index is remembered for 30 seconds, so that callers on rendering paths do not rescan the project every frame.

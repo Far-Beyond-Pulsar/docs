@@ -87,6 +87,10 @@ The server does not send every object to every player. A player is told about wh
 
 To start a session, call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. Without a password, traffic is still encrypted but anyone may join. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
 
+![Project Settings, Multiplayer page, with port, player limit, rates and bandwidth budget](/docs/assets/multiplayer-game/01-settings.png)
+
+*The multiplayer settings of a project.*
+
 `TickLoop::replicate(entity)` marks an object for replication. Its spawning, despawning and stored transform then replicate. Level objects are matched by stable id, and interest is measured by distance from the camera that the client reports. Every tick, a client overwrites the transforms of other objects with the server's values, shown about 3 sends in the past (`net::shown`), except for its own character. Rotation and scale are sent in fixed steps, and the size of the position step is a setting.
 
 The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 objects, two clients and a late joiner, all in one process over a loopback connection. Packet loss is covered by the `pulsar_net` tests. The tool `tools/net_bots` measures how much load a server can take; see [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing).
@@ -101,12 +105,18 @@ The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 obj
 
 Replication is built for servers with hundreds of players. There is no shared copy of the world, the data is divided into segments per grid cell that no two threads share, and the cost for each player depends only on what is near that player. The core is in SceneDB (`pulsar_scenedb::cells`), which knows nothing about sockets or clocks, and `pulsar_game::net` connects it to the game. The module `pulsar_scenedb::cells::world` does the same for the `#[replicate]` fields of any `World`, but the game has its own rules about who replicates what and uses the core directly.
 
-```
-game thread                         frame                      network thread, and its helpers
-read what changed        ->   the blocks of bytes         ->   keeps 32 versions of each segment
-write it into blocks          that changed, moved              per player: what is in range and due
-send orders (channel)                                          per segment: one diff for each baseline in use
-                                                               per player: copy its diffs, seal, send
+```mermaid
+flowchart LR
+  subgraph game["game thread"]
+    g["read what changed<br/>write it into blocks<br/>send orders (channel)"]
+  end
+  subgraph frame["frame"]
+    f["the blocks of bytes<br/>that changed, moved"]
+  end
+  subgraph net["network thread"]
+    n["(and its helpers)<br/>keeps 32 versions of each segment<br/>per player: what is in range and due<br/>per segment: one diff for each baseline in use<br/>per player: copy its diffs, seal, send"]
+  end
+  g --> f --> n
 ```
 
 **Segments.** The objects in a cell (50 m across) are stored in segments of a few slots. Each segment is a block of bytes holding a record of fixed size per object. An object that moves into another cell changes segment, but only a little past the edge, so that an object standing on the edge does not flip back and forth. Positions are whole steps from the corner of the cell, so they are as precise 100 km away as at the origin.
@@ -481,8 +491,9 @@ The cost of a browser player to the server is recorded in [Load-testing a multip
 
 Players can talk to each other through the game's server. The audio plugin handles the microphone and playback (see "Voice chat" in `plugins/vendor/audio/README.md`), while the session handles the network and knows nothing about sound. The two meet in the world at `pulsar_scene_model::talk`.
 
-```text
-microphone -> Talker (Opus) -> talk::say -> client -> server -> who may hear it -> client -> talk::take_heard -> Hearing -> mixer
+```mermaid
+flowchart LR
+  mic["microphone"] --> talker["Talker (Opus)"] --> say["talk::say"] --> c1["client"] --> server["server"] --> who["who may hear it"] --> c2["client"] --> heard["talk::take_heard"] --> hearing["Hearing"] --> mixer["mixer"]
 ```
 
 Opus is the audio codec that compresses the speech.
