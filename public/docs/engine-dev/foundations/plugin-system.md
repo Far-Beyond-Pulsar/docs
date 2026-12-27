@@ -49,6 +49,8 @@ Every registration names the plugin it came from, which is called its **origin**
 
 A game's dedicated server has no renderer. A plugin with component classes keeps those classes on the server and puts whatever draws them behind a feature called `gpu` on its component and root crates, which is on by default. `src/runtime.rs` registers what every game needs, and `src/rendering.rs`, behind `gpu`, registers the rest. A plugin that consists entirely of drawing declares `client_only = true` instead.
 
+The same care applies to a plugin's own `api` crate when it has a `gpu` feature. The component crate must depend on it with default features off and turn that feature on from its own `gpu` feature. A dependency that takes the default features brings the renderer into every server that has the plugin. The water plugin is arranged this way, so a dedicated server simulates its water without the water renderer.
+
 A generated game turns both on through its own feature `client` (`pulsar_project`, `render/game.rs`), which the server's build leaves off. The test `plugins/installed/tests/server_build.rs` enforces this: a server with every plugin contains no `helio`, `wgpu`, `naga` or `winit`.
 
 ### The root crate
