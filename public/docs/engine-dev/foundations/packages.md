@@ -23,6 +23,7 @@ Each command works on the current folder, or on `--project <dir>`. Only public r
 
 Packages are listed first, before the engine's plugins: those the project asked for, then those they brought in. Each row shows the version, the repository and the state: installed, not downloaded or update available.
 
+- **Show details first**, on the add form, finds the commit that an add would start from (by the release tags, or the commit you gave), reads its `pulsar-package.toml` and `README.md` from `raw.githubusercontent.com` and shows them as plain text. No file of the content is downloaded and the project does not change. What is added is decided again from the downloaded files.
 - **Add** takes a repository and, if you want, a version, a commit, a folder or a package id. **Download and review** fetches the package into the app data cache and shows its files, their sizes and what it needs. The project changes only when you confirm.
 - **Check for updates** reads the release tags of the listed packages. It downloads no files.
 - **Change version**, in a listed package's details, takes any released version, also of another major version. A downgrade is allowed. If another package needs a higher version, that one is used and the review says so.
@@ -30,9 +31,9 @@ Packages are listed first, before the engine's plugins: those the project asked 
 - When the content needs an engine plugin that the project has turned off, the review offers to turn it on. It stays off unless you press the button. Reopen the project afterwards.
 - **Copy into project**, on a sample in the details, copies it to `samples/<id>/<folder>/` after a second press. Nothing is written over, and a sample with a class that the project already has is refused.
 - The window looks at `Pulsar.toml` and `Pulsar.lock` every two seconds. After a pull or a branch switch that names other versions, it says that packages changed and offers **Apply**, or **Restore** when files are missing. Nothing is remounted or fetched before you press it.
-- **Update**, **Remove** and **Restore** are on the package's details. Every change that moves a version is reviewed first. A restore of exactly what the lock names starts at once.
+- **Update**, **Remove** and **Restore** are on the package's details. Every change that moves a version is reviewed first. A restore of exactly what the lock names starts at once, unless it has something to say: that a release tag moved or is gone. The locked commit is installed either way. A restore refuses a locked package that needs a newer engine.
 - A running job shows its step and a **Cancel** button, and appears in the Tasks window. Changes are refused while a game runs or a build is going.
-- When a project opens with packages that are not downloaded, or with files that disagree, a notice offers **Restore**, and the Problems panel lists a finding. Nothing is downloaded until you press it.
+- When a project opens with packages that are not downloaded, or with files that disagree, a notice offers **Restore**, and the Problems panel lists a finding. Nothing is downloaded until you press it, unless you turned on **Download Packages on Open** (Editor Settings, Source Control; off by default). With it on, opening a project whose only problem is missing files downloads what `Pulsar.lock` names, without a review, and changes neither `Pulsar.toml` nor `Pulsar.lock`. A moved or removed release tag then goes to the log, and a failed download shows the notice. Files that disagree are never resolved unasked.
 
 The texts of this part are in `crates/editor/ui_plugin_manager/locales`. Messages from `package_manager`, such as why a package is refused, are in English.
 
@@ -64,7 +65,8 @@ A package can also be a folder of the project. `Pulsar.toml` lists it by `path`,
 Its content appears at `plugins/<id>/` like any other package's, and there you can create, change, rename and delete files. You work under the same paths and ids that every user of the package will have, so nothing is converted when you publish it. To publish, push the folder to a repository of its own and tag it.
 
 - **New package**, in the Extensions window, makes `packages/<id>/` with the same files as `pulsar new-package`, described under [A package](#a-package), and lists it in `Pulsar.toml`.
-- **Edit in project**, in the details of a downloaded package, copies it to `packages/<id>/` and changes its entry to that path. References do not move. There is no button to go back: delete the entry and add the package again.
+- **Edit in project**, in the details of a downloaded package, copies it to `packages/<id>/` and changes its entry to that path. References do not move. The entry keeps `github`, the version or commit, and the commit it was copied from.
+- **Return to the published version**, in the details of such a copy, plans the published package again, at the version or commit the entry kept. The review says if that is not the commit that was copied, and lists the files of your folder that the published package does not have as they are. The folder moves to `.pulsar/trash/packages/`; it is not deleted. A folder that is not this package's, is reached through a link or holds another listed package is left where it is, and the return is refused.
 - **Remove** takes the entry out of `Pulsar.toml`. The folder and its files stay. A package whose folder has been deleted or can no longer be read can still be removed.
 
 The folder must be inside the project and reached through no link. It cannot be under `plugins/`, `extensions/`, `src/`, `target/` or a folder whose name starts with a dot. Only `path` packages are writable. Downloaded ones stay read-only.
@@ -157,9 +159,13 @@ Every operation first makes a **plan**: what is added, what changes and what goe
 
 The Extensions window shows the plan before it applies it. In code, the functions are `plan_add`, `plan_remove`, `plan_update`, `plan_restore` and `apply`. They block, so call them from a background task.
 
+## Agent tools
+
+The editor's chat agent has `packages_list`, `packages_plan` and `packages_apply`. `packages_plan` changes nothing in the project but may download from any public repository into the per-user cache. Like the agent's web search and URL fetch it runs without asking; because it writes that cache, Plan mode and subagents do not get it. Its `changes` list holds each version change, the repository each incoming package comes from, the engine plugins it needs, the files a return would move to the trash and the project files that use what a removal takes (the first 20 of each). `packages_apply` takes that list, asks on every call with it on its card, and changes nothing if the list differs by the time it runs. It does not run while a game runs or a build is going. No tool can allow a package's code.
+
 ## Opening a project
 
-Opening a project never uses the network. `status` says whether packages are missing or whether the two files disagree. `mount_installed` shows the packages that are present and returns a **lease**; the editor calls `mount_project_packages`, which keeps that lease for the open project. While an editor holds the lease, another editor does not remove those folders.
+Opening a project uses the network only with **Download Packages on Open** turned on. `status` says whether packages are missing or whether the two files disagree. `mount_installed` shows the packages that are present and returns a **lease**; the editor calls `mount_project_packages`, which keeps that lease for the open project. While an editor holds the lease, another editor does not remove those folders.
 
 A folder is shown only after this computer has checked it against git. A cloned project can carry its own `.pulsar/packages` folder, and a lock with a hash that fits it, so those two prove nothing together. The check is recorded in the app data, outside the project. A folder with no record, or with a file written since, counts as missing until `pulsar restore` checks it again.
 
@@ -177,13 +183,13 @@ The network is used by `add`, `update` and `remove` when a version is not yet do
 
 - Installing plugins from packages, and the permission they need. Only the listing described above exists.
 - Private repositories.
-- **Return to the published version**, after **Edit in project**.
 - Finding packages in the registry (the Browse tab).
-- Agent tools for packages.
+- A `packages_search` agent tool, which needs the registry.
+- Cooking only the package files a game reaches. A packaged game ships every file of every package.
 - Scanning is by file name, by the first bytes and by the class folder rule. A shader or material graph is data to these checks.
 
 If a repository is deleted, a machine without the files cannot get them, and the lock cannot help.
 
 ## How far this is tested
 
-The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run.
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run. Neither have the restore checks, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
