@@ -89,6 +89,16 @@ In each frame the order is: senses, then trees, then agents, then `pulsar.charac
 
 The code is divided as follows. `npcs_behavior` holds the file (`document.rs`), the kinds of card (`kinds.rs`), the flattened tree (`tree.rs`) and the decisions (`runner.rs`), and none of it knows about the engine. `npcs_component` runs it (`controller.rs` and `tasks.rs`) and reads files on a worker thread (`behaviors.rs`), and the editor is in `editor/src/behavior/`. Only the authority (the server, or the single-player game) runs behaviors.
 
+### Plan cards
+
+A **Plan** card decides the order of its children itself. Each child is a task card (an *action*) with a cost and a list of effects, and its conditions are what the action needs. The card has **goals**: each has a priority, comparisons that say when it applies and comparisons it wants to hold. The planner searches forward for the cheapest order of actions whose effects bring about what the most important goal wants, and runs them one after another like a Sequence.
+
+An effect sets, clears or fills one memory value, and says how sure it is. A **written** effect is written into memory when the task succeeds, either for good or only while the plan lasts. An **expected** effect has to come true within a time (0.5 s unless the card says otherwise), usually because a sense reports it. A **hoped** effect is what the action is for but may miss, such as an attack that does not kill; the last step is then run again for as long as its conditions hold. An action can get dearer with the distance to an object or position in memory (`cost + metres * per_metre`, rounded up).
+
+The card plans again when what it reads changes and the rest of the plan no longer reaches the goal, when a more important goal becomes possible, or when a step fails, is refused or does not bring about what was expected. A failed action is planned without for 5 s. One NPC searches at most four times a second for a card; over that the card fails and rests for 5 s. With no goal that applies and is unmet, the card fails, so a Selector goes on to its next branch; with **Takes over** (the default) it takes over from that branch as soon as a goal can be planned. The plan is not saved: a loaded NPC plans again.
+
+The limits are 16 goals, 32 actions, 64 different comparisons, 8 steps in a plan and 350 states in a search. Values are facts that hold or do not; the planner does no arithmetic on amounts. The search is in `behavior/src/plan.rs`, the compiled card in `behavior/src/tree/spec.rs` and the running of it in `behavior/src/runner/planning.rs`.
+
 ## Custom tasks and conditions
 
 A custom task is part of the behavior and not a class. It is a Blueprint graph stored inside the `.behavior` file, listed under "Yours" in the node list, and any number of cards in that tree can use it.
@@ -108,6 +118,8 @@ Two pieces are outside this plugin. `ScriptPhaseRegistration`, in `engine_backen
 ## Senses
 
 `SensesComponent` and `NoticeableComponent` (`component/src/senses.rs`) provide sight, hearing, reported damage and teams. A memory value can be **filled by a sense**, such as "nearest enemy it sees", "last sound it heard" or "last attacker". This replaces the Blueprint wiring between senses and memory that every NPC would otherwise repeat.
+
+The `nearest` sense fills an object or position value with the nearest object that has a component of a given class, within a range (30 m by default), which the NPC can walk to on the navmesh (`component/src/senses/nearest.rs`). It keeps what it found until something else is clearly nearer, and looks twice a second. A plan uses it to know which weapon or bench it means.
 
 ![A patrolling guard in Play with its name, current task, sight cone and path drawn over the level](/docs/assets/npcs/06-debug-draw.png)
 
@@ -329,9 +341,11 @@ On `GraphCanvas`, the wires are derived from the structure, and the profile turn
 
 #### Watching a run
 
-While the game is playing, *Watch* lists the NPCs in the open levels, and in the games started by Build & Run, that run the file. You can choose one in the list or by selecting it in the viewport. The chosen NPC is examined ten times a second while the level is played: its cards light up, its memory shows its current values, and under the tree you see what it is doing, why it is not doing something that comes first (such as "Fight needs Target is set") and its latest decisions. The timeline can be scrubbed back. The tree stays editable, and saving restarts it on running NPCs. An NPC is identified by its id, so it is watched again after Stop and Play.
+While the game is playing, *Watch* lists the NPCs in the open levels, and in the games started by Build & Run, that run the file. You can choose one in the list or by selecting it in the viewport. The chosen NPC is examined ten times a second while the level is played: its cards light up, its memory shows its current values, and under the tree you see what it is doing, why it is not doing something that comes first (such as "Fight needs Target is set") and its latest decisions. A Plan card that runs is shown as its goal and steps, with the current step in brackets. The timeline can be scrubbed back. The tree stays editable, and saving restarts it on running NPCs. An NPC is identified by its id, so it is watched again after Stop and Play.
 
 A brain keeps at most 512 decisions, for a minute of game time after it was last looked at. A look only sets a flag, because the game that Play runs is another library in the same world. Watching waits for no lock, so if the game is in the middle of a step, the next one sees it. A game running in its own process is asked over its connection (`engine_backend::services::game_line`, `watch::Question`): who runs the file (once a second), and what the chosen NPC thinks. It answers between two ticks, paused or not. The code is in `component/src/watch.rs`, `behavior/src/why.rs` and `editor/src/behavior/watch.rs`.
+
+A selected Plan card lists its goals, and a selected action has its cost and effects. Under a Plan card, **Try it** takes values set by hand and shows for each goal the plan and its cost, or why there is none. It runs the same search the game does, but takes condition graphs to allow their actions, since only a game can ask them.
 
 ### Navigation mode in the level editor
 
@@ -347,7 +361,7 @@ The `.navtypes` editor (`editor/src/types.rs`, opened from the Navigation panel)
 
 ### Assistant tools
 
-The chat panel and MCP (the protocol for AI assistant tools) offer (`editor/src/ai_tools.rs`): `behavior_format` (cards, settings and the file layout), `behavior_read`, `behavior_write` (refused with reasons if the behavior could not run, and one undo step if the file is open), `npc_list`, `npc_why` (the recorder's sentences) and `nav_test_path`.
+The chat panel and MCP (the protocol for AI assistant tools) offer (`editor/src/ai_tools.rs`): `behavior_format` (cards, settings and the file layout), `behavior_read`, `behavior_write` (refused with reasons if the behavior could not run, and one undo step if the file is open), `npc_list`, `npc_why` (the recorder's sentences and the running plans), `npc_plan_try` (what each goal comes to from values you give) and `nav_test_path`.
 
 ## Ready to use
 
