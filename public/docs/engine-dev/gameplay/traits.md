@@ -70,6 +70,8 @@ A plugin's own asset kind (such as a behavior tree or state machine) can registe
 
 Only what the project's own files say is **stored** in `.pulsar/trait_index.json` (schema 3): its traits, its file implementers and the problems with them. Everything that the engine and plugins bring (mounted traits and implementers, and listed native implementers) is read again whenever the index loads, so it always matches the enabled set. The persisted output is sorted and deterministic.
 
+A **packaged game** gets an index that also lists the implementers among the plugins' files (`TraitIndex::to_ship`, written by `pulsar_package`). The editor finds those by reading the files, but what reads them, such as the Blueprint plugin, is an editor tool that a game does not contain. Without them, a player character that comes from a plugin would not count as one in the packaged game. Native components are left out, because a game links them and lists them itself.
+
 Lookups use maps (`TraitDb`): `implementers_of(id | path | name)`, `traits_for(implementer)`, `resolve_trait` and `entry_for_binding`. **Supertraits are modelled**, so an implementer that declares `MyMode: GameMode` is also an implementer of `GameMode` (`Implementation::via` names the declared trait). Cycles are detected and do not cause a hang. The type system's `type-index/index.json` is cross-referenced (`TraitRecord::type_index_id`).
 
 ## Engine traits and roles

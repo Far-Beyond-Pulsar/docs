@@ -179,6 +179,7 @@ There are also some edge cases when loading:
 - If `begin_play` changes a value that play later sets back to exactly the level's value, it comes back as `begin_play` leaves it, because the save cannot tell it apart from an untouched value.
 - What a Rust component spawns in its own `begin_play` is spawned again.
 - An object that was added to the level since the save runs its `begin_play`, but what that spawns is dropped.
+- A game saved before the copies of a sublevel had component ids of their own (27 December 2026) names those components by the ids in the file. What it recorded about them is not restored. The sublevel's objects are not affected.
 - A sublevel whose file is missing when a save needs it makes that save fail, while a load continues without it. A level whose file cannot be read when it is left starts over.
 - Handlers of the `LevelLoaded`, `GameBegan` and `BeginPlay` events run after the restore and can change it. Check Get Loaded Slot, or use `GameLoaded`.
 - A character that was dead when the game was saved starts fresh.

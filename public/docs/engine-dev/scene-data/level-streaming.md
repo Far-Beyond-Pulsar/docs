@@ -43,29 +43,67 @@ This reach is in metres, because a collider does not follow its object's scale. 
 
 A convex hull or triangle mesh collider keeps its object in the world. It is built from meshes that are still loading when the object arrives, so it could not be solid in time. A trigger stays because kinematic objects can enter it wherever the viewer is.
 
+A class without a reach says what it is with `role`:
+
+| `StreamingRole` | Its objects |
+|---|---|
+| `Passive` | Go where the object goes. For plain data beside something with a reach: a component without behaviour that nothing looks up from elsewhere. |
+| `Behaviour` | Stay, because the class acts by itself. |
+| `Resident` | Stay, because something looks the class up from across the level. |
+
+A class that says nothing stays too, and the report names it so that someone decides.
+
 The unit of streaming is a whole subtree. It streams only when all of these hold:
 
-1. Every component in it belongs to a class that streams and has a known reach.
-2. No object outside the subtree names one of its ids anywhere in its data, so no reference can dangle.
-3. Nothing in it defines a coordinate space, belongs to a content space or is a camera.
+1. Every component in it belongs to a class that streams and has a known reach, or to a `Passive` class. At least one has a reach: without an extent, "far away" means nothing.
+2. No object that stays names one of its ids anywhere in its data, so no reference can dangle.
+3. Nothing in it is a coordinate space of its own, belongs to a content space or is a camera. A [rigid frame](#cells-that-move) stays, and what is under it is considered one by one.
 
-Scripted class instances, dynamic bodies, singletons, sublevel displays and undeclared classes therefore stay in the world. An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
+Units that name each other come and go together, as one group in one cell. A group has at most 256 objects, and its box is at most as wide as a smallest cell or twice its widest member, whichever is more. In a larger group, the objects that are named stay in the world. What an object that stays names stays as well, and so on to the end of the chain.
 
-To find out why a level streams less than expected, read the log: it reports how many objects each non-streaming class kept in the world.
+Scripted class instances, dynamic bodies, singletons and sublevel displays therefore stay in the world. An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
+
+## Why an object stays loaded
+
+When a level streams less than expected, the [Problems panel](/docs/engine-dev/foundations/problems) says why. Its Performance tab lists one finding for each cause under a heading that names the level, with the number of objects that the cause keeps in the world and advice on what to change. **Select these objects** selects the objects that the cause is about, which may be children of the subtree that stays.
+
+| Cause | What it means |
+|---|---|
+| Class does not stream | The component's class declares no reach, so its plugin has not said that it may leave. |
+| No known size | The class declares a reach, but this component has none: a mesh that is not a `.mesh` file, or a directional light. |
+| Referenced by an object or by World Settings | Something outside the subtree names an object in it. |
+| Rigid frames or content spaces | The object defines a coordinate space or belongs to a content space. |
+| Old Blueprint bindings | The level still has a legacy binding. Opening and saving the level turns it into a class instance. |
+
+A subtree that stays is counted once, under the reason found nearest to its top, so removing one cause may reveal another. Only objects with components are counted, because the others cost next to nothing.
+
+The findings appear only when at least 500 objects, or 20 percent of the level's objects with components, stay loaded. Both limits are first guesses. Cameras always stay and are not listed or counted towards the limits. The ten largest causes are listed one by one and the rest are summed up. Dismissing a cause hides it for every level of the project.
+
+The editor checks the level as it was last saved, on a worker, when the level is opened and after each save. Changes that have not been saved are therefore not reflected. A level that does not stream, or that was saved before version 2.2, has no findings.
+
+A running game writes a shorter answer to its log when it loads a level: how many units stream, and how many objects each non-streaming class kept in the world.
 
 ## Cells
 
 Each unit is a sphere built from its objects' reaches under their world transforms. It goes to grid level `k`, the first level whose cell size `cell_size * 2^k` is at least its diameter, in the cell that holds its centre. A cell is wanted when a source is within `load_range * 2^k` of its box, and released when every source is beyond 1.15 times that distance. Larger objects therefore appear from proportionally further away, so what pops in has about the same size on screen.
 
-The sources are the renderer's asset focus and the camera the player looks through. After the frame's scripts, each tick does the following:
+The sources are the renderer's asset focus, the camera the player looks through and what [code asks for](#asking-for-a-place). After the frame's scripts, each tick does the following:
 
-1. It reads the sources under the world's read lock. If none has moved more than a sixteenth of a cell since everything was in place, the tick is finished, so the write lock the renderer would wait for is not taken.
-2. Otherwise it picks the nearest wanted cell that is missing, or the furthest unwanted one.
+1. It says where the sources, the bodies and the [moving spaces](#cells-that-move) are, under the world's read lock. When nothing has moved more than a sixteenth of a smallest cell since everything was in place, the tick is finished, so the write lock the renderer would wait for is not taken.
+2. Otherwise it carries out the orders of SceneDB's streaming grid (`pulsar_scenedb::stream::StreamGrid`), which decides what comes and goes and in which order.
 3. It hydrates or removes objects within `STREAMING_BUDGET` (2 ms). One cell may span several ticks.
 
-Cells that a body needs come before those a source is near, and loading goes before unloading. When a level starts, the cells around the sources, the saved editor camera and every body are hydrated before the level counts as loaded.
+Cells that a body needs come before those a source is near. Between several sources the time is shared, so a player far away gets a part of every step. When a level starts, the cells around the sources, the saved editor camera and every body are hydrated before the level counts as loaded.
 
-The search is linear in the number of cells. One square kilometre at 64 m is 256 cells; a 16 km level is 65,536 cells at roughly 0.1 ms per search. A spatial tree over cells has not been built.
+The grid finds cells by hashing their place, so a search costs what is near a source, whatever the size of the level.
+
+### Cells that move
+
+An object that is a [rigid frame](/docs/engine-dev/scene-data/frames#rigid-frames), such as a planet or a station, has cells of its own. What is under it is put into cells by its place in the frame, not in the world, and the cells go where the frame goes. A frame that moves with the viewer on it brings nothing in and takes nothing out, however fast it is and however far from the middle of the world. Frames may be inside other frames.
+
+The frame's object itself stays in the world, whatever its class, and its children are considered one by one. Only the frame's scale is part of its content's places; rotation and position are the frame's. A body is looked up in the innermost frame whose content it is near, and its speed is taken over the ground there.
+
+An ordinary object without the mark that moves does not take its children's cells along: they stay where the level has them. Mark a parent that will move as a rigid frame.
 
 ### Cells on disk
 
@@ -90,6 +128,35 @@ For each body, the cells whose solid content lies along its path are treated in 
 Bodies normally find their ground loaded by the second rule. The first is for a body that has just appeared, was moved by a script or is faster than the budget allows; that tick takes longer. Half a second is two of the longest steps the simulation takes at once, because a collider that arrives at the end of one tick is solid from the next tick's step.
 
 Only the cells' solid content counts, so a light or a mesh without a collider does not come in for a body nobody sees. A body that has not changed since the last tick is not looked up again.
+
+## Asking for a place
+
+Code that needs a place the viewer is not at yet, such as the target of a teleport, adds a source there:
+
+```rust
+use engine_backend::scene::level_streaming::sources;
+
+let there = sources::add(world, StreamingSource::at(target));
+// In later ticks, until it is ready:
+if sources::area_state(world, there) == AreaState::Ready {
+    // Move the player, then:
+    sources::remove(world, there);
+}
+```
+
+`area_state` is `Loading` until a tick has looked at the source, `Ready` when every object the source wants is in the world, and `Failed` when all is there but cells that could not be read. `Ready` does not mean that textures have arrived. In a level that does not stream every place is ready. Sources end with the level.
+
+Scripts have the same as `streaming::add_source`, `move_source`, `remove_source`, `is_ready` and `has_failed`.
+
+A plugin takes part with registrations:
+
+| Registration | What for |
+|---|---|
+| `StreamingSourceRegistration` | Lists places where content is wanted, every tick. |
+| `AreaReadyRegistration` | Holds a place back from `Ready` until the plugin's own data is there, such as a navmesh. |
+| `CellEventsRegistration` | Is told which cells came and went, at most once a tick and once more when the level ends. |
+
+A plugin that streams data of its own follows `sources::streaming_sources(world)`, which has every source of the last tick whether or not the level streams. Cell events are only for data that belongs to the objects of a cell. A listener reads the world and does not write it: a change made there would not be saved as play's.
 
 ## Far stand-ins
 
@@ -120,6 +187,7 @@ While the level is split into cells, on the worker, the maker is shown every com
 - A unit whose objects were moved, reparented, renamed, hidden, or given or lost a component or child since it arrived stays in the world until the level ends.
 - A unit in which play changed a component's own value (such as a light's colour) stays too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
 - State that a component does not serialize is not compared, and is as in a new game when the object comes back. A save does not hold it either.
+- What a component fills in by itself while it loads is not a change by play. A mesh adds the material slots of its file when the level does not list them, for example. Its class says so with `ClassSpec::as_loaded`, which does the same to the value from the level file before the two are compared.
 - Unloading is not destroying. [Save games](/docs/engine-dev/gameplay/save-games) distinguish streaming changes from play changes by reading the change journals before and after each step, and a level loaded from a save keeps the saved objects out of its cells.
 
 ## In Play in Editor
@@ -130,10 +198,15 @@ Stop restores the editor's world from the undo snapshot taken before Play, so th
 
 Pressing Play while the game runs keeps the Play snapshot the session began with, because the world then holds only part of the level. If the project's native code changed, the new game library starts the level over from that snapshot; a level that does not stream keeps its world across such a reload. Changes to script classes alone reload in place in both cases.
 
+## In a multiplayer session
+
+The server streams around the character of every player, wherever they are, so each player has ground and scenery around them on the machine that simulates. A client streams around its own camera and character from its own copy of the level. Which of the level's scenery is in the world is never sent over the network.
+
+What the server replicates is outside of streaming on both sides. An object that a client is told of is never taken out by the client's streaming, and one the server destroyed does not come back with its cell. A server that simulates one zone of a larger world (see the zones of a world directory) keeps its whole level.
+
 ## Where streaming does not apply
 
 - The editor always holds the whole level. Play in Editor streams it (see above).
-- A multiplayer session keeps the whole level, because a server must stream around every player and a client must not remove what the server replicates.
 - Objects with a mesh-shaped collider or a trigger stay in the world. Use primitive shapes for scenery that should stream.
 - Ray casts and overlap queries find only the colliders that are in the world. A script or a character that looks further than the load range sees nothing there.
 - Colliders of the 2D physics plugin are not declared for streaming.
@@ -146,14 +219,19 @@ Pressing Play while the game runs keeps the Play snapshot the session began with
 | Part | Where |
 |---|---|
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
+| Saying why objects stay | `PreparedLevelFile::streaming_report` (`plan/report.rs`), which runs the same analysis as the split and changes nothing |
+| Listing the reasons in the Problems panel | `ui_level_editor`, in `ui/streaming_findings.rs` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
+| Where the cells are, the sources and the moving spaces | `engine_backend::scene::level_streaming::grid`; `pulsar_scenedb::stream` decides |
+| Sources and readiness, cell events | `engine_backend::scene::level_streaming::sources` and `events`; for scripts `pulsar_game::scripting::streaming_natives` |
+| Which objects go together | `engine_backend::scene::level_streaming::plan::groups` |
 | What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | Far stand-ins | `engine_backend::scene::level_streaming::stand_ins`; for meshes `meshes_component::stand_ins` and `helio_pass_impostor::StandIns` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |
-| Declaring a class | `ClassSpec::streams` or `ClassSpec::solid`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
+| Declaring a class | `ClassSpec::streams`, `ClassSpec::solid` or `ClassSpec::role`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
 
 ## Measurements
 
@@ -163,10 +241,11 @@ On a laptop GPU (20,667 objects, crossed at 100 m/s), the median frame fell from
 
 An earlier version made the median frame much worse while cells moved. The causes, which are useful to remember, were: a new object that named a loaded asset rebound that asset to every object naming it (now only the new holders), each changed column made its own GPU submit (now one `ScatterBatch`), decoding a mesh component looked its file up on disk while the world was locked, and the write lock was taken on every tick. A step still ends only between objects, so one slow object can overrun the budget by itself.
 
+Two other causes of single slow ticks were the indexes that find objects by id and by parent (see [Indexes](/docs/engine-dev/scene-data/scene-data#indexes)). An index that nothing read while cells moved made the next reader pay for all of them, and one that outgrew its hash table moved every entry at once. Both are now spread over the ticks. What remains is SceneDB's component columns: a column is one contiguous array, so when the number of objects in the world first passes a power of two, the columns are copied in the tick that does it. The ignored test `what_a_streaming_tick_costs` measures all of this.
+
 ## Not built
 
 - Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
 - Storing a level per cell in a package or in the project's cache, so that loading and saving read only the cells they need.
 - Letting a changed unit leave and return with its changes.
-- Multiplayer streaming sources.
 - One merged stand-in for a whole cell, which meshes without impostors would need. Shadows from stand-ins.

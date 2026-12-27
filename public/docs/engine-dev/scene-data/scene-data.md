@@ -59,6 +59,10 @@ An object is **shown** only when it and every one of its parents are visible. Ea
 - The GPU row `object_hidden` comes from a derived marker component, `NotShown`, which `shown::publish` writes. `SceneRenderer::upload` calls `publish` before flushing the mirror. Anything else that flushes a mirror itself (a test or a tool) and hides objects must call `publish` first.
 - Code that follows journals watches `Visibility` and `Parent` and asks again when they change.
 
+## Indexes
+
+Finding an object by its id (`entity_for`), a component instance by its id (`attachments::instance_by_id`) or the children of an object (`children_of`) does not scan the world. Each world keeps an index for each of these, which follows the change journals and catches up when it is next read. An index that is not read for a while therefore makes its next reader pay for everything written since, and for a scan of the whole world if a journal has discarded entries. Code that writes many objects over many ticks calls `pulsar_scene_model::follow_indexes` as it goes, so that each tick pays only for its own writes. Loading a level and streaming its cells do this.
+
 ## Observers
 
 There are two ways to be told about changes, intended for two different kinds of reader.
