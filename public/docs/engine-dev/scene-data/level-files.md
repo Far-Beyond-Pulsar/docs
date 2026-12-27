@@ -44,9 +44,13 @@ A save of many files can be interrupted. It therefore first writes what it is ab
 
 A copy of the level (Save as Default, or the snapshot that Play in Editor runs) is written as one file.
 
+## In the file browser
+
+The folder of objects belongs to its level. Renaming, moving, copying or deleting the level in the editor's file browser does the same with the folder, and restoring a deleted level restores both. A tool outside the editor has to move the two together.
+
 ## When the files do not fit together
 
-A merge can leave files that disagree, for example when one branch deletes a folder and the other puts an object in it. The level opens anyway, nothing is removed from the disk, and the log names each problem:
+A merge can leave files that disagree, for example when one branch deletes a folder and the other puts an object in it. The level opens anyway, nothing is removed from the disk, and the Problems panel lists each problem under **Project**, as of the last time the level was opened or saved:
 
 | Problem | What the level has |
 |---|---|
