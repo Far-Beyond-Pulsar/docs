@@ -10,7 +10,7 @@ Both forms are the same level. Everything that opens a level goes through the `l
 
 ## Turning it on
 
-In the level editor, choose **Project, Split into Regions**. The editor saves the level, writes it as many files and opens it again. **Project, Convert to One File** does the reverse.
+In the level editor, choose **Project, Split into Regions**. The editor saves the level, writes it as many files and opens it again. **Project, Convert to One File** does the reverse. The switch in World Settings, under Level Streaming, does the same two things. Both ask first, because the ids change.
 
 Splitting gives an object a new id when the old one is not unique by itself (`object_12`), because two branches could otherwise both add an `object_13`. Every place in the level that names the object is changed with it. The new id is worked out from the level's name and the old id, so two branches that split the same level get the same objects. Objects that are added later get a random unique id.
 

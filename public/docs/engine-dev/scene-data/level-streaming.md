@@ -61,6 +61,8 @@ The unit of streaming is a whole subtree. It streams only when all of these hold
 
 Units that name each other come and go together, as one group in one cell. A group has at most 256 objects, and its box is at most as wide as a smallest cell or twice its widest member, whichever is more. In a larger group, the objects that are named stay in the world. What an object that stays names stays as well, and so on to the end of the chain.
 
+An object can also be kept on purpose: turn on **Always Loaded** beside its name in the Properties panel. It stays with everything under it, whatever its components are. Use it for what a script looks up by id or name from far away. It is stored as `always_loaded` in the object's `props`.
+
 Scripted class instances, dynamic bodies, singletons and sublevel displays therefore stay in the world. An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
 
 To find out why a level streams less than expected, read the log: it reports how many objects each non-streaming class kept in the world.
