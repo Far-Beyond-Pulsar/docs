@@ -9,7 +9,7 @@ This page collects what was measured in packaged games in November and December 
 ## How to measure
 
 - Profiler MCP tools: `profile_start`, `profile_gpu`, `profile_top_scopes`, `profile_threads`, `profile_frame_times`, `profile_latency`, `profile_query_sql`. A recording of a busy remote game keeps only the last 1,000,000 events.
-- `PULSAR_FRAME_STATS=<seconds>` (`pulsar_game::frame_stats`) prints the frame rate, each CPU stage of the window frame (mean and worst), the render graph's CPU and GPU pass times and, every fifth report, wgpu's allocations by name.
+- `PULSAR_FRAME_STATS=<seconds>` (`pulsar_game::frame_stats`) prints the frame rate, a whole frame and each CPU stage of it (mean and worst), the render graph's CPU and GPU pass times and, every fifth report, wgpu's allocations by name. A second line, `TICK_STATS`, gives the same for the simulation's tick: a tick can stall while the frames stay on time.
 - `HELIO_FINISH_BREAKDOWN=1` splits the cost of `CommandEncoder::finish` by pass.
 - `RUST_LOG=pulsar_game::latency=debug` shows the input latency probe.
 - The profiler's `uncap_frame_rate` does nothing to a game; set `window.present_mode` to `immediate` to turn vsync off.
@@ -74,7 +74,7 @@ These are worth knowing before changing the same passes.
 - **Sun shadow cascades were redrawn most frames** because their matrices differed in the last bits, which the change detection hashes. The axes now come from the light direction alone and the centre moves on a fixed lattice (Shadow went from 0.62 to about 0.2 ms of GPU).
 - **The atmosphere rebuilt its lookup tables whenever any transform moved.** The GPU now hashes each atmosphere row and writes indirect dispatch arguments of zero when nothing changed (atmosphere went from 1.8 to 0.23 ms).
 - **Moving objects rebuilt the virtual-geometry instances every frame**, which caused a full object-batch re-sort. The instances now key on the rows' structure only, and the transform-dependent cone-culling check moved to the cull shader.
-- **A latency log line written on the frame thread** was the suspected cause of an occasional 150 to 650 ms stall; it is now a debug message. The stall was not reproduced afterwards, which does not prove it is fixed.
+- **A latency log line written on the frame thread** was the suspected cause of an occasional 150 to 650 ms stall; it is now a debug message. The cause was found later: a game wrote its log from the threads that logged, so a full pipe or a busy disk stopped the frame, the tick and physics. With nobody reading its output for 5 seconds, a packaged game stood still for 3.2 to 4.9 seconds. A game's log now has a writer thread (`pulsar_game::log`), and the threads that log only hand their lines over. When the writer is 16,384 lines behind, lines are dropped, and the log says how many when the game ends.
 
 ## Input and physics
 
