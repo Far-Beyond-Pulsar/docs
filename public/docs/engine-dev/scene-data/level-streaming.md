@@ -43,13 +43,25 @@ This reach is in metres, because a collider does not follow its object's scale. 
 
 A convex hull or triangle mesh collider keeps its object in the world. It is built from meshes that are still loading when the object arrives, so it could not be solid in time. A trigger stays because kinematic objects can enter it wherever the viewer is.
 
+A class without a reach says what it is with `role`:
+
+| `StreamingRole` | Its objects |
+|---|---|
+| `Passive` | Go where the object goes. For plain data beside something with a reach: a component without behaviour that nothing looks up from elsewhere. |
+| `Behaviour` | Stay, because the class acts by itself. |
+| `Resident` | Stay, because something looks the class up from across the level. |
+
+A class that says nothing stays too, and the report names it so that someone decides.
+
 The unit of streaming is a whole subtree. It streams only when all of these hold:
 
-1. Every component in it belongs to a class that streams and has a known reach.
-2. No object outside the subtree names one of its ids anywhere in its data, so no reference can dangle.
-3. Nothing in it defines a coordinate space, belongs to a content space or is a camera.
+1. Every component in it belongs to a class that streams and has a known reach, or to a `Passive` class. At least one has a reach: without an extent, "far away" means nothing.
+2. No object that stays names one of its ids anywhere in its data, so no reference can dangle.
+3. Nothing in it is a coordinate space of its own, belongs to a content space or is a camera. A [rigid frame](#cells-that-move) stays, and what is under it is considered one by one.
 
-Scripted class instances, dynamic bodies, singletons, sublevel displays and undeclared classes therefore stay in the world. An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
+Units that name each other come and go together, as one group in one cell. A group has at most 256 objects, and its box is at most as wide as a smallest cell or twice its widest member, whichever is more. In a larger group, the objects that are named stay in the world. What an object that stays names stays as well, and so on to the end of the chain.
+
+Scripted class instances, dynamic bodies, singletons and sublevel displays therefore stay in the world. An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
 
 To find out why a level streams less than expected, read the log: it reports how many objects each non-streaming class kept in the world.
 
@@ -57,7 +69,7 @@ To find out why a level streams less than expected, read the log: it reports how
 
 Each unit is a sphere built from its objects' reaches under their world transforms. It goes to grid level `k`, the first level whose cell size `cell_size * 2^k` is at least its diameter, in the cell that holds its centre. A cell is wanted when a source is within `load_range * 2^k` of its box, and released when every source is beyond 1.15 times that distance. Larger objects therefore appear from proportionally further away, so what pops in has about the same size on screen.
 
-The sources are the renderer's asset focus and the camera the player looks through. After the frame's scripts, each tick does the following:
+The sources are the renderer's asset focus, the camera the player looks through and what [code asks for](#asking-for-a-place). After the frame's scripts, each tick does the following:
 
 1. It says where the sources, the bodies and the [moving spaces](#cells-that-move) are, under the world's read lock. When nothing has moved more than a sixteenth of a smallest cell since everything was in place, the tick is finished, so the write lock the renderer would wait for is not taken.
 2. Otherwise it carries out the orders of SceneDB's streaming grid (`pulsar_scenedb::stream::StreamGrid`), which decides what comes and goes and in which order.
@@ -98,6 +110,35 @@ For each body, the cells whose solid content lies along its path are treated in 
 Bodies normally find their ground loaded by the second rule. The first is for a body that has just appeared, was moved by a script or is faster than the budget allows; that tick takes longer. Half a second is two of the longest steps the simulation takes at once, because a collider that arrives at the end of one tick is solid from the next tick's step.
 
 Only the cells' solid content counts, so a light or a mesh without a collider does not come in for a body nobody sees. A body that has not changed since the last tick is not looked up again.
+
+## Asking for a place
+
+Code that needs a place the viewer is not at yet, such as the target of a teleport, adds a source there:
+
+```rust
+use engine_backend::scene::level_streaming::sources;
+
+let there = sources::add(world, StreamingSource::at(target));
+// In later ticks, until it is ready:
+if sources::area_state(world, there) == AreaState::Ready {
+    // Move the player, then:
+    sources::remove(world, there);
+}
+```
+
+`area_state` is `Loading` until a tick has looked at the source, `Ready` when every object the source wants is in the world, and `Failed` when all is there but cells that could not be read. `Ready` does not mean that textures have arrived. In a level that does not stream every place is ready. Sources end with the level.
+
+Scripts have the same as `streaming::add_source`, `move_source`, `remove_source`, `is_ready` and `has_failed`.
+
+A plugin takes part with registrations:
+
+| Registration | What for |
+|---|---|
+| `StreamingSourceRegistration` | Lists places where content is wanted, every tick. |
+| `AreaReadyRegistration` | Holds a place back from `Ready` until the plugin's own data is there, such as a navmesh. |
+| `CellEventsRegistration` | Is told which cells came and went, at most once a tick and once more when the level ends. |
+
+A plugin that streams data of its own follows `sources::streaming_sources(world)`, which has every source of the last tick whether or not the level streams. Cell events are only for data that belongs to the objects of a cell. A listener reads the world and does not write it: a change made there would not be saved as play's.
 
 ## Far stand-ins
 
@@ -162,13 +203,15 @@ What the server replicates is outside of streaming on both sides. An object that
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
 | Where the cells are, the sources and the moving spaces | `engine_backend::scene::level_streaming::grid`; `pulsar_scenedb::stream` decides |
+| Sources and readiness, cell events | `engine_backend::scene::level_streaming::sources` and `events`; for scripts `pulsar_game::scripting::streaming_natives` |
+| Which objects go together | `engine_backend::scene::level_streaming::plan::groups` |
 | What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | Far stand-ins | `engine_backend::scene::level_streaming::stand_ins`; for meshes `meshes_component::stand_ins` and `helio_pass_impostor::StandIns` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |
-| Declaring a class | `ClassSpec::streams` or `ClassSpec::solid`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
+| Declaring a class | `ClassSpec::streams`, `ClassSpec::solid` or `ClassSpec::role`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
 
 ## Measurements
 
