@@ -24,6 +24,10 @@ flowchart TB
   store -->|"class set to #quot;Rust#quot;"| rust
 ```
 
+![A Blueprint graph with two wired nodes in the Blueprint editor](/docs/assets/blueprint-basics/08-wired.png)
+
+*The graph that is saved and compiled.*
+
 The file `graph_save.json` is the *source of truth*, meaning that it is the authoritative definition of the class. The compiled module is build output and is never stored in the class folder. In this page, paths belonging to the plugin are relative to `plugins/vendor/blueprint_editor/` (the `Plugin_Blueprints` submodule).
 
 ## 1. Saving: `graph_save.json`

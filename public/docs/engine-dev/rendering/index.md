@@ -8,6 +8,10 @@ collapsed: true
 
 Rendering is the part of the engine that turns a scene into the picture you see. Pulsar renders with Helio, a rendering library that the engine drives and that plugins extend with new passes. This section introduces the main ideas and the pages that explain each of them.
 
+![A candle-lit cathedral with stained glass windows drawn in the level viewport](/docs/assets/rendering-index/01-viewport.png)
+
+*A level drawn by the deferred pipeline in the editor viewport.*
+
 The best place to start is [Render pipelines and render graphs](/docs/engine-dev/rendering/render-graph). It explains how a level chooses a pipeline, how a `.rendergraph` file is built from pass nodes, and which passes exist. A pipeline needs something to run it, and [Render runtimes](/docs/engine-dev/rendering/render-runtimes) describes who owns a renderer and when it draws. Read it before you create a renderer of your own. When you change anything that affects the picture, [The render regression suite](/docs/engine-dev/rendering/render-regression) shows how frames are compared with stored pictures so that faults are caught early.
 
 The remaining pages cover particular features. The [Sky texture layer](/docs/engine-dev/rendering/sky) page describes the sky, including picture backgrounds, night skies and planets. The [Camera lens](/docs/engine-dev/rendering/lens) page describes the physically based lens. [Material graphs from imported models](/docs/engine-dev/rendering/material-import) explains how materials are built when you import a model, and [Preparing assets](/docs/engine-dev/rendering/asset-preparation) explains how data such as impostor atlases and virtual geometry is made in advance.

@@ -1,6 +1,7 @@
 import React from "react";
 import { refractor } from "refractor/all";
 import CopyCodeButton from "./CopyCodeButton";
+import MonacoCode from "./MonacoCode";
 
 function renderToken(node, key) {
   if (node.type === "text") return node.value;
@@ -22,14 +23,14 @@ export default function CodeBlock({ language = "text", code, showLineNumbers = t
         <span>{label}</span>
         <CopyCodeButton code={code} />
       </div>
-      <div className="docs-code-scroll" tabIndex={0} role="region" aria-label={label + " code"}>
+      <MonacoCode language={language} code={code} showLineNumbers={showLineNumbers} label={label}>
         {showLineNumbers && (
           <div className="docs-code-line-numbers" aria-hidden="true">
             {code.split("\n").map((_, i) => <div key={i}>{i + 1}</div>)}
           </div>
         )}
         <pre><code className={"language-" + language}>{highlighted}</code></pre>
-      </div>
+      </MonacoCode>
     </div>
   );
 }

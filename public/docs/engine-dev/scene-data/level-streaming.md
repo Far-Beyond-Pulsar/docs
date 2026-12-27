@@ -67,6 +67,14 @@ Cells that a body needs come before those a source is near, and loading goes bef
 
 The search is linear in the number of cells. One square kilometre at 64 m is 256 cells; a 16 km level is 65,536 cells at roughly 0.1 ms per search. A spatial tree over cells has not been built.
 
+### Cells on disk
+
+The worker that splits a level then writes every cell to one file and drops the records from memory (`StreamedCells::keep_on_disk`). A thread that belongs to the level reads a cell when it is wanted, up to eight cells ahead, and the records of a cell are dropped again when it leaves the world. What stays in memory for a cell that is out is its box, its place in the file, and the ids of its objects, which a save needs to tell a streamed-out object from a destroyed one.
+
+An ordinary streaming step does not wait for the disk. While the cells it needs are being read it reports that it is not finished, and the tick does not take the world's write lock (`LevelStreaming::is_reading`). A blocking load, which has an unlimited budget, waits. Cells needed for immediate body safety must also be available before the tick ends.
+
+The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the player's cache folder for a packaged game. It belongs to one load of the level, because a saved game changes what is in the cells, and its name is deleted as soon as the file is open. When it cannot be written (a full disk, a browser), the log has a warning and the cells stay in memory.
+
 ## Ground under bodies
 
 Physics must never step a body over ground that is out, even when nobody is looking. A plugin says what falls or walks with a `StreamingBodiesRegistration`, which lists each body's position, velocity and size every tick. The physics plugin lists dynamic bodies, characters and the loose pieces of other plugins that are falling. A body at rest counts too, so a crate far from the viewer keeps its floor.
@@ -88,7 +96,8 @@ Only the cells' solid content counts, so a light or a mesh without a collider do
 - An object comes back with the same `StableId`.
 - An object destroyed by play is remembered and left out when its cell returns.
 - A unit whose objects were moved, reparented, renamed, hidden, or given or lost a component or child since it arrived stays in the world until the level ends.
-- A value that a script writes to a streaming component itself (such as a light's colour) is not detected, and the component comes back as authored.
+- A unit in which play changed a component's own value (such as a light's colour) stays too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
+- State that a component does not serialize is not compared, and is as in a new game when the object comes back. A save does not hold it either.
 - Unloading is not destroying. [Save games](/docs/engine-dev/gameplay/save-games) distinguish streaming changes from play changes by reading the change journals before and after each step, and a level loaded from a save keeps the saved objects out of its cells.
 
 ## Where streaming does not apply
@@ -99,7 +108,7 @@ Only the cells' solid content counts, so a light or a mesh without a collider do
 - Ray casts and overlap queries find only the colliders that are in the world. A script or a character that looks further than the load range sees nothing there.
 - Colliders of the 2D physics plugin are not declared for streaming.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
-- Unloaded cells remain in memory as parsed records. The saving is in world rows, GPU rows and assets, not in the file.
+- The whole level is still read, parsed and split when it loads, and read and parsed again for each save, so load time and the memory peak of both grow with the level. Only the memory held while playing does not.
 - There is nothing beyond the load range. Impostors only draw what is in the world, so choose the range by what may disappear.
 
 ## The code
@@ -109,6 +118,8 @@ Only the cells' solid content counts, so a light or a mesh without a collider do
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
 | What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
+| Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
+| Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | Declaring a class | `ClassSpec::streams` or `ClassSpec::solid`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
 
@@ -122,6 +133,7 @@ An earlier version made the median frame much worse while cells moved. The cause
 
 ## Not built
 
-- Streaming mesh-shaped colliders, which needs physics to wait for their meshes, and storing a level on disk per cell.
+- Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
+- Storing a level per cell in a package or in the project's cache, so that loading and saving read only the cells they need.
 - Letting a changed unit leave and return with its changes.
 - Multiplayer streaming sources, Play in Editor streaming from a snapshot, and far stand-ins for cells that are out.

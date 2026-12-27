@@ -248,6 +248,10 @@ Wiring is checked against the declared ports when a graph is validated and again
 
 These settings live in the `rendering` group.
 
+![The Rendering page of Project Settings with upscaling, render mode and reflection settings](/docs/assets/project-settings/03-rendering-page.png)
+
+*The Rendering page of Project Settings.*
+
 **CPU cost** (the "CPU Frame" page). None of these changes the image.
 
 - `encode_workers` (8) and `finish_segment_budget_us` (100) size the threads that finish encoder segments. There is one set of threads, `helio_core::EncoderFinisher`, shared by the graph's encoders and the host parts'.
