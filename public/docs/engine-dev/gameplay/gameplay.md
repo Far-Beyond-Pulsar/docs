@@ -35,6 +35,14 @@ How a game is run depends on the platform.
 
 There is one important shader rule for Adreno GPUs. On the Galaxy S25 (Adreno 830), a pipeline whose shader passes a large struct to a function **by value** can fail with `VK_ERROR_UNKNOWN` ("Failed to link shaders"), either every time or only sometimes, and the device is then lost. `Camera` and `SkyFrame` did this. Pass only the fields that the function reads instead, as `helio_view_clipped`, `gbuffer_motion`, `cloud_layer_params` and `sky_has_clouds` do. The SPIR-V is valid, so only the device reveals the problem.
 
+### What a game prints
+
+A print node runs on the game's tick. If the node wrote its line itself, the tick would stand still for as long as whatever takes the output does, such as a full pipe or a busy disk. A standalone game, a dedicated server and the editor therefore start a writer thread (`pulsar_std::console::start`), and a print only hands its line to that thread. Lines are written in the order in which they were printed. When 16,384 lines are waiting, further lines are dropped rather than the game being made to wait, and a warning reports how many are missing.
+
+The library that Play in Editor loads writes each line where it is printed, because no thread may still be running its code when it is unloaded.
+
+The nodes that end the process, Process Exit and Process Abort, first give the waiting lines a limited time, about a second for printed lines, to get out. The blocked output and dedicated server cases have not been tested.
+
 ### When something fails
 
 Failures are never silent. A failed step shows the failure dialog, with one card for each compiler error, and records a **finding** in the Problems panel (`ui_build/src/findings.rs`, with the sources `Build` and `Game`, replaced by the next build or run). A finding is created for a failed build, a game that could not start and a game that crashed. The task log stores a multi-line error as one row per line (`editor_task_queue::TaskLog::push`), so the dashboard shows all of it.
