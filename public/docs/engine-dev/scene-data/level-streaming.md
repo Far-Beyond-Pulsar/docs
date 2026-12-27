@@ -26,9 +26,7 @@ A plugin class opts in by declaring a reach in its `ClassSpec`:
 .class::<StaticMeshComponent>(ClassSpec { streams: Some(reach), ..Default::default() })
 ```
 
-The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static meshes, skinned meshes, LOD groups, virtual geometry and lights declare themselves.
-
-A skinned mesh reaches twice as far as it does at rest, because a pose may stretch it. One with an animator stays in the world, because the animator does.
+The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static meshes, LOD groups, virtual geometry and lights declare themselves.
 
 A class whose reach does not follow its object's scale declares `streams_metres` in place of `streams`. The audio plugin uses it, because a sound is heard as far from a small object as from a large one:
 
