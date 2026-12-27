@@ -61,6 +61,8 @@ The unit of streaming is a whole subtree. It streams only when all of these hold
 
 Units that name each other come and go together, as one group in one cell. A group has at most 256 objects, and its box is at most as wide as a smallest cell or twice its widest member, whichever is more. In a larger group, the objects that are named stay in the world. What an object that stays names stays as well, and so on to the end of the chain.
 
+An object can also be kept on purpose: turn on **Always Loaded** beside its name in the Properties panel. It stays with everything under it, whatever its components are. Use it for what a script looks up by id or name from far away. It is stored as `always_loaded` in the object's `props`.
+
 Scripted class instances, dynamic bodies, singletons and sublevel displays therefore stay in the world. An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
 
 ## Why an object stays loaded
@@ -184,11 +186,29 @@ While the level is split into cells, on the worker, the maker is shown every com
 
 - An object comes back with the same `StableId`.
 - An object destroyed by play is remembered and left out when its cell returns.
-- A unit whose objects were moved, reparented, renamed, hidden, or given or lost a component or child since it arrived stays in the world until the level ends.
-- A unit in which play changed a component's own value (such as a light's colour) stays too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
+- A unit whose objects were moved, renamed, hidden or changed in their components leaves with those changes written down and comes back with them. A save compares what was written down with the level, as it does the objects in the world, so a game saves the same with streaming on and off.
+- Such a unit stays in the world until the level ends if what is written down would not be all there is to know: something in it has a class that does not stream or got a parent or child from outside, it is no longer about where the level has it, or a script holds one of its objects.
+- In a multiplayer session and in a kept world (a server's persistent world), every changed unit stays.
+- A unit in which play changed a component's own value (such as a light's colour) has changed too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
 - State that a component does not serialize is not compared, and is as in a new game when the object comes back. A save does not hold it either.
 - What a component fills in by itself while it loads is not a change by play. A mesh adds the material slots of its file when the level does not list them, for example. Its class says so with `ClassSpec::as_loaded`, which does the same to the value from the level file before the two are compared.
 - Unloading is not destroying. [Save games](/docs/engine-dev/gameplay/save-games) distinguish streaming changes from play changes by reading the change journals before and after each step, and a level loaded from a save keeps the saved objects out of its cells.
+
+## Layers
+
+A layer is a named set of objects that a script turns on and off, such as a burnt variant of a village. An object is in the layer that its **Layer** field in the Properties panel names, with everything under it. A layer that is off is out of the world wherever the viewer is, and what play changed in it comes back with it.
+
+A layer is on when the level starts, unless **Layers Off at Start** in the World Settings lists it. The list has commas between the names. Scripts use:
+
+| Function | What it does |
+|---|---|
+| `streaming::set_layer(name, on)` | Turns the layer on or off. The next step of the level's streaming does it. |
+| `streaming::is_layer_on(name)` | Whether it was asked to be on. |
+| `streaming::is_layer_ready(name)` | Whether the streaming has done what was asked. |
+
+Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off.
+
+An object whose class [does not stream](#which-objects-may-stream) stays in the world also when its layer is off. In a multiplayer session a layer that the server turns on or off is so for every player, also for one who joins later. What a client's own script turns on or off is so only on that machine, until the server says something else of the same layer. In a world of several zones it is so in all of them: the servers tell each other, and what was set last holds, also for a server that was away.
 
 ## In Play in Editor
 
@@ -202,7 +222,7 @@ Pressing Play while the game runs keeps the Play snapshot the session began with
 
 The server streams around the character of every player, wherever they are, so each player has ground and scenery around them on the machine that simulates. A client streams around its own camera and character from its own copy of the level. Which of the level's scenery is in the world is never sent over the network.
 
-What the server replicates is outside of streaming on both sides. An object that a client is told of is never taken out by the client's streaming, and one the server destroyed does not come back with its cell. A server that simulates one zone of a larger world (see the zones of a world directory) keeps its whole level.
+What the server replicates is outside of streaming on both sides. An object that a client is told of is never taken out by the client's streaming, and one the server destroyed does not come back with its cell. A server that simulates one zone of a larger world (see the zones of a world directory) streams too. The scenery of a level is the same on every server, so each has what is around its own players. What one zone alone decides about, which is everything that acts or is replicated, stays in the world of the server that has it, and goes to the next zone as before.
 
 ## Where streaming does not apply
 
@@ -228,6 +248,8 @@ What the server replicates is outside of streaming on both sides. An object that
 | What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
+| What play changed, while it is out | `engine_backend::scene::level_streaming::changed`; for saves `pulsar_game::save::track` and `capture` |
+| Layers | `engine_backend::scene::level_streaming::layers` |
 | Far stand-ins | `engine_backend::scene::level_streaming::stand_ins`; for meshes `meshes_component::stand_ins` and `helio_pass_impostor::StandIns` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |
@@ -247,5 +269,5 @@ Two other causes of single slow ticks were the indexes that find objects by id a
 
 - Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
 - Loading a saved game or a zone of a server from the cells of a package ([level files](/docs/engine-dev/scene-data/level-files)): both read the whole level.
-- Letting a changed unit leave and return with its changes.
+- Letting a changed unit leave in a multiplayer session or a kept world. It stays in the server's world instead, which is how a client that joins late hears what changed.
 - One merged stand-in for a whole cell, which meshes without impostors would need. Shadows from stand-ins.
