@@ -85,7 +85,7 @@ The server does not send every object to every player. A player is told about wh
 
 ## Starting a session, and what replicates
 
-To start a session, call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. Without a password, traffic is still encrypted but anyone may join. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
+To start a session, call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. Without a password, traffic is still encrypted but anyone may join. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
 
 ![Project Settings, Multiplayer page, with port, player limit, rates and bandwidth budget](/docs/assets/multiplayer-game/01-settings.png)
 
