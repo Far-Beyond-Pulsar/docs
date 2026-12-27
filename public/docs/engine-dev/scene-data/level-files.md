@@ -1,0 +1,82 @@
+---
+title: "Level files: one file per object"
+description: "How a level that is split into regions is stored, how it is saved, converted, merged and packaged."
+order: 55
+---
+
+A level is normally one `.level` file. That is simple, but two people who edit the same level always edit the same file, and every save writes all of it. A level can instead be *split into regions*. Each object is then a file of its own, so people who change different objects change different files, and a save writes only the objects that changed. A split level always [streams](/docs/engine-dev/scene-data/level-streaming).
+
+Both forms are the same level. Everything that opens a level goes through the `level_files` crate, which gives either form as the same JSON value, so a component, a plugin or a tool does not need to know which one it has.
+
+## Turning it on
+
+In the level editor, choose **Project, Split into Regions**. The editor saves the level, writes it as many files and opens it again. **Project, Convert to One File** does the reverse.
+
+Splitting gives an object a new id when the old one is not unique by itself (`object_12`), because two branches could otherwise both add an `object_13`. Every place in the level that names the object is changed with it. The new id is worked out from the level's name and the old id, so two branches that split the same level get the same objects. Objects that are added later get a random unique id.
+
+Saved games and other levels that name an object by its old id are not changed.
+
+## The files
+
+```text
+scene/city.level                      the header
+scene/city.objects/3f/3f...e1.object  one object
+scene/city.objects/a0/a0...07.object
+```
+
+The header has format version `3.0`, the world settings, the plugins' editor data and the level's metadata. It has no objects and no time of the last save, which would make every two saves conflict. An engine that does not know version `3.0` refuses the file, where it would otherwise see an empty level.
+
+In the editor a split level is one file, the `.level` file, as a Blueprint is. The files drawer, its folder tree and the list of files to open leave the objects folder out (`level_files::is_objects_folder`); **Show Hidden Files** shows it. Moving, copying, renaming or deleting the level in the files drawer does the same to the folder. The Git panel lists the changed objects one by one, as version control sees them.
+
+An object's file has three parts:
+
+- `descriptor`: its id, name, parent, place among its siblings, transform, and the classes of its components. It comes first, so that an index can read it without reading the rest.
+- `components`: the components with their data.
+- `object`: everything else the level stores about it.
+
+The keys are sorted, one to a line, so that the same object is always the same text and version control can merge a change to one value.
+
+An object's place among its siblings is a text key that sorts between those of its neighbours. Moving one object changes only that object's file. When two branches put an object in the same place, both keys can be equal, and the ids decide the order.
+
+## Saving
+
+A save compares each object with what was read, and writes the files of those that differ. A save without a change writes nothing. An object's file is deleted only when the object was in the editor and was deleted there. If an object could not be brought into the editor (its file is damaged, say), its file stays as it is and the log names it.
+
+A save of many files can be interrupted. It therefore first writes what it is about to do to `save.journal` in the objects folder, and deletes the journal at the end. The next open finishes a save whose journal is complete, and drops a journal that is not, in which case no object was touched yet.
+
+A copy of the level (Save as Default, or the snapshot that Play in Editor runs) is written as one file.
+
+## In the file browser
+
+The folder of objects belongs to its level. Renaming, moving, copying or deleting the level in the editor's file browser does the same with the folder, and restoring a deleted level restores both. A tool outside the editor has to move the two together.
+
+## When the files do not fit together
+
+A merge can leave files that disagree, for example when one branch deletes a folder and the other puts an object in it. The level opens anyway, nothing is removed from the disk, and the Problems panel lists each problem under **Project**, as of the last time the level was opened or saved:
+
+| Problem | What the level has |
+|---|---|
+| A file cannot be read | Everything but that object |
+| Two files have the same object | The one whose file name fits its id |
+| An object's parent is not there | The object at the top of the level; its file still names the parent |
+| Objects are each other's parents | One of them at the top of the level |
+
+**Convert to One File** is refused while there is such a problem, since it would lose what is in those files.
+
+## Finding objects without loading them
+
+`level_files::Index` lists every object of a split level from the descriptors alone, and can say what is under an object and which objects name another. It keeps what it read in the project's cache with each file's size and time, so opening it again reads only the files that changed. `Index::refresh` does the same after a change from outside, such as switching branches.
+
+## In a package
+
+A game does not need a file for each object, so the packager writes a split level as one file. For any level that streams, it also writes `<level>.cells` beside it: what stays in the world, where every cell is, and the cells. A game that starts such a level reads the first part, and then each cell when it is wanted. It does not read the whole level.
+
+The whole level is still in the package. A saved game and a zone of a server change what is in the cells, so they read all of it and split it as they load. So does a level whose `.cells` file does not belong to it.
+
+## Where it is in the code
+
+| What | Where |
+|---|---|
+| Reading, saving, converting, the index | `crates/core/level_files` |
+| The open files of a level in the editor | `ui_level_editor::scene_edit::split_files` |
+| The split of a packaged level | `engine_backend::scene::level_streaming::cooked` |
