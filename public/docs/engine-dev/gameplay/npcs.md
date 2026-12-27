@@ -50,10 +50,17 @@ An NPC is assembled from components. `AiControllerComponent` runs a behavior on 
 | `SensesComponent` | Sight, hearing and damage | Range, angle and time to forget |
 | `NoticeableComponent` | Lets the object be seen and heard, and says whose side it is on | Team, and eye and body points. NPCs and players carry it |
 | `PatrolRouteComponent` | An ordered list of points | Points with a wait at each, looping or back and forth |
+| `ActivitySpotComponent` | A spot NPCs take and hold, such as a bench or a post | The *Use Spot* card takes one. It is freed when the card ends or is stopped, the behavior ends or the NPC is gone |
+| `SpawnerComponent` | Keeps NPCs alive, copied from a sleeping template | How many, a delay or waves, and removal far from every player. It keeps its count in saved games, and only the authority spawns |
+| `AttitudesComponent` | How teams take each other: friendly, neutral or hostile | Added to a project setting of the same kind. Senses and hearing follow it, and scripts change it while the game runs |
+| `SquadComponent` | NPCs that share memory | The values its members share. A value one has fills the same name in those without one. *Take Role* and *Take Target* claim what no other member holds |
+| `ScheduleComponent` | What an NPC does at what hour, and where | It writes the hour's activity and place into memory |
+| `DayClockComponent` | The time of day, for schedules | Kept in saved games |
+| `SpotSearchComponent` | A search the author makes | Weighs distance, sight, height and friends. *Find Spot* walks to the best point, and the selected object's points and scores are drawn on the level |
 
 A `NavAgentComponent` can also be used without any behavior, for a pet or for click-to-move. It drives a `CharacterComponent` by class name when the object has one, and otherwise moves the transform itself. **Create > NPC** places a character, an AI controller and the starter behavior, with no player input mapping.
 
-Scripts can call Move To, Stop Moving, Get and Set Memory, Run Behavior, Make Noise and Report Damage, and they receive events when something is sensed or lost, when the NPC arrives and when it could not reach its goal. Activity spots that NPCs reserve (a bench or a piece of cover) and a spawner are planned for later.
+Scripts can call Move To, Stop Moving, Get and Set Memory, Run Behavior, Make Noise and Report Damage, and they receive events when something is sensed or lost, when the NPC arrives and when it could not reach its goal.
 
 ## Behavior trees
 
@@ -69,7 +76,7 @@ A **behavior tree** describes what an NPC should do as a hierarchy of cards. The
 | **Sequence** | Runs steps in order and stops when one fails |
 | **Together** | Runs branches at the same time, and ends when the first ends or when all do |
 | **Pick One** | Chooses at random, with weights |
-| **Best Score** | Chooses the highest score from memory (planned) |
+| **Best Score** | Runs the branch with the highest score, a memory value or a number read through a curve. Another takes over only when it is worth more by the card's margin |
 | **Run Behavior** | Runs another `.behavior`, passing values into it |
 
 Conditions, limits and "meanwhile" graphs are rows on a card and not nodes of their own. They have no order or children, and making them nodes would double the size of the tree. The rows are:
@@ -79,7 +86,7 @@ Conditions, limits and "meanwhile" graphs are rows on a card and not nodes of th
 - **Limits** include a cooldown, a time limit, repeat, invert and ignore failure.
 - **Meanwhile** is a task graph run a few times a second while the branch runs.
 
-The built-in tasks are Move To, Follow Route, Look At, Wait, Play Montage, Set Value, Clear Value and Send Event. A task for finding a spot (candidate points scored by tests and previewed in the viewport) is planned; some spot choosing already exists, described under "Ready to use".
+The built-in tasks are Move To, Follow Route, Look At, Wait, Play Montage, Set Value, Clear Value and Send Event. *Use Spot* and *Find Spot* go to the spots described under "Components"; *Take Role* and *Take Target* are for squads.
 
 ### How a tree runs
 
@@ -99,6 +106,13 @@ The card plans again when what it reads changes and the rest of the plan no long
 
 The limits are 16 goals, 32 actions, 64 different comparisons, 8 steps in a plan and 350 states in a search. Values are facts that hold or do not; the planner does no arithmetic on amounts. The search is in `behavior/src/plan.rs`, the compiled card in `behavior/src/tree/spec.rs` and the running of it in `behavior/src/runner/planning.rs`.
 
+### Trying, testing and examining a behavior
+
+- **Cases.** A `.behavior` can hold memory values with the choice expected from them. The editor adds them from values set by hand, runs them on every change and lists failures with the problems. They run without a window (`npcs_behavior::cases`, and the `behavior_cases` example for CI).
+- **Breakpoints.** A breakpoint on a card holds the watched NPC before the card starts and pauses play. *Step* starts it and holds before the next card, *Continue* goes on, and memory can be written while it is held. An NPC nobody watches for a minute lets go.
+- **Recording.** *Record* hears every NPC of the open levels and running games that runs the behavior, 32 of each at most, so that one can be stepped through after Stop. It keeps at most 16 MiB in the editor's memory and writes nothing to disk.
+- **Cost.** While an NPC is watched, the list ends with what the last second cost: that NPC, then each behavior's share of the time to decide and how long NPCs waited for their turn.
+
 ## Custom tasks and conditions
 
 A custom task is part of the behavior and not a class. It is a Blueprint graph stored inside the `.behavior` file, listed under "Yours" in the node list, and any number of cards in that tree can use it.
@@ -114,6 +128,8 @@ A task belongs to one behavior. To use it in another, copy it across, or put it 
 Each graph becomes one script module, named after the behavior's and task's ids. Task Input is turned into two event handlers and one variable for each parameter before the existing Blueprint compiler runs, so the compiler needs no change. The editor compiles through `pulsar.blueprints.api` (`BlueprintGraphs`, provided by the Blueprint editor) when it reads the file. Modules are built when the behavior is saved and during packaging. A game never compiles; it reads the modules that packaging wrote, and there is no store of compiled modules on disk in a project.
 
 Two pieces are outside this plugin. `ScriptPhaseRegistration`, in `engine_backend::scene::game_hooks`, names no kind of object; a plugin uses it to ask the driver to run a module on an entity with JSON parameters, to stop it, and to be told how it ended. `ScriptRuntime::despawn` is linear in the number of running instances, so many short tasks across hundreds of NPCs may need an index there; this has not been checked. The `pulsar.blueprints.api` contract, from the Blueprint plugin, exposes its canvas profile (node appearance, catalogue and type rules) and its compiler in a crate that other plugins may depend on. This plugin puts them on a `GraphCanvas` of its own and adds Task Input and Finish Task. The Blueprint plugin is editor-only, so only this plugin's editor crate needs it, while a game carries the compiled modules. How a plugin descriptor can require a contract for the editor alone still needs to be checked.
+
+A card, condition or side task can also name a graph of another behavior (`file.behavior#id`). It runs as that file has it, so a change reaches every behavior that uses it, and a running game reloads them.
 
 ## Senses
 
@@ -349,7 +365,7 @@ A selected Plan card lists its goals, and a selected action has its cost and eff
 
 ### Navigation mode in the level editor
 
-Navigation mode is a tool mode next to Level Edit, with four tools: **Test path**, **Block area**, **Paint ground** and **Add link**. The tools are chosen in the mode's panel rather than in the toolbar, because the level editor does not route a mode's toolbar widgets back to it. The navmesh is drawn on the level for one body at a time. Test path is the default: you drag points A and B and it shows the route and its length, or the reason there is no route (it does not show the travel time). The left panel lists what the level has, and properties are edited in the ordinary way. The outline and path use `EditorLinesRegistration`, and the filled surface uses a triangle layer. The mode and its overlay have not been looked at in the running editor, although the behavior editor has been, in its standalone example.
+Navigation mode is a tool mode next to Level Edit, with five tools: **Test path**, **Block area**, **Paint ground**, **Add link** and **Adjust** (drag a route point or the edge of the selected NPC's sight or hearing range, as one undoable edit). The tools are chosen in the mode's panel rather than in the toolbar, because the level editor does not route a mode's toolbar widgets back to it. The navmesh is drawn on the level for one body at a time. Test path is the default: you drag points A and B and it shows the route and its length, or the reason there is no route and how long walking and running it takes. The left panel lists what the level has, and properties are edited in the ordinary way. The outline and path use `EditorLinesRegistration`, and the filled surface uses a triangle layer. The mode and its overlay have not been looked at in the running editor, although the behavior editor has been, in its standalone example.
 
 ### A selected NPC
 
@@ -400,14 +416,12 @@ The following decisions were made on 2026-12-22.
 - **The navmesh builder is `rerecast`**, with queries written in the plugin. This adds an outside dependency in a core path, which is kept behind one module.
 - **Navigation is part of this plugin**, as its own crate. A game that wants only pathfinding must also enable NPCs, and splitting them later would change ids in saved levels.
 - **Three additions were made outside the plugin**: `ScriptPhaseRegistration` in the kernel, `pulsar.blueprints.api`, and rays in physics (which already existed). These are public contracts that must be kept.
-- **A custom task is a graph inside the behavior**, with a Task Input node and parameters. A task is shared between behaviors only by copying or through Run Behavior.
+- **A custom task is a graph inside the behavior**, with a Task Input node and parameters. A task is shared between behaviors by naming the graph of another behavior, or through Run Behavior.
 
 ## Not built
 
 - A task graph's live wires are not shown while its task runs. Watching a game on another device is not possible, since the connection works only on this machine.
-- Senses and routes cannot be dragged, and there is no editor for one NPC's own memory values.
 - Class macros are not offered inside task graphs.
-- Test Path shows length, not time, and crossing a link plays no animation.
-- An idle agent that is pushed aside does not walk back.
-- A collider that names a mesh file is not ground (physics does not simulate it either).
+- A collider that names a mesh file is not ground (physics does not simulate it either); Problems names it.
+- NPCs only walk: they do not fly, swim or drive (`docs/movement.md` in the plugin proposes an order).
 - Text is in English only, whereas other plugins ship 16 languages.
