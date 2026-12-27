@@ -228,7 +228,7 @@ What the server replicates is outside of streaming on both sides. An object that
 
 ## Where streaming does not apply
 
-- The editor always holds the whole level. Play in Editor streams it (see above).
+- The editor does not stream. It holds the whole level, or the [regions](/docs/engine-dev/scene-data/level-files#opening-part-of-a-level) of a split level that are open. Play in Editor streams it (see above).
 - Objects with a mesh-shaped collider or a trigger stay in the world. Use primitive shapes for scenery that should stream.
 - Ray casts and overlap queries find only the colliders that are in the world. A script or a character that looks further than the load range sees nothing there.
 - Colliders of the 2D physics plugin are not declared for streaming.
