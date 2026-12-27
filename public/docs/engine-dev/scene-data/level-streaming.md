@@ -65,7 +65,25 @@ An object can also be kept on purpose: turn on **Always Loaded** beside its name
 
 Scripted class instances, dynamic bodies, singletons and sublevel displays therefore stay in the world. An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
 
-To find out why a level streams less than expected, read the log: it reports how many objects each non-streaming class kept in the world.
+## Why an object stays loaded
+
+When a level streams less than expected, the [Problems panel](/docs/engine-dev/foundations/problems) says why. Its Performance tab lists one finding for each cause under a heading that names the level, with the number of objects that the cause keeps in the world and advice on what to change. **Select these objects** selects the objects that the cause is about, which may be children of the subtree that stays.
+
+| Cause | What it means |
+|---|---|
+| Class does not stream | The component's class declares no reach, so its plugin has not said that it may leave. |
+| No known size | The class declares a reach, but this component has none: a mesh that is not a `.mesh` file, or a directional light. |
+| Referenced by an object or by World Settings | Something outside the subtree names an object in it. |
+| Rigid frames or content spaces | The object defines a coordinate space or belongs to a content space. |
+| Old Blueprint bindings | The level still has a legacy binding. Opening and saving the level turns it into a class instance. |
+
+A subtree that stays is counted once, under the reason found nearest to its top, so removing one cause may reveal another. Only objects with components are counted, because the others cost next to nothing.
+
+The findings appear only when at least 500 objects, or 20 percent of the level's objects with components, stay loaded. Both limits are first guesses. Cameras always stay and are not listed or counted towards the limits. The ten largest causes are listed one by one and the rest are summed up. Dismissing a cause hides it for every level of the project.
+
+The editor checks the level as it was last saved, on a worker, when the level is opened and after each save. Changes that have not been saved are therefore not reflected. A level that does not stream, or that was saved before version 2.2, has no findings.
+
+A running game writes a shorter answer to its log when it loads a level: how many units stream, and how many objects each non-streaming class kept in the world.
 
 ## Cells
 
@@ -221,6 +239,8 @@ What the server replicates is outside of streaming on both sides. An object that
 | Part | Where |
 |---|---|
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
+| Saying why objects stay | `PreparedLevelFile::streaming_report` (`plan/report.rs`), which runs the same analysis as the split and changes nothing |
+| Listing the reasons in the Problems panel | `ui_level_editor`, in `ui/streaming_findings.rs` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
 | Where the cells are, the sources and the moving spaces | `engine_backend::scene::level_streaming::grid`; `pulsar_scenedb::stream` decides |
 | Sources and readiness, cell events | `engine_backend::scene::level_streaming::sources` and `events`; for scripts `pulsar_game::scripting::streaming_natives` |
