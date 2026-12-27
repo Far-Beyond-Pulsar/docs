@@ -12,9 +12,9 @@ A grid is a component, `PhysicsGridComponent`, on the object that moves. It name
 
 Two kinds of thing belong to a grid, and they are decided differently.
 
-The **interior** is the colliders of the objects under the grid's object in the hierarchy, such as decks and walls. They belong to the grid because of where they are in the hierarchy. The colliders on the grid's object itself are the **hull**, and stay in the outer world, so the ship still collides with other ships.
+The **interior** is what is under the grid's object in the hierarchy: the colliders of decks and walls, and the rigid bodies of doors and lifts. It belongs to the grid because of where it is in the hierarchy, wherever the box ends, and a child added during play belongs from that frame on. A kinematic body aboard goes where its transform relative to its parent says, so a script or an animation moves a door the same way at rest and in flight. A dynamic body aboard moves as physics says, and its transform is written relative to its parent. The colliders on the grid's object itself are the **hull**, and stay in the outer world, so the ship still collides with other ships.
 
-The **contents** are dynamic bodies and characters that are not part of that hierarchy. They belong to the grid because of where they are. A thing enters when its centre is inside the box and leaves only when it is farther outside than the margin, so that something standing in a doorway does not change frames every step.
+The **contents** are dynamic bodies that are not part of that hierarchy, and characters. They belong to the grid because of where they are. A thing enters when its centre is inside the box and leaves only when it is farther outside than the margin, so that something standing in a doorway does not change frames every step.
 
 ## Two frames, one world
 
@@ -29,6 +29,18 @@ A thing that crosses keeps its place and its motion as seen from the world. Its 
 Something that is placed inside a grid, when a level starts or when a script moves it there, is taken to be aboard. Its velocity is read as relative to the grid and nothing is added.
 
 For the same reason the velocity fields of a body aboard, and the velocity a character is asked to walk at, are relative to the grid, written in world axes.
+
+## Characters over a network
+
+A character that a player drives is predicted: the player's machine plays each step at once, the server plays it later, and where the two disagree the player's machine goes back and plays the steps again. Each machine shows the ship at a slightly different place, so a position in the world cannot be compared between them. The record of how a character stood therefore names its **frame**: the world, or a grid, identified by its object's id, which every machine shares. Aboard, the position and the stance are written in the grid's axes, and they mean the same spot however each machine shows the ship.
+
+Crossing is decided after every single step, not once per simulation run, so that steps played again cross where they crossed the first time. When the ship is at rest the two machines agree exactly. When it moves, they can differ by a step about where the doorway was; the server's record, which names the frame, settles it.
+
+A character that another machine moves is put where the network says, in the world, and then taken into the grid that holds it. The speed of the ship is not counted as its own, so its animation does not run at the speed of flight.
+
+## Scripts
+
+Scripts can ask which grid an object or a point is in, and convert points and directions between the world and a grid's axes. The answer uses the box itself, without the margin.
 
 ## Gravity
 
@@ -46,8 +58,9 @@ Parenting the contents to the ship would avoid those writes, but would change th
 
 - Grids do not nest. A thing inside two overlapping boxes belongs to the grid it is already in, or else to one of them.
 - Jointed bodies and ragdolls stay in the outer world.
-- Characters driven over a network, or mirrored from another machine, do not come aboard, and so do not stand on an interior.
-- Kinematic bodies and bodies parented under the ship are not part of the interior. Moving doors and lifts aboard are not supported.
+- A kinematic body that is not under the ship in the hierarchy stays in the outer world, even inside the box.
+- A character that is a child of the ship in the hierarchy is not supported; a character comes aboard by being inside.
+- The interior ignores the ship's scale for collision.
 - Water, streamed terrain and other plugins' solid ground stop at the boundary, and other plugins do not see interior colliders as solid ground.
 - A character's camera turns with the ship through its stance, but the character's own mesh is not rolled with it.
 - The volume is one box.
