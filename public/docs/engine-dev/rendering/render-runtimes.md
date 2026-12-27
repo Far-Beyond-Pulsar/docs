@@ -70,17 +70,17 @@ A runtime draws into an output that implements the `FrameTarget` trait. There ar
 | `ui_helio_viewport::SurfaceTarget` | Editor | wgpui's triple buffer (`WgpuSurfaceHandle`) |
 | `render_runtimes::OffscreenTarget` | Engine | A texture on the engine's device with an asynchronous readback (`take_image`), used for thumbnails and captures; it never blocks |
 
-`SurfaceTarget` draws under the surface's submit permission, publishes silently, and increments the view's `frames_published` counter so that the view's frame pump repaints only that view. It is not ready while the compositor has not yet taken the last frame (bounded by `FRAME_CONSUMER_WAIT_TIMEOUT`, because the fast-blit path never advances it), and it is paced at the display's refresh rate.
+`SurfaceTarget` draws under the surface's submit permission, publishes silently, and increments the view's `frames_published` counter so that the view's frame pump repaints only that view. It is always ready: a new frame replaces one that the window has not shown, so neither waits for the other. Its `frame_interval` is the display's refresh interval, which is the time a frame is meant to take when nothing limits the rate.
 
-A new kind of output implements `FrameTarget`: `device`, `queue`, `format`, `size`, `is_lost`, `ready`, `frame_interval` and `draw`, plus `set_ready_waker` when the output can tell the moment it becomes ready again. `SurfaceTarget` uses that waker (through wgpui's `set_consumed_waker`) to wake the scheduler as soon as the compositor takes its frame, so the next frame starts then instead of at a later poll.
+A new kind of output implements `FrameTarget`: `device`, `queue`, `format`, `size`, `is_lost`, `ready`, `frame_interval` and `draw`.
 
 ## The scheduler
 
 ### One thread draws everything
 
-A single persistent task called **Helio runtimes** (with the role Render) draws every runtime. On each pass it takes the runtimes in priority order and draws each one that is running, wants frames (according to its mode and visibility), is due at its output's pace and has a ready output. It then sleeps until the next runtime is due or until something wakes it: a new output, a mode change, a frame request or an output's consumer taking a frame. It never waits for a consumer. An output that still holds its last frame is skipped for that pass.
+A single persistent task called **Helio runtimes** (with the role Render) draws every runtime. On each pass it takes the runtimes in priority order and draws each one that is running, wants frames (according to its mode and visibility), is due (see "Frame policy" below) and has a ready output. It then sleeps until the next runtime is due or until something wakes it: a new output, a mode change, a frame request or the GPU finishing a frame. It never waits for a window to show a frame.
 
-While it runs, the scheduler holds the system timer at 1 ms (`timeBeginPeriod` on Windows). Without this, its sleeps would wake on Windows' 15.6 ms tick, which capped every viewport at 64 Hz. For each frame it gives the renderer its output's interval as the frame budget (`GpuRenderer::set_frame_budget`, which Helio exposes as `PassContext::frame_budget_ms`), so passes that stream work in can keep the display's pace.
+While it runs, the scheduler holds the system timer at 1 ms (`timeBeginPeriod` on Windows). Without this, its sleeps would wake on Windows' 15.6 ms tick, which capped every viewport at 64 Hz. For each frame it gives the renderer a frame budget: the interval of the rate limit, or the output's interval when there is no limit (`GpuRenderer::set_frame_budget`, which Helio exposes as `PassContext::frame_budget_ms`). Passes that stream work in use the budget to keep the display's pace.
 
 Pulsar deliberately has no render loop per viewport. Loops on one device would contend for the same queue and submit lock and would gain no parallelism. The file `architecture/raw-threads-allowed.txt` therefore lists no render loop. Godot's `RenderingServer` likewise draws all viewports in order each frame, and other engines draw every viewport from a single render thread.
 
@@ -176,10 +176,15 @@ One module decides the frame rate of every runtime (`render_runtimes/pacing.rs`,
 |---|---|
 | Hidden tab or collapsed panel | Nothing. The runtime is quiet, its task idle and it has no timer. |
 | Window minimized | Nothing, in the same way. |
-| Window not focused | At `editor.viewport.unfocused_fps` (default 8; 0 pauses). |
-| Focused, `Interactive` | At the output's pace. A frame is interactive when the camera moved, the scene's revision changed, an editor command is pending, content is streaming in, the temporal resolve is settling, or there was a resize. |
-| Focused, `Ambient` (only content that moves on its own, such as wind, water and particles) | At `editor.viewport.ambient_fps` (default 15; 0 means run freely at the output's pace). |
+| Window not focused, with nothing being measured | At `editor.viewport.unfocused_fps` (default 8; 0 pauses). |
+| Shown, `Measured` (a camera flight is running, `render::camera_flight`), focused or not | At full rate, because the unfocused rate would measure the policy instead of the frame. |
+| Focused, `Interactive` | At full rate. A frame is interactive when the camera moved, the scene's revision changed, an editor command is pending, content is streaming in, the temporal resolve is settling, or there was a resize. |
+| Focused, `Ambient` (only content that moves on its own, such as wind, water and particles) | At `editor.viewport.ambient_fps` (default 15; 0 means full rate). |
 | Focused, `Idle` (the renderer found nothing to draw and skipped the frame) | A 60 Hz poll for the next change, with no GPU work and no published frame. |
+
+**Full rate** is `editor.viewport.max_fps`. The default, 0, sets no limit, and the profiler's `uncap_frame_rate` option lifts any limit. With no limit, the frames in flight pace the runtime, so it draws as fast as the GPU does. The display is not a limit: the window presents without waiting (see [UI compositor thread](/docs/engine-dev/editor/ui-compositor)) and shows the newest frame. Frames above the refresh rate cost GPU time and power, and they shorten the time from an input to the picture that shows it.
+
+A limited frame is timed from when the previous one was due and not from when the scheduler woke for it (`pacing::Cadence`). Late wakes therefore do not add up, and a limit of 60 gives 60 frames per second.
 
 When `editor.viewport.hidden_release_seconds` is above 0 (the default, 0, turns it off), a tab that has been hidden for that long also frees its renderer's GPU resources (the state becomes `Stopped`; see `scheduler::hidden_step`). A tab that starts hidden builds its renderer only when shown, and showing a released tab builds the renderer again.
 
@@ -199,9 +204,9 @@ Once a heavy runtime has stood aside for `BACKGROUND_STARVE_LIMIT` (1 second), i
 
 The trade-off of the 1 second floor is that a heavy background view updates about once a second while another is in use, and each update holds up the interactive view for that one frame, a visible hitch as long as the heavy frame, once a second for each heavy view. A longer limit would hitch less but look more frozen.
 
-### Measuring at the display's pace
+### Measuring at full rate
 
-To measure GPU time at the display's pace without changing the shared setting, start the editor with the environment variable `PULSAR_VIEWPORT_AMBIENT_FPS=0`. Any rate is accepted. It is read once at startup, applies to that process only and is never saved (`pacing::ambient_fps_override`).
+To measure GPU time at full rate without changing the shared setting, start the editor with the environment variable `PULSAR_VIEWPORT_AMBIENT_FPS=0`. Any rate is accepted. It is read once at startup, applies to that process only and is never saved (`pacing::ambient_fps_override`).
 
 ## Known issues
 

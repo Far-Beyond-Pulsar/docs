@@ -81,6 +81,10 @@ The **renderer** publishes from `engine_backend/src/services/renderer_findings.r
 
 **Streaming** findings come from `ui_core/src/app/findings/performance.rs`. They cover textures drawn below full detail so that they fit the texture video memory budget, an asset cache that keeps rebuilding what it has evicted, and an asset that needs more memory to load than the entire load budget (`streaming.load_budget_mb`).
 
+### Graphics device
+
+`ui_core/src/app/findings/device.rs` compares Hardware Ray Queries in the editor's device settings with the same setting in the project's. When one is on and the other is off, the editor and a build light interiors differently (see [Settings](/docs/engine-dev/foundations/settings)). The finding is a Project one, says which side to change and opens that settings window.
+
 ### Textures
 
 Three sources in `helio_component` concern textures. Each is a `FindingSource`.

@@ -171,6 +171,8 @@ One schema, `pulsar_settings::renderer_device`, is deliberately registered under
 
 Both offer the graphics backend, GPU preference, hardware ray queries, static BLAS build, Video Memory Blocks (`memory_blocks`, which is how much memory the device takes from the driver at a time, small by default) and maximum frame latency. `engine_state::settings::DevicePolicy` reads one of the two and the host passes it to `render_runtimes::request_engine_device`. Nothing inside the device factory reads a namespace, so a game can never be created with the editor settings of the developer's machine, or fall back to defaults because of them.
 
+When Hardware Ray Queries differs between the two, the editor and a build do not look alike. Without it, no ray meets a mesh, so sky light passes through walls and interiors come out brighter. The Problems panel lists the difference (`ui_core/src/app/findings/device.rs`).
+
 ## The startup compatibility notice
 
 The editor may show a notice about known compatibility issues when it starts. The setting `editor.compatibility.dismissed_issues` (a comma-separated list of issue IDs, on the Startup page) is what the notice's "Don't show this again" option writes. An issue from `ui_loading_screen/data/known_issues.json` that is listed there no longer opens the notice, while any other still does. A scripted run can skip the notice without saved settings by using `--skip-compatibility-notice` or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`; the matched issues are then logged.
@@ -192,22 +194,23 @@ Settings on the Viewport page (`editor.viewport`) decide how often a visible vie
 
 | Key | Default | What it does |
 |---|---|---|
+| `max_fps` | 0 | The most frames per second that a viewport draws. 0 sets no limit: the viewport draws as fast as the GPU can, and the window shows the newest frame without waiting for the display. Set it to the display's refresh rate or less to save power. |
 | `reduce_unfocused` | true | A visible viewport in a window that does not have focus draws at `unfocused_fps`. When off, it is paced like a focused window, which is useful for watching a second editor in a shared session. |
 | `unfocused_fps` | 8 | Frames per second drawn by a visible viewport whose window is not focused. 0 pauses it until the window is focused again. A minimized window and a hidden tab always draw nothing. |
-| `ambient_fps` | 15 | Frames per second drawn by a focused viewport when only content that moves on its own is changing (wind, water, particles). 0 keeps the display's rate, so the viewport runs freely. A camera move, an edit or streaming content is always drawn at the display's rate. |
+| `ambient_fps` | 15 | Frames per second drawn by a focused viewport when only content that moves on its own is changing (wind, water, particles). 0 means full rate. A camera move, an edit or streaming content is always drawn at full rate, which is `max_fps`. |
 | `hidden_release_seconds` | 0 | How long a level tab may stay hidden before its renderer's video memory is freed. The scene stays, and showing the tab builds the renderer again, which takes seconds. While above 0, tabs that start hidden are built only when shown. 0 keeps every tab's renderer built. |
 
 A further setting, `snap_typed_values` (off by default; labelled "Snap typed positions" in the Location snap popover), rounds a position that is typed into the properties panel (on Enter or on leaving the field), or stepped by its buttons, to `location_snap`. This is the step that dragging a gizmo already snaps to.
 
 ### Field of view
 
-`rendering.camera_fov_y_degrees` is a live project setting, from 20 to 120 with a default of 45. It is the vertical field of view of the editor's level viewport. It belongs to the `RENDERER` group in `helio-settings` and is read every frame through `SceneRenderer::viewport_fov_y` in `frame_steps.rs`. Game cameras keep their own field of view. The forest reference A/B comparison sets it to 60.
+`rendering.camera_fov_y_degrees` is a live project setting, from 20 to 120 with a default of 45. It is the vertical field of view of the editor's level viewport and of a game's free camera, which shows a level that has no camera of its own, so Play shows what the viewport showed. It belongs to the `RENDERER` group in `helio-settings` and is read every frame through `SceneRenderer::plain_lens`, together with the near and far planes that both use. Game cameras keep their own field of view. The forest reference A/B comparison sets it to 60.
 
 A camera lens that drives the field of view overrides this setting (see the [lens page](/docs/engine-dev/rendering/lens)). The viewport's performance overlay shows the field of view being drawn and what set it, for example `FOV 45.0° (project)` or `FOV 27.0° (lens)`, taken from `RendererDetails::field_of_view`.
 
 ### Compositor thread
 
-`editor.ui.compositor_thread` (off by default, needs a restart, Windows only) runs the user interface framework's compositor thread. `engine/src/compositor.rs` reads it before the GPUI application is built and lists the thread in the Tasks window. Setting `WGPUI_COMPOSITOR_THREAD=1` turns it on for a single run.
+`editor.ui.compositor_thread` (on by default, needs a restart, Windows only) runs the user interface framework's compositor thread, which acquires, draws and presents every window so that the user interface thread does not wait for the display. `engine/src/compositor.rs` reads it before the GPUI application is built and lists the thread in the Tasks window. Setting `WGPUI_COMPOSITOR_THREAD=0` turns it off for a single run.
 
 ## Texture streaming settings
 

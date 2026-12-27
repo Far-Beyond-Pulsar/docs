@@ -1,25 +1,34 @@
 ---
 title: "UI compositor thread"
-description: "How wgpui presents windows from a separate thread so a busy UI thread does not stall the 3D viewport."
+description: "How wgpui presents windows from a separate thread, so that neither the UI nor the 3D viewport waits for the other or for the display."
 order: 51
 ---
 
-Without a compositor, one thread builds the UI, encodes it, submits it, presents it and hands the viewport its frame. If the UI thread is busy, the 3D viewport stalls with it: the Helio producer cannot have its frame consumed and falls back to a 100 ms wait. The **compositor thread** takes presentation away from the UI thread.
+Without a compositor, one thread builds the UI, encodes it, submits it, presents it and hands the viewport its frame. The UI thread then waits for the display on every frame, and a busy UI thread delays the picture of the 3D viewport. The **compositor thread** takes presentation away from the UI thread.
 
-It is **built and off by default**. Turn it on with the editor setting `editor.ui.compositor_thread` (shown as "Compositor thread (experimental)"; needs a restart; Windows only) or for one run with `WGPUI_COMPOSITOR_THREAD=1`. The editor's part is `crates/core/engine/src/compositor.rs`; the framework's part is in `crates/ui/wgpui/src/platform/cross/`.
+It is **on by default on Windows**, the only platform that has it. To turn it off, use the editor setting `editor.ui.compositor_thread` (a change needs a restart), or set `WGPUI_COMPOSITOR_THREAD=0` for one run. The editor's part is `crates/core/engine/src/compositor.rs`; the framework's part is in `crates/ui/wgpui/src/platform/cross/`.
 
 ## Design
 
 One **compositor core** owns every window's swapchain and renderer. It has two drivers, and both run the same code:
 
-- **Inline** runs on the calling thread. It is the default and is used by tests and the web.
-- **Threaded** runs on one thread named "UI compositor".
+- **Threaded** runs on one thread named "UI compositor". It is the default on Windows.
+- **Inline** runs on the calling thread. Linux, macOS, the web and tests use it.
 
-The UI thread hands over an immutable shared scene in a **frame packet**; no primitive is copied. The newest packet wins. The UI never acquires, submits, presents or configures a swapchain, and waits on the compositor only for a bounded time at window close (500 ms), renderer queries (250 ms) and shutdown (2 s).
+The UI thread hands over an immutable shared scene in a **frame packet**; no primitive is copied. The newest packet wins. The UI never acquires, submits, presents or configures a swapchain, and waits on the compositor only for a bounded time at window close (500 ms), renderer queries (250 ms), shutdown (2 s) and each step of a window resize on Windows (100 ms), where it waits so that the content keeps up with the window's edge.
 
 The compositor **acquires a swapchain image first, then takes the newest packet** (late latch). When only an external surface (such as the viewport) has a new frame, it redraws the packet it drew last. Viewport producers wake the compositor directly instead of going through the event loop, which is what lets frames keep coming while the UI is stalled.
 
 The UI is **paced by the compositor**: it may build a new scene only when it has a credit, meaning the previous packet was taken. Without this, idle redraws would build scenes far faster than the screen shows them.
+
+### Presenting without waiting
+
+The UI and an embedded renderer each display at whatever rate they reach. Four choices make that possible:
+
+- **The viewport does not wait for the window.** A new viewport frame replaces one that the window has not shown. Only the number of frames in flight on the GPU limits the viewport, and `editor.viewport.max_fps` if you set it (see "Frame policy" on the [render runtimes page](/docs/engine-dev/rendering/render-runtimes)).
+- **The window does not wait for a refresh.** It presents with `Mailbox` where the surface offers it, and with `Fifo` otherwise. With `Mailbox`, a frame replaces the one still waiting for the display. The environment variable `GPUI_PRESENT_MODE` overrides the choice.
+- **The same picture is not drawn twice.** A surface frame that is announced while the compositor waits for a swapchain image is answered by the frame that it then draws.
+- **On Direct3D 12, the compositor thread still waits for the frame-latency signal** of DXGI, the Windows presentation layer (wgpu's `Dx12UseFrameLatencyWaitableObject::Wait`). Keep that wait. Without it, in one run each of `None` and `DontWait`, the viewport fell to 27 and 26 frames per second with the GPU busy 21% of the time. The likely reason, which is not proven, is that the window's drawing then waits for its image on the GPU's queue, and the viewport's work waits behind it.
 
 Feedback (re-record requests, windows that need a new renderer) returns through a queue and an event loop wake.
 
@@ -29,7 +38,7 @@ Feedback (re-record requests, windows that need a new renderer) returns through 
 | Compositor | Swapchain and renderer per window, encode, upload, submit, present, export copies, capture readback |
 | Helio scheduler | Unchanged; it draws viewports into the surface registry's triple buffer |
 
-One compositor thread serves all windows, so under `Fifo` one window's blocking acquire can delay the others.
+One compositor thread serves all windows, so where only `Fifo` is available one window's blocking acquire can delay the others.
 
 ## Ownership and safety rules
 
@@ -68,7 +77,7 @@ The goal the design must meet is that with the UI thread stalled for 50 ms on pu
 
 ## Not built or not verified
 
-- Making the threaded driver the default. This waits for a gate recording in the editor, then hands-on checks of resize, popouts, device loss, captures, VR panels, IME, live resize, minimise, monitor moves and fullscreen.
+- Hands-on checks of the threaded driver for device loss, VR panels, IME (input methods for writing systems such as Japanese), monitor moves and fullscreen. Resizing, minimising, a second window and closing were checked in the editor on Windows.
 - Linux, macOS and web support for the threaded driver (web is always inline). On macOS, surface creation must stay on the main thread.
 - Deleting the old UI-side re-present paths once the threaded driver is proven.
 - Presenting the viewport as its own operating system composition surface. This is possible only on DX12 (with a composition visual), not on the default Vulkan backend, and would break backdrop blur, texture exports, captures and clipping over the viewport.
