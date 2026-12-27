@@ -52,15 +52,17 @@ A copy of the level (Save as Default, or the snapshot that Play in Editor runs) 
 
 The **Regions** tab of the level editor shows a split level from above, as squares of 512 m. A click opens or closes one. An object is in the region its topmost parent stands in, so what belongs together opens together. No file says which region an object is in.
 
+What has no place is in no region and is always open: the sun, a sky, music, a camera or a script on an object with nothing around it. An object has a place as soon as one component on it, or on something under it, says how far it reaches (see [Which objects may stream](/docs/engine-dev/scene-data/level-streaming#which-objects-may-stream)). A save works this out and writes `placeless` in the descriptor of the topmost object.
+
 What is in a closed region is only in its files. The Hierarchy lists it in grey as "not open", and **Open Region** in its menu opens where it is. A region closes only while the level has no unsaved change, so what is closed always equals its file.
 
 - Which regions are open does not show in the files. A save leaves the files of closed objects alone, and a new object gets the place among its siblings that it would get with everything open.
 - An undo or redo that needs a closed object opens its region first. While a save is running and regions are closed, undo waits.
-- Play in Editor and copies of the level (Save As, Save as Default) have the closed regions too. Play reads them into the editor's world first; Stop takes them out again.
+- Play in Editor and copies of the level (Save As, Save as Default) have the closed regions too. The task that prepares Play reads them into the editor's world first; Stop takes them out again.
 - A navmesh keeps its saved tiles where a region is closed, because the colliders to build them from are not there. When the region opens, its tiles are checked again. Something large that stands in a closed region and reaches into an open one is missing there meanwhile.
 - No region opens or closes while the level loads, saves or plays, or in a shared session.
 
-Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole.
+Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole, and so does one that was just split or converted.
 
 When a level opens, the files of its closed regions are not read, except for the descriptor at the start of each. The descriptors are kept in `.pulsar/cache/level_heads/`, so the next open reads only those that changed. A closed object whose file is damaged after its descriptor is therefore reported when its region opens, or by the check in the Problems panel. When something else is wrong with the files, the level is read as a whole.
 
