@@ -26,7 +26,21 @@ A plugin class opts in by declaring a reach in its `ClassSpec`:
 .class::<StaticMeshComponent>(ClassSpec { streams: Some(reach), ..Default::default() })
 ```
 
-The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static meshes, LOD groups, virtual geometry, lights and audio declare themselves.
+The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static meshes, LOD groups, virtual geometry and lights declare themselves.
+
+A class whose reach does not follow its object's scale declares `streams_metres` in place of `streams`. The audio plugin uses it, because a sound is heard as far from a small object as from a large one:
+
+| Component | Streams when |
+|---|---|
+| `AudioSourceComponent` | It loops and plays on start. Its reach is `max_distance` or `noise_reach`, whichever is larger. |
+| `AmbientSoundComponent` | It plays on start and has a radius. Its reach is the radius with the fade. |
+| `ImpactSoundComponent`, `FootstepComponent` | Always: they matter where their object does. |
+
+Such a reach does not count as size. What is large is seen from afar and comes in from further away; a sound comes in a little before it is heard, or at the load range if that is further.
+
+Every other sound stays. One that plays once would play again each time it returns, and one that a script starts would lose its place. A looping sound starts from the beginning when it returns, also when a script had stopped it: set `enabled` to false to silence one for good. Music, sound effects and voice chat stay too.
+
+Water stays in the world. It has no far stand-in, so a lake would vanish in plain sight, and what floats on it would fall.
 
 A class that bodies stand on or run into declares `solid` in place of `streams`:
 
