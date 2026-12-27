@@ -44,7 +44,21 @@ Shafts need to know, at points in mid-air, whether the canopy blocks the sun. Th
 - **`ray_fog.sun_maps`** (off by default) also compares lit samples against the sun's shadow maps, which do hold stored plants. This is how stored forests get shafts on ray-query devices. It costs the shadow atlas memory (160 MiB budget by default) plus the stored plants' face rows, and the shadow passes may cost considerably more than the march.
 - **On other devices**, or with `maps`, the march reads the sun's shadow cascades. There is no dedicated near shadow face.
 
-With the default 4 megatexel shadow update budget, each sun cascade is 1024 texels, so a texel is about 3 cm up to 16 m, 14 cm from 16 to 80 m and 34 cm beyond. Leaf gaps are 5 to 30 cm, so past 16 m the maps do not resolve them. A 2048 tile needs `update_megatexels` of at least 12.6. On the maps tier, entity trees past the second cascade are not in the maps unless `impostors.traced_shadow_first_cascade` is raised or `impostors.fog_shadows` is on. Near Clade plants cast no shadow yet.
+With the default 4 megatexel shadow update budget, each sun cascade is 1024 texels, so by arithmetic a texel is about 3 cm up to 16 m, 14 cm from 16 to 80 m and 34 cm beyond. Leaf gaps are 5 to 30 cm, so past 16 m the maps would not resolve them. A 2048 tile needs `update_megatexels` of at least 12.6. The solved sizes follow the view's depth range, so they are read from the statistics `ray_fog.sun_texel_mm_0` to `_3` (and `ray_fog.sun_tile_0` to `_3`) wherever the march reads the maps. Near Clade plants cast no shadow yet.
+
+The terrain's sun occlusion and the frame's sun transmittance (clouds) dim a sun sample on every tier, as they dim the volumetric fog's shafts (`ray_fog.sun_shading`). A device that binds only eight storage buffers marches the maps without the terrain term, and the Problems panel says so.
+
+### How far trees shade the shafts
+
+Ray fog has no reach of its own for tree shadows and gets no setting for one, because each tier already has its own.
+
+| Tier | Entity trees shade the fog | Set by |
+|---|---|---|
+| Ray queries | every mesh within 300 m of the eye, and farther ones while they span at least 1 degree | `ray_tracing.culling_radius`, `ray_tracing.culling_angle` |
+| Shadow maps | full meshes to 80 m (the two nearest cascades) | `impostors.traced_shadow_first_cascade` |
+| Shadow maps, past 80 m | only with the coarse sun map, to 512 m; off by default | `impostors.fog_shadows`, `impostors.fog_shadow_reach` |
+
+The 300 m of the ray tier is past the fog's default distance of 120 m, so nothing is capped there. On the maps tier the 80 m stays the default: farther map casters are redrawn as the camera moves, and the coarse map costs memory and a pass. Stored plants stay in every sun face.
 
 ## Settings
 
@@ -61,6 +75,7 @@ Project Settings, group `ray_fog`.
 | `sun_visibility` | auto | auto, maps |
 | `sun_maps` | off | |
 | `local_lights` | on | |
+| `sun_shading` | on | clouds and terrain dim the sun's shafts |
 | `temporal_blend` | 0.1 | 0.03 to 0.5 |
 | `flutter` | 0.1 | 0 to 0.3; a slow noise standing in for moving leaves |
 
@@ -72,7 +87,7 @@ Transparent surfaces do not receive ray fog in front of them.
 
 ## Debugging and cost
 
-Debug views 400 to 404 show the scatter alone, the shadow provider, taps used, cap hits and volumes. Statistics are `ray_fog.pixels`, `grid_pixels`, `taps`, `taps_cut`, `cap_hits`, `rays_cut`, `volumes`, `volumes_dropped`, `volume_rows_full`, `provider_maps`, `provider_rays` and `nonfinite`.
+Debug views 400 to 404 show the scatter alone, the shadow provider, taps used, cap hits and volumes. Statistics are `ray_fog.pixels`, `grid_pixels`, `taps`, `taps_cut`, `cap_hits`, `rays_cut`, `volumes`, `volumes_dropped`, `volume_rows_full`, `provider_maps`, `provider_rays`, `nonfinite` and, where the maps are read, `sun_texel_mm_0` to `_3` and `sun_tile_0` to `_3`.
 
 Measured on the probe scene (RTX 4090):
 

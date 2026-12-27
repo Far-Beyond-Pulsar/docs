@@ -34,7 +34,7 @@ The rules for merged levels are these. A level is kept only if it passes the cov
 
 A prototype should end in at most eight root clusters. When it does not, when no proxy passes, or when there is no mean look, the cook reports an error in the Problems panel (keys `clade-gate:prototype-roots:<i>`, `clade-gate:proxy` and `clade-gate:mean-look`).
 
-The cook also computes **crown sky occlusion**: how much of the sky the plant's own crown hides from each placement, so that leaves deep in the crown are darker, as they are in the plant's impostor.
+The cook also computes **crown sky occlusion**: how much of the sky the plant's own crown hides from each placement, so that leaves deep in the crown are darker, as they are in the plant's impostor. As in the impostor's bake, the cook's rays go through the holes of a cut-out leaf (and through the back of a one-sided one), so a leaf card hides only what its alpha test keeps. A material whose source holds no opacity, or whose cut-out only its graph makes, counts as its whole triangle.
 
 ## Thinning
 

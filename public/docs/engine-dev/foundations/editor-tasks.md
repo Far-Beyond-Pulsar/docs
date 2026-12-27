@@ -95,6 +95,12 @@ Setting `PULSAR_STRICT_UI_THREAD=1` makes a blocking call on the UI thread panic
 
 The fix for any of these reports is the same: move the work into `cx.in_task`. A view that needs "latest request wins" behaviour, where a refresh is requested while one is already running, keeps the task and a stale flag, as `refresh_folder_tree` in `ui_file_manager` does.
 
+### Writes, copies and documents
+
+A write that leaves the UI thread still has to happen in order, so it does not go to the task pool. `editor_task_queue::writes` has two threads for it. `write` and `write_to` put a save on the first, `copy` puts long work, such as copying a folder, on the second, so that a save does not wait behind a copy. Order is kept where it matters: a copy starts after every save asked for before it, and `write_to` names the paths it writes, so that a save of a file that is being copied runs after that copy. `wait` blocks until both threads are done, which quitting uses; `wait_for(path)` blocks until what a reader of that path must see is written.
+
+An editor that holds a file uses `ui_common::document_io`. `read` and `read_in` read off the UI thread, and the editor shows a loading view until the result is there, so nothing can be typed that the read would replace, and nothing half read can be saved. Dropping the returned task, as replacing it with a newer one does, discards the older result. `write` and `write_in` hand the outcome back to the editor, which marks the document saved only if the file holds what the document holds now.
+
 Two things are not covered yet. Observer and subscription callbacks are timed together as one "effects" piece rather than individually. Copies of GPUI inside dynamic plugin libraries have their own static variables, so their work is not measured.
 
 ## The Tasks window

@@ -33,6 +33,8 @@ When asked for usage, the snapshot also gathers *claims* (`VramClaim`). A claim 
 - **SceneDB** reports its own pools. Every variable-length pool that a `SceneGpuStore` creates joins a weak list in `pulsar_scenedb::gpu::vram_use`, with its capacity and its number of live elements taken from the pool's free list. A pool shared across the device (mesh geometry, SceneDB#90) is listed once however many scenes hold it.
 - **A plugin** submits a `VramProviderRegistration { origin, owner, claims }` from its root (using `pulsar_plugins::registration!`; the engine names no kind). The `claims` function runs about once a second while a tool is reading, off the user interface and frame threads.
 
+A cache that keeps GPU resources after their renderers are gone submits an `IdleGpuCacheRegistration { origin, name, release }` the same way. `release_idle_gpu_caches` runs them all: the editor before it loads a game library, and the library when the game stops, since nothing draws from that copy afterwards.
+
 Some things do not report usage yet and show only what is allocated, with use "not reported": SceneDB's row buffers (growable and dirty-tracked columns, where the capacity is known but live rows are not reported), Helio's pass buffers and the texture store. Each needs one claim in its owner.
 
 ## Replaced buffers
