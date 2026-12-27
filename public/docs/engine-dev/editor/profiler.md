@@ -6,6 +6,10 @@ order: 10
 
 A profiler records how long the parts of a program take, so that you can find out what makes it slow. Pulsar has one profiler for every kind of profiling: the editor, a running game and VR. It records events with the `profiling` library (Pulsar-Profiling, in `crates/external/pulsar-profiling`), stores them with `profiling_store` (in the same submodule) and shows them in the `ui_flamegraph` window.
 
+![The profiler window showing a recording of a game, with a frame strip, CPU and GPU lanes and a table of scopes](/docs/assets/profiling-and-problems/08-recording-timeline.png)
+
+*A recording of a game opened in the profiler.*
+
 The design follows an approved mockup of a "combined profiler". It has a strip of frames, lanes of activity, memory counters, arrows that show synchronisation, details for a frame, span or memory, and tabs of analysis.
 
 This page explains the performance budgets the profiler is held to, how data flows from the code being measured to the screen, how to read what you see, and what has not yet been verified.
@@ -101,6 +105,10 @@ flowchart TB
 
 **Scopes** are `ProfileEvent` values.
 
+![The list of processes the profiler can record, with the recording options of the selected game](/docs/assets/profiling-and-problems/06-profiler-targets.png)
+
+*The processes that can be recorded, and the options for the selected one.*
+
 **Records**, defined in `profiling_api::records`, are everything else:
 
 - `FrameMark` marks the frames of a named stream. `record_frame(stream, ms)` records one, and `record_frame_time` marks the stream called "Frame".
@@ -134,6 +142,10 @@ For queries, `sql::open` presents a `.pprec` file as the old `profile_events` ta
 ## The viewer
 
 The viewer (`ui_flamegraph::view`) stays fast by reading only what it needs.
+
+![The profiler viewer on a slow frame, with the Call tree tab open under the timeline](/docs/assets/profiling-and-problems/09-next-spike-call-tree.png)
+
+*The viewer on one frame, with the call tree below the timeline.*
 
 Opening a recording reads the index, strings, frames, memory totals and gaps, and keeps the coarsest levels pinned in memory. Scope data is read for each visible range into a cache with a budget of 256 MiB, which discards the least recently used data in batches.
 

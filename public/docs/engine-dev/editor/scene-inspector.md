@@ -16,6 +16,10 @@ The list of inspectable scenes is kept by `engine_backend::services::scene_direc
 
 The window has three panes.
 
+![The SceneDB Inspector with the Directional Light selected, its components listed and the Transform fields shown](/docs/assets/scene-inspector/01-inspector.png)
+
+*The SceneDB Inspector: objects on the left, the components of the selected entity in the middle and the fields of one component on the right.*
+
 The **Browser** pane lists what is in the scene, in four tabs: **Objects** (the object tree), **Entities** (all of them, by index), **Types** (component types, each of which opens to its entities) and **Archetypes** (the groups of entities that share the same set of components). Its search box matches words against names, stable ids and forms such as `12v1`. `has:Type` or `c:Type` searches by component, and `-term` excludes a term. The arrow keys, Page Up, Page Down, Home and End move the selection, and left and right close and open entries.
 
 The **Components** pane shows the identity of the selected entity (index, generation, bits, archetype, row, stable id and owner), then its components, then the components of each attached component instance.

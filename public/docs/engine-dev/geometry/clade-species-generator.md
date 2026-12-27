@@ -6,6 +6,10 @@ order: 55
 
 The species generator grows new plants that are already in the repeated-part form that [Clade](/docs/engine-dev/geometry/clade) needs. It exists because some species in the reference forest have no source asset at all, so scenes had to use stand-ins (an aspen for a pine, for example). Imported library plants can replace generated ones later through the same cook.
 
+![The Plant Species window with a Norway spruce preview and its growth parameters](/docs/assets/clade-species-generator/01-window.png)
+
+*The **Plant Species** window, opened from the Tools menu.*
+
 ## Using it
 
 The plugin is `pulsar.plant_species` (`plugins/vendor/plant_species`), marked `editor_only`, so a game never links it. It requires the meshes plugin. The command **Generate Plant Species** opens a panel with five presets, each in variants A, B and C. Height, crown radius, crown base, trunk radius and leaf area index can be changed within a range around the preset. The preview is a CPU still without textures, turned in steps of an eighth of a circle. "Open in Clade editor" opens the saved file.

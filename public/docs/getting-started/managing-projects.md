@@ -5,19 +5,19 @@ order: 4
 icon: LayoutGrid
 ---
 
-The Home screen lists every project you have opened or added. Each card shows a thumbnail when the project has one, its folder path and how long ago it was last open.
+The Home screen of Pulsar Hub lists every project you have opened or added. This page shows how to find a project, act on it and manage engine versions. Each project card shows a thumbnail when the project has one, its folder path and how long ago it was last open.
 
 ![The Hub's Home screen](/docs/assets/getting-started/hub-home.png)
 
 ## Search
 
-Type in the search box to filter the grid by name. The counter beside it reports the match count, for example `1 of 19 projects`.
+To filter the grid by name, type in the search box. The counter beside it reports the number of matches, for example `1 of 19 projects`.
 
 ![Searching projects](/docs/assets/getting-started/hub-search.png)
 
 ## Project actions
 
-Right-click a card for its actions:
+Right-click a card to see its actions:
 
 | Action | What it does |
 | --- | --- |
@@ -32,13 +32,15 @@ Right-click a card for its actions:
 
 ## Engine versions
 
-The **Versions** page in the sidebar lists every engine installed on this machine, with its size, install date and path. Each version offers launch, open-folder, remove and settings actions; **Install** fetches a release, and **Add src** registers a local source checkout as an engine you can build and run.
+The **Versions** page in the sidebar lists every engine installed on this machine, with its size, install date and path. Each version offers launch, open-folder, remove and settings actions. **Install** fetches a release. **Add src** registers a local copy of the engine's source code as an engine that you can build and run.
 
 ![The Engine Versions page](/docs/assets/getting-started/hub-versions.png)
 
-A project pins the engine it wants in `Pulsar.toml`. A plain version such as `0.3.0` is a minimum: the Hub launches the newest installed engine that satisfies it and offers to install one if nothing qualifies. The literal value `src` always uses your local source build.
+A project names the engine it wants in `Pulsar.toml`. A plain version such as `0.3.0` is a minimum. The Hub launches the newest installed engine that satisfies it and offers to install one if none qualifies. The literal value `src` always uses your local source build.
 
 ## Shortcuts
+
+The Hub has these keyboard shortcuts:
 
 | Shortcut | Action |
 | --- | --- |

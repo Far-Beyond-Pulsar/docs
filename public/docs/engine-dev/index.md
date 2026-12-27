@@ -7,6 +7,10 @@ icon: Wrench
 
 These pages are for people who work on the engine itself. They explain how Pulsar is put together, how to build it from source and how to change it. If you are only making a game with Pulsar, you do not need them, and you can turn developer docs off.
 
+![The level editor with the Overlays menu of the viewport open](/docs/assets/editor-tour/08-overlays-menu.png)
+
+*The level editor.*
+
 **If you are new here, read [Architecture](./architecture) first.** That single page explains how the engine, the renderer and the plugins fit together, and the rest of the pages build on it.
 
 ## Getting started

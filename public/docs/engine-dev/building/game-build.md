@@ -18,6 +18,10 @@ flowchart LR
   A --> B --> C --> D --> E
 ```
 
+![The Build Configurations window with the list of configurations and the settings of the Build configuration](/docs/assets/build-and-package/02-configuration-editor.png)
+
+*The build configurations of a project.*
+
 To *sync* a project is to generate the Cargo workspace it needs. To *cook* content is to convert assets into the form the game reads, and to *pack* is to put them into container files. The steps have these owners:
 
 | Step | Owner |

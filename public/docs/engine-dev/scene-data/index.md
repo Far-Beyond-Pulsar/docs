@@ -8,6 +8,10 @@ collapsed: true
 
 Everything in an open level, from a lamp's brightness to a tree's position, lives in one in-memory database. This section explains that database and the systems built directly on it. If you write components, load assets or read the scene from any other part of the engine, these are the pages you need.
 
+![A live scene shown in the SceneDB Inspector](/docs/assets/scene-data-index/01-inspector.png)
+
+*A live scene in the SceneDB Inspector.*
+
 ## Where to start
 
 Start with [Scene data](/docs/engine-dev/scene-data/scene-data), which describes how a scene is stored in SceneDB (the engine's database for scene objects), who writes to it, who watches it for changes and how it reaches the GPU. The [ECS](/docs/engine-dev/scene-data/ecs) page then describes the underlying entity component system, SceneDB's `World`, with its queries, change journals and schedule. The [Reflection system](/docs/engine-dev/scene-data/reflection) page explains how types describe themselves at run time, which is what lets the editor show and save a component it has never heard of.

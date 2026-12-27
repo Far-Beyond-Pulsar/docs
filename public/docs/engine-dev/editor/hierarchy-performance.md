@@ -6,6 +6,10 @@ order: 50
 
 The hierarchy panel lists every object in the level. Its rule is that an action should cost about as much as repainting the rows that changed: proportional to the rows on screen or to the objects that changed, never to the whole level and never quadratic. Selecting an object once froze the editor for about two seconds because the whole tree was rebuilt with quadratic lookups.
 
+![A level with 37 objects, its folders listed in the Hierarchy panel](/docs/assets/hierarchy-performance/01-hierarchy.png)
+
+*The Hierarchy panel of a level with 37 objects, grouped in folders.*
+
 Mature editors achieve this by storing parent-to-children order as data, keeping selection separate from "the scene changed", keeping a persistent row model that is patched from fine-grained events, and building UI only for visible rows.
 
 ## How it works now

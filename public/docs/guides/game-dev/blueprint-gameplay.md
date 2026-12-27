@@ -4,16 +4,18 @@ description: "Health, score, death and respawn, and overlap events"
 category: "game-dev"
 position: 21
 icon: "Gamepad2"
-lastUpdated: "2026-12-25"
+lastUpdated: "2026-12-26"
 ---
 
 # Gameplay with Blueprints
 
-Common game rules come as components and nodes: health, score, players and respawn. This guide gives a class health and a score, and respawns the player when it dies. Read [Blueprint basics](./blueprint-basics) first.
+Many games need the same rules, such as health, score, players and respawning. Pulsar provides these as ready-made components and nodes, so you do not have to build them yourself. This guide gives a class health and a score, and respawns the player when it dies. Read [Blueprint basics](./blueprint-basics) first.
+
+A **class** is a Blueprint that describes a kind of object. A **component** is a part you add to it that gives it data and abilities. A **node** is a step in the class's graph.
 
 ## 1. Add HealthComponent
 
-Open your class and click **Add Component** in the Components panel. A searchable list opens.
+A **HealthComponent** holds hit points and reports when they run out. Open your class and click **Add Component** in the Components panel. A searchable list opens.
 
 ![The component list](/docs/assets/blueprint-gameplay/01-add-component.png)
 
@@ -21,29 +23,40 @@ Type `health` and click **HealthComponent**.
 
 ![HealthComponent added](/docs/assets/blueprint-gameplay/02-health-component.png)
 
-Select it to see **Max Health**, **Health**, **Can Be Damaged** and **Spawn Protection** in Properties.
+Select the component to see its settings in Properties:
+
+| Setting | Meaning |
+|---|---|
+| Max Health | The most health the object can have |
+| Health | What is left. At 0 the object is dead and takes no damage or healing until it is revived |
+| Can Be Damaged | When off, damage does nothing. Healing still works |
+| Spawn Protection | Seconds after play begins, or after a revive, in which damage does nothing. 0 turns it off |
 
 ## 2. Add ScoreComponent and the On Died event
 
-Add **ScoreComponent** the same way. Its one setting is **Score**. Then right-click the graph, search `on died` and click **On Died**.
+A **ScoreComponent** holds points. Add it the same way. Its one setting is **Score**.
+
+An **event** is a node that starts part of the graph when something happens. **On Died** fires when health reaches 0. Right-click the graph, search `on died` and click **On Died**.
 
 ![ScoreComponent and the On Died node](/docs/assets/blueprint-gameplay/03-score-and-on-died.png)
 
 ## 3. Add Respawn Player
 
-Right-click the graph and search `respawn player`.
+To bring the player back, right-click the graph and search `respawn player`.
 
 ![Finding Respawn Player](/docs/assets/blueprint-gameplay/04-find-respawn.png)
+
+Click the result to add the node.
 
 ![The Respawn Player node](/docs/assets/blueprint-gameplay/05-respawn-node.png)
 
 ## 4. Wire and compile
 
-Drag from **Body** on On Died to **exec** on Respawn Player.
+The pins named **Body** and **exec** carry the order in which nodes run. Drag from **Body** on On Died to **exec** on Respawn Player. Respawn Player then runs when On Died fires.
 
 ![Connected](/docs/assets/blueprint-gameplay/06-wired.png)
 
-Set **Compile Mode: VM** (gear menu) and click **Compile**.
+Set **Compile Mode: VM** (gear menu) and click **Compile**. VM stands for virtual machine. The other mode, Rust, fails for a class with an event.
 
 ![Compiled](/docs/assets/blueprint-gameplay/07-compiled.png)
 
@@ -51,13 +64,15 @@ This page checks the graph up to a successful compile. Dying and respawning in a
 
 ## Triggers
 
-Search `overlap` to find the overlap events (group **Events/Physics**, for example **On BeginOverlap** and **On EndOverlap**), and the **Overlap Box** and **Overlap Sphere** queries. Overlap events come from physics: the objects need a physics collider, and the PhysicsComponent has a **Generate Overlap Events** setting. A working trigger volume was not built for this page.
+A **trigger** is an area or object that reacts when something enters or leaves it. To find the overlap events, search `overlap`. They are in the group **Events/Physics**, for example **On BeginOverlap** and **On EndOverlap**. The same search finds the **Overlap Box** and **Overlap Sphere** queries.
+
+Overlap events come from physics. The objects therefore need a physics collider, which is the shape that physics uses for an object. The PhysicsComponent has a **Generate Overlap Events** setting. A working trigger volume was not built for this page.
 
 ![Overlap nodes](/docs/assets/blueprint-gameplay/08-overlap-nodes.png)
 
 ## Score
 
-**Add Points** (ScoreComponent) raises the score.
+The **Add Points** node of ScoreComponent raises the score. A negative number lowers it.
 
 ![Add Points](/docs/assets/blueprint-gameplay/09-add-points.png)
 

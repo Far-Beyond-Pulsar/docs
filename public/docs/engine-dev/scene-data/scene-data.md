@@ -6,6 +6,10 @@ order: 1
 
 The *scene* is everything in an open level: the objects, their positions and names, and the components attached to them. In Pulsar, a database called SceneDB owns all of that state. This page explains how the scene is stored, who is allowed to write it, how other code watches for changes and how the data reaches the graphics card. Almost every engine feature reads or writes the scene, so these rules matter throughout the codebase.
 
+![The components of one scene object in the SceneDB Inspector](/docs/assets/scene-data/01-inspector.png)
+
+*What one object of a level is made of in SceneDB.*
+
 ## The closure ledger
 
 To make sure nothing is forgotten, the project keeps a *closure ledger*: one closed row for each component class, GPU schema, buffer, render pass and lifecycle call site. The engine's rows are in `crates/core/scene_inventory/ledger.toml`, and each plugin's rows are in its own `plugins/vendor/<dir>/ledger.toml` (Pulsar-Native#1606). The command `cargo test -p scene_inventory` checks the ledgers against the linked registries and the source tree, and checks that every row is in its owner's ledger.

@@ -86,7 +86,7 @@ Pulsar deliberately has no render loop per viewport. Loops on one device would c
 
 ### Building and rebuilding
 
-A renderer's first build can take seconds because pipelines are compiled, so it runs as a pooled task, **one build at a time**, so that the other runtimes keep drawing. Building one at a time also avoids contention in the graphics driver, which would occur if the viewports of a split layout built together. A pipeline swap rebuilds at the runtime's next frame boundary. A settings change that affects the render graph keeps the renderer (its host parts, derivations and loaded content) and rebuilds only the graph off the frame (`SceneRenderer::apply_graph_settings`, `helio::Renderer::reconfigure`), while the old graph keeps drawing.
+A renderer's first build can take seconds because pipelines are compiled, so it runs as a pooled task, **one build at a time**, so that the other runtimes keep drawing. Building one at a time also avoids contention in the graphics driver, which would occur if the viewports of a split layout built together. A pipeline swap rebuilds at the runtime's next frame boundary. A settings change that affects the render graph keeps the renderer (its host parts, derivations and loaded content) and rebuilds only the graph (`helio::Renderer::reconfigure`), off the frame where the host builds its pipelines in the background (the editor viewport and the game window), while the old graph keeps drawing. Each `SceneRenderer` records the settings its graph was built from and compares them at the start of a frame (`SceneRenderer::prepare_frame`), so the editor viewport, Play, a game's window, an embedded host and each eye of a headset follow a change.
 
 ### Locked renderers
 
@@ -121,6 +121,10 @@ Each runtime appears in the Tasks window as a persistent task without a thread o
 An in-editor game (one whose gameplay is scripts only) ticks on the user interface thread and is drawn on the scheduler's thread, straight into the Game tab's surface. The tick steps the simulation and the scene's subsystems, then leaves `FrameOrders` for the next frame (game time passed, the view target, whether the player is ejected, a level's pipeline change) and calls `want_frame()`. The runtime is `OnDemand`, so at most one frame is owed however fast the game ticks, and orders that nobody has drawn yet accumulate: a slow renderer draws the newest state once. The next tick can run while a frame is still being drawn, because the frame holds its turn with the scene while it prepares and uploads (`SceneLockExt::turn`). Ending the game waits for the frame in flight before the world is restored.
 
 A game library (native gameplay) has its own copy of the engine, so it draws inside its tick with a `DrivenRuntime`, and the editor copies its texture into the surface.
+
+![The Renderers tab of the Editor Tasks window listing two level viewport runtimes](/docs/assets/render-runtimes/01-renderers-tab.png)
+
+*The **Renderers** tab of the Tasks window, one row per render runtime.*
 
 ## Host-driven runtimes
 

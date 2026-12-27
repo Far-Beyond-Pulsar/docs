@@ -8,60 +8,66 @@ icon: "Map"
 
 # Editor tour and navigation
 
-The level editor is where you build a game's levels. This page shows what is where. To build something, continue with [Your first level](./first-level).
+The level editor is where you build the levels of a game. A **level** is one scene of your game with the objects in it. This page shows where each panel, menu and control is. To build something, continue with [Your first level](./first-level).
 
 ## The main window
 
+The picture shows the level editor with a cube selected.
+
 ![The level editor with a cube selected](/docs/assets/editor-tour/01-overview.png)
 
+The window is made of these parts:
+
 - **Menu bar** (top): File, View, Go, Search, Project, Assets, Tools, Window, Help.
-- **Run toolbar**: Play in Editor, the target device, pause, step and stop, game speed, Standalone and Publish.
-- **Editor tabs**: each open level or asset has its own tab.
-- **Level toolbar**: the tool mode, then Edit, Create, Tools, View, Go and Project menus, and the **Save** button on the right.
-- **Viewport** (centre): the 3D view, with its own toolbar for the transform tools, snap values, **Overlays**, the view mode (**Lit**) and camera speed.
+- **Run toolbar**: the controls for running your game, which are Play in Editor, the target device, pause, step and stop, game speed, Standalone and Publish.
+- **Editor tabs**: each open level or asset has its own tab. An **asset** is one piece of game content, such as a model or a material.
+- **Level toolbar**: the tool mode, then the Edit, Create, Tools, View, Go and Project menus, and the **Save** button on the right.
+- **Viewport** (centre): the 3D view. It has its own toolbar for the transform tools (move, rotate and scale), snap values, **Overlays**, the view mode (**Lit**) and camera speed.
 - **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object.
-- **Properties** (right): the selected object's name, transform and components. The **World** tab next to it holds settings for the whole level.
-- **Files** (bottom left): the project's files.
+- **Properties** (right): the name, transform and components of the selected object. The **transform** is its position, rotation and scale, and a **component** is a part that gives an object a feature. The **World** tab next to it holds settings for the whole level.
+- **Files** (bottom left): the files of your project.
 
 ## Tool modes
 
-The first menu of the level toolbar switches what the mouse does in the viewport: **Level Edit**, **Spline**, **Voxel Sculpt**, **Terrain**, **Foliage** and **Navigation**.
+The mouse has a different job in the viewport depending on what you are editing. The first menu of the level toolbar switches between these **tool modes**: **Level Edit**, **Spline**, **Voxel Sculpt**, **Terrain**, **Foliage** and **Navigation**.
 
 ![The tool mode menu](/docs/assets/editor-tour/02-tool-modes.png)
 
 ## Creating objects
 
-**Create** adds an object to the level: empty objects and folders, cameras, characters, lights, basic shapes, a sky, wind and 2D objects.
+The **Create** menu adds an object to the level. You can add empty objects and folders, cameras, characters, lights, basic shapes, a sky, wind and 2D objects.
 
 ![The Create menu](/docs/assets/editor-tour/03-create-menu.png)
 
 ## Tools and View
 
-**Tools** in the menu bar opens the profiler, memory and scene inspectors, the Git Manager, a terminal, the audio mixer and other windows.
+The **Tools** menu in the menu bar opens windows for looking into your project and working on it. They include the profiler, memory and scene inspectors, the Git Manager, a terminal and the audio mixer.
 
 ![The Tools menu](/docs/assets/editor-tour/04-tools-menu.png)
 
-**View** opens panels such as File Explorer and Problems, the Command Palette, and controls full screen and zoom.
+The **View** menu opens panels such as File Explorer and Problems, and the Command Palette. It also controls full screen and zoom.
 
 ![The View menu](/docs/assets/editor-tour/05-view-menu.png)
 
-The **Command Palette** lets you find an action by name.
+The **Command Palette** lets you find an action by its name, so you do not have to remember which menu holds it.
 
 ![The command palette](/docs/assets/editor-tour/07-command-palette.png)
 
 ## Project files
 
-Click **Files** at the bottom left, or press **Ctrl+Space**, to show or hide your project's files. Double-click a folder to open it, or a file to open its editor.
+To show or hide the files of your project, click **Files** at the bottom left or press **Ctrl+Space**. Double-click a folder to open it, or double-click a file to open its editor.
 
 ![The Files drawer](/docs/assets/editor-tour/06-files.png)
 
 ## Viewport overlays
 
-**Overlays** turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
+An **overlay** is information or a control drawn on top of the 3D view. The **Overlays** menu turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
 
 ![The Overlays menu](/docs/assets/editor-tour/08-overlays-menu.png)
 
 ## Moving the camera
+
+The table lists how to move the viewport camera with the mouse and keyboard.
 
 > These controls are taken from the editor's source. They were not exercised while writing this page.
 
@@ -75,9 +81,11 @@ Click **Files** at the bottom left, or press **Ctrl+Space**, to show or hide you
 | Drag with the middle button | Pan |
 | Mouse wheel in an orthographic view | Zoom |
 
-A right click without dragging opens the viewport's context menu.
+An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging opens the context menu of the viewport.
 
 ## Keyboard shortcuts
+
+The table lists the main shortcuts for selecting and transforming objects.
 
 > Taken from the editor's source. Only E and Esc were checked in the running editor.
 
@@ -89,4 +97,4 @@ A right click without dragging opens the viewport's context menu.
 | Esc | Deselect |
 | Ctrl+A | Select everything |
 
-Shortcuts apply to the viewport. If you are typing in a search box, click in the box first; otherwise the letters may switch tools instead.
+Shortcuts apply to the viewport. Before you type in a search box, click in the box. Otherwise the letters may switch tools instead.

@@ -8,7 +8,7 @@ icon: "Settings"
 
 # Project settings
 
-Project settings belong to the project and travel with it: which level the game starts in, how it renders, and each plugin's options.
+Project settings belong to the project and travel with it. They decide which level the game starts in, how the game renders and how each plugin behaves. A **plugin** is an add-on that gives the engine a feature. This page shows how to open the settings, change them and find them.
 
 ## Open the window
 
@@ -16,21 +16,21 @@ Choose **Project > Project Settings**.
 
 ![The Project menu](/docs/assets/project-settings/01-project-menu.png)
 
-The pages are listed on the left, with one group for plugins.
+The window lists its pages on the left, with one group for plugins.
 
 ## Choose what the game starts with
 
-The **Game** page has:
+The **Game** page has these settings:
 
 - **Default Level**: the level the game starts in. Play in the editor plays the open level instead.
-- **Included Levels**: other levels to ship. Add every level a script loads, because only listed levels and the assets they use are packaged.
-- **Game Instance**: a Blueprint class that is created before any level and stays across level loads.
+- **Included Levels**: other levels to ship. Only the listed levels and the assets they use are packaged, so add every level that a script loads.
+- **Game Instance**: a Blueprint class that the game creates before any level. It stays when the game loads another level, so it can hold data that must survive a level change.
 
 ![The Game page](/docs/assets/project-settings/02-game-page.png)
 
 ## Change a rendering setting
 
-The **Rendering** page covers upscaling, render scale, reflections and more. A setting that has no effect at present says so, as **Render Scale** does while **Upscaling** is Automatic.
+The **Rendering** page covers upscaling, render scale, reflections and more. **Upscaling** draws the picture at a lower resolution and then enlarges it. A setting that has no effect at present says so. For example, **Render Scale** says so while **Upscaling** is Automatic.
 
 ![The Rendering page](/docs/assets/project-settings/03-rendering-page.png)
 
@@ -38,25 +38,25 @@ Turn on **Screen Space Reflections**. A dot marks the changed setting, the arrow
 
 ![A changed setting](/docs/assets/project-settings/04-changed-setting.png)
 
-Rendering settings are saved in `.pulsar/project/rendering.toml`. Closing the window without saving discards your changes.
+The editor saves rendering settings in `.pulsar/project/rendering.toml`. If you close the window without saving, you lose your changes.
 
 ## Find settings
 
-Tick **Changed from default** to see only what this project changes. **Reset all** puts the listed settings back to default, after asking.
+To see only what this project changes, tick **Changed from default**. **Reset all** puts the listed settings back to default, after it asks you to confirm.
 
 ![Changed from default](/docs/assets/project-settings/05-changed-from-default.png)
 
-Or type in **Search settings**.
+To find a setting by name, type in **Search settings**.
 
 ![Searching for "reflection"](/docs/assets/project-settings/06-search.png)
 
 ## Plugin settings
 
-Plugins have their own pages under **Plugins**. For example, **NPCs** has the time NPCs may use per frame.
+Plugins have their own pages under **Plugins**. For example, the **NPCs** page has the time that NPCs, the characters the game controls, may use per frame.
 
 ![A plugin's page](/docs/assets/project-settings/07-plugin-page.png)
 
 ## Known limits
 
 - Some descriptions have uneven gaps in their text.
-- Editor preferences, such as the theme, are in Editor Settings, not here.
+- Editor preferences, such as the theme, are not on this page. They are in Editor Settings.

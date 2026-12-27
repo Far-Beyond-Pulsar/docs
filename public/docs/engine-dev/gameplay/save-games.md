@@ -24,6 +24,10 @@ A plugin takes no part in saving. Components are saved through reflection and se
 
 The nodes are in the Blueprint category Save Game.
 
+![A Blueprint graph in which an On Interacted event is wired to a Save Game node](/docs/assets/save-games/05-wired.png)
+
+*Saving from a Blueprint with the Save Game node.*
+
 | Node | Native function | What it does |
 |---|---|---|
 | Save Game | `save::save(slot)` | Saves to a slot, replacing what it held |
@@ -103,6 +107,7 @@ The only plugin that does this so far is `pulsar.fluids` (`plugins/vendor/fluids
 A level can hold only the objects near the viewer (see the [level streaming plan](/docs/engine-dev/scene-data/level-streaming)). A save still covers the whole level and is the same whether the level streams or not.
 
 - **Gone is not destroyed.** The tick reads the journals just before and just after cells come and go (`SaveFlow::around_streaming`), so what streaming did is distinguished from what play did. An object that arrived belongs to the level, one that left is not in the save, and one that play destroyed is in the save, even after its cell has left.
+- **What play changed is still there to be saved.** An object whose place, components or component values play changed does not leave with its cell, so a save made far away holds it.
 - **What the save mentions stays in the world.** The loaded level keeps out of its cells every object whose id appears anywhere in the save (`SaveData::strings`, `split_for_streaming(kept)`): the changed ones, what hangs under them and what a script variable refers to. The saved values are therefore written once and are not lost when the player walks away. The price is that these objects no longer stream out.
 - **The game continues from where it was seen.** The save holds the positions the level streamed around (`viewed_from`), and the cells around them are loaded before gameplay starts.
 
@@ -167,7 +172,6 @@ The following was measured on a 4-core cloud machine with a release build and no
 - **What physics keeps for itself**: contacts, stored joint impulses and sleep state. A rigid body's velocity is a field of its component and is saved, so a falling body keeps falling.
 - **Component references** in script variables. References to objects are saved.
 - Fields of a **Rust class** that are not `#[property]` and not serialized.
-- A value a script wrote into a component of a **streaming** object, once its cell left before the save. The running game has lost it too (this is phase 3 of the streaming plan).
 - The position in the component tree of a component **added during play**. It comes back on its object.
 
 There are also some edge cases when loading:

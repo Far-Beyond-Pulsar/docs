@@ -5,11 +5,13 @@ order: 2
 icon: Folder
 ---
 
-Every Pulsar project has a `Pulsar.toml` file. This is where you define your game's name, version and enabled plugins, along with any Rust dependencies your game needs.
+Every Pulsar project has a `Pulsar.toml` file. In it you define your game's name, version and enabled plugins, along with any Rust dependencies your game needs. This page shows which files you edit yourself and which files Pulsar creates.
+
+A few words come from Rust, the language of the engine. A **crate** is a Rust package of code. A **dependency** is a crate that your code uses. **Cargo** is the Rust tool that builds crates, and a Cargo **workspace** is a group of crates that are built together.
 
 ## Project settings
 
-Here is a minimal example of the project identity:
+Here is a minimal example that gives a project its name and version:
 
 ```toml
 [project]
@@ -21,6 +23,8 @@ The name and version are optional. If you omit them, Pulsar uses the folder name
 
 ## Where your files go
 
+The table lists the main files and folders in a project.
+
 | File or folder | What it is for |
 | --- | --- |
 | `Pulsar.toml` | Your project settings and plugin choices. |
@@ -31,4 +35,8 @@ The name and version are optional. If you omit them, Pulsar uses the folder name
 | `.pulsar/sdk/` | A local copy of the engine's development libraries. |
 | `.pulsar/build/` | Generated build files for compiling and running your game. |
 
-Pulsar maintains the generated workspace and build files when it synchronizes the project. Put your own Rust dependencies in the `[rust.dependencies]` section of `Pulsar.toml` so they are included when the workspace is generated.
+![The Files drawer showing the top folder of a project, with the assets, scene, scripts and src folders and Pulsar.toml](/docs/assets/editor-tour/06-files.png)
+
+*The top folder of a project in the Files drawer. Hidden items such as the .pulsar folder are not shown.*
+
+Pulsar maintains the generated workspace and build files when it synchronises the project, that is, when it brings them up to date with your settings. Put your own Rust dependencies in the `[rust.dependencies]` section of `Pulsar.toml`, so that the generated workspace includes them.

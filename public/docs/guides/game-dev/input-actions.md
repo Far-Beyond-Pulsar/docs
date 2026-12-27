@@ -1,0 +1,90 @@
+---
+title: "Input Actions and Mappings"
+description: "Bind keyboard, gamepad and steering wheel controls to actions your Blueprints hear"
+category: "game-dev"
+position: 31
+icon: "Keyboard"
+lastUpdated: "2026-12-26"
+---
+
+# Input actions and mappings
+
+An **input action** is something the player can do, such as sound the horn. An **input mapping** says which keys, buttons or axes do it. An **axis** is a control with a range of positions, such as a pedal or a stick. This guide makes a `horn` action on the H key.
+
+The two are separate assets for a reason. Your Blueprints listen to the action and never to a key, so you can change keys without touching a graph. You make the action first, then the mapping that binds a key to it. Last, you give the mapping to the player.
+
+## 1. Create the action
+
+Open the Files panel (**Ctrl+Space**), right-click an empty area and choose **New > Input > Input Action**.
+
+![The New > Input menu](/docs/assets/input/01-new-input-menu.png)
+
+Open the file you made. A banner says that the action was given an id. That message is expected for an action you have just made.
+
+![The action editor](/docs/assets/input/02-action-editor.png)
+
+## 2. Name it and choose when it fires
+
+Set **Script name** to `horn`. Leave **Reports** on **Bool**, which is the choice for a button because a button is either down or not.
+
+A **trigger** is the rule for when the action fires. With no trigger, the action fires every frame that the key is held. A horn should fire once per press, so press **Add trigger** and choose **Pressed**. The **Preview** shows what will happen.
+
+![The trigger list](/docs/assets/input/03-add-trigger.png)
+
+Press **Save**.
+
+![The saved action](/docs/assets/input/04-action-saved.png)
+
+## 3. Create a mapping
+
+Right-click again, choose **New > Input > Input Mapping** and open the file. The list on the left holds every action in the project and its plugins.
+
+![The empty mapping editor](/docs/assets/input/05-mapping-editor.png)
+
+## 4. Bind a key
+
+To **bind** a key is to attach it to an action. Search for `horn` and double-click it. A **binding** appears with no key, and the Issues panel says so.
+
+![A binding with no key](/docs/assets/input/06-binding-added.png)
+
+Click **Choose a key**. Search the list, or press **Listen for input** and use the control you want.
+
+![The key picker](/docs/assets/input/07-key-picker.png)
+
+Gamepad and steering wheel controls are in the same list. Searching for `wheel` shows the **Steering**, **Throttle Pedal**, **Brake Pedal** and **Clutch Pedal** of a steering wheel, and also the mouse wheel.
+
+![Wheel controls in the key picker](/docs/assets/input/08-key-picker-wheel.png)
+
+Pick **H** and press **Save**.
+
+![The finished mapping](/docs/assets/input/09-mapping-saved.png)
+
+## 5. Give the mapping to the player
+
+A mapping does nothing until it is active. It is active when an object with a **PlayerInputComponent** names it in **Mapping**. The World Settings of a level, or the project default described below, can also give a mapping to the player. The [vehicle guide](./vehicles) shows the **Mapping** field on a car.
+
+## 6. Hear it in a Blueprint
+
+In a class graph, right-click and search for `horn`. There are five events: **On input::horn.started**, **.ongoing**, **.triggered**, **.completed** and **.canceled**. Each has the outputs `value`, `x`, `y`, `z`, `elapsed` and `triggered_for`. The [force feedback guide](./force-feedback) uses `.triggered`.
+
+## Steering wheel settings
+
+Wheels differ in their range and in how they number their controls, so you can adjust them. **Project Settings > Plugins > Input** holds the default mapping and turns game controllers on or off.
+
+The same page holds the wheel settings. They are the range, steering lock, dead zones, pedal travel, which axis each control uses and which device to read. A **dead zone** is a small range of movement that the engine ignores.
+
+![Steering wheel settings](/docs/assets/input/10-steering-wheel-settings.png)
+
+Support for wheels depends on the platform, as the table shows.
+
+| Platform | Wheels |
+|---|---|
+| Windows | Read through DirectInput. Reading has been tried with a Logitech G29. Other layouts are untested |
+| Linux | Read through `/dev/input` (your user needs the `input` group) |
+| macOS | No wheel is read |
+
+## Known limits
+
+- The engine reads one wheel at a time.
+- A generic wheel may put a pedal on the wrong axis. In that case, set the axis in the settings.
+- Firing the action in Play was not checked for this guide.
