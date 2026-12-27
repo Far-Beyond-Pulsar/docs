@@ -91,6 +91,28 @@ Bodies normally find their ground loaded by the second rule. The first is for a 
 
 Only the cells' solid content counts, so a light or a mesh without a collider does not come in for a body nobody sees. A body that has not changed since the last tick is not looked up again.
 
+## Far stand-ins
+
+A static mesh with `impostor` on is drawn while its cell is out, from the same [impostor atlas](/docs/engine-dev/geometry/mesh-impostors) its object is drawn from at a distance. Nothing more is baked or stored, and there is no setting: a streaming level has stand-ins for every such mesh, up to the project's `impostors.draw_distance`.
+
+A stand-in goes only once its object is in the world with its geometry, and it is back in the step that removes the object, so the two may overlap for a frame but leave no gap. An object that play destroyed has no stand-in. A hidden object, a disabled component, a mesh that is cut away and a mesh that deforms never have one.
+
+Three limits follow from drawing the level as it was saved:
+
+- A stand-in stays where the level has it, even if play moves or hides a parent that remains in the world.
+- Stand-ins cast no shadows.
+- The atlas of every distinct mesh with a stand-in stays resident while the level runs, and so does its geometry in system memory.
+
+On the GPU a stand-in takes 216 bytes, and each view's cull reads all of them. The rows are relative to the frame's origin, so all are written again when the viewer crosses into another kilometre cell. Neither cost has been measured on a large level.
+
+A class of another plugin gets stand-ins by naming a maker in its `ClassSpec`:
+
+```rust
+.class::<StaticMeshComponent>(ClassSpec { stand_ins: Some(maker), ..Default::default() })
+```
+
+While the level is split into cells, on the worker, the maker is shown every component of its class that may stream, with its object's place in the world. What it makes is put on an entity of its own when streaming starts. From then on `ObjectsOut` tells it which objects are out.
+
 ## What play changes
 
 - An object comes back with the same `StableId`.
@@ -117,7 +139,7 @@ Pressing Play while the game runs keeps the Play snapshot the session began with
 - Colliders of the 2D physics plugin are not declared for streaming.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
 - The whole level is still read, parsed and split when it loads, and read and parsed again for each save, so load time and the memory peak of both grow with the level. Only the memory held while playing does not.
-- There is nothing beyond the load range. Impostors only draw what is in the world, so choose the range by what may disappear.
+- Beyond the load range only [far stand-ins](#far-stand-ins) are drawn. A mesh without an impostor, a light and a sound end there, so choose the range by what may disappear.
 
 ## The code
 
@@ -128,6 +150,7 @@ Pressing Play while the game runs keeps the Play snapshot the session began with
 | What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
+| Far stand-ins | `engine_backend::scene::level_streaming::stand_ins`; for meshes `meshes_component::stand_ins` and `helio_pass_impostor::StandIns` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |
 | Declaring a class | `ClassSpec::streams` or `ClassSpec::solid`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
@@ -145,4 +168,5 @@ An earlier version made the median frame much worse while cells moved. The cause
 - Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
 - Storing a level per cell in a package or in the project's cache, so that loading and saving read only the cells they need.
 - Letting a changed unit leave and return with its changes.
-- Multiplayer streaming sources, and far stand-ins for cells that are out.
+- Multiplayer streaming sources.
+- One merged stand-in for a whole cell, which meshes without impostors would need. Shadows from stand-ins.
