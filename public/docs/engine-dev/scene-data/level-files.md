@@ -60,7 +60,7 @@ What is in a closed region is only in its files. The Hierarchy lists it in grey 
 - A navmesh keeps its saved tiles where a region is closed, because the colliders to build them from are not there. When the region opens, its tiles are checked again. Something large that stands in a closed region and reaches into an open one is missing there meanwhile.
 - No region opens or closes while the level loads, saves or plays, or in a shared session.
 
-Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole. Opening a level still reads all of its files once, to know where everything is.
+Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole.
 
 When a level opens, the files of its closed regions are not read, except for the descriptor at the start of each. The descriptors are kept in `.pulsar/cache/level_heads/`, so the next open reads only those that changed. A closed object whose file is damaged after its descriptor is therefore reported when its region opens, or by the check in the Problems panel. When something else is wrong with the files, the level is read as a whole.
 
