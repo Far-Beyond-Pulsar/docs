@@ -1255,16 +1255,14 @@ html { font-size: 87.5%; }
   width: calc(var(--mark-width) + 32px);
   height: calc(var(--mark-height) + 6px);
   background: color-mix(in srgb, var(--accent) 58%, transparent);
-  border-radius: 4px 10px 6px 12px;
-  transform: rotate(-.7deg) skewX(-7deg);
   animation: heading-mark 2.8s .25s both;
   pointer-events: none;
 }
-/* The points give the stroke wavy edges; the right-hand ones travel as it is drawn. */
+/* Level, with ragged ends; the right-hand points travel as the stroke is drawn. */
 @keyframes heading-mark {
-  0% { clip-path: polygon(0% 14%, 0% 8%, 0% 12%, 0% 4%, 0% 92%, 0% 88%, 0% 97%, 0% 86%); opacity: 1; animation-timing-function: cubic-bezier(.45, .05, .4, 1); }
-  30%, 78% { clip-path: polygon(0% 14%, 31% 3%, 68% 11%, 100% 2%, 98% 90%, 63% 97%, 27% 88%, 1% 96%); opacity: 1; }
-  100% { clip-path: polygon(0% 14%, 31% 3%, 68% 11%, 100% 2%, 98% 90%, 63% 97%, 27% 88%, 1% 96%); opacity: 0; }
+  0% { clip-path: polygon(0px 6%, 0px 9%, 0px 4%, 0px 7%, 0px 22%, 0px 34%, 0px 50%, 0px 66%, 0px 80%, 0px 94%, 0px 91%, 0px 96%, 0px 92%, 0px 76%, 0px 62%, 0px 46%, 0px 32%, 0px 18%); opacity: 1; animation-timing-function: cubic-bezier(.45, .05, .4, 1); }
+  30%, 78% { clip-path: polygon(5px 6%, 31% 9%, 68% 4%, calc(100% - 4px) 7%, calc(100% - 0px) 22%, calc(100% - 7px) 34%, calc(100% - 1px) 50%, calc(100% - 9px) 66%, calc(100% - 2px) 80%, calc(100% - 6px) 94%, 63% 91%, 27% 96%, 3px 92%, 9px 76%, 1px 62%, 7px 46%, 0px 32%, 8px 18%); opacity: 1; }
+  100% { clip-path: polygon(5px 6%, 31% 9%, 68% 4%, calc(100% - 4px) 7%, calc(100% - 0px) 22%, calc(100% - 7px) 34%, calc(100% - 1px) 50%, calc(100% - 9px) 66%, calc(100% - 2px) 80%, calc(100% - 6px) 94%, 63% 91%, 27% 96%, 3px 92%, 9px 76%, 1px 62%, 7px 46%, 0px 32%, 8px 18%); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .doc-content .heading-mark::before { animation-name: heading-mark-still; }
