@@ -21,7 +21,7 @@ let runtime = render_runtimes::global().create(
         priority: 0,                        // higher draws first in a pass
         mode: UpdateMode::WhenVisible,
     },
-    renderer,                               // Arc<Mutex<GpuRenderer>>: scene, camera, mailbox
+    renderer,                               // Arc<Mutex<R>> where R: RuntimeRenderer
 );
 runtime.set_output(Arc::new(ui_helio_viewport::SurfaceTarget::new(surface, frames, refresh)));
 ```
@@ -36,12 +36,17 @@ The call returns a `RuntimeHandle`, which is cheap to clone and is how the owner
 | `resume()` | Draws again (after a stop, the renderer is built again as a task) |
 | `set_mode(mode)` | Sets `Always`, `WhenVisible`, `OnDemand(n)` or `Disabled`, which follow Godot's viewport update modes |
 | `request_frames(n)` | Asks an on-demand runtime for `n` more frames |
+| `want_frame()` | Asks for one frame unless one is already owed, for an owner that asks faster than frames are drawn |
 | `set_visible(bool)` | States whether the output is shown (for example, a tab in front); `WhenVisible` draws only then |
 | `set_before_frame(f)` | Sets a function called right before each frame on the scheduler's thread, for late input sampling |
 | `reset_history()` | Makes the next frame start its temporal history over |
-| `renderer()` | Gives the `GpuRenderer`, for what the owner drives (camera, selection, mailbox) |
+| `renderer()` | Gives the renderer as an `AnyRenderer`; an owner that drives a `GpuRenderer` (camera, selection, mailbox) keeps its own `Arc` |
 
 Dropping the last handle destroys the runtime, and its renderer is freed once any frame in flight has finished. A runtime whose origin's plugin is no longer enabled is destroyed when the set of plugins changes. `RenderRuntimes::shutdown` stops the scheduler and joins its thread.
+
+## What a runtime draws
+
+The scheduler draws anything that implements the `RuntimeRenderer` trait. `GpuRenderer`, the editor-style renderer with a scene, a camera and a mailbox, is one. `pulsar_game::game_view::GameView`, the picture of a Play-in-Editor game, is another. Only `render_frame_to_surface` has to be written; the other methods (building, freeing GPU resources, statistics) have defaults that do nothing.
 
 ## States
 
@@ -111,19 +116,27 @@ Every device is made by `render_runtimes::request_engine_device`. It takes an `e
 
 Each runtime appears in the Tasks window as a persistent task without a thread of its own (`editor_task_queue::PersistentTask`, category `render.runtime`). Its log holds what its renderer logs while drawing (the scheduler enters the task's span). Its phase is its state, and its heartbeat is one beat per frame drawn (idle while it deliberately draws nothing). Its details (`TaskContext::set_details`: owner, scene, size, mode, state, visibility, frame time and frame count) are what the Tasks window's **Renderers** view lists.
 
+## Play in Editor
+
+An in-editor game (one whose gameplay is scripts only) ticks on the user interface thread and is drawn on the scheduler's thread, straight into the Game tab's surface. The tick steps the simulation and the scene's subsystems, then leaves `FrameOrders` for the next frame (game time passed, the view target, whether the player is ejected, a level's pipeline change) and calls `want_frame()`. The runtime is `OnDemand`, so at most one frame is owed however fast the game ticks, and orders that nobody has drawn yet accumulate: a slow renderer draws the newest state once. The next tick can run while a frame is still being drawn, because the frame holds its turn with the scene while it prepares and uploads (`SceneLockExt::turn`). Ending the game waits for the frame in flight before the world is restored.
+
+A game library (native gameplay) has its own copy of the engine, so it draws inside its tick with a `DrivenRuntime`, and the editor copies its texture into the surface.
+
 ![The Renderers tab of the Editor Tasks window listing two level viewport runtimes](/docs/assets/render-runtimes/01-renderers-tab.png)
 
 *The **Renderers** tab of the Tasks window, one row per render runtime.*
 
 ## Host-driven runtimes
 
-A game draws its frame as the last step of its tick: it simulates, then draws what was simulated. This happens on the window's event loop in a standalone game, or on the editor's play-in-editor (PIE) tick. Such a renderer is a `DrivenRuntime`. The service lists it in the Renderers view (a persistent task with a heartbeat, its CPU time per frame and its size), and the controls still reach it: `begin_frame()` returns `None` while the runtime is paused, and the host then draws nothing. Moving a game's drawing onto the scheduler would split its tick across threads, as in the game and render thread split of some engines or Bevy's pipelined rendering. That would be a game loop design of its own and is not part of this service.
+A game draws its frame as the last step of its tick: it simulates, then draws what was simulated. This happens on the window's event loop in a standalone game, or on the play-in-editor (PIE) tick of a game library. Such a renderer is a `DrivenRuntime`. The service lists it in the Renderers view (a persistent task with a heartbeat, its CPU time per frame and its size), and the controls still reach it: `begin_frame()` returns `None` while the runtime is paused, and the host then draws nothing.
 
 ### Pacing in Play-in-Editor
 
-The Game tab (`game_viewport` in `ui_level_editor`) calls the game once per paint. While it has received no paint for 50 ms (because another tab is in front or the window is minimized), a timer on the same user interface thread calls the game about 60 times a second (`drive_unpainted`), so that every call keeps the one-thread contract of `pie_host.rs`.
+The Game tab (`game_viewport` in `ui_level_editor`) ticks the game once per window frame from `Window::on_next_frame` (`game_viewport/pump.rs`), on the user interface thread. The pump renders no view. It calls `Window::refresh_buffers` when a frame was published, so cached views are replayed, and notifies only when something the tab shows as elements changed: whether a game is running, the events overlay or the window's size, and every 2.5 seconds so that the surface element notices a new size. It does not use `request_animation_frame`, which notifies the tab and so re-renders every view above it on every frame.
 
-How often the host calls does not set the game's speed. `PieSession::tick_due` runs the fixed simulation steps that the wall clock owes (`pulsar_game::host_pacing`: none, one or several per call, making up at most 250 ms after a stall, with no catching up when a step takes longer than the time it simulates), and then draws once. A game that is not being painted does not draw: the host sends `control::SET_DRAWING` 0, which pauses its `DrivenRuntime`. The exception is the roughly 90 ticks that a requested screenshot takes (`viewport_screenshot` with `camera` set to `play`; see `game_viewport/screenshot.rs`).
+While the tab is hidden (the dock's `set_active` for it and for the level editor's tab) the pump stops, and after 50 ms a timer on the same thread calls the game about 60 times a second (`drive_unpainted`), so that every call keeps the one-thread contract of `pie_host.rs`. A minimized window runs no frame callbacks, so the timer takes over there too.
+
+How often the host calls does not set the game's speed. `PieSession::tick_due` runs the fixed simulation steps that the wall clock owes (`pulsar_game::host_pacing`: none, one or several per call, making up at most 250 ms after a stall, with no catching up when a step takes longer than the time it simulates). A game that nobody sees does not draw: the host sends `control::SET_DRAWING` 0. The exception is the roughly 90 ticks that a requested screenshot takes (`viewport_screenshot` with `camera` set to `play`; see `game_viewport/screenshot.rs`). An in-editor game draws those into its own picture on the user interface thread (`InEditorGame::draw_offscreen`), since nobody composites the surface.
 
 ## Who uses runtimes
 
@@ -131,7 +144,7 @@ How often the host calls does not set the game's speed. `PieSession::tick_due` r
 |---|---|
 | `HelioViewport` in `ui_level_editor` | "Level viewport" (priority 10) and each "Split viewport" (priority 5), in `WhenVisible` mode; visibility comes from the level editor's tab and the view's dock tab |
 | `PipelinePreview` in `render_bps` | "Render graph preview", `WhenVisible` on its panel |
-| `EmbeddedGame` in `pulsar_game` (PIE) | "Play in Editor", driven by the PIE tick |
+| `EmbeddedGame` in `pulsar_game` (PIE) | "Play in Editor": in-editor games on the scheduler, game libraries driven by the PIE tick |
 | The windowed app of `pulsar_game` | "Game window N", driven by the window's event loop |
 
 A level editor tab has one "Level viewport", so there are as many of these as there are level tabs. The editor starts with one tab (the project's default level), and opening another level adds a tab. Opening a level that already has a tab activates it, even while it is still loading (`SceneDomain::tab_file` names the level from the request onwards, while `current_scene` names it only once it is loaded). The "Render graph preview" belongs to a render graph's editor tab and not to a level. When a layout is restored, the startup level's live editor is given to the saved tab that names its level (`may_claim`), even when another level tab was saved ahead of it. The other level tabs sleep, with no runtime, until they are shown.
@@ -176,13 +189,13 @@ The dock tells it. `TabPanel` (from `wgpui-component`) tells every panel whether
 
 Owners tell the service about the window with `ui_helio_viewport::follow_window` (used by the level viewport and the render graph preview). It sets the presence immediately and on every change of activation, and a change wakes the scheduler. A window that is focused again therefore draws on the next pass with its renderer and pipelines exactly as they were, with nothing to rebuild and no hitch on the first frame.
 
-The modes other than `WhenVisible` (`Always`, `OnDemand`) and the driven game runtimes follow the owner's pace and not this policy. `PacingPolicy` is a pure function with tests (`pacing::tests`), and its settings are described in [Settings](/docs/engine-dev/foundations/settings). The renderer already knew whether it had anything new to draw (`detect_activity` looks at the SceneDB `World::revision`, the camera's velocity, pending editor commands, the temporal resolve's budget and the registered animated content). It now reports which kind of frame it drew, and the scheduler reads this after each draw.
+The modes other than `WhenVisible` (`Always`, `OnDemand`) and the game runtimes follow the owner's pace and not this policy. `PacingPolicy` is a pure function with tests (`pacing::tests`), and its settings are described in [Settings](/docs/engine-dev/foundations/settings). The renderer already knew whether it had anything new to draw (`detect_activity` looks at the SceneDB `World::revision`, the camera's velocity, pending editor commands, the temporal resolve's budget and the registered animated content). It now reports which kind of frame it drew, and the scheduler reads this after each draw.
 
 ### Heavy background views
 
 Because one thread draws every runtime, a slow viewport could delay the one you are using. A frame longer than `pacing::HEAVY_FRAME` (30 ms, measured by the scheduler) from a viewport that is not being used therefore stands aside while another runtime is being used (`pacing::heavy_turn`). A runtime counts as used (`Runtime::is_interactive`) when it is shown, its window is focused and its last frame was interactive. For example, a 70 ms forest frame under wind does not delay a 4 ms preview that is being dragged.
 
-Once a heavy runtime has stood aside for `BACKGROUND_STARVE_LIMIT` (1 second), it is overdue. A pass draws at most one overdue frame, the one that has waited longest, after every other frame of the pass (`pacing::Overdue`). So with `n` heavy background viewports, each draws within 1 second plus `n` passes, and between two frames of the interactive viewport there is at most one of theirs. Captures (`OnDemand`, `Always`), a headset's mirror and Play (a driven runtime) never stand aside, and when nothing is in use nothing does. A renderer that its owner holds at the moment of drawing keeps its turn.
+Once a heavy runtime has stood aside for `BACKGROUND_STARVE_LIMIT` (1 second), it is overdue. A pass draws at most one overdue frame, the one that has waited longest, after every other frame of the pass (`pacing::Overdue`). So with `n` heavy background viewports, each draws within 1 second plus `n` passes, and between two frames of the interactive viewport there is at most one of theirs. Captures (`OnDemand`, `Always`), a headset's mirror and Play (on demand, or driven) never stand aside, and when nothing is in use nothing does. A renderer that its owner holds at the moment of drawing keeps its turn.
 
 The trade-off of the 1 second floor is that a heavy background view updates about once a second while another is in use, and each update holds up the interactive view for that one frame, a visible hitch as long as the heavy frame, once a second for each heavy view. A longer limit would hitch less but look more frozen.
 
