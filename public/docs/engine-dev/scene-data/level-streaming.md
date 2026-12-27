@@ -222,7 +222,7 @@ A layer is on when the level starts, unless **Layers Off at Start** in the World
 | `streaming::is_layer_on(name)` | Whether it was asked to be on. |
 | `streaming::is_layer_ready(name)` | Whether the streaming has done what was asked. |
 
-Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off.
+Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off, and so does a server that keeps its world.
 
 An object whose class [does not stream](#which-objects-may-stream) stays in the world also when its layer is off. In a multiplayer session a layer that the server turns on or off is so for every player, also for one who joins later. What a client's own script turns on or off is so only on that machine, until the server says something else of the same layer. In a world of several zones it is so in all of them: the servers tell each other, and what was set last holds, also for a server that was away.
 

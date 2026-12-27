@@ -289,7 +289,7 @@ A player who leaves and comes back finds their character, with what it was carry
 
 ## A server that keeps its world
 
-A server can write its world to storage as it is played, so that the next server continues where the last one left off: the level, every object, the scripts and every player with what they own. Enable this with `--world FILE` or `--world postgres://user@host/database#name` (or the `PULSAR_WORLD` variable, because an address may contain a password). The `--level` option is for starting a new world. The internal design is described in [Saved games](/docs/engine-dev/gameplay/save-games) under "A server that keeps its world".
+A server can write its world to storage as it is played, so that the next server continues where the last one left off: the level, every object, the scripts, which layers of the level are on, and every player with what they own. Enable this with `--world FILE` or `--world postgres://user@host/database#name` (or the `PULSAR_WORLD` variable, because an address may contain a password). The `--level` option is for starting a new world. The internal design is described in [Saved games](/docs/engine-dev/gameplay/save-games) under "A server that keeps its world".
 
 - **A crash loses at most the seconds since the last save**, set by the `project.multiplayer` setting `keep_world_every_s` (5 seconds). A clean stop loses nothing.
 - **What belongs together stays together.** A save is the world at the end of one tick, written in one transaction. A trade that happened in one tick is there for both players after a crash, or for neither.
