@@ -134,6 +134,8 @@ A game draws its frame as the last step of its tick: it simulates, then draws wh
 
 The Game tab (`game_viewport` in `ui_level_editor`) ticks the game once per window frame from `Window::on_next_frame` (`game_viewport/pump.rs`), on the user interface thread. The pump renders no view. It calls `Window::refresh_buffers` when a frame was published, so cached views are replayed, and notifies only when something the tab shows as elements changed: whether a game is running, the events overlay or the window's size, and every 2.5 seconds so that the surface element notices a new size. It does not use `request_animation_frame`, which notifies the tab and so re-renders every view above it on every frame.
 
+A running game changes the world every frame. The World Settings panel, which watches the world for edits, rebuilds for those changes at most four times a second while a game plays, because a rebuild of a docked panel rebuilds every view above it.
+
 While the tab is hidden (the dock's `set_active` for it and for the level editor's tab) the pump stops, and after 50 ms a timer on the same thread calls the game about 60 times a second (`drive_unpainted`), so that every call keeps the one-thread contract of `pie_host.rs`. A minimized window runs no frame callbacks, so the timer takes over there too.
 
 How often the host calls does not set the game's speed. `PieSession::tick_due` runs the fixed simulation steps that the wall clock owes (`pulsar_game::host_pacing`: none, one or several per call, making up at most 250 ms after a stall, with no catching up when a step takes longer than the time it simulates). A game that nobody sees does not draw: the host sends `control::SET_DRAWING` 0. The exception is the roughly 90 ticks that a requested screenshot takes (`viewport_screenshot` with `camera` set to `play`; see `game_viewport/screenshot.rs`). An in-editor game draws those into its own picture on the user interface thread (`InEditorGame::draw_offscreen`), since nobody composites the surface.
@@ -182,6 +184,8 @@ One module decides the frame rate of every runtime (`render_runtimes/pacing.rs`,
 | Focused, `Idle` (the renderer found nothing to draw and skipped the frame) | A 60 Hz poll for the next change, with no GPU work and no published frame. |
 
 When `editor.viewport.hidden_release_seconds` is above 0 (the default, 0, turns it off), a tab that has been hidden for that long also frees its renderer's GPU resources (the state becomes `Stopped`; see `scheduler::hidden_step`). A tab that starts hidden builds its renderer only when shown, and showing a released tab builds the renderer again.
+
+While a game plays in the editor, hidden viewports are released after one second whatever that setting says (`render_runtimes/play.rs`), because the game has a renderer of its own and two copies of a large level do not fit on a small card. `editor.viewport.free_hidden_while_playing` (default on) turns this off. When a game is about to load, hidden viewports are freed at once and the load waits for them (`frees_pending`, at most five seconds), so that the two copies are not both held. For a game library, which has its own copy of every cache, the editor also empties its idle GPU caches first (`release_idle_gpu_caches`). A viewport that is shown beside the game keeps drawing. A released viewport builds again when it is shown, or in the background once the game has stopped, and shows the loading card until that build ends.
 
 ### How a runtime learns that its tab is hidden
 

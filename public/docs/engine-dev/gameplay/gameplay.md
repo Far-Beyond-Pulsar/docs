@@ -217,6 +217,8 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 |---|---|---|
 | Load Level | `game::load_level` | `level` (a string; the pin editor is the `.level` picker, `pin_type.level = LevelPath`). A level the player left is as they left it, and loading the current one restarts it |
 | Set Input Mode | `game::set_input_mode` | `mode` (`Game` or `UI`; a dropdown, `pin_type.mode = InputModeName`) |
+| Set Cursor Free | `game::set_cursor_free` | `free` (a boolean) |
+| Set Cursor Held | `game::set_cursor_held` | `held` (a boolean) |
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
 | Quit Game | `game::quit` | None |
 | Get Game Instance | `game::instance` | Result: the game instance's entity (null without one) |
@@ -230,6 +232,12 @@ The cap applies only to standalone windows, not the editor or Play-in-Editor. It
 #### Input mode
 
 The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
+
+#### Pointing with the mouse
+
+A standalone window captures the cursor on a left click in `Game` mode, and on Windows a hidden, captured cursor sits in the middle of the window. A game whose player points at things turns **Set Cursor Free** on (`GameControl::set_cursor_free`): gameplay input stays on, a click leaves the cursor alone, and `MouseMoved` carries its position. For the length of a camera drag, **Set Cursor Held** (`GameControl::set_cursor_held`) hides the cursor and holds it where it is (`CursorGrabMode::Locked`, or `Confined` and put back afterwards where a platform has no lock), while `MouseMoved` goes on with `dx` and `dy`. The window drops a hold when its focus changes, on Escape, on a switch to `UI` and when a level loads. The cursor then reappears where the drag began, unless the window has lost focus, in which case it is left where it is so that it does not move under another application. Play-in-Editor never grabs the cursor, so neither node changes anything there.
+
+While the cursor is captured or held on Windows, a mouse that reports absolute positions (remote desktop, some virtual machines and pen tablets) moves the view by the difference between its reports (`pointer.rs`).
 
 #### Flying in Play-in-Editor
 

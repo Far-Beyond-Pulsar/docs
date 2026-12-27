@@ -32,3 +32,4 @@ These pages go deeper into individual systems, including their limits and the ch
 - [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals): How portals draw their destination into the main frame, how the camera crosses them and what they cost.
 - [Level streaming: ordinary objects by distance](/docs/engine-dev/scene-data/level-streaming): How a level can keep only the objects near the viewer in the world, which objects may stream and what it costs.
 - [Physics and shared access to the scene](/docs/engine-dev/scene-data/physics-shared-access): How the physics step exchanges data with SceneDB, what it costs and what is needed to write without the scene-wide lock.
+- [Physics grids: moving interiors](/docs/engine-dev/scene-data/physics-grids): How things aboard a ship or a train are simulated in its frame, and what crosses the boundary.

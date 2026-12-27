@@ -10,7 +10,7 @@ This page follows a [Clade](/docs/engine-dev/geometry/clade) plant through a fra
 
 A stored foliage plant is drawn as a Clade when all of these are true: its layer has Virtual Geometry switched on, the setting `clade.enabled` is on, the plant is inside the impostor hand-over distance, its cooked plant is resident, and the cluster budget has room for it. `clade.enabled` does not depend on the project's virtual-geometry mode. With the mode off, the virtual-geometry machinery runs for Clade alone and ordinary meshes are drawn classically.
 
-A placed mesh object (a static mesh component) can also be drawn as a Clade if the setting `clade.mesh_objects` is on and the mesh already has a source. Nothing is derived for mesh objects. These use a virtual-geometry run of their own (`helio_mesh_api::VG_PLANTS`), and their shadows still come from the classic mesh.
+A placed mesh object (a static mesh component) can also be drawn as a Clade if the setting `clade.mesh_objects` is on and the mesh already has a source. Nothing is derived for mesh objects. These use a virtual-geometry run of their own (`helio_mesh_api::VG_PLANTS`), and their shadows still come from the classic mesh. Views through portals, which that run does not draw, keep the classic mesh. The run has a cluster budget: half of what one of its cluster bins holds, counted with every placement of a plant in view. The plants nearest the camera are drawn as Clades and an object past the budget draws its mesh. A source added while the level is open is found within a tenth of a second for each mesh still without one.
 
 ## Residency
 
