@@ -190,7 +190,7 @@ A layer is on when the level starts, unless **Layers Off at Start** in the World
 
 Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off.
 
-An object whose class [does not stream](#which-objects-may-stream) stays in the world also when its layer is off. In a multiplayer session a layer is turned on or off only on the machine whose script does it.
+An object whose class [does not stream](#which-objects-may-stream) stays in the world also when its layer is off. In a multiplayer session a layer that the server turns on or off is so for every player, also for one who joins later. What a client's own script turns on or off is so only on that machine, until the server says something else of the same layer. In a world of several zones, a script has to do it in each zone: the servers do not tell each other.
 
 ## In Play in Editor
 
@@ -249,6 +249,6 @@ Two other causes of single slow ticks were the indexes that find objects by id a
 
 - Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
 - Loading a saved game or a zone of a server from the cells of a package ([level files](/docs/engine-dev/scene-data/level-files)): both read the whole level.
-- Letting a changed unit leave in a multiplayer session or a kept world, and telling a client that joins late what changed in cells that are out.
-- Layers that a server turns on and off for its clients.
+- Letting a changed unit leave in a multiplayer session or a kept world. It stays in the server's world instead, which is how a client that joins late hears what changed.
+- Turning a layer on or off in all zones of a world at once.
 - One merged stand-in for a whole cell, which meshes without impostors would need. Shadows from stand-ins.
