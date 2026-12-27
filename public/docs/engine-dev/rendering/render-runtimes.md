@@ -183,6 +183,8 @@ One module decides the frame rate of every runtime (`render_runtimes/pacing.rs`,
 
 When `editor.viewport.hidden_release_seconds` is above 0 (the default, 0, turns it off), a tab that has been hidden for that long also frees its renderer's GPU resources (the state becomes `Stopped`; see `scheduler::hidden_step`). A tab that starts hidden builds its renderer only when shown, and showing a released tab builds the renderer again.
 
+While a game plays in the editor, hidden viewports are released after one second whatever that setting says (`render_runtimes/play.rs`), because the game has a renderer of its own and two copies of a large level do not fit on a small card. A viewport that is shown beside the game keeps drawing. A released viewport builds again when it is shown, or in the background once the game has stopped, and shows the loading card until that build ends.
+
 ### How a runtime learns that its tab is hidden
 
 The dock tells it. `TabPanel` (from `wgpui-component`) tells every panel whether it is the displayed tab, with one reconcile per frame based on what it last told each panel (`schedule_active_sync`, `reconcile_active`). A panel that has never been told anything is told its first state, true or false. This matters because a layout restore adds every tab and then sets the active index directly. A level viewport believes it is shown until told otherwise (`HelioViewport::editor_tab_active` starts as true), so without the reconcile the last tab of a group could draw at the unfocused rate behind another tab.
