@@ -8,52 +8,67 @@ icon: "Palette"
 
 # Materials
 
-A material describes how a surface looks. It is a graph of nodes that ends in **fragment_output**, with inputs such as `base_color`, `metallic`, `roughness`, `normal`, `emissive_color` and `opacity`.
+A **material** describes how a surface looks, for example its colour and how shiny it is. In Pulsar, you build a material as a graph. This guide darkens and then brightens the crate material that was made when you [imported the model](./importing-models).
 
-This example tints the crate material made when [importing the model](./importing-models).
+A material graph has a few parts. A **node** is one step, such as reading a texture or multiplying two values. A **texture** is an image that is wrapped onto a surface. A **pin** is a connection point on a node, and you drag from one pin to another to pass a value along.
+
+The graph ends in the node **fragment_output**, which collects the final values for the surface. Its inputs include these:
+
+| Input | What it sets |
+|---|---|
+| `base_color` | The colour of the surface |
+| `metallic` | Whether the surface behaves like metal |
+| `roughness` | How blurred or sharp reflections are |
+| `normal` | The direction the surface faces when it is lit, which adds fine detail |
+| `emissive_color` | Light that the surface gives off itself |
+| `opacity` | How solid or see-through the surface is |
 
 ## 1. Open the material
 
-In **Files**, double-click `crate.material`. The editor shows the **Material Preview** on the left, the graph in the middle and **Shader Details** on the right. The imported graph samples the crate texture into `base_color`.
+In **Files**, double-click `crate.material`. The editor shows the **Material Preview** on the left, the graph in the middle and **Shader Details** on the right. In the imported graph, a node reads the crate texture and passes its colour to `base_color`.
 
 ![The material editor](/docs/assets/materials/01-material-editor.png)
 
 ## 2. Compile to see the preview
 
-Click **Compile** (F7).
+To see what the graph produces, you must **compile** it, which turns the graph into a shader that the graphics card can run. Click **Compile** (F7).
 
 ![The compiled preview](/docs/assets/materials/02-compiled.png)
 
 ## 3. Add a node
 
-Right-click empty space in the graph to open the node **Palette**. Nodes are grouped by category, such as Color, Math, Noise and Texture.
+To change the colour of the crate, you add a node between the texture and `base_color`. Right-click empty space in the graph to open the node **Palette**. The Palette groups nodes by category, such as Color, Math, Noise and Texture.
 
 ![The node palette](/docs/assets/materials/03-add-node-menu.png)
 
-Type `multiply`, then click **color_multiply**.
+Type `multiply`, then click **color_multiply**. This node multiplies a colour by a number.
 
 ![Searching the palette](/docs/assets/materials/04-search-multiply.png)
+
+The new node appears in the graph. It has no effect yet, because nothing is connected to it.
 
 ![The new node](/docs/assets/materials/05-node-added.png)
 
 ## 4. Connect it
 
-1. Drag from the `result` pin of **sample_texture** to the `color` pin of **color_multiply**.
-2. Drag from the `result` pin of **color_multiply** to `base_color`. This replaces the old connection.
+The texture colour must pass through the new node on its way to `base_color`.
 
-Select **color_multiply**. In **Shader Details**, **Factor** starts at `0`, which makes the surface black. Set it to `0.5` for a darker crate.
+1. Drag from the `result` pin of **sample_texture** to the `color` pin of **color_multiply**.
+2. Drag from the `result` pin of **color_multiply** to `base_color`. The new connection replaces the old one.
+
+Select **color_multiply**. In **Shader Details**, **Factor** is the number that the colour is multiplied by. It starts at `0`, which makes the surface black. Set it to `0.5` for a darker crate.
 
 ![The connected node with Factor 0.5](/docs/assets/materials/06-connected.png)
 
 ## 5. Try another value
 
-Set **Factor** to `1.5` and click **Compile** again. The preview is brighter.
+A factor above 1 makes the colour brighter than the texture. Set **Factor** to `1.5` and click **Compile** again. The preview is brighter.
 
 ![A brighter preview with Factor 1.5](/docs/assets/materials/07-tinted-preview.png)
 
 ## 6. Save
 
-Click the disk button in the toolbar. The mark next to the material's name disappears.
+Click the disk button in the toolbar. The mark next to the material's name disappears, which shows that no changes are unsaved.
 
 ![The saved material](/docs/assets/materials/08-saved.png)
 

@@ -8,13 +8,15 @@ icon: "RefreshCw"
 
 # Hot reload
 
-**Hot reload** brings a change to your game's Rust code into the game while it runs. You save a file in `src/`, and the running game does the new thing with every object where it was. This guide turns it on, changes a spinning cube while it spins, and explains what happens underneath.
+**Hot reload** brings a change to your game's Rust code into the game while it runs. You save a file in `src/`, and the running game does the new thing with every object where it was. Without hot reload, you would have to build and start the game again to see each change. This guide turns it on, changes a spinning cube while it spins, and explains what happens underneath.
 
 Hot reload works for a game started with **Build & Run** on Windows or Linux, on the same computer as the editor. It runs one copy of the game, and a **Shipping** build never has it.
 
 ## Before you start
 
-You need a project with a Rust class that is placed in the level. [Writing game code in Rust](/docs/guides/rust-game-code) shows how to write one. This guide uses a cube that turns, with this class in `src/spinner.rs`:
+You need a project with a Rust class that is placed in the level. A **class** is a kind of object that you can place, with its own data and behaviour. [Writing game code in Rust](/docs/guides/rust-game-code) shows how to write one.
+
+This guide uses a cube that turns. Its class is in `src/spinner.rs`. The `tick` method runs every frame and adds to the angle of the cube:
 
 ```rust
 use pulsar::prelude::*;
@@ -44,7 +46,7 @@ impl Class for Spinner {
 
 ## Turn it on
 
-Hot reload is a step of a build configuration, and it is off by default. Open the list next to the play button and choose **Edit Configurations…**.
+Hot reload is a step of a **build configuration**, which is a saved list of what the editor does when you build and run. The step is off by default. Open the list next to the play button and choose **Edit Configurations…**.
 
 ![The list of build configurations with Edit Configurations at the bottom](/docs/assets/hot-reload/01-play-menu.png)
 
@@ -60,19 +62,21 @@ Press **Build & Run**. The first build takes longer than the ones without hot re
 
 ## Change the code
 
-Leave the game running. In `src/spinner.rs`, make the cube turn twice as fast:
+Leave the game running. In `src/spinner.rs`, make the cube turn twice as fast by changing the first line of `tick`:
 
 ```rust
 self.turned = (self.turned + self.degrees_per_second * delta_seconds * 2.0) % 360.0;
 ```
 
-Save the file. A few seconds later the cube turns faster, from the angle it was at. The game was not restarted. The **Build Dashboard** shows the game's log, which ends with the time the change took. On the computer these pictures were made on, it was a little over two seconds.
+Save the file. A few seconds later the cube turns faster, from the angle it was at. The game was not restarted.
+
+The **Build Dashboard** shows the game's log, which ends with the time the change took. On the computer these pictures were made on, it was a little over two seconds.
 
 ![The Build Dashboard, whose last lines say that the game runs the new code](/docs/assets/hot-reload/04-game-log.png)
 
 ## When the code does not compile
 
-Save a mistake, for example `self.turnd`. The game goes on with the code it had. The compiler's message is in the **Problems** panel, under **Project**.
+A mistake does not stop the game. To try it, save a misspelling, for example `self.turnd`. The game goes on with the code it had. The compiler's message is in the **Problems** panel, under **Project**.
 
 ![The Problems panel with the compiler error of a misspelled field](/docs/assets/hot-reload/05-compile-error.png)
 
@@ -80,7 +84,7 @@ Fix the line and save again.
 
 ## How it works
 
-The editor watches the `.rs` files in `src/` while your game runs. When you save, it compares the new source with the source the game is running, item by item, and picks one of two ways to apply the change.
+The editor watches the `.rs` files in `src/` while your game runs. When you save, it compares the new source with the source the game is running, item by item. An item is a piece such as a function or a type. The editor then picks one of two ways to apply the change, as the diagram shows.
 
 ```mermaid
 flowchart TD
@@ -94,13 +98,17 @@ flowchart TD
 
 ### A patch
 
-A patch keeps the game running. The editor compiles only your game's crate, links the new functions into a small library that uses the engine already inside your game, and sends it to the game. The game loads it between two ticks. Memory is not touched, so objects keep their values. The next time the engine calls a class, it calls the new code.
+A **patch** adds new code to the game and keeps it running. The editor compiles only your game's crate, which is the Rust package that holds your code. It links the new functions into a small library that uses the engine already inside your game, and sends the library to the game.
+
+The game loads the library between two ticks. A **tick** is one update step of the game, so no code is running while it changes. The patch does not touch the game's memory, so objects keep their values. The next time the engine calls a class, it calls the new code.
 
 ### A new start
 
-Some changes cannot be applied to objects that already exist. A new field, for example, changes how much memory an object needs. For these, the editor compiles first, then asks the game to save, ends it, builds it again and starts it from that save. The log says why, for example `Starting the game again from where it is: the struct Spinner in spinner.rs changed.`
+Some changes cannot be applied to objects that already exist. A new field, for example, changes how much memory an object needs. For these changes, the editor compiles first. It then asks the game to save, ends it, builds it again and starts it from that save. The log says why, for example `Starting the game again from where it is: the struct Spinner in spinner.rs changed.`
 
 A save keeps a class's `#[property]` fields and the scene. It does not keep private fields, so those start from their default values. See [Save Games](/docs/guides/game-dev/save-games).
+
+The table below shows which way each kind of change takes.
 
 | You change | What happens |
 |---|---|
@@ -111,9 +119,9 @@ A save keeps a class's `#[property]` fields and the scene. It does not keep priv
 
 ## Limits
 
-- **Keeping your place across a new start does not work in the current Windows build.** The game cannot write the save, logs `The game starts from the beginning, its state could not be saved`, and starts from the beginning. Patches are not affected.
-- A class that declares `requires(StaticMeshComponent)` currently makes **Build & Run** fail while it packs the content. Leave `requires` out and add the component to the object in the level instead.
-- Work your game stored before the patch keeps the old code: a closure or function pointer you keep, a `dyn Trait` object and a running thread.
+- **Keeping your place across a new start does not work in the current Windows build.** The game cannot write the save and logs `The game starts from the beginning, its state could not be saved`. It then starts from the beginning. Patches are not affected.
+- A class that declares `requires(StaticMeshComponent)` makes **Build & Run** fail while it packs the content. Leave `requires` out and add the component to the object in the level instead.
+- Work that your game stored before the patch keeps the old code. Examples are a closure or function pointer that you keep, a `dyn Trait` object and a running thread.
 - A patch is never removed from memory. After 200 patches the game is started again.
 - macOS and devices are not supported.
 - Changes to `scripts/` crates are not followed while the game runs.

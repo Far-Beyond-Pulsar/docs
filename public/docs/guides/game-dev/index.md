@@ -6,7 +6,7 @@ position: 1
 icon: "BookOpen"
 ---
 
-Step-by-step guides for making games. Screenshots are taken at 1920×1080.
+These guides take you step by step through making a game with Pulsar. Screenshots are taken at 1920×1080.
 
 ## Building levels
 

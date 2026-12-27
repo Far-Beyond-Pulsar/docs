@@ -4,20 +4,36 @@ import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { useInView } from "react-intersection-observer";
 
-// Monaco has no TOML grammar; its INI grammar reads TOML well enough.
-const LANGUAGES = { toml: "ini", bash: "shell", sh: "shell", text: "plaintext" };
+// Monaco's own grammars leave most names plain, so the text is coloured with the
+// same Prism tokens as the plain block, laid over a plain-text editor.
+function colour(editor, tokens) {
+  const model = editor.getModel();
+  const decorations = [];
+  let offset = 0;
+  const walk = (node, classes) => {
+    if (node.type === "text") {
+      const start = model.getPositionAt(offset);
+      offset += node.value.length;
+      if (!classes) return;
+      const end = model.getPositionAt(offset);
+      decorations.push({
+        range: { startLineNumber: start.lineNumber, startColumn: start.column, endLineNumber: end.lineNumber, endColumn: end.column },
+        options: { inlineClassName: classes },
+      });
+      return;
+    }
+    const own = (node.properties?.className || []).map((name) => `syntax-${name}`).join(" ");
+    node.children?.forEach((child) => walk(child, own || classes));
+  };
+  tokens.forEach((node) => walk(node, ""));
+  editor.createDecorationsCollection(decorations);
+}
 
 function defineTheme(monaco) {
   monaco.editor.defineTheme("pulsar-docs", {
     base: "vs-dark",
     inherit: true,
-    rules: [
-      { token: "comment", foreground: "8b949e", fontStyle: "italic" },
-      { token: "keyword", foreground: "ff9b96" },
-      { token: "string", foreground: "a5d6ff" },
-      { token: "number", foreground: "79c0ff" },
-      { token: "type", foreground: "d2a8ff" },
-    ],
+    rules: [],
     colors: { "editor.background": "#00000000" },
   });
 }
@@ -33,7 +49,7 @@ function readFont(element) {
  * A read-only Monaco editor as tall as its code. `children` is the plain
  * highlighted block, shown until the editor is ready.
  */
-export default function MonacoCode({ language, code, showLineNumbers, label, children }) {
+export default function MonacoCode({ tokens, code, showLineNumbers, label, children }) {
   const { ref, inView } = useInView({ rootMargin: "600px 0px", triggerOnce: true });
   const [element, setElement] = useState(null);
   const [font, setFont] = useState(null);
@@ -58,13 +74,14 @@ export default function MonacoCode({ language, code, showLineNumbers, label, chi
           <Editor
             height={height || 1}
             value={code}
-            language={LANGUAGES[language] || language}
+            language="plaintext"
             theme="pulsar-docs"
             beforeMount={defineTheme}
             loading={null}
             onMount={(editor) => {
               const fit = () => setHeight(editor.getContentHeight());
               editor.onDidContentSizeChange(fit);
+              if (tokens) colour(editor, tokens);
               fit();
             }}
             options={{
