@@ -48,9 +48,32 @@ The texts of this part are in `crates/editor/ui_plugin_manager/locales`. Message
 
 `Pulsar.lock` records everything that list brings in: the exact commit of each package and a SHA-256 hash of its files. Commit both files. A second machine then gets the same bytes, as long as the repository still has the commit.
 
-The files of the packages are in `.pulsar/packages/<id>-<commit>/`. Version control ignores that folder, and you never edit it. The content of each package appears, read-only, at `plugins/<id>/`.
+The files of downloaded packages are in `.pulsar/packages/<id>-<commit>/`. Version control ignores that folder, and you never edit it. The content of each package appears, read-only, at `plugins/<id>/`.
 
 Two situations make the two committed files disagree: you edit `Pulsar.toml`, or a merge changes one of them. `pulsar restore` brings them to agree again. `pulsar restore --locked` fails instead, which is what a build machine wants. `pulsar package` runs a locked restore before it packages.
+
+## Packages you are writing (`path` packages)
+
+A package can also be a folder of the project. `Pulsar.toml` lists it by `path`, and `Pulsar.lock` records its path, version and dependencies, without a commit or a hash.
+
+```toml
+[packages]
+"me.kit" = { path = "packages/me.kit" }
+```
+
+Its content appears at `plugins/<id>/` like any other package's, and there you can create, change, rename and delete files. You work under the same paths and ids that every user of the package will have, so nothing is converted when you publish it. To publish, push the folder to a repository of its own and tag it.
+
+- **New package**, in the Extensions window, makes `packages/<id>/` with a manifest, a README and an empty content folder.
+- **Edit in project**, in the details of a downloaded package, copies it to `packages/<id>/` and changes its entry to that path. References do not move. There is no button to go back: delete the entry and add the package again.
+- **Remove** takes the entry out of `Pulsar.toml`. The folder and its files stay. A package whose folder has been deleted or can no longer be read can still be removed.
+
+The folder must be inside the project and reached through no link. It cannot be under `plugins/`, `extensions/`, `src/`, `target/` or a folder whose name starts with a dot. Only `path` packages are writable. Downloaded ones stay read-only.
+
+While a `path` package is mounted, project listings leave its real content folder out, so each file is in the project once, at `plugins/<id>/`. The manifest, the README and the samples stay visible under `packages/<id>/`. Copying a folder in the file manager still takes the hidden files with it. A write under `plugins/<id>/` is refused if any part of its path is a link or leads out of the content folder, and files are replaced atomically, so a hard link is never written through.
+
+Asset ids of a package's files are kept in its own table, `plugins/<id>/asset_ids.json`, and never in the project's `.pulsar/asset_ids.json`. A file of a downloaded package that has no id in that table cannot be given one.
+
+The code for `path` packages has not been compiled or run. Its tests are written but have not passed yet, and nothing described in this section has been tried in the editor.
 
 ## A package
 
@@ -82,7 +105,7 @@ Samples are not shown under `plugins/` and follow the same rules as the content.
 
 To release a version, push the tag `v1.4.0`. A repository that holds several packages uses `<id>-v1.4.0`.
 
-The content folder can hold a table of asset ids, `asset_ids.json`, in the same form as a project's. Every class in a package needs its `class_id` already, because the engine never writes to a package.
+The content folder can hold a table of asset ids, `asset_ids.json`, in the same form as a project's. Every class in a package needs its `class_id` already, because the engine never writes an id into a package class.
 
 ## What is refused
 
@@ -97,6 +120,24 @@ A package comes from someone you may not know, so the engine checks every file b
 - More than 100,000 files, a file over 256 MiB, a package over 4 GiB, or more than 16 GiB of packages in one project.
 
 The engine writes each file straight from git's stored objects. It never checks out a working copy, so no hook or filter of the repository runs. It only fetches from `https://github.com` and follows no redirect to another host. If your git configuration rewrites that address (`url.<base>.insteadOf`), the fetch is refused.
+
+## Listing a package that has plugins
+
+Adding a package with plugins is refused, because nothing yet asks your permission to build its code or pins what that code would pull in. One thing can be done with such a package: it can be read, so that a person can be shown what it holds and needs. The function for this is `preview_add`. No command and no window uses it yet.
+
+`preview_add` downloads over git into the per-user cache and returns a `Preview`. It holds the changes, the `Pulsar.lock` that the project would have, the engine plugins that would need to be turned on, the download size and one listing for each plugin. A listing names the plugin's crates, which of them have a build script or are procedural macros, the native library that a crate says it links, the engine crates, crates.io and git dependencies, the contracts it requires and provides, and the files of another vendor that it would ask to download. A `Preview` is not a plan, so nothing can apply it. Nothing is written into the project, and nothing is built or run.
+
+Reading a plugin package applies these rules on top of those for content:
+
+- A plugin folder, and each crate folder it reaches by `path`, holds source and data only. Programs and libraries that are already built are refused, by name and by their first bytes, as are scripts and Git LFS files.
+- A crate's `Cargo.toml` may not contain `[workspace]`, `[patch]`, `[replace]` or nightly features, and the package may not contain `.cargo/` or a toolchain file.
+- A `path` dependency must stay inside the package. A git dependency needs an `https://` address and a full commit in `rev`. Other registries are refused.
+- Every source file that Cargo is told to compile must belong to its crate.
+- Plugin ids that start with `pulsar.` and editor-only plugins are refused.
+
+The dependency lists hold what the package's own manifests name. What those dependencies depend on in turn is not listed, because only Cargo's resolution can tell, and it is not run. These checks are not a sandbox. A build script or a procedural macro that is allowed to run has all the rights of the person building.
+
+The listing has not been compiled or run. Its tests are written but have not passed yet.
 
 ## Large files (Git LFS)
 
@@ -134,11 +175,15 @@ The network is used by `add`, `update` and `remove` when a version is not yet do
 
 ## What is not there yet
 
-- Plugins in packages, and the permission they need.
+- Installing plugins from packages, and the permission they need. Only the listing described above exists.
 - Private repositories.
-- `path` packages. With them come **Add > New package** in the window, mounting a package you are writing, and **Edit in project**.
+- **Return to the published version**, after **Edit in project**.
 - Finding packages in the registry (the Browse tab).
 - Agent tools for packages.
 - Scanning is by file name, by the first bytes and by the class folder rule. A shader or material graph is data to these checks.
 
 If a repository is deleted, a machine without the files cannot get them, and the lock cannot help.
+
+## How far this is tested
+
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run.

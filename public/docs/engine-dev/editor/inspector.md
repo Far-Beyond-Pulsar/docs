@@ -63,7 +63,9 @@ Some components do work in the background, such as baking data. A plugin can sho
 
 **Nested scrolling is opt-in only.** It is requested with `composite_editor::request_subscroll` and is never used as a shortcut.
 
-**Read no class files on the user interface thread.** Only a class root, or a generated child of one, can show class variables or slot defaults. For these the panel uses the definition that the instance was last built from, which the world holds, and so do undo capture and the editing of a variable. The project's class registry, which scans every class folder, is consulted only for an instance that was never built.
+**Read no class files on the user interface thread.** Only a class root, or a generated child of one, can show class variables or slot defaults. For these the panel uses the definition that the instance was last built from, which the world holds, and so do undo capture and the editing of a variable. The project's class registry, which scans every class folder, is consulted only for an instance that was never built. The panel then keeps what the scan found until the class definitions change.
+
+The scene commands that act on a class instance follow the same rule. Reverting a slot, resetting all overrides, duplicating an instance and undoing work from definitions in memory. An undo step keeps the definition each instance was built from, so that it can bring back a deleted instance. It does not use a definition whose class has been updated since, and in that case the class is read again. These two refinements, and the keeping of the scan, have not been compiled or run.
 
 The list of a class's script variables is the exception, because it is part of the compiled module. It is read on an editor task, and the class card appears when it arrives. Only one read runs at a time, however often the world changes. While the variables of the same class are being read again, the card already shown stays.
 

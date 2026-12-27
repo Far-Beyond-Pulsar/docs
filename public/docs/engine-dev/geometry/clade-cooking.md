@@ -92,6 +92,8 @@ For this reason the meshes plugin compares each authored source with the mesh be
 
 The check is skipped where the cut-out of a material cannot be read, because bark and leaves cannot then be told apart. A check that cannot be made is written to the log and never holds up the plant.
 
+The check is made again only if the source or the mesh changes, and its warning is withdrawn if the mesh is removed or the check can no longer be made. These two rules have not been compiled or run.
+
 ## Plants without a source
 
 A foliage mesh that a Virtual Geometry layer draws, and that has no `.plantsrc`, gets one derived from the mesh (`clade_store::derive`, `helio_clade_build::source::from_mesh`). The job appears as "Derive Clade source: <mesh>" and runs once per mesh content.

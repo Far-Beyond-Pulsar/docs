@@ -64,6 +64,8 @@ The compiler lives in `compiler/`, in the crate `blueprint_compiler`. The functi
 
 The functions a graph can call come from the engine and from the enabled plugins, so both change when a plugin is enabled or disabled, or when a project with other plugins is opened. The Blueprint editor therefore makes its `NativeRegistry` and its node definitions again whenever `pulsar_plugins::generation()` has advanced. A set of plugins that was enabled together before gets what was made for it then, so each distinct set is built only once.
 
+The script types of components follow the plugins in the same way. `NativeRegistry::with_engine_natives` collects them again, so that code which never starts a script runtime, such as the editor's compilers, checks and language servers, also sees the current set. One type registry is kept for each distinct set of component types. This part has not been compiled or run.
+
 ## 4. The compiled module
 
 Compiling writes the class's module into the project's store, `<project>/target/pulsar/scripts/<class id>/`. The store holds `module.json`, a `language` file (which language produced it) and `source.json` (which source it came from); see `crates/core/pulsar_class/src/modules.rs`. A module left in a class's `events/.build/` folder by an older editor is moved there.
