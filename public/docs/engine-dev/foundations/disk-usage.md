@@ -60,6 +60,7 @@ Session sync (`engine_fs::sync`) keeps project files in step between participant
 
 - `.pulsar/sync/` holds the agreed versions, which are rewritten in place. Merge bases are trimmed to 512 MiB.
 - `.pulsar/cache/sync/` is a hash cache. Partial transfers are removed after a week without use.
+- `.pulsar/cache/level_heads/` holds the descriptors of split levels, one file for each level. Its limit is 256 MiB or 64 levels.
 - `.pulsar/trash/sync/` holds what a sync replaced or deleted. Its limit is `sync::TRASH_BUDGET`, which is 4 GiB or 32 runs. The newest run, and anything less than an hour old, is always kept.
 
 The rest of `.pulsar/trash/` belongs to the user and is never trimmed. It holds the sources that a convert-in-place import replaced and the files deleted in the file manager (`ui_file_manager::utils::trash`), each in a folder named after the moment it was moved there. Deleting something from inside the trash removes it permanently.

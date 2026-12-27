@@ -12,6 +12,8 @@ Both forms are the same level. Everything that opens a level goes through the `l
 
 In the level editor, choose **Project, Split into Regions**. The editor saves the level, writes it as many files and opens it again. **Project, Convert to One File** does the reverse. The switch in World Settings, under Level Streaming, does the same two things. Both ask first, because the ids change.
 
+A project can have every new level split from the start: turn on **Split New Levels into Regions** in the project settings, on the Levels page. It is off by default. The level becomes many files when it is saved for the first time. Levels that exist already stay as they are.
+
 Splitting gives an object a new id when the old one is not unique by itself (`object_12`), because two branches could otherwise both add an `object_13`. Every place in the level that names the object is changed with it. The new id is worked out from the level's name and the old id, so two branches that split the same level get the same objects. Objects that are added later get a random unique id.
 
 Saved games and other levels that name an object by its old id are not changed.
@@ -46,6 +48,24 @@ A save of many files can be interrupted. It therefore first writes what it is ab
 
 A copy of the level (Save as Default, or the snapshot that Play in Editor runs) is written as one file.
 
+## Opening part of a level
+
+The **Regions** tab of the level editor shows a split level from above, as squares of 512 m. A click opens or closes one. An object is in the region its topmost parent stands in, so what belongs together opens together. No file says which region an object is in.
+
+What has no place is in no region and is always open: the sun, a sky, music, a camera or a script on an object with nothing around it. An object has a place as soon as one component on it, or on something under it, says how far it reaches (see [Which objects may stream](/docs/engine-dev/scene-data/level-streaming#which-objects-may-stream)). A save works this out and writes `placeless` in the descriptor of the topmost object.
+
+What is in a closed region is only in its files. The Hierarchy lists it in grey as "not open", and **Open Region** in its menu opens where it is. A region closes only while the level has no unsaved change, so what is closed always equals its file.
+
+- Which regions are open does not show in the files. A save leaves the files of closed objects alone, and a new object gets the place among its siblings that it would get with everything open.
+- An undo or redo that needs a closed object opens its region first. While a save is running and regions are closed, undo waits.
+- Play in Editor and copies of the level (Save As, Save as Default) have the closed regions too. The task that prepares Play reads them into the editor's world first; Stop takes them out again.
+- A navmesh keeps its saved tiles where a region is closed, because the colliders to build them from are not there. When the region opens, its tiles are checked again. Something large that stands in a closed region and reaches into an open one is missing there meanwhile.
+- No region opens or closes while the level loads, saves or plays, or in a shared session.
+
+Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole, and so does one that was just split or converted.
+
+When a level opens, the files of its closed regions are not read, except for the descriptor at the start of each. The descriptors are kept in `.pulsar/cache/level_heads/`, so the next open reads only those that changed. A closed object whose file is damaged after its descriptor is therefore reported when its region opens, or by the check in the Problems panel. When something else is wrong with the files, the level is read as a whole.
+
 ## In the file browser
 
 The folder of objects belongs to its level. Renaming, moving, copying or deleting the level in the editor's file browser does the same with the folder, and restoring a deleted level restores both. A tool outside the editor has to move the two together.
@@ -79,4 +99,5 @@ The whole level is still in the package. A saved game and a zone of a server cha
 |---|---|
 | Reading, saving, converting, the index | `crates/core/level_files` |
 | The open files of a level in the editor | `ui_level_editor::scene_edit::split_files` |
+| Regions | `level_files::regions`; in the editor `ui_level_editor::state::regions`, `ui::regions` and the `RegionsPanel` |
 | The split of a packaged level | `engine_backend::scene::level_streaming::cooked` |
