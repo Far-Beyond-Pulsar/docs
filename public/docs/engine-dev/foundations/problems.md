@@ -92,6 +92,7 @@ Three sources in `helio_component` concern textures. Each is a `FindingSource`.
 ### Building, editing and plugins
 
 - **Build and Game** (`ui_build/src/findings.rs`) report, under Project, a build that failed and a game that did not start or that crashed.
+- **Level streaming** (`ui_level_editor/src/ui/streaming_findings.rs`) reports, under Performance, why objects of a streaming level stay loaded, with one finding per cause and an action that selects the objects. There is one source per open level, updated when the level is opened or saved. See [level streaming](/docs/engine-dev/scene-data/level-streaming).
 - **Live edits** (`ui_live_edit/src/button.rs`) report what `just live` could not patch into the running editor.
 - **Plugins** (`ui_core/src/app/findings/project.rs`) report problems resolving the project's plugins and problems in the plugin catalog.
 - **Editor tasks** (`ui_core/src/app/findings/editor.rs`) report stalled tasks, recently failed tasks, UI freezes and slow UI work. See [editor tasks](/docs/engine-dev/foundations/editor-tasks).
