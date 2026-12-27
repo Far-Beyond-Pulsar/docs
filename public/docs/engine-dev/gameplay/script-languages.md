@@ -6,6 +6,10 @@ order: 1
 
 The engine lets game developers write behavior in more than one language. This page explains how a language, whether textual or visual, becomes a scripting language of the engine. It covers the registration a language plugin makes, the contract its compiler implements, language servers in the editor, what the engine's virtual machine can express, and the builder that helps a compiler produce modules. Read it before adding a language or changing how languages work.
 
+![The settings menu of the Blueprint editor showing the compile mode set to VM](/docs/assets/blueprint-basics/12-compile-mode-vm.png)
+
+*The compile mode of a Blueprint class, in the menu behind the gear button.*
+
 The plugin mechanism itself is described on the [plugin system page](/docs/engine-dev/foundations/plugin-system), and the step-by-step instructions for adding a language are in [adding a language](/docs/engine-dev/how-to/add-language) (the `/add-language` skill).
 
 ## A language is one plugin

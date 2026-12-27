@@ -31,4 +31,8 @@ The name and version are optional. If you omit them, Pulsar uses the folder name
 | `.pulsar/sdk/` | A local copy of the engine's development libraries. |
 | `.pulsar/build/` | Generated build files for compiling and running your game. |
 
+![The Files drawer showing the top folder of a project, with the assets, scene, scripts and src folders and Pulsar.toml](/docs/assets/editor-tour/06-files.png)
+
+*The top folder of a project in the Files drawer. Hidden items such as the .pulsar folder are not shown.*
+
 Pulsar maintains the generated workspace and build files when it synchronizes the project. Put your own Rust dependencies in the `[rust.dependencies]` section of `Pulsar.toml` so they are included when the workspace is generated.

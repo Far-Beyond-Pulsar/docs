@@ -6,6 +6,10 @@ order: 50
 
 An editing session lets several people work in one project at once, in the editor. It is not the multiplayer of a running game, which is described in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game). Joining a session is all a person has to do: there is no "share this level" step and no sharing panel. Every participant can open any file of the project in any editor, sees who is working on what, and receives missing or different files automatically. The live editing inside documents is described in [Live shared editing](/docs/engine-dev/multiplayer/shared-editing).
 
+![The Collaboration window with cards to host directly, join directly or use a relay server](/docs/assets/project-sessions/01-collaboration.png)
+
+*The Collaboration window, opened with **Tools > Multiplayer**.*
+
 The person who hosts holds the **authoritative copy** of the project and is called the authority. Everyone else is a participant. A participant's own local copy of the project is the cache: synchronising changes their own files. A guest without a copy starts with an empty folder.
 
 ## Where the code is

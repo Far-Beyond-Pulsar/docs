@@ -8,6 +8,10 @@ collapsed: true
 
 This section explains how a game is written and how it runs. The pages build on one another, so reading them roughly in the order below works well.
 
+![A game running inside the level editor, with a guard walking its patrol](/docs/assets/npcs/05-playing-patrol.png)
+
+*A game running in the editor with Play in Editor.*
+
 A game's behavior is written in scripts. The [script languages](/docs/engine-dev/gameplay/script-languages) page explains how a language, such as Blueprints or TypeScript, becomes a scripting language of the engine, and how its language server works. Scripts and native components talk to each other through named contracts, which the [traits](/docs/engine-dev/gameplay/traits) page describes together with the gameplay roles that say what a class can be in a level.
 
 To see a game run, read [Gameplay: Build & Run, role spawning, the player character](/docs/engine-dev/gameplay/gameplay), which follows the path from the Build button to a character moving in a level and covers input latency. The [gameplay framework](/docs/engine-dev/gameplay/gameplay-framework) page then shows how a whole game loop (health, score, winning, losing and interaction) can be made from Blueprints alone. Progress is kept by [saved games](/docs/engine-dev/gameplay/save-games), which also covers what a dedicated server keeps.

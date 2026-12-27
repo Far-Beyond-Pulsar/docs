@@ -6,6 +6,10 @@ order: 2
 
 When you arrange the editor, you expect it to look the same the next time you open the project. The layout system remembers the dock tree (the arrangement of panels docked to the sides and centre), the tabs, the zoom state, the drawers, the window's size and position, pop-out windows, and every window of the project.
 
+![The editor with the chat docked on the left, the viewport in the middle and the hierarchy and properties on the right](/docs/assets/layout/01-docked-panels.png)
+
+*One arrangement of docked panels and tabs, which the layout file records.*
+
 This page explains the file the layout is saved in, when it is written, how it is restored safely, how to make a new panel restorable and what is deliberately not remembered. The code is in `crates/editor/ui_core/src/app/layout/` and `app/chrome.rs`. The parts that belong to the dock itself (the restore key and ephemeral flag on `PanelState`, `DockAreaState.zoomed`, and the pop-out registry and events) live in the `ui` crate, the submodule `crates/ui/wgpui-component`.
 
 ## The layout file
@@ -66,7 +70,7 @@ At startup, the primary window reopens the other recorded slots, once per proces
 
 No feature yet creates a second editor window for the same project, so only slot `0` occurs today. The support for more windows is written and unit tested but has never run with two windows.
 
-A window with no level editor tab (an empty anchor group) accepts any centre. The first level panel loads the level that the saved layout shows (`layout/saved_level.rs`). Failing that it loads the project's `default_map`, and failing that `scene/default.level` (`ui_level_editor`, `ui/panel/startup_level.rs`). This ensures that the restore gives that panel to the matching tab.
+A window with no level editor tab (an empty anchor group) accepts any centre. The first level panel loads the level that the saved layout shows (`layout/saved_level.rs`). Failing that it loads the project's `default_map`, and failing that `scene/default.level` (`ui_level_editor`, `ui/panel/startup_level.rs`). This ensures that the restore gives that panel to the matching tab. The first level panel chooses its level after the first window frame, so an earlier restore tells it which level to expect. If a saved tree lists the same file twice, the active tab is kept, or the first when neither is active.
 
 ## Saving
 
@@ -93,7 +97,7 @@ The restore runs once, and is delayed until the window and the plugin manager ar
 A saved tab is resolved by trying these in order (`resolve_in_order`):
 
 1. A tab marked `ephemeral` is skipped.
-2. A live singleton panel with the same `panel_name` (such as the agent chat or the level editor) is claimed by its entity id. Only roots of the main window can claim singletons; pop-outs never do.
+2. A live singleton panel with the same `panel_name` (such as the agent chat or the level editor) is claimed by its entity id. Only roots of the main window can claim singletons; pop-outs never do. A singleton showing a file reserved for another saved tab cannot be claimed.
 3. A restorer registered for the tab's restore `kind` is used.
 4. Otherwise a file editor is created through the plugin manager (`create_editor_for_file`).
 

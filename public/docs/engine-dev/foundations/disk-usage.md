@@ -79,6 +79,10 @@ The folder `<project>/.pulsar/cache/derived` holds derived data: cooked textures
 
 The limit is applied when a project opens and also while it is open. When a write would pass the limit, the thread doing the writing removes the least recently used files until the folder is one sixteenth below the limit. Files that are currently memory-mapped stay until they are released, so the folder can be over its limit in the meantime. A write that would leave less than 2 GiB free on the disk is not made at all; the data stays in memory, and the log reports this once. Temporary files (`.*.tmp`) left behind by an interrupted write are removed at the next pruning that happens at least an hour after they were written.
 
+## Cells of a streaming level
+
+A level that [streams](/docs/engine-dev/scene-data/level-streaming) keeps the objects of its far cells in one file while it plays, in `.pulsar/cache/level_cells/` of the project or in the player's cache folder of a packaged game. The file is about as large as those objects are in the level file. Its name is deleted as soon as the file is open and its space is freed when the level ends, however the program ends, so it does not accumulate. On a file system that refuses to delete an open file, it is deleted at the end of the level, and in a project the sweep removes a `*.tmp` file that a killed process left. A packaged game has no such sweep.
+
 ## Driver pipeline cache
 
 Helio, the renderer, saves the pipelines that the graphics driver has compiled in the file named by `PULSAR_PIPELINE_CACHE`, with one file per graphics API (`pipeline_cache.dx12.bin` and `pipeline_cache.vulkan.bin`). The location depends on what is running:
