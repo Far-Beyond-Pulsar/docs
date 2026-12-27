@@ -4,12 +4,13 @@ description: "How a project adds content from GitHub, what the project's files r
 order: 11
 ---
 
-A **package** is a GitHub repository, or a folder of one, that a project adds to get files made elsewhere. This page is about the crate `package_manager`: the files of a project and of a package, how versions are chosen, what is refused and what happens on disk. The engine adds **content packages** only. A package with plugins, native code, build scripts or scripts is refused, and nothing from a package is built or run.
+A **package** is a GitHub repository, or a folder of one, that a project adds to get files made elsewhere. This page is about the crate `package_manager`: the files of a project and of a package, how versions are chosen, what is refused and what happens on disk. A package holds content, plugins or both. Plugins are native code, and nothing from them is built until you [allow it](#packages-with-plugins). Scripts are refused.
 
 You use them in the Extensions window of the editor or from the command line.
 
 ```text
-pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>]
+pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>] [--allow-code]
+pulsar allow <id> [--yes [--try-anyway]]
 pulsar update [<id>]
 pulsar remove <id>
 pulsar restore [--locked]
@@ -28,6 +29,7 @@ Packages are listed first, before the engine's plugins: those the project asked 
 - **Check for updates** reads the release tags of the listed packages. It downloads no files.
 - **Change version**, in a listed package's details, takes any released version, also of another major version. A downgrade is allowed. If another package needs a higher version, that one is used and the review says so.
 - A removal's review names the project's files that hold a path `plugins/<id>/` or the id of one of the package's assets or classes. The list can miss uses: a path that a script builds, or a compressed file. A file over 64 MiB is not read, and the review says when it knows the list is incomplete.
+- A package with plugins is marked in the review of an add, an update or a version change, and the button that adds one reads **Add and review code**. Writing its files allows nothing. The window then works out what building the plugins would compile and lists each plugin and every crate from outside the engine. **Allow this code** gives the [permission](#packages-with-plugins) for what is listed, and **Not now** leaves the package in the project and out of the game. While a downloaded package waits, the window shows a banner and the Problems panel a finding, and its details offer **Review native code**.
 - When the content needs an engine plugin that the project has turned off, the review offers to turn it on. It stays off unless you press the button. Reopen the project afterwards.
 - **Copy into project**, on a sample in the details, copies it to `samples/<id>/<folder>/` after a second press. Nothing is written over, and a sample with a class that the project already has is refused.
 - The window looks at `Pulsar.toml` and `Pulsar.lock` every two seconds. After a pull or a branch switch that names other versions, it says that packages changed and offers **Apply**, or **Restore** when files are missing. Nothing is remounted or fetched before you press it.
@@ -113,7 +115,7 @@ The content folder can hold a table of asset ids, `asset_ids.json`, in the same 
 
 A package comes from someone you may not know, so the engine checks every file before it writes any of them into your project.
 
-- Code: source files, libraries, programs, shell and script files, shader source, `Cargo.toml`, `build.rs` and `pulsar-plugin.toml`, and any file that starts like a program.
+- In a content folder, and anywhere outside the plugin and crate folders, code: source files, libraries, programs, shell and script files, shader source, `Cargo.toml`, `build.rs` and `pulsar-plugin.toml`, and any file that starts like a program.
 - Anything in a class folder other than `class.json`, `prefab.json` and pictures. This rule keeps scripts out whatever their language calls them.
 - Symbolic links, git submodules and broken Git LFS pointers.
 - Paths that would leave the package, names Windows reserves, names with characters that are not seen, and two names that differ only in case.
@@ -123,13 +125,37 @@ A package comes from someone you may not know, so the engine checks every file b
 
 The engine writes each file straight from git's stored objects. It never checks out a working copy, so no hook or filter of the repository runs. It only fetches from `https://github.com` and follows no redirect to another host. If your git configuration rewrites that address (`url.<base>.insteadOf`), the fetch is refused.
 
-## Listing a package that has plugins
+## Packages with plugins
 
-Adding a package with plugins is refused, because nothing yet asks your permission to build its code or pins what that code would pull in. One thing can be done with such a package: it can be read, so that a person can be shown what it holds and needs. The function for this is `preview_add`. No command and no window uses it yet.
+A package can list plugin folders. `pulsar add <owner/repository> --allow-code` writes such a package into the store, prints each plugin and every crate from outside the engine that building them compiles, and allows exactly that. In the Extensions window the same two steps are separate: you add the package, read the list and then allow it. The agent tools refuse to add a package with plugins, but can restore and update one that is already there.
+
+A permission is for the SHA-256 of the package's files and for a set of crates, each with its version, source and checksum. It is kept in the app data, outside every project, so a cloned project brings none: run `pulsar allow <id>` to see the list, and add `--yes` to allow it, or open the package in the Extensions window.
+
+The crates are found with `cargo metadata`, which downloads them and runs no build script. It resolves the whole workspace that a sync would generate, with your scripts crates and plugins in it, because Cargo adds up the features that all of them turn on. The workspace is a copy in the app data, `package_review/`, so that no `.cargo/config.toml` or toolchain file of the project takes part.
+
+A sync resolves it again before it writes the generated project. A plugin whose files are not allowed, or that would compile a crate that is not on the list, is left out of the game, and the sync's problems say why. When the list passes, the sync writes the versions it resolved into the project's `Cargo.lock`, so the build compiles what was checked. An update that changes any file of the package asks again.
+
+`pulsar package` refuses to package while a plugin that is on waits for permission. `--allow-packages` allows, for that run only, the files that `Pulsar.lock` names, whatever they compile. Use it on a build machine that trusts the lock it was given.
+
+### Another engine version
+
+Native code is held to the engine it was written for. A package's plugin is built on the engine minor version that the package's `engine` names, for example any 0.3 release for `engine = "0.3.3"`. On another minor version the game is built without it and the editor does not load it, until the package is updated or you try it anyway. In the Extensions window, **Review native code** then warns you and offers **Try anyway**. On the command line, add `--try-anyway` to `pulsar allow <id> --yes`. The choice is kept with the permission, on your computer, for those files and that engine minor version. `--allow-packages` does not make it for you. A package that names no engine is held to the minor versions you allowed it on.
+
+### In the editor
+
+Once a package is allowed, its plugins are built and loaded like the project's own: **Build for the editor** in the Extensions window, described under "A project's own plugins" in [Plugin system](/docs/engine-dev/foundations/plugin-system). The project folder's permission plays no part. This needs the source checkout the editor was compiled from, so an installed editor builds the plugin into the game only, and its components cannot be placed in levels there. The plugin needs a `dll` feature and a `cdylib` crate type, or the window says that it cannot be built.
+
+The checkout has its own `Cargo.lock`, so Cargo could pick other versions there than it did for the game. The build therefore runs in two steps. The first only resolves, with `cargo metadata`, and compiles nothing. If the plugin would then compile a crate from outside the engine that your permission does not list, the build stops. Otherwise the second step builds with `--locked` from that resolution, and the checkout's `Cargo.toml` and `Cargo.lock` are put back afterwards. The whole package folder is copied into the checkout for the build, without its content and samples.
+
+A plugin that downloads files from a vendor cannot be added yet, and a package with plugins cannot be edited in the project.
+
+## What the engine reads of a package with plugins
+
+`preview_add` reads such a package without adding it, so that a person can be shown what it holds and needs. No command and no window uses it yet.
 
 `preview_add` downloads over git into the per-user cache and returns a `Preview`. It holds the changes, the `Pulsar.lock` that the project would have, the engine plugins that would need to be turned on, the download size and one listing for each plugin. A listing names the plugin's crates, which of them have a build script or are procedural macros, the native library that a crate says it links, the engine crates, crates.io and git dependencies, the contracts it requires and provides, and the files of another vendor that it would ask to download. A `Preview` is not a plan, so nothing can apply it. Nothing is written into the project, and nothing is built or run.
 
-Reading a plugin package applies these rules on top of those for content:
+Reading and adding a plugin package apply these rules on top of those for content:
 
 - A plugin folder, and each crate folder it reaches by `path`, holds source and data only. Programs and libraries that are already built are refused, by name and by their first bytes, as are scripts and Git LFS files.
 - A crate's `Cargo.toml` may not contain `[workspace]`, `[patch]`, `[replace]` or nightly features, and the package may not contain `.cargo/` or a toolchain file.
@@ -139,7 +165,6 @@ Reading a plugin package applies these rules on top of those for content:
 
 The dependency lists hold what the package's own manifests name. What those dependencies depend on in turn is not listed, because only Cargo's resolution can tell, and it is not run. These checks are not a sandbox. A build script or a procedural macro that is allowed to run has all the rights of the person building.
 
-The listing has not been compiled or run. Its tests are written but have not passed yet.
 
 ## Large files (Git LFS)
 
@@ -176,12 +201,15 @@ A folder is shown only after this computer has checked it against git. A cloned 
 | `<project>/.pulsar/packages/` | The files of each locked package | 16 GiB of packages a project. Unused folders go after each change |
 | `<app data>/packages/` | The repositories that packages were fetched from, and their LFS objects | 8 GiB, oldest first |
 | `<app data>/package_records/` | One small record for each package folder that was checked | 16 MiB, oldest first |
+| `<app data>/package_code_trust.json` | What you allowed of packages' plugins | 512 entries |
+| `<app data>/package_review/` | A copy of the game's crates while what packages compile is checked | 256 MiB, removed after each check |
 
 The network is used by `add`, `update` and `remove` when a version is not yet downloaded, and by `restore` when a commit is missing.
 
 ## What is not there yet
 
-- Installing plugins from packages, and the permission they need. Only the listing described above exists.
+- Taking a permission back.
+- Loading a package's plugin in an editor that was installed without the engine sources.
 - Private repositories.
 - Finding packages in the registry (the Browse tab).
 - A `packages_search` agent tool, which needs the registry.
@@ -192,4 +220,4 @@ If a repository is deleted, a machine without the files cannot get them, and the
 
 ## How far this is tested
 
-The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run. Neither have the restore checks, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run. Neither have adding, allowing and building a package with plugins, on the command line or in the window, nor building one for the editor or holding it to an engine version, nor have the restore checks, **Return to the published version**, **Show details first**, downloading on open and the agent tools.

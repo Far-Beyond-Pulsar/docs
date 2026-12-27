@@ -102,7 +102,7 @@ Each file is rewritten in place, through a `*.tmp` file and a rename, after a bu
 
 ## Packages
 
-The files of a project's [packages](/docs/engine-dev/foundations/packages) are in `.pulsar/packages/`, at most 16 GiB of them. The package manager removes a folder that nothing locks and no editor holds. The repositories they were fetched from are in the application data folder, `packages/`, which the sweep keeps under 8 GiB.
+The files of a project's [packages](/docs/engine-dev/foundations/packages) are in `.pulsar/packages/`, at most 16 GiB of them. The package manager removes a folder that nothing locks and no editor holds. The repositories they were fetched from are in the application data folder, `packages/`, which the sweep keeps under 8 GiB. To check what a package's plugins compile, the game's crates are copied into `package_review/` there and removed when the check is done; the sweep keeps that folder under 256 MiB.
 
 ## Level copies
 
