@@ -55,6 +55,7 @@ What is in a closed region is only in its files. The Hierarchy lists it in grey 
 - Which regions are open does not show in the files. A save leaves the files of closed objects alone, and a new object gets the place among its siblings that it would get with everything open.
 - An undo or redo that needs a closed object opens its region first. While a save is running and regions are closed, undo waits.
 - Play in Editor and copies of the level (Save As, Save as Default) have the closed regions too. Play reads them into the editor's world first; Stop takes them out again.
+- A navmesh keeps its saved tiles where a region is closed, because the colliders to build them from are not there. When the region opens, its tiles are checked again. Something large that stands in a closed region and reaches into an open one is missing there meanwhile.
 - No region opens or closes while the level loads, saves or plays, or in a shared session.
 
 Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole. Opening a level still reads all of its files once, to know where everything is.
