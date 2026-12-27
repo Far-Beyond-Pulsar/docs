@@ -44,6 +44,7 @@ p.components().class::<MyComponent>(ClassSpec {
     actor: Some(ActorTable::of::<MyComponent>()),        // lifecycle
     gpu: None,                                           // source rows + join
     streams: None,                                       // may leave the world while far away
+    solid: None,                                         // the same for what bodies stand on, in metres
     one_server: false,                                   // true: of several servers sharing a world, one has it
     presentation: Presentation::default(),
 });
@@ -67,9 +68,9 @@ This is the lifecycle table, described in the next section. It is registered as 
 
 `ClassRows { name, register_columns, derivation }` describes the rows of data the class provides to the GPU and how they are joined. This needs the `render` feature of `engine_backend`.
 
-### `streams` and `one_server`
+### `streams`, `solid` and `one_server`
 
-Set `streams` to `Some(reach)` if a streaming level may remove objects of this class from the world while they are far away (see the [level streaming plan](/docs/engine-dev/scene-data/level-streaming)). Leave it out for a class whose state or behaviour carries on while unseen. Set `one_server` to true if, when several dedicated servers share a world, only one of them should hold these objects (see [Multiplayer Game](/docs/engine-dev/multiplayer/multiplayer-game)).
+Set `streams` to `Some(reach)` if a streaming level may remove objects of this class from the world while they are far away (see the [level streaming plan](/docs/engine-dev/scene-data/level-streaming)). Leave it out for a class whose state or behaviour carries on while unseen. For a class that bodies stand on or run into, set `solid` instead: its reach is in metres, and the object stays in the world wherever a body is or is going. Set `one_server` to true if, when several dedicated servers share a world, only one of them should hold these objects (see [Multiplayer Game](/docs/engine-dev/multiplayer/multiplayer-game)).
 
 ### `presentation`
 

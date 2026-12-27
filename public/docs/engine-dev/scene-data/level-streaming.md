@@ -28,6 +28,21 @@ A plugin class opts in by declaring a reach in its `ClassSpec`:
 
 The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static meshes, LOD groups, virtual geometry, lights and audio declare themselves.
 
+A class that bodies stand on or run into declares `solid` in place of `streams`:
+
+```rust
+.class::<ColliderComponent>(ClassSpec { solid: Some(collider_reach), ..Default::default() })
+```
+
+This reach is in metres, because a collider does not follow its object's scale. What is solid is also kept in the world around bodies, as [Ground under bodies](#ground-under-bodies) describes. The physics plugin declares these:
+
+| Component | Streams when |
+|---|---|
+| `ColliderComponent` | It is a box, sphere, capsule, cylinder or cone and not a trigger. Its reach is its shape's, with its offset. |
+| `RigidBodyComponent` | Its body type is Static. A dynamic or kinematic body stays, and its colliders and children stay with it. |
+
+A convex hull or triangle mesh collider keeps its object in the world. It is built from meshes that are still loading when the object arrives, so it could not be solid in time. A trigger stays because kinematic objects can enter it wherever the viewer is.
+
 The unit of streaming is a whole subtree. It streams only when all of these hold:
 
 1. Every component in it belongs to a class that streams and has a known reach.
@@ -48,7 +63,7 @@ The sources are the renderer's asset focus and the camera the player looks throu
 2. Otherwise it picks the nearest wanted cell that is missing, or the furthest unwanted one.
 3. It hydrates or removes objects within `STREAMING_BUDGET` (2 ms). One cell may span several ticks.
 
-Loading goes before unloading. When a level starts, the cells around the sources and the saved editor camera are hydrated before the level counts as loaded.
+Cells that a body needs come before those a source is near, and loading goes before unloading. When a level starts, the cells around the sources, the saved editor camera and every body are hydrated before the level counts as loaded.
 
 The search is linear in the number of cells. One square kilometre at 64 m is 256 cells; a 16 km level is 65,536 cells at roughly 0.1 ms per search. A spatial tree over cells has not been built.
 
@@ -56,9 +71,25 @@ The search is linear in the number of cells. One square kilometre at 64 m is 256
 
 The worker that splits a level then writes every cell to one file and drops the records from memory (`StreamedCells::keep_on_disk`). A thread that belongs to the level reads a cell when it is wanted, up to eight cells ahead, and the records of a cell are dropped again when it leaves the world. What stays in memory for a cell that is out is its box, its place in the file, and the ids of its objects, which a save needs to tell a streamed-out object from a destroyed one.
 
-A step never waits for the disk. While the cells it needs are being read it reports that it is not finished, and the tick does not take the world's write lock (`LevelStreaming::is_reading`). Only a blocking load, which has an unlimited budget, waits.
+An ordinary streaming step does not wait for the disk. While the cells it needs are being read it reports that it is not finished, and the tick does not take the world's write lock (`LevelStreaming::is_reading`). A blocking load, which has an unlimited budget, waits. Cells needed for immediate body safety must also be available before the tick ends.
 
 The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the player's cache folder for a packaged game. It belongs to one load of the level, because a saved game changes what is in the cells, and its name is deleted as soon as the file is open. When it cannot be written (a full disk, a browser), the log has a warning and the cells stay in memory.
+
+## Ground under bodies
+
+Physics must never step a body over ground that is out, even when nobody is looking. A plugin says what falls or walks with a `StreamingBodiesRegistration`, which lists each body's position, velocity and size every tick. The physics plugin lists dynamic bodies, characters and the loose pieces of other plugins that are falling. A body at rest counts too, so a crate far from the viewer keeps its floor.
+
+For each body, the cells whose solid content lies along its path are treated in one of three ways:
+
+| Path of the body | What happens to a cell on it |
+|---|---|
+| The next 0.5 seconds, 4 m around the body's size | It is in the world before the tick ends, even if that takes longer than the budget. |
+| The next 2 seconds, 4 m around the body's size | It is brought in on the budget, before cells that are only near a source. |
+| A quarter of a smallest cell further around | It is not brought in, but it does not leave either. |
+
+Bodies normally find their ground loaded by the second rule. The first is for a body that has just appeared, was moved by a script or is faster than the budget allows; that tick takes longer. Half a second is two of the longest steps the simulation takes at once, because a collider that arrives at the end of one tick is solid from the next tick's step.
+
+Only the cells' solid content counts, so a light or a mesh without a collider does not come in for a body nobody sees. A body that has not changed since the last tick is not looked up again.
 
 ## What play changes
 
@@ -73,7 +104,9 @@ The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the playe
 
 - The editor always holds the whole level. Play in Editor adopts the editor's world, so its first level is also whole; a level it switches to streams.
 - A multiplayer session keeps the whole level, because a server must stream around every player and a client must not remove what the server replicates.
-- Colliders are not declared for streaming, so a mesh with a collider stays until the physics plugin declares static colliders.
+- Objects with a mesh-shaped collider or a trigger stay in the world. Use primitive shapes for scenery that should stream.
+- Ray casts and overlap queries find only the colliders that are in the world. A script or a character that looks further than the load range sees nothing there.
+- Colliders of the 2D physics plugin are not declared for streaming.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
 - The whole level is still read, parsed and split when it loads, and read and parsed again for each save, so load time and the memory peak of both grow with the level. Only the memory held while playing does not.
 - There is nothing beyond the load range. Impostors only draw what is in the world, so choose the range by what may disappear.
@@ -84,10 +117,11 @@ The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the playe
 |---|---|
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
+| What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
-| Declaring a class | `ClassSpec::streams`, registered as a `StreamingClassRegistration` that disappears when its plugin is disabled |
+| Declaring a class | `ClassSpec::streams` or `ClassSpec::solid`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
 
 ## Measurements
 
@@ -99,7 +133,7 @@ An earlier version made the median frame much worse while cells moved. The cause
 
 ## Not built
 
-- Static collider declarations, with a guarantee that there is ground under a fast-moving player.
+- Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
 - Storing a level per cell in a package or in the project's cache, so that loading and saving read only the cells they need.
 - Letting a changed unit leave and return with its changes.
 - Multiplayer streaming sources, Play in Editor streaming from a snapshot, and far stand-ins for cells that are out.
