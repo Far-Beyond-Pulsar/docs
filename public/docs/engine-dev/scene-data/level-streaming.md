@@ -120,6 +120,7 @@ While the level is split into cells, on the worker, the maker is shown every com
 - A unit whose objects were moved, reparented, renamed, hidden, or given or lost a component or child since it arrived stays in the world until the level ends.
 - A unit in which play changed a component's own value (such as a light's colour) stays too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
 - State that a component does not serialize is not compared, and is as in a new game when the object comes back. A save does not hold it either.
+- What a component fills in by itself while it loads is not a change by play. A mesh adds the material slots of its file when the level does not list them, for example. Its class says so with `ClassSpec::as_loaded`, which does the same to the value from the level file before the two are compared.
 - Unloading is not destroying. [Save games](/docs/engine-dev/gameplay/save-games) distinguish streaming changes from play changes by reading the change journals before and after each step, and a level loaded from a save keeps the saved objects out of its cells.
 
 ## In Play in Editor
@@ -162,6 +163,8 @@ On a CPU-only release run with 99,856 objects over 3.2 by 3.2 km and default set
 On a laptop GPU (20,667 objects, crossed at 100 m/s), the median frame fell from 28 to 30 ms without streaming to 25.4 to 26.0 ms with it, and frames over 33.3 ms fell from 23 to 29 percent to 0.1 to 0.5 percent. The machine was GPU-limited; a frame in which cells change costs about 2 ms more CPU, and the CPU-limited case was not measured.
 
 An earlier version made the median frame much worse while cells moved. The causes, which are useful to remember, were: a new object that named a loaded asset rebound that asset to every object naming it (now only the new holders), each changed column made its own GPU submit (now one `ScatterBatch`), decoding a mesh component looked its file up on disk while the world was locked, and the write lock was taken on every tick. A step still ends only between objects, so one slow object can overrun the budget by itself.
+
+Two other causes of single slow ticks were the indexes that find objects by id and by parent (see [Indexes](/docs/engine-dev/scene-data/scene-data#indexes)). An index that nothing read while cells moved made the next reader pay for all of them, and one that outgrew its hash table moved every entry at once. Both are now spread over the ticks. What remains is SceneDB's component columns: a column is one contiguous array, so when the number of objects in the world first passes a power of two, the columns are copied in the tick that does it. The ignored test `what_a_streaming_tick_costs` measures all of this.
 
 ## Not built
 
