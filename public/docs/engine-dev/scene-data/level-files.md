@@ -10,7 +10,9 @@ Both forms are the same level. Everything that opens a level goes through the `l
 
 ## Turning it on
 
-In the level editor, choose **Project, Split into Regions**. The editor saves the level, writes it as many files and opens it again. **Project, Convert to One File** does the reverse.
+In the level editor, choose **Project, Split into Regions**. The editor saves the level, writes it as many files and opens it again. **Project, Convert to One File** does the reverse. The switch in World Settings, under Level Streaming, does the same two things. Both ask first, because the ids change.
+
+A project can have every new level split from the start: turn on **Split New Levels into Regions** in the project settings, on the Levels page. It is off by default. The level becomes many files when it is saved for the first time. Levels that exist already stay as they are.
 
 Splitting gives an object a new id when the old one is not unique by itself (`object_12`), because two branches could otherwise both add an `object_13`. Every place in the level that names the object is changed with it. The new id is worked out from the level's name and the old id, so two branches that split the same level get the same objects. Objects that are added later get a random unique id.
 
@@ -57,9 +59,13 @@ What is in a closed region is only in its files. The Hierarchy lists it in grey 
 
 Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole. Opening a level still reads all of its files once, to know where everything is.
 
+## In the file browser
+
+The folder of objects belongs to its level. Renaming, moving, copying or deleting the level in the editor's file browser does the same with the folder, and restoring a deleted level restores both. A tool outside the editor has to move the two together.
+
 ## When the files do not fit together
 
-A merge can leave files that disagree, for example when one branch deletes a folder and the other puts an object in it. The level opens anyway, nothing is removed from the disk, and the log names each problem:
+A merge can leave files that disagree, for example when one branch deletes a folder and the other puts an object in it. The level opens anyway, nothing is removed from the disk, and the Problems panel lists each problem under **Project**, as of the last time the level was opened or saved:
 
 | Problem | What the level has |
 |---|---|
