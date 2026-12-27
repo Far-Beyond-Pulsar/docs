@@ -76,8 +76,9 @@ Known differences that remain:
 - A classic mesh has no crown or part occlusion.
 - With the sun behind the crown, the broad lobe passes about twice as much light as the average of single-leaf cosines.
 - The impostor does not bake a material's specular reflectance, and far points have no emission.
-- The composed cook writes no second uv set.
-- The virtual-geometry rasters cut out on the base colour's alpha, while the classic path cuts what the evaluated graph leaves.
+- The composed cook writes no second uv set, so a material graph on a Clade tree reads the first set for both. A virtual-geometry mesh that is not composed gives its graph the mesh's own second set, as the classic path does.
+- The virtual-geometry rasters cut out on the alpha of the material's base colour role, while the classic path cuts what the evaluated graph leaves. The two agree where the graph's mask is a texture's alpha at the mesh UV, and where the graph wires no mask and the material is cut out as its source was. A graph whose mask is any other expression is not cut out by the rasters.
+- The classic near drawer cuts leaves against a hashed threshold by default, while Clade uses the material's fixed one. `clade.dotted_leaf_edges` gives Clade the hashed threshold too. It is off by default, and its effect on coverage and colour has not been measured.
 
 ## Sidedness
 
@@ -117,6 +118,7 @@ All `clade.*` settings are in project settings, group Clade (`component/src/clad
 | `broad_transmission` | off | Crown-style back light. |
 | `crown_starts_under` | 800 px | The tree width under which the two settings above start. |
 | `lift_baked_shade` | 0 | Lightens the shade that near trees have baked in on the sky's light. 0 draws it as baked and 1 removes it. |
+| `dotted_leaf_edges` | off | Cuts leaves against a hashed threshold instead of the material's fixed one. |
 | `force_level` | 0 | Draw every piece at one level (1 finest, 8 coarsest). For debugging. |
 
 The narrower cull modes emit more clusters. If that would change the picture (a bin overflows, or the overdraw valve acts), the renderer switches back to `full` and says so in the Problems panel.
