@@ -39,6 +39,10 @@ There is one important shader rule for Adreno GPUs. On the Galaxy S25 (Adreno 83
 
 A print node runs on the game's tick. If the node wrote its line itself, the tick would stand still for as long as whatever takes the output does, such as a full pipe or a busy disk. A standalone game, a dedicated server and the editor therefore start a writer thread (`pulsar_std::console::start`), and a print only hands its line to that thread. Lines are written in the order in which they were printed. When 16,384 lines are waiting, further lines are dropped rather than the game being made to wait, and a warning reports how many are missing.
 
+The game's log works the same way, with a writer thread of its own (`pulsar_game::log::start`), in a standalone game and in a dedicated server. Up to 16,384 lines wait for it. When more come, they are dropped and the game goes on, and the log says at its end how many are missing. That note waits up to 500 ms for room, so it can be lost too when nothing reads the output for longer than that. The end of the game waits at most two seconds for the remaining lines. A game in the browser has no such thread.
+
+The generated start of a game calls `log::start`. A project that keeps its own `platforms/<platform>/pmain.rs` from before still compiles, but its log is written from the game's own threads until that file calls `pulsar_game::log::start()` and keeps what it returns until the game ends.
+
 The library that Play in Editor loads writes each line where it is printed, because no thread may still be running its code when it is unloaded.
 
 The nodes that end the process, Process Exit and Process Abort, first give the waiting lines a limited time, about a second for printed lines, to get out. The blocked output and dedicated server cases have not been tested.
