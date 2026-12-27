@@ -87,7 +87,7 @@ A running game writes a shorter answer to its log when it loads a level: how man
 
 Each unit is a sphere built from its objects' reaches under their world transforms. It goes to grid level `k`, the first level whose cell size `cell_size * 2^k` is at least its diameter, in the cell that holds its centre. A cell is wanted when a source is within `load_range * 2^k` of its box, and released when every source is beyond 1.15 times that distance. Larger objects therefore appear from proportionally further away, so what pops in has about the same size on screen.
 
-A source that moves also wants what it will be near in the next two seconds, or for longer when cells usually take longer to arrive. The game measures the speed of the camera, the view target and the players' characters over a quarter of a second, and counts what two measurements in a row have in common. A teleport or a cut to another camera is in one of them only, so nothing is loaded along the way there. Code that adds a source gives its `velocity` itself.
+A source that moves also wants what it will be near in the next two seconds, or for longer when cells usually take longer to arrive, but never further ahead than its load range. The game measures the speed of the camera, the view target and the players' characters over a quarter of a second, and counts what two measurements in a row have in common. A teleport or a cut to another camera is in one of them only, so nothing is loaded along the way there. Code that adds a source gives its `velocity` itself.
 
 The sources are the renderer's asset focus, the camera the player looks through and what [code asks for](#asking-for-a-place). After the frame's scripts, each tick does the following:
 
