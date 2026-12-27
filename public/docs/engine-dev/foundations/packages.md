@@ -1,0 +1,144 @@
+---
+title: "Packages"
+description: "How a project adds content from GitHub, what the project's files record, and what a package may hold."
+order: 11
+---
+
+A **package** is a GitHub repository, or a folder of one, that a project adds to get files made elsewhere. This page is about the crate `package_manager`: the files of a project and of a package, how versions are chosen, what is refused and what happens on disk. The engine adds **content packages** only. A package with plugins, native code, build scripts or scripts is refused, and nothing from a package is built or run.
+
+You use them in the Extensions window of the editor or from the command line.
+
+```text
+pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>]
+pulsar update [<id>]
+pulsar remove <id>
+pulsar restore [--locked]
+pulsar new-package <folder> --id <id>
+pulsar check-package <folder>
+```
+
+Each command works on the current folder, or on `--project <dir>`. Only public repositories work.
+
+## In the Extensions window
+
+Packages are listed first, before the engine's plugins: those the project asked for, then those they brought in. Each row shows the version, the repository and the state: installed, not downloaded or update available.
+
+- **Add** takes a repository and, if you want, a version, a commit, a folder or a package id. **Download and review** fetches the package into the app data cache and shows its files, their sizes and what it needs. The project changes only when you confirm.
+- **Check for updates** reads the release tags of the listed packages. It downloads no files.
+- **Change version**, in a listed package's details, takes any released version, also of another major version. A downgrade is allowed. If another package needs a higher version, that one is used and the review says so.
+- A removal's review names the project's files that hold a path `plugins/<id>/` or the id of one of the package's assets or classes. The list can miss uses: a path that a script builds, or a compressed file. A file over 64 MiB is not read, and the review says when it knows the list is incomplete.
+- When the content needs an engine plugin that the project has turned off, the review offers to turn it on. It stays off unless you press the button. Reopen the project afterwards.
+- **Copy into project**, on a sample in the details, copies it to `samples/<id>/<folder>/` after a second press. Nothing is written over, and a sample with a class that the project already has is refused.
+- The window looks at `Pulsar.toml` and `Pulsar.lock` every two seconds. After a pull or a branch switch that names other versions, it says that packages changed and offers **Apply**, or **Restore** when files are missing. Nothing is remounted or fetched before you press it.
+- **Update**, **Remove** and **Restore** are on the package's details. Every change that moves a version is reviewed first. A restore of exactly what the lock names starts at once.
+- A running job shows its step and a **Cancel** button, and appears in the Tasks window. Changes are refused while a game runs or a build is going.
+- When a project opens with packages that are not downloaded, or with files that disagree, a notice offers **Restore**, and the Problems panel lists a finding. Nothing is downloaded until you press it.
+
+The texts of this part are in `crates/editor/ui_plugin_manager/locales`. Messages from `package_manager`, such as why a package is refused, are in English.
+
+## The project's files
+
+`Pulsar.toml` records what you asked for. You may edit it by hand.
+
+```toml
+[packages]
+"acme.rocks" = { github = "acme/pulsar-rocks", version = "1.4.0" }
+"acme.props" = { github = "acme/pulsar-kit", folder = "packages/props", rev = "<40 characters of a commit>" }
+```
+
+`Pulsar.lock` records everything that list brings in: the exact commit of each package and a SHA-256 hash of its files. Commit both files. A second machine then gets the same bytes, as long as the repository still has the commit.
+
+The files of the packages are in `.pulsar/packages/<id>-<commit>/`. Version control ignores that folder, and you never edit it. The content of each package appears, read-only, at `plugins/<id>/`.
+
+Two situations make the two committed files disagree: you edit `Pulsar.toml`, or a merge changes one of them. `pulsar restore` brings them to agree again. `pulsar restore --locked` fails instead, which is what a build machine wants. `pulsar package` runs a locked restore before it packages.
+
+## A package
+
+The file `pulsar-package.toml` at the top of the package says what it is.
+
+```toml
+id = "acme.rocks"       # permanent: it is part of the path of every file
+name = "Rocks"
+version = "1.4.0"       # equals the tag it is released under
+description = "Twelve rocks and a cliff"
+license = "MIT"
+engine = "0.3.3"        # the oldest engine it works with
+content = "content"     # the folder shown as plugins/acme.rocks/
+requires = []           # engine plugins the content needs
+
+[[samples]]             # optional: folders a project may copy
+name = "Cliff scene"
+path = "samples/cliff"
+
+[dependencies]
+"acme.stone" = { github = "acme/pulsar-stone", version = "2.1.0" }
+```
+
+An id uses lower case letters, digits, `-` and `_`, in parts separated by dots. Ids that start with `pulsar.` belong to the engine.
+
+Samples are not shown under `plugins/` and follow the same rules as the content.
+
+`pulsar new-package <folder> --id acme.rocks` writes an empty package. `pulsar check-package <folder>` checks one as adding it would. It also reports sample folders and `asset_ids.json` entries that are missing, and any asset or class id published under the newest version tag that has changed or gone. It warns about a missing license and about references to `plugins/<name>/` outside the package, its dependencies and `requires`. It exits non-zero on problems.
+
+To release a version, push the tag `v1.4.0`. A repository that holds several packages uses `<id>-v1.4.0`.
+
+The content folder can hold a table of asset ids, `asset_ids.json`, in the same form as a project's. Every class in a package needs its `class_id` already, because the engine never writes to a package.
+
+## What is refused
+
+A package comes from someone you may not know, so the engine checks every file before it writes any of them into your project.
+
+- Code: source files, libraries, programs, shell and script files, shader source, `Cargo.toml`, `build.rs` and `pulsar-plugin.toml`, and any file that starts like a program.
+- Anything in a class folder other than `class.json`, `prefab.json` and pictures. This rule keeps scripts out whatever their language calls them.
+- Symbolic links, git submodules and broken Git LFS pointers.
+- Paths that would leave the package, names Windows reserves, names with characters that are not seen, and two names that differ only in case.
+- Files the operating system acts on, such as shortcuts, `desktop.ini` and `autorun.inf`.
+- A class name, class id or asset id that the project or another package already uses.
+- More than 100,000 files, a file over 256 MiB, a package over 4 GiB, or more than 16 GiB of packages in one project.
+
+The engine writes each file straight from git's stored objects. It never checks out a working copy, so no hook or filter of the repository runs. It only fetches from `https://github.com` and follows no redirect to another host. If your git configuration rewrites that address (`url.<base>.insteadOf`), the fetch is refused.
+
+## Large files (Git LFS)
+
+A package may keep large files in Git LFS. The engine recognises a pointer file and asks the repository's LFS server over HTTPS for the object, without credentials. Each object must have the SHA-256 and the size that its pointer names. The size counts towards the same limits as any file. Objects are kept in the app data cache. GitHub limits the LFS bandwidth of a repository, so a much-used package can stop downloading until the limit resets.
+
+## Choosing versions
+
+A project uses one version of each package. `version = "1.4.0"` means 1.4.0 or later within major version 1. Below 1.0, the minor version must also match. Each package is used at the highest version that anything asks for. A new release changes nothing until you run `pulsar update`.
+
+Two packages that need different major versions of a third are refused, and the message names both. `pulsar remove` never takes another package back to an older version. Instead, it lists that package in `Pulsar.toml` at the version in use.
+
+`pulsar add` picks the newest release that your engine is new enough for. `pulsar update` stays within the major version. To move to a new major version, use **Change version** or run `pulsar add` with `--version`.
+
+## Changes are all or nothing
+
+Every operation first makes a **plan**: what is added, what changes and what goes. Nothing in the project changes while the plan is made. Applying the plan writes all the files to a staging folder, checks them and then moves them into place. If something fails or you cancel, the project stays as it was.
+
+The Extensions window shows the plan before it applies it. In code, the functions are `plan_add`, `plan_remove`, `plan_update`, `plan_restore` and `apply`. They block, so call them from a background task.
+
+## Opening a project
+
+Opening a project never uses the network. `status` says whether packages are missing or whether the two files disagree. `mount_installed` shows the packages that are present and returns a **lease**; the editor calls `mount_project_packages`, which keeps that lease for the open project. While an editor holds the lease, another editor does not remove those folders.
+
+A folder is shown only after this computer has checked it against git. A cloned project can carry its own `.pulsar/packages` folder, and a lock with a hash that fits it, so those two prove nothing together. The check is recorded in the app data, outside the project. A folder with no record, or with a file written since, counts as missing until `pulsar restore` checks it again.
+
+## Disk and network
+
+| Folder | What it holds | Limit |
+|---|---|---|
+| `<project>/.pulsar/packages/` | The files of each locked package | 16 GiB of packages a project. Unused folders go after each change |
+| `<app data>/packages/` | The repositories that packages were fetched from, and their LFS objects | 8 GiB, oldest first |
+| `<app data>/package_records/` | One small record for each package folder that was checked | 16 MiB, oldest first |
+
+The network is used by `add`, `update` and `remove` when a version is not yet downloaded, and by `restore` when a commit is missing.
+
+## What is not there yet
+
+- Plugins in packages, and the permission they need.
+- Private repositories.
+- `path` packages. With them come **Add > New package** in the window, mounting a package you are writing, and **Edit in project**.
+- Finding packages in the registry (the Browse tab).
+- Agent tools for packages.
+- Scanning is by file name, by the first bytes and by the class folder rule. A shader or material graph is data to these checks.
+
+If a repository is deleted, a machine without the files cannot get them, and the lock cannot help.

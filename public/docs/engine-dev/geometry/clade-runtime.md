@@ -69,6 +69,8 @@ All forms of a plant shade the same material graph through deferred lighting.
 
 Two optional settings make small near trees shade more like their stand-ins: `clade.crown_normal_blend` turns leaf normals toward the crown's shape, and `clade.broad_transmission` lets back-lit light through as a whole crown does. Both are off by default because the best values have not been measured.
 
+A near tree has baked into it the shade that its own leaves and branches cast on the sky's light, as its distant stand-ins do. A mesh has no such shade, so a near tree can look darker than the same mesh drawn classically. `clade.lift_baked_shade` trades one difference for the other: raising it lightens near trees toward the mesh and away from the stand-in. It is 0 by default.
+
 Known differences that remain:
 
 - A classic mesh has no crown or part occlusion.
@@ -114,6 +116,7 @@ All `clade.*` settings are in project settings, group Clade (`component/src/clad
 | `crown_normal_blend` | 0 | Crown shading blend. |
 | `broad_transmission` | off | Crown-style back light. |
 | `crown_starts_under` | 800 px | The tree width under which the two settings above start. |
+| `lift_baked_shade` | 0 | Lightens the shade that near trees have baked in on the sky's light. 0 draws it as baked and 1 removes it. |
 | `force_level` | 0 | Draw every piece at one level (1 finest, 8 coarsest). For debugging. |
 
 The narrower cull modes emit more clusters. If that would change the picture (a bin overflows, or the overdraw valve acts), the renderer switches back to `full` and says so in the Problems panel.

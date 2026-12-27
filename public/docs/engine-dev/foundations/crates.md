@@ -69,6 +69,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `asset_import` | Import of source assets such as FBX and OBJ (see [Asset import](#asset-import)) |
 | `asset_export` | Writing native assets as standard files (see [Asset export](#asset-export)) |
 | `pulsar_download` | The single HTTPS downloader for things the engine installs on request, such as language servers and platform tools, checking each against a pinned size and SHA-256 hash |
+| `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
 
 `engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
 
