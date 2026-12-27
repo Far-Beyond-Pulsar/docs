@@ -62,6 +62,8 @@ What is in a closed region is only in its files. The Hierarchy lists it in grey 
 
 Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole. Opening a level still reads all of its files once, to know where everything is.
 
+When a level opens, the files of its closed regions are not read, except for the descriptor at the start of each. The descriptors are kept in `.pulsar/cache/level_heads/`, so the next open reads only those that changed. A closed object whose file is damaged after its descriptor is therefore reported when its region opens, or by the check in the Problems panel. When something else is wrong with the files, the level is read as a whole.
+
 ## In the file browser
 
 The folder of objects belongs to its level. Renaming, moving, copying or deleting the level in the editor's file browser does the same with the folder, and restoring a deleted level restores both. A tool outside the editor has to move the two together.
