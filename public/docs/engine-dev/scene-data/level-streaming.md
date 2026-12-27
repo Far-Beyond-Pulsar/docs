@@ -52,6 +52,14 @@ Loading goes before unloading. When a level starts, the cells around the sources
 
 The search is linear in the number of cells. One square kilometre at 64 m is 256 cells; a 16 km level is 65,536 cells at roughly 0.1 ms per search. A spatial tree over cells has not been built.
 
+### Cells on disk
+
+The worker that splits a level then writes every cell to one file and drops the records from memory (`StreamedCells::keep_on_disk`). A thread that belongs to the level reads a cell when it is wanted, up to eight cells ahead, and the records of a cell are dropped again when it leaves the world. What stays in memory for a cell that is out is its box, its place in the file, and the ids of its objects, which a save needs to tell a streamed-out object from a destroyed one.
+
+A step never waits for the disk. While the cells it needs are being read it reports that it is not finished, and the tick does not take the world's write lock (`LevelStreaming::is_reading`). Only a blocking load, which has an unlimited budget, waits.
+
+The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the player's cache folder for a packaged game. It belongs to one load of the level, because a saved game changes what is in the cells, and its name is deleted as soon as the file is open. When it cannot be written (a full disk, a browser), the log has a warning and the cells stay in memory.
+
 ## What play changes
 
 - An object comes back with the same `StableId`.
@@ -67,7 +75,7 @@ The search is linear in the number of cells. One square kilometre at 64 m is 256
 - A multiplayer session keeps the whole level, because a server must stream around every player and a client must not remove what the server replicates.
 - Colliders are not declared for streaming, so a mesh with a collider stays until the physics plugin declares static colliders.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
-- Unloaded cells remain in memory as parsed records. The saving is in world rows, GPU rows and assets, not in the file.
+- The whole level is still read, parsed and split when it loads, and read and parsed again for each save, so load time and the memory peak of both grow with the level. Only the memory held while playing does not.
 - There is nothing beyond the load range. Impostors only draw what is in the world, so choose the range by what may disappear.
 
 ## The code
@@ -76,6 +84,7 @@ The search is linear in the number of cells. One square kilometre at 64 m is 256
 |---|---|
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
+| Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | Declaring a class | `ClassSpec::streams`, registered as a `StreamingClassRegistration` that disappears when its plugin is disabled |
@@ -90,6 +99,7 @@ An earlier version made the median frame much worse while cells moved. The cause
 
 ## Not built
 
-- Static collider declarations, with a guarantee that there is ground under a fast-moving player, and storing a level on disk per cell.
+- Static collider declarations, with a guarantee that there is ground under a fast-moving player.
+- Storing a level per cell in a package or in the project's cache, so that loading and saving read only the cells they need.
 - Letting a changed unit leave and return with its changes.
 - Multiplayer streaming sources, Play in Editor streaming from a snapshot, and far stand-ins for cells that are out.
