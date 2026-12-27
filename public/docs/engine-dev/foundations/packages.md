@@ -63,7 +63,7 @@ A package can also be a folder of the project. `Pulsar.toml` lists it by `path`,
 
 Its content appears at `plugins/<id>/` like any other package's, and there you can create, change, rename and delete files. You work under the same paths and ids that every user of the package will have, so nothing is converted when you publish it. To publish, push the folder to a repository of its own and tag it.
 
-- **New package**, in the Extensions window, makes `packages/<id>/` with a manifest, a README and an empty content folder.
+- **New package**, in the Extensions window, makes `packages/<id>/` with the same files as `pulsar new-package`, described under [A package](#a-package), and lists it in `Pulsar.toml`.
 - **Edit in project**, in the details of a downloaded package, copies it to `packages/<id>/` and changes its entry to that path. References do not move. There is no button to go back: delete the entry and add the package again.
 - **Remove** takes the entry out of `Pulsar.toml`. The folder and its files stay. A package whose folder has been deleted or can no longer be read can still be removed.
 
@@ -101,7 +101,7 @@ An id uses lower case letters, digits, `-` and `_`, in parts separated by dots. 
 
 Samples are not shown under `plugins/` and follow the same rules as the content.
 
-`pulsar new-package <folder> --id acme.rocks` writes an empty package. `pulsar check-package <folder>` checks one as adding it would. It also reports sample folders and `asset_ids.json` entries that are missing, and any asset or class id published under the newest version tag that has changed or gone. It warns about a missing license and about references to `plugins/<name>/` outside the package, its dependencies and `requires`. It exits non-zero on problems.
+`pulsar new-package <folder> --id acme.rocks` writes a package with no assets yet: a manifest, a README and `content/asset_ids.json`, an empty table of asset ids. It passes the check as it is. A package needs at least one file in its content folder, so keep the table until there are others. `pulsar check-package <folder>` checks one as adding it would. It also reports sample folders and `asset_ids.json` entries that are missing, and any asset or class id published under the newest version tag that has changed or gone. It warns about a missing license and about references to `plugins/<name>/` outside the package, its dependencies and `requires`. It exits non-zero on problems.
 
 To release a version, push the tag `v1.4.0`. A repository that holds several packages uses `<id>-v1.4.0`.
 
