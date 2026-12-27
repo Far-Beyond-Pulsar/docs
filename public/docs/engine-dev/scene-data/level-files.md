@@ -28,6 +28,8 @@ scene/city.objects/a0/a0...07.object
 
 The header has format version `3.0`, the world settings, the plugins' editor data and the level's metadata. It has no objects and no time of the last save, which would make every two saves conflict. An engine that does not know version `3.0` refuses the file, where it would otherwise see an empty level.
 
+In the editor a split level is one file, the `.level` file, as a Blueprint is. The files drawer, its folder tree and the list of files to open leave the objects folder out (`level_files::is_objects_folder`); **Show hidden files** shows it. Moving, copying, renaming or deleting the level in the files drawer does the same to the folder. The Git panel lists the changed objects one by one, as version control sees them.
+
 An object's file has three parts:
 
 - `descriptor`: its id, name, parent, place among its siblings, transform, and the classes of its components. It comes first, so that an index can read it without reading the rest.
