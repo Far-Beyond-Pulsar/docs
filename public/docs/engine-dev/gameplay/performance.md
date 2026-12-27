@@ -14,6 +14,10 @@ This page collects what was measured in packaged games in November and December 
 - `RUST_LOG=pulsar_game::latency=debug` shows the input latency probe.
 - The profiler's `uncap_frame_rate` does nothing to a game; set `window.present_mode` to `immediate` to turn vsync off.
 
+![The profiler listing a running game that can be recorded](/docs/assets/profiling-and-problems/06-profiler-targets.png)
+
+*A running game listed in the profiler, ready to record.*
+
 Comparison rules that were learned the hard way:
 
 - Use a fixed scripted scenario, at least two runs of each build, and count a change only when it beats the spread between two runs of the same build (0.05 to 0.3 ms of GPU mean).
@@ -55,6 +59,10 @@ What still costs time: `create_window_renderer` builds device-side state on the 
 
 A material or pipeline compiled on first use caused hitches of 60 to 140 ms. Material variants now compile on the task system and draw with the default material until ready. The render graph is built off the frame thread (`Renderer::set_pipeline`); while it builds, the renderer either keeps drawing the previous pipeline or shows "Building the render pipeline". The windowed game and the editor viewport use `PipelineBuildMode::Background`; tools and tests block, because they read the first frame.
 
+![A game window showing the progress of building its render pipeline](/docs/assets/build-and-package/07-game-loading.png)
+
+*A game reports the progress of the pipeline build before it draws the scene.*
+
 The editor used to take 11 to 13 seconds to build the deferred pipeline where a game took under 2 seconds. The cause was the graphics backend: the editor on that machine ran on **Direct3D 12** (a setting in the user's `renderer.toml`, offered because of intermittent Vulkan render-target write losses), and the game on **Vulkan**. Direct3D 12 compiles each pipeline through DXC one after another and wgpu has no pipeline cache there. The engine now logs the adapter and backend. What helped:
 
 - A build whose inputs changed is abandoned at its next node instead of finished and rebuilt (`Renderer::supersede_build`), which matters because the upscaler preset picked from the scene arrives shortly after the first build starts.
@@ -74,7 +82,7 @@ These are worth knowing before changing the same passes.
 - **Sun shadow cascades were redrawn most frames** because their matrices differed in the last bits, which the change detection hashes. The axes now come from the light direction alone and the centre moves on a fixed lattice (Shadow went from 0.62 to about 0.2 ms of GPU).
 - **The atmosphere rebuilt its lookup tables whenever any transform moved.** The GPU now hashes each atmosphere row and writes indirect dispatch arguments of zero when nothing changed (atmosphere went from 1.8 to 0.23 ms).
 - **Moving objects rebuilt the virtual-geometry instances every frame**, which caused a full object-batch re-sort. The instances now key on the rows' structure only, and the transform-dependent cone-culling check moved to the cull shader.
-- **A latency log line written on the frame thread** was the suspected cause of an occasional 150 to 650 ms stall; it is now a debug message. The stall was not reproduced afterwards, which does not prove it is fixed.
+- **A latency log line written on the frame thread** was the suspected cause of an occasional 150 to 650 ms stall; it is now a debug message. The cause was found later: a game wrote its log from the threads that logged, so a full pipe or a busy disk stopped the frame, the tick and physics. With nobody reading its output for 5 seconds, a packaged game stood still for 3.2 to 4.9 seconds. A game's log now has a writer thread (`pulsar_game::log`), and the threads that log only hand their lines over. When the writer is 16,384 lines behind, lines are dropped, and the log says how many when the game ends.
 
 ## Input and physics
 

@@ -8,6 +8,10 @@ collapsed: true
 
 Everything in an open level, from a lamp's brightness to a tree's position, lives in one in-memory database. This section explains that database and the systems built directly on it. If you write components, load assets or read the scene from any other part of the engine, these are the pages you need.
 
+![A live scene shown in the SceneDB Inspector](/docs/assets/scene-data-index/01-inspector.png)
+
+*A live scene in the SceneDB Inspector.*
+
 ## Where to start
 
 Start with [Scene data](/docs/engine-dev/scene-data/scene-data), which describes how a scene is stored in SceneDB (the engine's database for scene objects), who writes to it, who watches it for changes and how it reaches the GPU. The [ECS](/docs/engine-dev/scene-data/ecs) page then describes the underlying entity component system, SceneDB's `World`, with its queries, change journals and schedule. The [Reflection system](/docs/engine-dev/scene-data/reflection) page explains how types describe themselves at run time, which is what lets the editor show and save a component it has never heard of.
@@ -28,3 +32,4 @@ These pages go deeper into individual systems, including their limits and the ch
 - [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals): How portals draw their destination into the main frame, how the camera crosses them and what they cost.
 - [Level streaming: ordinary objects by distance](/docs/engine-dev/scene-data/level-streaming): How a level can keep only the objects near the viewer in the world, which objects may stream and what it costs.
 - [Physics and shared access to the scene](/docs/engine-dev/scene-data/physics-shared-access): How the physics step exchanges data with SceneDB, what it costs and what is needed to write without the scene-wide lock.
+- [Physics grids: moving interiors](/docs/engine-dev/scene-data/physics-grids): How things aboard a ship or a train are simulated in its frame, and what crosses the boundary.

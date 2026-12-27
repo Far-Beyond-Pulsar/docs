@@ -4,12 +4,14 @@ description: "Make a sound graph and play it from an object"
 category: "game-dev"
 position: 23
 icon: "Volume2"
-lastUpdated: "2026-12-25"
+lastUpdated: "2026-12-26"
 ---
 
 # Audio
 
-A **sound graph** (`.sound` file) describes a sound as nodes: which recordings play, chosen how, and with what variation. An **AudioSourceComponent** plays a sound from an object in a level.
+A **sound graph** (`.sound` file) describes a sound as nodes: which recordings play, how one is chosen, and how it varies. A graph lets you give a sound some variety, so that the same footstep does not sound identical every time. An **AudioSourceComponent** plays a sound from an object in a level.
+
+This guide makes a graph with one footstep recording and plays it from an object.
 
 ## 1. Create a sound graph
 
@@ -17,9 +19,13 @@ In **Files**, right-click and choose **New > Audio > Sound graph**. The same men
 
 ![The New > Audio menu](/docs/assets/audio/01-new-sound-graph.png)
 
+The new file appears in **Files**.
+
 ![The sound graph file](/docs/assets/audio/02-sound-file.png)
 
-Double-click it. A new graph is **Random → Vary → Output**. The warning at the top says that Random has nothing connected to it.
+Double-click it. A new graph is **Random → Vary → Output**. A **node** is one step of the graph. **Random** picks one of the sounds connected to it by chance. **Vary** makes what it receives a little quieter, higher or lower each time. **Output** is what you hear.
+
+A warning at the top says that Random has nothing connected to it. The graph has no recording to play yet.
 
 ![A new sound graph](/docs/assets/audio/03-sound-graph-editor.png)
 
@@ -29,17 +35,17 @@ Click **+ Add node**.
 
 ![Node groups](/docs/assets/audio/04-add-node.png)
 
-Open **SOUNDS**. **Sound file** plays a file from your project; the other entries are recordings that come with the engine.
+Open **SOUNDS**. **Sound file** plays a file from your project. The other entries are recordings that come with the engine.
 
 ![The sounds list](/docs/assets/audio/05-sounds-list.png)
 
-Add **Step: concrete**. Properties shows its **Volume** (dB) and **Pitch** (semitones).
+Add **Step: concrete**. Properties shows its **Volume**, in decibels (dB), and its **Pitch**, in semitones. A semitone is the step between two neighbouring keys on a piano.
 
 ![The step node](/docs/assets/audio/06-step-node.png)
 
 ## 3. Connect it
 
-Drag from the step node's output to the **+** input of **Random**. The warning goes away and the input shows its share, 100 %. Save.
+Drag from the output of the step node to the **+** input of **Random**. The warning goes away, and the input shows its share, 100 %. The share is how often Random picks that input. Save.
 
 ![Connected](/docs/assets/audio/07-step-connected.png)
 
@@ -49,15 +55,19 @@ In the level, select an object, click **+** on Components and add **AudioSourceC
 
 ![The component list](/docs/assets/audio/08-component-list.png)
 
+The component appears on the object.
+
 ![AudioSourceComponent added](/docs/assets/audio/09-audio-source-added.png)
 
-Its properties include **Enabled**, **Sound Asset**, **Source Channel**, **Volume** and **Bus**.
+Its properties include **Enabled**, **Sound Asset**, **Source Channel**, **Volume** and **Bus**. A **bus** is a channel of the project's audio mixer that the sound plays into, so that you can control groups of sounds together.
 
 ![Audio source properties](/docs/assets/audio/10-audio-source-properties.png)
 
-Choose your graph under **Sound Asset**.
+Under **Sound Asset**, choose your graph.
 
 ![Choosing the sound](/docs/assets/audio/11-choose-sound.png)
+
+The property shows the name of your graph.
 
 ![Sound assigned](/docs/assets/audio/12-sound-assigned.png)
 

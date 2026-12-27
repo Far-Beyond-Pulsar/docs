@@ -6,6 +6,10 @@ order: 5
 
 An inspector, or properties panel, shows the settings of whatever you have selected and lets you change them. Selections can contain very large data, such as an array with a million entries, so Pulsar builds every properties panel on one **virtualized list**. A virtualized list creates only the rows that are on screen. No scroll area is nested inside another and nothing is split into pages: content of any size, with rows of any height, is handled by the single `gpui::list` that the panel owns.
 
+![The Properties panel of a cube that has a transform, an icon slot and three components](/docs/assets/physics/05-collider-added.png)
+
+*The Properties panel of the selected object: its name and transform, then its components.*
+
 This page explains the parts of the inspector, how to write an editor for a property so that it fits in, and the rules that keep the panel fast.
 
 ## The parts
@@ -59,7 +63,15 @@ Some components do work in the background, such as baking data. A plugin can sho
 
 **Nested scrolling is opt-in only.** It is requested with `composite_editor::request_subscroll` and is never used as a shortcut.
 
-**Resolve classes only when needed.** The level editor looks up the project's class registry only when the selection is a class root or a generated child of one, because only those can show class variables or slot defaults. Ordinary objects use their attached SceneDB components without scanning the class folders of the project. The selected section keeps its registry until the generation of the class definitions changes.
+**Read no class files on the user interface thread.** Only a class root, or a generated child of one, can show class variables or slot defaults. For these the panel uses the definition that the instance was last built from, which the world holds, and so do undo capture and the editing of a variable. The project's class registry, which scans every class folder, is consulted only for an instance that was never built. The panel then keeps what the scan found until the class definitions change.
+
+The scene commands that act on a class instance follow the same rule. Reverting a slot, resetting all overrides, duplicating an instance and undoing work from definitions in memory. An undo step keeps the definition each instance was built from, so that it can bring back a deleted instance. It does not use a definition whose class has been updated since, and in that case the class is read again. These two refinements, and the keeping of the scan, have not been compiled or run.
+
+The list of a class's script variables is the exception, because it is part of the compiled module. It is read on an editor task, and the class card appears when it arrives. Only one read runs at a time, however often the world changes. While the variables of the same class are being read again, the card already shown stays.
+
+## While a game plays
+
+A moving object changes on every frame, and showing a change rebuilds the card it is on and every view above the panel. While a game plays, the Properties panel therefore shows the selected object's changes at most four times a second. Changes that arrive in between are kept, so the latest values are always shown in the end. Outside Play they are shown at once. World Settings is limited in the same way (see [Render runtimes](/docs/engine-dev/rendering/render-runtimes)).
 
 ## Measuring performance
 

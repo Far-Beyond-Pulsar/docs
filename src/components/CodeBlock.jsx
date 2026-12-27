@@ -1,6 +1,7 @@
 import React from "react";
 import { refractor } from "refractor/all";
 import CopyCodeButton from "./CopyCodeButton";
+import MonacoCode from "./MonacoCode";
 
 function renderToken(node, key) {
   if (node.type === "text") return node.value;
@@ -12,9 +13,8 @@ function renderToken(node, key) {
 }
 
 export default function CodeBlock({ language = "text", code, showLineNumbers = true }) {
-  const highlighted = refractor.registered(language)
-    ? refractor.highlight(code, language).children.map(renderToken)
-    : code;
+  const tokens = refractor.registered(language) ? refractor.highlight(code, language).children : null;
+  const highlighted = tokens ? tokens.map(renderToken) : code;
   const label = ({ rust: "Rust", wgsl: "WGSL", cpp: "C++", json: "JSON", toml: "TOML", text: "Plain text", plaintext: "Plain text" })[language] || language;
   return (
     <div className="docs-code-block">
@@ -22,14 +22,14 @@ export default function CodeBlock({ language = "text", code, showLineNumbers = t
         <span>{label}</span>
         <CopyCodeButton code={code} />
       </div>
-      <div className="docs-code-scroll" tabIndex={0} role="region" aria-label={label + " code"}>
+      <MonacoCode tokens={tokens} code={code} showLineNumbers={showLineNumbers} label={label}>
         {showLineNumbers && (
           <div className="docs-code-line-numbers" aria-hidden="true">
             {code.split("\n").map((_, i) => <div key={i}>{i + 1}</div>)}
           </div>
         )}
         <pre><code className={"language-" + language}>{highlighted}</code></pre>
-      </div>
+      </MonacoCode>
     </div>
   );
 }

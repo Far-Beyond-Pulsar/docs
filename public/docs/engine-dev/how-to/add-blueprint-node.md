@@ -6,6 +6,10 @@ order: 4
 
 A *Blueprint* is a visual script made by connecting nodes in a graph. Each node performs one operation, such as printing a message, adding two numbers or calling a game function. This page shows how to add a new node of your own. You write an ordinary Rust function, mark it with an attribute, and the editor picks it up.
 
+![The node palette of the Blueprint editor, grouped by category](/docs/assets/blueprint-basics/04-palette.png)
+
+*The node palette, where a new node appears under its category.*
+
 ## Where nodes live
 
 The standard library of nodes is in the `pulsar_std` crate, under `Pulsar-Native/crates/core/pulsar_std/src/engine/nodes/`. Each category of node has its own directory, such as `debug/`, `math/` or `string/`.

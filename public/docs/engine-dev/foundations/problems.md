@@ -12,6 +12,10 @@ The panel is implemented in `crates/editor/ui_problems` and appears both as the 
 
 The panel has four tabs: Code, Performance, Project and Editor. Each tab shows a count, coloured according to its most severe item. Dismissed findings are not counted.
 
+![The Problems window with its Code, Performance, Project and Editor tabs, showing two plugin warnings on the Project tab](/docs/assets/profiling-and-problems/02-problems-project-tab.png)
+
+*The Project tab of the Problems window.*
+
 Each item occupies one line, and items are grouped. Code diagnostics are grouped by file, and findings are grouped by their `subject`, with the most severe group first. Groups can be collapsed, and searching opens every group. Only the row that is currently open shows more detail: its explanation, its location, its actions and the Dismiss button. An open code row also shows the part of the file around the problem, together with its quick fixes.
 
 The header is a single line containing the tabs, a severity filter, the active source filter (set from the language server footer), a search box and a **Dismissed** button. The button appears only when something has been dismissed. The error and warning counts in the footer cover every tab.
@@ -27,6 +31,10 @@ A finding should be something a person can act on, so it has to say what to do, 
 ## Publishing findings
 
 A source publishes findings with a single call:
+
+![A failed build expanded in the Editor tab of the Problems window, with the compiler errors](/docs/assets/profiling-and-problems/04-problem-details.png)
+
+*A finding with details: a failed build and its compiler errors.*
 
 ```rust
 pulsar_findings::publish("My source", vec![

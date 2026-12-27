@@ -10,7 +10,7 @@ This page follows a [Clade](/docs/engine-dev/geometry/clade) plant through a fra
 
 A stored foliage plant is drawn as a Clade when all of these are true: its layer has Virtual Geometry switched on, the setting `clade.enabled` is on, the plant is inside the impostor hand-over distance, its cooked plant is resident, and the cluster budget has room for it. `clade.enabled` does not depend on the project's virtual-geometry mode. With the mode off, the virtual-geometry machinery runs for Clade alone and ordinary meshes are drawn classically.
 
-A placed mesh object (a static mesh component) can also be drawn as a Clade if the setting `clade.mesh_objects` is on and the mesh already has a source. Nothing is derived for mesh objects. These use a virtual-geometry run of their own (`helio_mesh_api::VG_PLANTS`), and their shadows still come from the classic mesh.
+A placed mesh object (a static mesh component) can also be drawn as a Clade if the setting `clade.mesh_objects` is on and the mesh already has a source. Nothing is derived for mesh objects. These use a virtual-geometry run of their own (`helio_mesh_api::VG_PLANTS`), and their shadows still come from the classic mesh. Views through portals, which that run does not draw, keep the classic mesh. The run has a cluster budget: half of what one of its cluster bins holds, counted with every placement of a plant in view. The plants nearest the camera are drawn as Clades and an object past the budget draws its mesh. A source added while the level is open is found within a tenth of a second for each mesh still without one.
 
 ## Residency
 
@@ -69,6 +69,8 @@ All forms of a plant shade the same material graph through deferred lighting.
 
 Two optional settings make small near trees shade more like their stand-ins: `clade.crown_normal_blend` turns leaf normals toward the crown's shape, and `clade.broad_transmission` lets back-lit light through as a whole crown does. Both are off by default because the best values have not been measured.
 
+A near tree has baked into it the shade that its own leaves and branches cast on the sky's light, as its distant stand-ins do. A mesh has no such shade, so a near tree can look darker than the same mesh drawn classically. `clade.lift_baked_shade` trades one difference for the other: raising it lightens near trees toward the mesh and away from the stand-in. It is 0 by default.
+
 Known differences that remain:
 
 - A classic mesh has no crown or part occlusion.
@@ -114,6 +116,7 @@ All `clade.*` settings are in project settings, group Clade (`component/src/clad
 | `crown_normal_blend` | 0 | Crown shading blend. |
 | `broad_transmission` | off | Crown-style back light. |
 | `crown_starts_under` | 800 px | The tree width under which the two settings above start. |
+| `lift_baked_shade` | 0 | Lightens the shade that near trees have baked in on the sky's light. 0 draws it as baked and 1 removes it. |
 | `force_level` | 0 | Draw every piece at one level (1 finest, 8 coarsest). For debugging. |
 
 The narrower cull modes emit more clusters. If that would change the picture (a bin overflows, or the overdraw valve acts), the renderer switches back to `full` and says so in the Problems panel.

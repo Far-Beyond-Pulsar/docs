@@ -16,6 +16,10 @@ The editor's working set can be far larger than its video memory use, with neith
 - Windows counts write-combined private memory in a process's private bytes. When it is resident it is system RAM handed out by the graphics driver ("shared GPU memory"). When it is not resident it is a CPU window onto video memory and costs no RAM. Private bytes therefore overstate RAM use; the working set does not.
 - The driver also keeps CPU objects in the process's default heap, which is the one Rust's allocator uses, so "heap" is not only Rust data.
 
+![The Memory tab of Mission Control with in use, committed and cached system memory](/docs/assets/process-memory/01-memory-tab.png)
+
+*The **Memory** tab of Mission Control reports the system figures, including committed memory.*
+
 ## Tools
 
 | Tool | What it answers |

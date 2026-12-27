@@ -30,6 +30,7 @@ A `Policy` states how the size of a location is kept under control.
 |---|---|---|
 | `Capped(Budget)` | Caches and disposable output | The sweep, which deletes the oldest entries |
 | `LimitedByOwner(why)` | A writer that has its own limit | That writer |
+| `PrunedByOwner { by, warn_bytes }` | A writer that removes what is superseded and keeps what may still be wanted | That writer; the sweep only warns |
 | `UserData { warn_bytes }` | What the user made, or may want back | Nothing is deleted; the sweep only warns |
 | `DoesNotAccumulate(why)` | Settings and records that are rewritten in place | Nothing needs to be enforced |
 
@@ -79,6 +80,16 @@ The folder `<project>/.pulsar/cache/derived` holds derived data: cooked textures
 
 The limit is applied when a project opens and also while it is open. When a write would pass the limit, the thread doing the writing removes the least recently used files until the folder is one sixteenth below the limit. Files that are currently memory-mapped stay until they are released, so the folder can be over its limit in the meantime. A write that would leave less than 2 GiB free on the disk is not made at all; the data stays in memory, and the log reports this once. Temporary files (`.*.tmp`) left behind by an interrupted write are removed at the next pruning that happens at least an hour after they were written.
 
+## Vendors' files
+
+The folder `external/` in the application data folder holds the files of other vendors that plugins need, downloaded once the person accepted their license, each version in its own folder. When the editor has loaded its plugins, `pulsar_project::external::prune_superseded` removes a version that no plugin asks for any more: not one built into or loaded by this editor, and not one of a project whose plugins the person allowed. It removes only other versions of files that one of those plugins still lists, and only 30 days after the version was last asked for or first found superseded, because other engine installs and checkouts share the folder. A small file in each version folder, `~asked`, holds that time. If the list of plugins is empty, or an allowed project's descriptors cannot be read, nothing is removed. The acceptance of a license is remembered, so a version that is needed again is only downloaded again.
+
+Files of a plugin that is no longer installed anywhere stay. Above 4 GiB the sweep warns.
+
+## Cells of a streaming level
+
+A level that [streams](/docs/engine-dev/scene-data/level-streaming) keeps the objects of its far cells in one file while it plays, in `.pulsar/cache/level_cells/` of the project or in the player's cache folder of a packaged game. The file is about as large as those objects are in the level file. Its name is deleted as soon as the file is open and its space is freed when the level ends, however the program ends, so it does not accumulate. On a file system that refuses to delete an open file, it is deleted at the end of the level, and in a project the sweep removes a `*.tmp` file that a killed process left. A packaged game has no such sweep.
+
 ## Driver pipeline cache
 
 Helio, the renderer, saves the pipelines that the graphics driver has compiled in the file named by `PULSAR_PIPELINE_CACHE`, with one file per graphics API (`pipeline_cache.dx12.bin` and `pipeline_cache.vulkan.bin`). The location depends on what is running:
@@ -88,6 +99,10 @@ Helio, the renderer, saves the pipelines that the graphics driver has compiled i
 - A packaged game keeps them in the player's cache folder.
 
 Each file is rewritten in place, through a `*.tmp` file and a rename, after a build that changed it. It is never larger than 384 MiB (`MAX_CACHE_FILE_BYTES` in `helio_core`); a larger file is removed and the cache starts again. Temporary files left by a killed process are removed at the next save once they are an hour old. Note that the editor's two folders lie outside the two roots that the gate reads.
+
+## Packages
+
+The files of a project's [packages](/docs/engine-dev/foundations/packages) are in `.pulsar/packages/`, at most 16 GiB of them. The package manager removes a folder that nothing locks and no editor holds. The repositories they were fetched from are in the application data folder, `packages/`, which the sweep keeps under 8 GiB.
 
 ## Level copies
 

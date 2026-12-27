@@ -33,6 +33,8 @@ When asked for usage, the snapshot also gathers *claims* (`VramClaim`). A claim 
 - **SceneDB** reports its own pools. Every variable-length pool that a `SceneGpuStore` creates joins a weak list in `pulsar_scenedb::gpu::vram_use`, with its capacity and its number of live elements taken from the pool's free list. A pool shared across the device (mesh geometry, SceneDB#90) is listed once however many scenes hold it.
 - **A plugin** submits a `VramProviderRegistration { origin, owner, claims }` from its root (using `pulsar_plugins::registration!`; the engine names no kind). The `claims` function runs about once a second while a tool is reading, off the user interface and frame threads.
 
+A cache that keeps GPU resources after their renderers are gone submits an `IdleGpuCacheRegistration { origin, name, release }` the same way. `release_idle_gpu_caches` runs them all: the editor before it loads a game library, and the library when the game stops, since nothing draws from that copy afterwards.
+
 Some things do not report usage yet and show only what is allocated, with use "not reported": SceneDB's row buffers (growable and dirty-tracked columns, where the capacity is known but live rows are not reported), Helio's pass buffers and the texture store. Each needs one claim in its owner.
 
 ## Replaced buffers
@@ -67,6 +69,10 @@ The test slice holds 891 MiB of compacted BLASes (the ray-tracing structures for
 ## The VRAM Map
 
 The VRAM Map (`crates/editor/ui_vram_map`) is a window of its own, opened from the Tools menu or the status bar under "VRAM Map". It draws the snapshot as a *treemap*, a picture in which each allocation is a box whose area is proportional to its size (using the squarified method of Bruls, Huizing and van Wijk), and refreshes every second.
+
+![The VRAM Map with allocations nested under the render passes that own them](/docs/assets/vram/01-vram-map.png)
+
+*The VRAM Map by owner: each rectangle is sized by the memory it holds.*
 
 It has two arrangements.
 

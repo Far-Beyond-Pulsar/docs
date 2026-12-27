@@ -6,6 +6,10 @@ order: 1
 
 Almost everything that is a kind of thing in Pulsar is a *plugin*: every object kind, physics, animation, input and the editor tools. A project plugin is a directory under `plugins/vendor/<dir>` with a descriptor file and a *root crate*, which is the one place where the plugin registers what it offers. This page explains how to create one.
 
+![Project Settings listing a page for each plugin](/docs/assets/project-settings/07-plugin-page.png)
+
+*An installed plugin with settings gets its own page under Plugins.*
+
 The full reference is the "Project plugins" section of the [Plugin System](/docs/engine-dev/foundations/plugin-system) page, and a small worked example is `plugins/vendor/fog`. The same page also describes "dynamic editor plugins" (plugins built as separate `cdylib` libraries), which are a different mechanism from the one described here. To create component classes inside your plugin, see [Add a Component](/docs/engine-dev/how-to/add-component).
 
 ## The layout of a plugin

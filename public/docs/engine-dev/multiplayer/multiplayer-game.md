@@ -87,6 +87,10 @@ The server does not send every object to every player. A player is told about wh
 
 To start a session, call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. Without a password, traffic is still encrypted but anyone may join. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
 
+![Project Settings, Multiplayer page, with port, player limit, rates and bandwidth budget](/docs/assets/multiplayer-game/01-settings.png)
+
+*The multiplayer settings of a project.*
+
 `TickLoop::replicate(entity)` marks an object for replication. Its spawning, despawning and stored transform then replicate. Level objects are matched by stable id, and interest is measured by distance from the camera that the client reports. Every tick, a client overwrites the transforms of other objects with the server's values, shown about 3 sends in the past (`net::shown`), except for its own character. Rotation and scale are sent in fixed steps, and the size of the position step is a setting.
 
 The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 objects, two clients and a late joiner, all in one process over a loopback connection. Packet loss is covered by the `pulsar_net` tests. The tool `tools/net_bots` measures how much load a server can take; see [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing).

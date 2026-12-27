@@ -1,0 +1,80 @@
+---
+title: "Physics and Collisions"
+description: "Make objects fall, collide and rest, and give surfaces friction and bounce"
+category: "game-dev"
+position: 30
+icon: "Box"
+lastUpdated: "2026-12-26"
+---
+
+# Physics and collisions
+
+Physics makes objects fall, hit each other and come to rest. This guide drops a 1 m cube onto a floor, then shows how to set friction and bounce.
+
+You add physics to an object with two components. A **ColliderComponent** gives the object a solid shape. A **RigidBodyComponent** makes it move under gravity and contacts. An object with a collider and no body stands still, and other objects collide with it. A floor is such an object.
+
+**Before you start:** you need a level with a floor, which is an object that has a ColliderComponent. The pictures use a ground object named `Asphalt`. It is a cube at Position Y −0.5 with scale 2 × 0.005 × 2 and a box collider of half extents 200, 0.5, 200. The **half extents** of a box are half of its width, height and depth.
+
+## 1. Create a cube
+
+Open **Create > Cube** in the Level Editor.
+
+![The Create menu](/docs/assets/physics/01-create-cube.png)
+
+## 2. Make it 1 m
+
+The built-in cube mesh is 200 m at scale 1, which is far larger than you want here. Set **Scale** to 0.005 on X, Y and Z, and set **Position Y** to 4. The cube is then 1 m wide and starts above the floor.
+
+![The cube scaled to one metre](/docs/assets/physics/02-cube-scaled.png)
+
+## 3. Add a rigid body
+
+Press **+** beside **Components**, search for `rigid` and pick **RigidBodyComponent**. The list also shows `RigidbodyComponent` (lower-case b) and `RigidBody2DComponent`. Neither is the one used here, so check the spelling.
+
+![Searching for the component](/docs/assets/physics/03-add-component.png)
+
+The component then appears on the cube.
+
+![RigidBodyComponent added](/docs/assets/physics/04-rigidbody-added.png)
+
+## 4. Add a collider
+
+The body needs a shape to touch the floor with. Press **+** again and add **ColliderComponent**. Its default is a box with half extents 0.5, which matches the 1 m cube.
+
+![Collider added](/docs/assets/physics/05-collider-added.png)
+
+> **Object scale does not change a collider.** Set the size of the collider in metres to match what you see.
+
+## 5. Play
+
+Press **Play in Editor**. The cube falls and rests with its centre at Y 0.5.
+
+![The cube resting on the floor](/docs/assets/physics/06-play-cube-landed.png)
+
+## 6. Friction and bounce
+
+How a surface slides and bounces is stored in a **physics material**, a `.physmat` file. The **Physics Material** setting of a collider names that file.
+
+Double-click a `.physmat` file in the Files panel to open its editor. Start from a preset, then set **Friction** (how much the surface resists sliding), **Restitution** (bounce) and **Density** (mass for a given volume). Watch the Bounce and Slope previews, then press **Save**.
+
+![The physics material editor with asphalt](/docs/assets/physics/07-physics-material.png)
+
+## Reference
+
+The table lists the physics components.
+
+| Component | Use |
+|---|---|
+| RigidBodyComponent | Body Type Dynamic, Kinematic or Static; mass 0 derives mass from the colliders' density; gravity scale, damping, axis locks |
+| ColliderComponent | Box, sphere, capsule, cylinder or cone; centre and rotation; **trigger** (reports overlaps, blocks nothing); layer; physics material |
+| JointComponent | Fixed, hinge, slider, ball socket or spring |
+| CharacterControllerComponent | A capsule that walks, with step height and slope limit |
+| ForceFieldComponent | Pushes bodies in a volume |
+
+A **collision layer** is the group that a collider belongs to. You set up collision layers in **Project Settings** under Physics.
+
+## Known limits
+
+- Mesh colliders (convex hull and triangle mesh) are skipped.
+- Bodies ignore the scale of the object and the transforms of its parents.
+- The character controller does not push dynamic bodies.

@@ -6,6 +6,10 @@ order: 3
 
 Pulsar can run classes written in more than one scripting language. Each language is added as a single plugin whose root registers one `Language`. Its *front end* compiles a class's source code into a script `Module` (the bytecode the virtual machine runs) using `ModuleBuilder`. A language may also come with a *language server*, a separate program that gives the editor completions and diagnostics.
 
+![The compile mode setting in the Blueprint editor menu](/docs/assets/blueprint-basics/12-compile-mode-vm.png)
+
+*Where a user picks how a class is compiled.*
+
 The [Script Languages](/docs/engine-dev/gameplay/script-languages) page describes the contract, the builder and what the virtual machine can express. The mechanics of plugins are on [Add a Plugin](/docs/engine-dev/how-to/add-plugin). The two shipped examples are `plugins/vendor/typescript` (a compiler and a server) and `plugins/vendor/rust` (a server only).
 
 ## Step 1: decide what the language is

@@ -10,6 +10,10 @@ When you import a model, the engine creates materials for it as **material graph
 
 A material graph can sample as many textures as it likes. Each graph material keeps its textures as a list of slots in the texture table, in the graph's own order (`materials_component::graph::texture_assets`). The list is stored in an interned variable-length pool called `material_graph_textures` (`helio_mats::MATERIAL_GRAPH_TEXTURES`). The material's texture data holds the offset of the list (`MaterialTextureData::graph_textures`), and the bind group of the texture table carries the pool after the entry buffer. In WGSL, `//!declare scene_texture_table` emits the function `material_graph_texture(list, ordinal)` to read it.
 
+![The material editor with a texture sample node wired to the base colour of the output](/docs/assets/materials/01-material-editor.png)
+
+*A material graph that samples a texture.*
+
 The five role fields on the material row are not the graph's storage. They hold only the textures that really play a role (`materials_component::graph::role_textures`): base colour or the cut-out mask, normal, packed roughness and metalness, emissive, and occlusion. These fields exist for readers that do not run the graph, namely depth and shadow cut-out, surface evaluation for rays and global illumination, and debug views.
 
 ## Coverage
@@ -50,6 +54,10 @@ The material editor's Details panel shows the switch on the output node. Changin
 In USD, `doubleSided` is an attribute of the mesh. It is false when not authored, and parent namespaces do not pass it down. The reader (`solid-usd`, in the Solid3D repository) puts the value on the material that the mesh draws. If two meshes share a material but disagree, each gets its own copy, and the second is named with the suffix `..._doubleSided` or `..._singleSided`. The import keeps the value on the mesh's slot and, when it is true, sets `double_sided` on the material graph it writes. A material that already exists is kept as it is. A material whose name suggests two sides but that has no authored attribute is listed in the Problems panel, in the same way as for FBX and OBJ.
 
 ## What the importer writes
+
+![The import window for a glTF file, with scale, up axis, normal map and material generation settings](/docs/assets/importing-models/02-import-window.png)
+
+*The import settings of a glTF file. Generate materials is at the bottom.*
 
 ### glTF and GLB
 

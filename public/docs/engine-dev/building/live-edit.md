@@ -6,7 +6,7 @@ order: 5
 
 **Live edits** let you change the engine's own code while the editor runs. The command `just live --project-path <project>` builds the editor, starts it and keeps watching the Rust source of every crate in your checkout: core, editor, plugins and Helio. When you save a file, the running editor does the new thing, with its project, camera and selection where they were. Only the edited crate is compiled, and only the functions that changed are replaced.
 
-This is a developer's tool (`tools/live_edit`). Nothing that patches code is inside the editor or a packaged game: the tool changes the editor's memory from outside, as a debugger does. Shader edits do not need it, because the editor reloads WGSL by itself. A game's own Rust code has a separate mechanism, [hot reload](/docs/engine-dev/building/hot-reload).
+This page covers hot reload of the editor and engine. This is a developer's tool (`tools/live_edit`). Nothing that patches code is inside the editor or a packaged game: the tool changes the editor's memory from outside, as a debugger does. Shader edits do not need it, because the editor reloads WGSL by itself. A game's own Rust code has a separate mechanism, [hot reload](/docs/engine-dev/building/hot-reload).
 
 ## What happens to an edit
 
@@ -30,6 +30,22 @@ Some things stay as they are after a live edit:
 
 The button sits at the right end of the status bar (`crates/editor/ui_live_edit`, a tool crate registered through `StatusBarItemRegistration`). It shows how many crates are waiting, applies them, switches between applying on every save (the default) and applying only when asked, and offers a new start. Compile errors appear in the Problems panel under the source `Live edits`. The button's action, `live_edit::ReloadCode`, has no default shortcut. In an editor that `just live` did not start, the button is muted in a source build (`DevContext`, which only recognises a target folder named `target`) and absent otherwise.
 
+The button's colour and label show the state the tool reports (`ui_live_edit/src/look.rs`):
+
+| State | Label | Colour | A click |
+|---|---|---|---|
+| The tool is recording how crates are compiled | Preparing live edits | muted | does nothing |
+| Nothing waits | Reload Code | muted | says "Up to date" |
+| Crates are waiting | Reload Code and the number | primary | applies them |
+| Some of them did not compile or could not be applied | Reload Code and the number | danger | tries again |
+| Everything that waits needs a new start | Restart to apply | warning | opens a dialog with the reasons |
+| The editor is being built for a new start | Building the new editor | muted | does nothing |
+| One crate is going in | Applying, and the crate's name | muted | does nothing |
+
+A right click opens a menu with **Reload Code**, **Apply on save** and **Restart with my work**.
+
+The messages are few. The editor sends `Apply`, `OnSave` and `Restart`. The tool answers with its whole state (the phase, the waiting packages and the latest result of each), so a new editor needs no history.
+
 The tool owns the state, because it lives longer than the editor. It listens on the loopback address and gives the editor `PULSAR_LIVE_EDIT="<address> <token>"`. The messages are defined in `crates/core/live_edit_link`. One connection is accepted for each editor that is started. Enter and the terminal work as before.
 
 An edit that is held back waits while its code differs from what the editor runs. Comments, formatting and an edit that was taken back do not wait. An edit that needs a new start does not stop the others from going in: the button offers the new start once nothing else is waiting, and the menu can apply edits at any time. If the connection ends while edits are held, nobody could ask for them any more, so the waiting edits are applied, and every later save is applied too.
@@ -37,6 +53,26 @@ An edit that is held back waits while its code differs from what the editor runs
 A crate is compiled against the others as they were built, so an edit cannot use something that another edit added to a dependency. The errors then tell you to start again.
 
 Not built: opening an error goes to the file but not the line (the row shows the line and column); there is no entry in a developer menu; and there is no window for a failed build during a new start on Windows.
+
+### What it looks like
+
+These pictures come from one edit of a panel title in `ui_level_editor`, in a release editor on Windows.
+
+Right-clicking the button opens its menu.
+
+![The menu of the Reload Code button with Apply on save ticked](/docs/assets/live-edit/01-menu.png)
+
+With **Apply on save** off, a saved file is only counted.
+
+![The status bar button reading Reload Code 1](/docs/assets/live-edit/02-waiting.png)
+
+Pressing the button compiles the crate and applies it. The label names the package.
+
+![The status bar button reading Applying ui_level_editor](/docs/assets/live-edit/03-applying.png)
+
+The panel then shows the new title, and a message says how long it took.
+
+![The edited panel title and the message that ui_level_editor is live in 36.9 seconds](/docs/assets/live-edit/04-live.png)
 
 ## A new start
 

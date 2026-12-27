@@ -43,6 +43,8 @@ AssetEventSource::for_kind::<AnimationGraphAssetKind>(pulsar_plugins::origin!(),
 
 The `SourceCx` argument reads files and records what the answer depended on. The answer is cached and thrown away when one of those files changes, so asking again reads nothing. The source also names the assets behind the events through `depend_on_asset`. They then become dependencies of any Blueprint that uses those events, so renaming an action makes the compiled class out of date.
 
+A source that needs an index of the whole project, such as the input actions that a mapping refers to by id, reads it with `SourceCx::shared`. The cache then reads it once for all the assets it is asked about, not once for each, and reads it again after a file of the project changes.
+
 A property that names its asset by a plain path, not by `AssetRef<K>`, is registered as an `AssetPathSlot`; new components should use `AssetRef<K>`. You can leave an asset property out of the events with `#[property(events = false)]`. Finally, an event name that contains `::` belongs to an asset, and the compiler knows nothing more about it than that.
 
 ### Families of events

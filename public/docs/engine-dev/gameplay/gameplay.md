@@ -12,6 +12,10 @@ Related material is in the [traits page](/docs/engine-dev/gameplay/traits), whic
 
 The toolbar's Build split button runs the selected build configuration, which is defined in `.pulsar/build_configurations.toml` (`engine_state::build_config`; `Build & Run` is one of the defaults), through `ui_build::run_configuration`. The whole run is one editor task named `Build: <name>`, whose log is the build output, shown live in the Build Dashboard. It has four steps.
 
+![The Build Dashboard during a Build and Run, with the Cargo log, the progress bar and the build processes](/docs/assets/build-and-package/06-building.png)
+
+*The Build Dashboard while a game builds.*
+
 1. **Regenerate the core project files** (`pulsar_project::sync`). The engine SDK is mirrored into `.pulsar/sdk/`, and the generated crates are written under `.pulsar/build/` (the game, the Play library and the crate of `src/`), along with the root virtual-workspace `Cargo.toml` and `Cargo.lock`. You write only `Pulsar.toml`, `src/` and `scripts/`. A project from the previous builder is migrated first, and its old files move to `.pulsar/trash/old-build/`. See [game builds](/docs/engine-dev/building/game-build).
 2. **Pack the content** (`pulsar_package::pack_content`, through the `pulsar_content::ContentPacker` registration). Every class is compiled with each language plugin (`ScriptLanguage::compile_project`), and every module is verified and linked against the engine's native functions and the project's declared events. Levels and classes are cooked, the plugin folders are snapshotted (`plugins/<Name>/`, including the Gameplay plugin's `PlayerCharacter.class`), and the pak set is written to `<target dir>/<profile>/Content/`, next to where the game binary will be.
 3. **Build** with `cargo build` the package that the target platform made around the project (see "Entry points" below). `CARGO_TARGET_DIR` and `.cargo/config.toml` are honoured, so the output folder is whatever Cargo says it is. This step is skipped, without starting Cargo, when nothing it reads has changed since the last build of this machine's target (see [game builds](/docs/engine-dev/building/game-build), "When Cargo does not run"), and the log names what caused a build to run.
@@ -30,6 +34,14 @@ How a game is run depends on the platform.
 - **iOS**: `simctl launch --console-pty` or `devicectl ... --console`. This has never been run.
 
 There is one important shader rule for Adreno GPUs. On the Galaxy S25 (Adreno 830), a pipeline whose shader passes a large struct to a function **by value** can fail with `VK_ERROR_UNKNOWN` ("Failed to link shaders"), either every time or only sometimes, and the device is then lost. `Camera` and `SkyFrame` did this. Pass only the fields that the function reads instead, as `helio_view_clipped`, `gbuffer_motion`, `cloud_layer_params` and `sky_has_clouds` do. The SPIR-V is valid, so only the device reveals the problem.
+
+### What a game prints
+
+A print node runs on the game's tick. If the node wrote its line itself, the tick would stand still for as long as whatever takes the output does, such as a full pipe or a busy disk. A standalone game, a dedicated server and the editor therefore start a writer thread (`pulsar_std::console::start`), and a print only hands its line to that thread. Lines are written in the order in which they were printed. When 16,384 lines are waiting, further lines are dropped rather than the game being made to wait, and a warning reports how many are missing.
+
+The library that Play in Editor loads writes each line where it is printed, because no thread may still be running its code when it is unloaded.
+
+The nodes that end the process, Process Exit and Process Abort, first give the waiting lines a limited time, about a second for printed lines, to get out. The blocked output and dedicated server cases have not been tested.
 
 ### When something fails
 
@@ -213,6 +225,8 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 |---|---|---|
 | Load Level | `game::load_level` | `level` (a string; the pin editor is the `.level` picker, `pin_type.level = LevelPath`). A level the player left is as they left it, and loading the current one restarts it |
 | Set Input Mode | `game::set_input_mode` | `mode` (`Game` or `UI`; a dropdown, `pin_type.mode = InputModeName`) |
+| Set Cursor Free | `game::set_cursor_free` | `free` (a boolean) |
+| Set Cursor Held | `game::set_cursor_held` | `held` (a boolean) |
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
 | Quit Game | `game::quit` | None |
 | Get Game Instance | `game::instance` | Result: the game instance's entity (null without one) |
@@ -227,6 +241,12 @@ The cap applies only to standalone windows, not the editor or Play-in-Editor. It
 
 The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
 
+#### Pointing with the mouse
+
+A standalone window captures the cursor on a left click in `Game` mode, and on Windows a hidden, captured cursor sits in the middle of the window. A game whose player points at things turns **Set Cursor Free** on (`GameControl::set_cursor_free`): gameplay input stays on, a click leaves the cursor alone, and `MouseMoved` carries its position. For the length of a camera drag, **Set Cursor Held** (`GameControl::set_cursor_held`) hides the cursor and holds it where it is (`CursorGrabMode::Locked`, or `Confined` and put back afterwards where a platform has no lock), while `MouseMoved` goes on with `dx` and `dy`. The window drops a hold when its focus changes, on Escape, on a switch to `UI` and when a level loads. The cursor then reappears where the drag began, unless the window has lost focus, in which case it is left where it is so that it does not move under another application. Play-in-Editor never grabs the cursor, so neither node changes anything there.
+
+While the cursor is captured or held on Windows, a mouse that reports absolute positions (remote desktop, some virtual machines and pen tablets) moves the view by the difference between its reports (`pointer.rs`).
+
 #### Flying in Play-in-Editor
 
 A level with no player is shown through the free camera (`game_control::GameControl::is_ejected`, `embed.rs`), which takes the panel's keys (WASD, Space and Shift, and dragging with a mouse button to look). When there is a player, the F8 key (`freecam::EJECT_KEY`) ejects from the character's view to the free camera. The character stays where it is and receives no input (`GameplayInputSuppressed`). Pressing F8 again puts the character down where the camera is (`GameControl::land`, applied to its `Transform` by the next tick), which lets you visit distant places of one level (another planet, for example) in one run. The camera flies faster the higher it is above the ground, and loading a level ends the flight. Packaged games do not have this key.
@@ -237,7 +257,7 @@ Quit Game closes the window and ends the session in a windowed game, stops a hea
 
 ### Levels in Play-in-Editor
 
-Play-in-Editor plays the level that the editor has open, not the default level. The game instance starts first, and a Load Level in its `on_init` replaces the open level as it would the default one. Loading the open level reads the Play snapshot (`target/pie/play.level`, including unsaved edits; the ABI passes the open level's name). Stop restores the editor's world from its snapshot taken before Play, whatever levels were loaded. Saving is refused while Play runs, because the world belongs to the game. The fast path reuses a built game library only if this editor build made it (recorded in `<library>.engine-stamp`, which holds the PIE ABI and the editor executable) and no source file is newer.
+Play-in-Editor plays the level that the editor has open, not the default level. The game instance starts first, and a Load Level in its `on_init` replaces the open level as it would the default one. An open level that [streams](/docs/engine-dev/scene-data/level-streaming) is loaded from the Play snapshot instead of being played in the editor's world. Loading the open level reads the Play snapshot (`target/pie/play.level`, including unsaved edits; the ABI passes the open level's name). Stop restores the editor's world from its snapshot taken before Play, whatever levels were loaded. Saving is refused while Play runs, because the world belongs to the game. The fast path reuses a built game library only if this editor build made it (recorded in `<library>.engine-stamp`, which holds the PIE ABI and the editor executable) and no source file is newer.
 
 The test `plugins/installed/tests/game_instance.rs` covers these behaviors with packaged and headless runs: event order, a level not existing before a widget click, two switches and a reload, state surviving, nothing left behind, gravity per level, a failed load, Quit, `on_init`'s Load Level over the default, hydration across ticks with gameplay held, and Play-in-Editor switches with Stop restoring the world.
 

@@ -4,14 +4,14 @@ description: "Make a class, add events, nodes and variables, compile it and put 
 category: "game-dev"
 position: 20
 icon: "Workflow"
-lastUpdated: "2026-12-25"
+lastUpdated: "2026-12-26"
 ---
 
 # Blueprint basics
 
-A **Blueprint class** is a game object type that you script with a node graph. It has components, variables and event graphs. You place instances of it in a level.
+A **Blueprint class** is a type of game object that you script by connecting boxes in a diagram, without writing text code. In this guide you make a class that prints a message when it starts, compile it and place it in a level. Start from any open project.
 
-In this guide you make a class with an event wired to a print node, compile it, and place it in a level. Start from any open project.
+It helps to know these words before you start. A class has **components**, the parts it is made of, and **variables**, the values it remembers. It also has **event graphs**, diagrams that say what it does. Each box in a graph is a **node**, and each node does one thing. The class is the design, and each copy of it in a level is an **instance**.
 
 ## 1. Create the class
 
@@ -25,6 +25,8 @@ A file named `NewBlueprintClass.class` appears. Double-click it to open it.
 
 ## 2. Look around the editor
 
+The class editor has these areas:
+
 - **Components** (top left): what the object is made of.
 - **Variables, Macros, Events, Traits** (bottom left).
 - **EventGraph** (centre): your nodes.
@@ -35,41 +37,51 @@ A file named `NewBlueprintClass.class` appears. Double-click it to open it.
 
 ## 3. Add an event
 
-Right-click the graph to open the **Palette**.
+A graph does nothing until something starts it. An **event** is a node that starts the nodes wired after it when something happens in the game.
+
+Right-click the graph to open the **Palette**, the searchable list of nodes.
 
 ![The node palette](/docs/assets/blueprint-basics/04-palette.png)
 
-Type `beginplay` and click **On BeginPlay**. It runs when the object starts playing. Type it as one word: `begin play` with a space finds nothing.
+Type `beginplay` and click **On BeginPlay**. This event runs when the object starts playing. Type it as one word, because `begin play` with a space finds nothing.
 
 ![Searching for On BeginPlay](/docs/assets/blueprint-basics/05-find-beginplay.png)
 
 ## 4. Add a print node
 
-Right-click the graph again, search for `print` and click **print_string**.
+The second node does the work. Right-click the graph again, search for `print` and click **print_string**.
 
 ![Searching for print_string](/docs/assets/blueprint-basics/06-find-print.png)
+
+The graph now holds both nodes.
 
 ![Both nodes on the graph](/docs/assets/blueprint-basics/07-two-nodes.png)
 
 ## 5. Wire them
 
-Drag from **Body** on On BeginPlay to **exec** on print_string. White triangle pins carry the order of execution; round pins carry values. A connection is refused when the two types differ: for example a `String` output does not connect to the `&str` input of print_string.
+The two nodes are not connected, so the event does not yet lead to the print. Drag from **Body** on On BeginPlay to **exec** on print_string.
+
+A **pin** is a connection point on a node. White triangle pins carry the order of execution, which is what runs after what. Round pins carry values. The editor refuses a connection when the two types differ. For example, a `String` output does not connect to the `&str` input of print_string, although both hold text.
 
 ![The two nodes connected](/docs/assets/blueprint-basics/08-wired.png)
 
 ## 6. Add a variable
 
-In the **Variables** tab click **+**.
+A variable lets the class keep a value, such as a score or a name. In the **Variables** tab click **+**.
 
 ![The New Variable form](/docs/assets/blueprint-basics/09-new-variable.png)
 
-Enter a name, keep the type, and click **Create**.
+Enter a name, keep the type and click **Create**.
 
 ![Naming the variable](/docs/assets/blueprint-basics/10-variable-name.png)
+
+The variable appears in the list.
 
 ![The variable in the list](/docs/assets/blueprint-basics/11-variable-listed.png)
 
 ## 7. Set the compile mode and compile
+
+To **compile** a class is to turn its graph into a form that the engine can run. The **compile mode** decides which form. This class needs **VM**, because a class with an event such as On BeginPlay fails to compile in **Rust** mode.
 
 Click the gear button next to **Compile**. If it says **Compile Mode: Rust**, click it so that it says **Compile Mode: VM**.
 
@@ -79,19 +91,19 @@ Then click **Compile**. The **Compiler** tab ends with **COMPLETE**.
 
 ![A successful compile](/docs/assets/blueprint-basics/13-compile-complete.png)
 
-Save with the disk button next to Compile (Ctrl+S).
+Save with the disk button next to Compile, or press **Ctrl+S**.
 
 ## 8. Put it in a level
 
-Place an instance of the class in the level. It appears in the Hierarchy with the tag **class**.
+A class does nothing on its own. It runs through its instances, so place an instance of the class in the level. The instance appears in the Hierarchy with the tag **class**.
 
 ![The class instance in the Hierarchy](/docs/assets/blueprint-basics/14-class-in-level.png)
 
-The usual way is to drag the class file from Files into the viewport. That drag was not verified for this page: the instance in the picture was placed through the editor's MCP server.
+The usual way is to drag the class file from Files into the viewport. That drag was not verified for this page. The instance in the picture was placed through the editor's Model Context Protocol (MCP) server, which lets outside tools control the editor.
 
 ## 9. Play
 
-Click **Play in Editor**. A **Game** tab opens. Click the view to control the game, press Esc to release it, and use the stop button to end.
+Click **Play in Editor**. A **Game** tab opens. Click the view to control the game, press **Esc** to release it and use the stop button to end.
 
 ![Playing in the editor](/docs/assets/blueprint-basics/15-playing.png)
 
@@ -101,7 +113,7 @@ The test project has no visible scene, so the view is black. The printed output 
 
 - The compile mode starts as **Rust** again after the editor restarts. In Rust mode, a class with an event such as On BeginPlay fails with "cannot export as Rust ... Use the VM compile target for this class".
 - Messages in the Compiler tab can overlap each other and become hard to read.
-- A new `&str` variable shows no editor for its default value.
+- A `&str` variable that you have just made shows no editor for its default value.
 - Typing a value into the boxes on a node, and dragging a variable onto the graph, were not verified for this page.
 
 Next: [Gameplay with Blueprints](./blueprint-gameplay).

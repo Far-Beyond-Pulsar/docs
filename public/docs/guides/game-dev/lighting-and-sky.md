@@ -8,7 +8,9 @@ icon: "Sun"
 
 # Lighting and sky
 
-A level with no light and no sky renders black. **Create** offers **Point Light**, **Spot Light**, **Directional Light** (a sun) and **Rect Light**; **Sky** adds an atmosphere.
+A level needs light before you can see what is in it. A level with no light and no sky renders black. This guide adds a light that acts as a sun, and then a sky.
+
+The **Create** menu offers **Point Light**, **Spot Light**, **Directional Light** and **Rect Light**. A **directional light** is a sun: it lights the whole level from one direction. A **sky** adds an atmosphere around the level, and you create it with **Sky**.
 
 This page uses the floor and box from [Your first level](./first-level).
 
@@ -18,15 +20,15 @@ Choose **Create > Directional Light**.
 
 ![The Create menu](/docs/assets/first-level/04-create-menu.png)
 
-The default intensity washes the view out.
+The default intensity, or brightness, is so high that the view looks washed out.
 
 ![The default light is far too bright](/docs/assets/first-level/06-light-default.png)
 
-Set its **Rotation** to X `-45`, Y `30`, Z `0` to aim it, and **Intensity** to `3`. The properties search box finds settings by name.
+To fix it, set two values in Properties. Set the light's **Rotation** to X `-45`, Y `30`, Z `0`, which decides the direction the light comes from. Then set **Intensity** to `3`. To find a setting by name, type it in the search box in Properties.
 
 ![Intensity set to 3](/docs/assets/lighting-and-sky/03-light-intensity.png)
 
-The light's component also has:
+The light's component also has the following settings:
 
 | Setting | Meaning |
 |---|---|
@@ -39,14 +41,22 @@ The light's component also has:
 
 ## Add a sky
 
-Open the **World** tab next to Properties and expand **Sky**. With no sky it says the level renders black.
+A sky belongs to the level as a whole, so you find it with the level's settings. Open the **World** tab next to Properties and expand **Sky**. With no sky, the panel says that the level renders black.
 
 ![World Settings with no sky](/docs/assets/lighting-and-sky/01-world-settings.png)
 
-Click **Create Sky**. The atmosphere settings appear.
+Click **Create Sky**. The settings for the atmosphere appear.
 
 ![The sky's settings](/docs/assets/lighting-and-sky/02-create-sky-button.png)
 
-The new Sky object has its own sun (intensity 2) and moon lights. If you also keep your own directional light, both light the level.
+The new Sky object has its own sun light (intensity 2) and moon light. If you also keep your own directional light, both lights light the level, so the scene can become brighter than you expect.
 
-Sky settings include **Enabled**, **Placement**, **Planet Radius Km**, **Thickness Km**, **Ground Albedo**, **Below the Horizon**, **Sun Angular Radius Deg**, aerial perspective density and start, and the Rayleigh and Mie scattering values.
+The sky settings include these:
+
+- **Enabled** and **Placement**
+- **Planet Radius Km** and **Thickness Km**
+- **Ground Albedo**, which is how much light the ground reflects
+- **Below the Horizon**
+- **Sun Angular Radius Deg**
+- The density and start of aerial perspective, the haze that fades distant things
+- The Rayleigh and Mie scattering values, which describe how the air and the particles in it scatter light

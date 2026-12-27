@@ -6,7 +6,9 @@ order: 4
 
 **Hot reload** lets you change a game's Rust code while the game runs. A game started with Build & Run can be set up so that you save a file in `src/`, and about two seconds later the running game does the new thing, with every object where it was. This is a switch in the build configuration ("Hot reload"), off by default. A **Shipping** build never has it.
 
-This page covers only games made by Build & Run. Play in Editor loads and unloads the game's library, which is a different mechanism described in [Building a game](/docs/engine-dev/building/game-build). Changing the engine's own code while the editor runs is a third mechanism, described in [Live edits of the engine](/docs/engine-dev/building/live-edit).
+This page is the technical description. For how to use it, with screenshots, see [Hot reload of your game code](/docs/guides/game-dev/hot-reload).
+
+This page covers only games made by Build & Run. Play in Editor loads the game's library into the editor, which is a different mechanism described in [Building a game](/docs/engine-dev/building/game-build). Changing the engine's own code while the editor runs is a third mechanism, described in [Live edits of the engine](/docs/engine-dev/building/live-edit).
 
 ## What happens to an edit
 
@@ -36,6 +38,35 @@ The state that a new start keeps is a saved game, and it follows that system's r
 | `tools/hot_reload` | Build & Run with hot reload without the editor, for trying it out and measuring: `cargo run -p hot_reload -- <project> [--debug] [-- <the game's arguments>]`. |
 
 The editor starts the game with the environment variable `PULSAR_HOT_RELOAD="<address> <token>"`. The game connects and sends the token, so that another program on the machine cannot take its place, and it reports where its `main` function is in memory. A game started without the variable, or built without the feature, does nothing.
+
+## The connection between the editor and the game
+
+The messages are defined in `pulsar_hot_reload`. The game connects first and sends `Hello` with the address of its `main` function, which tells the editor where the program was loaded. After that the editor speaks and the game answers. The game reads the messages between two ticks (`TickLoop::follow_editor`), so code never changes in the middle of one.
+
+| Message | Direction | Meaning |
+|---|---|---|
+| `Hello { main }` | game to editor | The first message. |
+| `Patch(JumpTable)` | editor to game | Load this library and install the table of replaced functions. |
+| `Patched(result)` | game to editor | Whether the patch was loaded. |
+| `Save(folder)` | editor to game | Save the running game into the slot `hot-reload` in this folder. |
+| `Saved(result)` | game to editor | Whether the save was written. |
+| `Quit` | editor to game | End. |
+
+A paused game runs no tick, and a save is made in one. The game therefore steps two ticks when it receives `Save` while paused.
+
+A new start runs the same build configuration again with the environment variable `PULSAR_HOT_RELOAD_RESTORE`, which names the folder of the save. The game loads that save when it starts and removes the variable. If the old game could not save, the new one starts from the beginning and the editor says so. A game that does not end within 20 seconds of `Quit` is stopped.
+
+## What the editor does
+
+The build runner starts a follower for a run whose build asked for the Cargo feature `hot-reload` and whose project has Rust files in `src/` (`ui_build/src/runner/hot_reload.rs`). It runs on its own thread, listed as `hot reload` in the Threads view. It reads the program's symbols once, waits for the game to connect and then handles one edit at a time (`hot_patch::Session::next`):
+
+1. It waits until the sizes and write times of the files in `src/` differ from those of the running code and have stayed the same for one look.
+2. It compares the sources item by item (`source_changes::compare`). Formatting and comments end here.
+3. It brings the generated crates up to date, for files that were added or removed, and compiles.
+4. If a file was written again while Cargo ran, it starts over, because Cargo may have compiled something that was never compared.
+5. It reports compile errors, or decides on a new start (the change needs one, an engine crate was compiled again, or the game has taken 200 patches), or builds the patch and sends it.
+
+Each result is shown as a notification with the title **Hot reload**, written to the game's log and, for compile errors, listed in the Problems panel.
 
 ## How a patch is built
 
@@ -88,10 +119,22 @@ Most of the time for a patch is Cargo examining about 700 crates and compiling t
 - Only one copy of the game is supported. If the multiplayer settings ask for more, hot reload is off for that run, and the log says so.
 - Changes to `scripts/` crates are not followed.
 
-## Not yet tried
+## Tried in the running editor
 
-- The switch in a running editor has not been used. The measurements above used `tools/hot_reload`, which uses the same `hot_patch` and generated project. The part in `ui_build` (the notifications, the Problems panel and running the configuration again) compiles and its plan is tested, but nobody has clicked it yet.
-- A game with a large amount of its own code, and a game with a window and a GPU.
+On 26 December 2026 the switch was used in a release editor on Windows, with a small game of one class (the one in the [Hot Reload guide](/docs/guides/game-dev/hot-reload)).
+
+| Edit | Result |
+|---|---|
+| A function body | Patched in 2.2 to 2.3 seconds, 166 functions redirected |
+| A misspelled field | The game kept the old code, the compiler error was listed in the Problems panel |
+| A new private field | A new start, with the reason in the log |
+
+Two faults showed up.
+
+- The save before a new start failed: `Filesystem provider 'Game content' does not support atomic writes` for `<target>/pulsar/hot-reload/save/hot-reload.save`. The game started from the beginning.
+- The pop-up of a patch, which closes itself after two seconds, was not seen in the editor's windows. The game log had the same sentence.
+
+A game with a large amount of its own code has not been tried.
 
 ## Files on disk
 

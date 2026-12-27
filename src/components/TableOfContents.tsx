@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useInView } from 'react-intersection-observer';
 
 interface Heading {
   level: number;
@@ -51,61 +50,102 @@ function CalloutIcon({ type }: { type: string }) {
   );
 }
 
+// A heading jumped to lands this far down the window, not against the top.
+const jumpGap = () => window.innerHeight * 0.45;
+
+// A smooth scroll of our own: the browser's one stops short when code blocks load on
+// the way and change the page's height. The target is read again on every frame, and
+// scrolling by hand (which makes `wanted` false) takes over.
+function scrollToHeading(main: Element, element: Element, wanted: () => boolean) {
+  const target = () => Math.min(
+    main.scrollTop + element.getBoundingClientRect().top - main.getBoundingClientRect().top - jumpGap(),
+    main.scrollHeight - main.clientHeight,
+  );
+  const from = main.scrollTop;
+  const started = performance.now();
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step = (now: number) => {
+    if (!wanted()) return;
+    const t = calm ? 1 : Math.min(1, Math.max(0, (now - started) / 450));
+    const eased = 1 - Math.pow(1 - t, 3);
+    main.scrollTo({ top: from + (target() - from) * eased, behavior: 'instant' });
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  [700, 1400].forEach((delay) => window.setTimeout(() => {
+    if (wanted()) main.scrollTo({ top: target(), behavior: 'instant' });
+  }, delay));
+}
+
+// Marks the heading's words, not the whole row: the stroke is sized to the text.
+function drawHighlighter(element: HTMLElement) {
+  element.classList.remove('heading-mark');
+  const words = document.createRange();
+  words.selectNodeContents(element);
+  const text = words.getBoundingClientRect();
+  const box = element.getBoundingClientRect();
+  const scale = box.width / element.offsetWidth || 1; // the content is zoomed
+  element.style.setProperty('--mark-left', `${(text.left - box.left) / scale}px`);
+  element.style.setProperty('--mark-top', `${(text.top - box.top) / scale}px`);
+  element.style.setProperty('--mark-width', `${text.width / scale}px`);
+  element.style.setProperty('--mark-height', `${text.height / scale}px`);
+  void element.offsetWidth; // restart the animation
+  element.classList.add('heading-mark');
+}
+
 export default function TableOfContents({ headings }: TableOfContentsProps) {
   const [activeId, setActiveId] = useState<string>('');
   const activeItemRef = React.useRef<HTMLLIElement>(null);
 
   // Auto-scroll active item into view when it changes, but use a non-animated "nearest" strategy
   useEffect(() => {
-    if (activeItemRef.current) {
-      activeItemRef.current.scrollIntoView({
-        behavior: 'auto',
-        block: 'nearest',
-      });
-    }
+    // Scroll only the list. scrollIntoView would also move the page it sits in,
+    // which cancels the jump to a heading.
+    const item = activeItemRef.current;
+    const list = item?.closest('.docs-toc');
+    if (!item || !list) return;
+    const itemRect = item.getBoundingClientRect();
+    const listRect = list.getBoundingClientRect();
+    if (itemRect.top < listRect.top) list.scrollTop -= listRect.top - itemRect.top;
+    else if (itemRect.bottom > listRect.bottom) list.scrollTop += itemRect.bottom - listRect.bottom;
   }, [activeId]);
 
+  // A clicked heading stays highlighted until the reader scrolls by hand.
+  const clickedRef = React.useRef(false);
+
   useEffect(() => {
-    // Find the scrollable main content container
-    const mainContent = document.querySelector('main');
-    if (!mainContent) return;
+    const main = document.querySelector('main');
+    if (!main) return;
+    clickedRef.current = false;
 
-    // Track the last active id and throttle timestamp
-    const activeIdRef = { current: activeId };
-    let lastUpdate = 0;
-
-    // Set up IntersectionObserver for scroll spy
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.id;
-            const now = Date.now();
-            if (id !== activeIdRef.current && now - lastUpdate > 150) {
-              lastUpdate = now;
-              activeIdRef.current = id;
-              setActiveId(id);
-            }
-          }
-        });
-      },
-      {
-        root: mainContent, // Use the scrollable container as root
-        rootMargin: '0px 0px -80% 0px',
-        threshold: 0.5
+    // The current heading is the last one above a reading line where jumps land. Over
+    // the last screen the line slides down, so headings that can never reach the top
+    // still get their turn.
+    const update = () => {
+      if (clickedRef.current) return;
+      const remaining = main.scrollHeight - main.clientHeight - main.scrollTop;
+      const slide = Math.max(0, 1 - remaining / Math.min(main.clientHeight, main.scrollHeight - main.clientHeight || 1));
+      const gap = jumpGap() + 8;
+      const line = main.getBoundingClientRect().top + gap + slide * (main.clientHeight - gap);
+      let current = '';
+      for (const { slug, level } of headings) {
+        if (level < 2 || level > 3) continue;
+        const element = document.getElementById(slug);
+        if (!element) continue;
+        if (current && element.getBoundingClientRect().top > line) break;
+        current = slug;
       }
-    );
+      setActiveId(current);
+    };
+    const release = () => { clickedRef.current = false; };
 
-    // Observe all heading elements
-    const headingElements = headings.map(({ slug }) => document.getElementById(slug)).filter(Boolean);
-    headingElements.forEach((element) => {
-      if (element) observer.observe(element);
-    });
-
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    events.forEach((name) => main.addEventListener(name, release, { passive: true }));
+    main.addEventListener('scroll', update, { passive: true });
+    update();
     return () => {
-      headingElements.forEach((element) => {
-        if (element) observer.unobserve(element);
-      });
+      events.forEach((name) => main.removeEventListener(name, release));
+      main.removeEventListener('scroll', update);
     };
   }, [headings]);
 
@@ -113,26 +153,16 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
     e.preventDefault();
     const element = document.getElementById(slug);
     if (element) {
-      // Find the scrollable main content container
       const mainContent = document.querySelector('main');
-      
-      if (mainContent) {
-        // Get element position relative to the scrollable container
-        const containerRect = mainContent.getBoundingClientRect();
-        const elementRect = element.getBoundingClientRect();
-        const scrollTop = mainContent.scrollTop;
-        const elementTop = elementRect.top - containerRect.top + scrollTop;
-        const offset = 20; // Offset for spacing
-        
-        mainContent.scrollTo({
-          top: elementTop - offset,
-          behavior: 'smooth'
-        });
-      }
+
+      if (mainContent) scrollToHeading(mainContent, element, () => clickedRef.current);
+
+      drawHighlighter(element);
 
       // Update URL
       window.history.pushState(null, '', `#${slug}`);
       setActiveId(slug);
+      clickedRef.current = true;
     }
   };
 
@@ -169,13 +199,14 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
               <a
                 href={`#${heading.slug}`}
                 onClick={(e) => handleClick(e, heading.slug)}
+                title={heading.text}
                 className={`flex items-center gap-1.5 text-sm py-1 border-l-2 pl-3 transition-colors ${
                   isActive
                     ? 'border-blue-500 text-accent font-semibold'
                     : 'border-divider text-muted hover:border-gray-500 hover:text-gray-200'
                 }`}
               >
-                <span className="flex-1">{heading.text}</span>
+                <span className="flex-1 min-w-0 truncate">{heading.text}</span>
                 {heading.callouts && heading.callouts.length > 0 && (
                   <span className="flex items-center gap-1 flex-shrink-0">
                     {heading.callouts.map((callout) => (

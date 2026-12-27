@@ -18,6 +18,10 @@ flowchart LR
   A --> B --> C --> D --> E
 ```
 
+![The Build Configurations window with the list of configurations and the settings of the Build configuration](/docs/assets/build-and-package/02-configuration-editor.png)
+
+*The build configurations of a project.*
+
 To *sync* a project is to generate the Cargo workspace it needs. To *cook* content is to convert assets into the form the game reads, and to *pack* is to put them into container files. The steps have these owners:
 
 | Step | Owner |
@@ -124,6 +128,8 @@ The following are compared:
 Cargo does run when anything differs or cannot be read, when a file changed while Cargo was running, for a target other than the current machine, with the `Update` or `Clean` steps, with `--config` or `-Z` arguments, on a remote project, and when a configuration file uses `include`. Registry and Git dependencies are taken as the lockfiles pin them. The lockfile of the entry package is the project's lockfile plus the engine's entry for every crate that the project does not lock (`scenedb_impl`, `profiling_impl` and what only they use). As a result, a build that runs Cargo looks nothing up online for these crates and uses the engine's versions (`pulsar_platforms::entry`). A `Clean` step forces a build.
 
 Play has its own, simpler check. It reuses its library when the engine's stamp matches and no `.rs` or `.toml` file under the project is newer (`any_source_newer` in `pie.rs`). A project with no code of its own needs no library, so Play just compiles its scripts and starts.
+
+The editor never unloads a game library it has loaded (`pie_host/loaded.rs`). The library is a second copy of the engine, and after it has run, threads, thread-local destructors, `inventory` registrations and component data point into it, so freeing it crashes the editor. Pressing Play again on an unchanged build uses the loaded copy, which means the game's `static` variables keep their values between those Plays. A rebuilt library is loaded as another copy, as is the library of a Play that follows the loss of the GPU device, and every copy stays in memory until the editor is closed. Restart the editor to release them.
 
 **A generated project must not build into the engine's target directory.** It compiles the engine from the copy, and the shared libraries have the same names, so each build would overwrite the other's libraries. Play and the tests set their own target directories. Build & Run and `pulsar package` honour `CARGO_TARGET_DIR`, so an editor started with that variable pointing at the engine's target would damage the engine's build.
 

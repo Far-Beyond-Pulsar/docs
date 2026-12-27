@@ -110,7 +110,7 @@ export const Footer = () => {
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <p className="text-xs text-muted">
-            © {new Date().getFullYear()} Far Beyond Dev. Open source under MIT.
+            © {new Date().getFullYear()} Far Beyond Dev. Open source under MPL 2.0.
           </p>
           <div className="flex items-center gap-4">
             <a
