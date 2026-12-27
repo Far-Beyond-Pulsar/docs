@@ -180,23 +180,26 @@ A plugin that streams data of its own follows `sources::streaming_sources(world)
 
 A static mesh with `impostor` on is drawn while its cell is out, from the same [impostor atlas](/docs/engine-dev/geometry/mesh-impostors) its object is drawn from at a distance. Nothing more is baked or stored, and there is no setting: a streaming level has stand-ins for every such mesh, up to the project's `impostors.draw_distance`.
 
-A stand-in goes only once its object is in the world with its geometry, and it is back in the step that removes the object, so the two may overlap for a frame but leave no gap. An object that play destroyed has no stand-in. A hidden object, a disabled component, a mesh that is cut away and a mesh that deforms never have one.
+A stand-in goes only once its object is in the world with its geometry, and it is back in the step that removes the object, so the two may overlap for a frame but leave no gap. Objects that come and go together lose their stand-ins together as soon as play changes or destroys one of them, because the level no longer says how they look. What is in a [layer](#layers) that is off has none either. A hidden object, a disabled component, a mesh that is cut away and a mesh that deforms never have one.
 
 Three limits follow from drawing the level as it was saved:
 
 - A stand-in stays where the level has it, even if play moves or hides a parent that remains in the world.
+- What is in a [space that moves](#cells-that-move), such as a planet, has no stand-in: it would stay behind.
 - Stand-ins cast no shadows.
 - The atlas of every distinct mesh with a stand-in stays resident while the level runs, and so does its geometry in system memory.
 
 On the GPU a stand-in takes 216 bytes, and each view's cull reads all of them. The rows are relative to the frame's origin, so all are written again when the viewer crosses into another kilometre cell. Neither cost has been measured on a large level.
 
-A class of another plugin gets stand-ins by naming a maker in its `ClassSpec`:
+A class of another plugin gets stand-ins by saying in its `ClassSpec` how they are made:
 
 ```rust
-.class::<StaticMeshComponent>(ClassSpec { stand_ins: Some(maker), ..Default::default() })
+.class::<StaticMeshComponent>(ClassSpec { stand_ins: Some(StandIns { maker, read }), ..Default::default() })
 ```
 
 While the level is split into cells, on the worker, the maker is shown every component of its class that may stream, with its object's place in the world. What it makes is put on an entity of its own when streaming starts. From then on `ObjectsOut` tells it which objects are out.
+
+A package splits its levels when it is built, so the game never reads their components at the start. The stand-ins are in the package with the cells: `PlaceStandIns::write` says what is kept of them, and `read` makes them of it again.
 
 ## What play changes
 
