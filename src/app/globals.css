@@ -1236,8 +1236,39 @@ html { font-size: 87.5%; }
 }
 @media screen and (min-width: 1024px) {
   .docs-reading-grid {
-    grid-template-columns: var(--docs-left-width, 272px) 8px minmax(0, 1fr) 8px var(--docs-right-width, 224px);
+    grid-template-columns: var(--docs-left-width, 272px) 8px minmax(0, 1fr);
   }
+}
+
+/* Floating "On This Page" list */
+.docs-toc { scrollbar-width: thin; scrollbar-color: #ffffff26 transparent; }
+.docs-toc > div { padding: 1.5rem 0 6rem; }
+
+/* A highlighter is drawn across the heading you jumped to, then fades. */
+.doc-content .heading-mark { position: relative; isolation: isolate; }
+.doc-content .heading-mark::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--mark-left) - 14px);
+  top: calc(var(--mark-top) - 3px);
+  width: calc(var(--mark-width) + 32px);
+  height: calc(var(--mark-height) + 6px);
+  background: color-mix(in srgb, var(--accent) 58%, transparent);
+  border-radius: 4px 10px 6px 12px;
+  transform: rotate(-.7deg) skewX(-7deg);
+  animation: heading-mark 2.8s .25s both;
+  pointer-events: none;
+}
+/* The points give the stroke wavy edges; the right-hand ones travel as it is drawn. */
+@keyframes heading-mark {
+  0% { clip-path: polygon(0% 14%, 0% 8%, 0% 12%, 0% 4%, 0% 92%, 0% 88%, 0% 97%, 0% 86%); opacity: 1; animation-timing-function: cubic-bezier(.45, .05, .4, 1); }
+  30%, 78% { clip-path: polygon(0% 14%, 31% 3%, 68% 11%, 100% 2%, 98% 90%, 63% 97%, 27% 88%, 1% 96%); opacity: 1; }
+  100% { clip-path: polygon(0% 14%, 31% 3%, 68% 11%, 100% 2%, 98% 90%, 63% 97%, 27% 88%, 1% 96%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-content .heading-mark::before { animation-name: heading-mark-still; }
+  @keyframes heading-mark-still { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 }
 
 /* Precompiled code and plain-text diagrams */
@@ -1349,8 +1380,8 @@ html.dev-mode .doc-content h1::before { content: "// "; color: var(--accent); }
 .reduce-motion .dev-gear, .reduce-motion .dev-badge-cog { animation: none !important; }
 
 /* Search, over the page the reader is on. */
-.docs-search-dialog { margin: 10vh auto auto; padding: 0; width: min(680px, 92vw); max-width: none; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--foreground); box-shadow: 0 24px 60px rgba(0, 0, 0, .7); }
-.docs-search-dialog::backdrop { background: rgba(0, 0, 0, .7); backdrop-filter: blur(3px); }
+.docs-search-dialog { margin: 56px auto auto; padding: 0; width: min(680px, 92vw); max-width: none; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--foreground); box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.docs-search-dialog::backdrop { background: rgba(0, 0, 0, .2); }
 .docs-search-panel { display: flex; flex-direction: column; max-height: 70vh; }
 .docs-search-box { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); color: #8b949e; }
 .docs-search-box input { flex: 1; min-width: 0; outline: none; background: transparent; color: var(--foreground); font-size: 16px; }
