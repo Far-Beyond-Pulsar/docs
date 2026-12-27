@@ -68,6 +68,10 @@ The test slice holds 891 MiB of compacted BLASes (the ray-tracing structures for
 
 The VRAM Map (`crates/editor/ui_vram_map`) is a window of its own, opened from the Tools menu or the status bar under "VRAM Map". It draws the snapshot as a *treemap*, a picture in which each allocation is a box whose area is proportional to its size (using the squarified method of Bruls, Huizing and van Wijk), and refreshes every second.
 
+![The VRAM Map with allocations nested under the render passes that own them](/docs/assets/vram/01-vram-map.png)
+
+*The VRAM Map by owner: each rectangle is sized by the memory it holds.*
+
 It has two arrangements.
 
 - **By owner** groups by device, then owner path (for example `Helio` › `shadow`), then label, and then each allocation when a label has several. A box called "Free in driver blocks" shows memory that the process holds but no allocation covers.

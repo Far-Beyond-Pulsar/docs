@@ -10,6 +10,10 @@ Almost everything that makes Pulsar useful is a plugin: every kind of object in 
 
 Pulsar has two kinds of plugin, which share one notion of identity and one catalog.
 
+![Project Settings with a Plugins group that has one page for each plugin, showing the NPCs page](/docs/assets/project-settings/07-plugin-page.png)
+
+*Plugins contribute their own pages to Project Settings.*
+
 **Project plugins** are all the plugins under `plugins/vendor/<dir>` that have a `pulsar-plugin.toml` file: every object kind, animation, physics, input and the editor tools. Games link them statically (through `plugins/installed`, except for editor tools). The editor loads each of them, except `render_bps`, from a library of its own, built by `tools/plugin_builder` (see [Plugin libraries](#plugin-libraries)). It links `render_bps` directly (through `plugins/linked`). A project enables some of these plugins in its `Pulsar.toml`.
 
 **Dynamic editor plugins** are native dynamic libraries (Rust `cdylib`s) that are loaded at startup and never unloaded, following the permanent library pattern described [further down](#the-permanent-library-pattern). A library that exports its plugins' build functions (with `pulsar_plugins::export_library!`) joins the installed set and the catalog just like a linked plugin.
@@ -167,7 +171,7 @@ Call `resolve` once per frame to look the names up. After that, `get` borrows th
 
 ## Component classes
 
-A *component class* is a type of data that can be attached to an object in a scene. A plugin registers each class with `p.components().class::<T>(ClassSpec { requires, systems, actor, gpu, streams, one_server, presentation })` (`engine_backend::scene::class_spec`). The main fields are as follows.
+A *component class* is a type of data that can be attached to an object in a scene. A plugin registers each class with `p.components().class::<T>(ClassSpec { requires, systems, actor, gpu, streams, solid, one_server, presentation })` (`engine_backend::scene::class_spec`). The main fields are as follows.
 
 **`requires`** lists classes that are placed together with this one. Placing the class (`pulsar_world_registry::place_component`, used by the editor's Add Component and Create entries and by a script's `attach_class`) attaches each required class that the object lacks, as its own component instance nested under it. Loading a level never places components. The loader accepts a requirement only for a class whose plugin provides it in a `class` contract that the requiring plugin's descriptor requires (`required_class`). An optional one whose plugin is absent is skipped. Refusals appear in `class_problems()`.
 
@@ -178,6 +182,8 @@ A *component class* is a type of data that can be attached to an object in a sce
 **`gpu`** declares the class's source rows and their join (a `SceneRowsRegistration`).
 
 **`streams`** set to `Some(reach)` lets a streaming level remove an object carrying the class from the world while it is far away. `reach` is how far the component matters around its object; `None` means this is not known, and the object stays. Leave the field out for a class with state or behaviour that must continue while unseen ([Level streaming: ordinary objects by distance](/docs/engine-dev/scene-data/level-streaming)).
+
+**`solid`** takes the place of `streams` for a class that bodies stand on or run into. Its reach is in metres, whatever the object's scale, and a streaming level keeps such an object in the world wherever a body is or is going. A plugin whose own objects fall or walk registers them with a `StreamingBodiesRegistration`.
 
 **`presentation`** controls how the class appears in the editor. `Facade` shows one card in the inspector and one entry in the component tree for the class and its nested members, with each member's properties forming a section of the card. The members remain real components of their own plugins, and the script interface consists of the facade's properties and methods. `Internal` is for a class that the plugin creates itself on objects of its own, which the editor does not offer (such as the saved state of `pulsar.fluids`).
 
@@ -409,6 +415,39 @@ Progress and problems are **shown** in the Tasks window (with Cargo's output in 
 
 **Not supported** are editor tools. Plugins marked `editor_only` are still refused, and an `editor` feature that needs editor crates that the SDK does not give to games fails the game build.
 
+## A vendor's files
+
+A plugin that needs files it may not carry, such as a vendor's SDK under the vendor's own licence, lists them as `[[external]]` entries in its `pulsar-plugin.toml`. The repository never holds the files themselves.
+
+```toml
+[[external]]
+id = "sdk"
+name = "Example SDK"
+vendor = "Example Corporation"
+version = "1.2.3"
+url = "https://example.com/sdk/1.2.3"      # the vendor's own https address of this version
+license = { path = "LICENSE.txt", size = 1200, sha256 = "..." }
+files = [
+    { path = "include/example.h", size = 900, sha256 = "..." },
+    { path = "bin/example.dll", size = 5000, sha256 = "...", os = "windows", ship = true },
+]
+notices = "NOTICES.txt"                    # optional, in the plugin's folder
+```
+
+**Licence first.** The plugin's entry in the Extensions window has a "Files from its vendor" part. Its button opens the licence, read from the vendor, with a notice that Pulsar is not affiliated with them. The files are downloaded only after the user ticks the box and presses the button (`pulsar_project::external`, `ui_plugin_manager::license_window`). A new licence text or version is asked about again.
+
+**Pinned files.** A file whose size or SHA-256 differs from the descriptor is not kept.
+
+**Location.** Files go to `<app data>/external/<plugin>/<id>/<version>/` (`pulsar_install_layout::external_dir`), never into a project. The plugin's build script finds them there. Until they are there, the plugin is left out of the game with a problem that says so, and the project builds without it.
+
+**In a shipped game.** A file with `ship = true` is copied beside the program of a packaged game, with the licence as `Licenses/<plugin>-<id>.txt`. When the entry names `notices` (a text in the plugin's folder holding what the vendor requires a program shipped with its files to say), that is copied too (`pulsar_project::external::beside_game`, placed by `pulsar_platforms::folder::assemble`). A dedicated server gets none of these files.
+
+## Credits
+
+A `[[credits]]` entry (`name`, with optional `text` and an optional `logo`, which is a PNG, JPEG, WebP or SVG file in the plugin's folder) is shown in the About window and on the project's loading screen while the plugin is in the project (`pulsar_project::credits`, drawn by `ui_common::credits`). An engine plugin, or one that a game is to credit itself, also compiles the image in from its root `build` function (`pulsar_plugins::CreditLogo`). A project plugin's image is read from its folder, so the loading screen has it before any of the project's libraries are loaded.
+
+A vendor's logo is the vendor's property and is not covered by the repository's licence. The plugin's repository says so beside the file, and a logo is added only where the vendor's terms allow it.
+
 ## Translations
 
 A plugin ships its own text. The crate that draws the text (the root or its editor crate) has:
@@ -436,19 +475,15 @@ Plugins built as native Rust `cdylib` libraries are loaded at startup and **neve
 
 `plugin_editor_api` is the software development kit that plugins are written against, and `plugin_manager` is the host inside the editor. The boundary between them is the edge of the dynamic library.
 
-```
-plugin_editor_api (SDK)         plugin_manager (host)
-┌──────────────────────┐        ┌─────────────────────────┐
-│  EditorPlugin trait  │        │  PermanentLibrary       │
-│  EditorHandle trait  │        │  FileTypeRegistry       │
-│  export_plugin! macro│        │  EditorRegistry         │
-│  PluginMetadata      │        │  BuiltinEditorRegistry  │
-│  FileTypeDefinition  │        │  PluginToolBridge       │
-│  PluginError         │        │  global() accessor      │
-│  StatusbarButtonDef  │        └─────────────────────────┘
-└──────────────────────┘
-         │                           │
-         └─────── DLL boundary ──────┘
+```mermaid
+flowchart LR
+  subgraph sdk["plugin_editor_api (SDK)"]
+    s["EditorPlugin trait<br/>EditorHandle trait<br/>export_plugin! macro<br/>PluginMetadata<br/>FileTypeDefinition<br/>PluginError<br/>StatusbarButtonDef"]
+  end
+  subgraph host["plugin_manager (host)"]
+    h["PermanentLibrary<br/>FileTypeRegistry<br/>EditorRegistry<br/>BuiltinEditorRegistry<br/>PluginToolBridge<br/>global() accessor"]
+  end
+  s <-->|"DLL boundary"| h
 ```
 
 ### Where the libraries live

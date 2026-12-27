@@ -12,19 +12,33 @@ The script editor is the plugin at `plugins/vendor/code_editor`. It is a host fo
 
 The diagram below shows how the agent chat panel, the code editor plugin and Mockaco relate to each other.
 
-```text
-agent chat panel (ui_core)                    code_editor plugin
-  provider + model the user picked              script_editor/ai/
-        │  sync_editor_llm()                      prompt.rs   what is asked / how a reply is read
-        ▼                                         inline.rs   the prompt box (a Mockaco block)
-plugin_editor_api::llm  ───────────────────────►  tools.rs    chat tools + UI-thread bridge
-  EditorLlm: complete(request, on_chunk)        text_editor/buffer_tools.rs   answers tool requests
-
-                                      Mockaco (mockaco-gpui / -diff / -renderer)
-                                        blocks        reserved rows with a host view in them
-                                        review        hunk-by-hunk accept / reject of a rewrite
-                                        events        SelectionChanged, InlineAssistRequested (Ctrl+I),
-                                                      QuickFixRequested (Ctrl+.), ReviewUpdated/Finished
+```mermaid
+flowchart TB
+  panel["<b>agent chat panel</b> (ui_core)<br/>provider + model the user picked"]
+  llm["<b>plugin_editor_api::llm</b><br/>EditorLlm: complete(request, on_chunk)"]
+  subgraph plugin["code_editor plugin"]
+    direction TB
+    subgraph ai["script_editor/ai/"]
+      direction TB
+      prompt["prompt.rs<br/>what is asked / how a reply is read"]
+      inline["inline.rs<br/>the prompt box (a Mockaco block)"]
+      tools["tools.rs<br/>chat tools + UI-thread bridge"]
+      prompt ~~~ inline ~~~ tools
+    end
+    buffer["text_editor/buffer_tools.rs<br/>answers tool requests"]
+    ai ~~~ buffer
+  end
+  subgraph mockaco["Mockaco"]
+    direction TB
+    blocks["<b>blocks</b><br/>reserved rows with a host view in them"]
+    review["<b>review</b><br/>hunk-by-hunk accept / reject of a rewrite"]
+    events["<b>events</b><br/>SelectionChanged,<br/>InlineAssistRequested (Ctrl+I),<br/>QuickFixRequested (Ctrl+.),<br/>ReviewUpdated/Finished"]
+    crates["mockaco-gpui / -diff / -renderer"]
+    crates ~~~ blocks ~~~ review ~~~ events
+  end
+  panel -->|"sync_editor_llm()"| llm
+  llm --> plugin
+  plugin ~~~ mockaco
 ```
 
 ## One language model, chosen in the chat panel
@@ -63,9 +77,15 @@ The agent chat panel can work with code through these tools: `code_editor_list_o
 
 The chat runs tools on a worker thread, but open documents are GPUI objects that live on the user interface thread. To bridge the two, each `TextEditor` registers a request channel for each open path (`ai::tools::register`) and answers requests on the UI thread in `buffer_tools.rs`. A tool waits up to 20 seconds for an answer. Reading returns the live buffer, including unsaved edits. Editing tools only make proposals: they open the inline review and return `awaiting_user_review`. A file can have one pending review at a time.
 
+### Which file a tool works on
+
+A tool called with a `path` works on that file, and finds its open tab under any spelling of the path. Called without one, it works on the file the chat is about, even if that file is closed and another one is open. If the chat is not about a file, it works on the open file when there is exactly one.
+
 ### Files that are not open
 
-The tools also work on files you have not opened. `_read` falls back to reading from disk, and its result says `"source": "disk"`. With a project open, such reads are kept inside the project, using the same containment check as the chat's filesystem tools.
+The tools also work on files you have not opened. `_read` falls back to reading from disk, and its result says `"source": "disk"`. A file that cannot be read is not opened.
+
+With a project open, `_read`, `_propose_edit`, `_replace_file` and `_go_to` all refuse a closed file outside the project, using the same containment check as the chat's filesystem tools. A file from outside that you opened yourself stays usable.
 
 For `_propose_edit`, `_replace_file` and `_go_to`, the file has to be opened first. The most recently created `TextEditor` holds a global "open handler" slot, which it claims in its constructor and releases only if the slot is still its own. The tool asks that editor to open the path in a new tab that does not take focus (`open_new_tab`). Every edit therefore still arrives as an inline review, and your focus is never stolen. A bad proposal is rejected before anything is opened. `_get_diagnostics` does not open files, because a closed file has no language server attached, and its answer says so.
 

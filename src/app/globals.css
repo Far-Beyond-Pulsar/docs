@@ -1246,6 +1246,7 @@ html { font-size: 87.5%; }
 .docs-copy-button { display: inline-flex; align-items: center; gap: 6px; color: var(--foreground); border: 1px solid var(--border); padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 14px; }
 .docs-copy-button:hover { background: #ffffff0c; }
 .docs-code-scroll { display: flex; overflow: auto; min-width: 0; font-family: var(--font-mono), monospace; font-size: 14px; line-height: 1.65; }
+.docs-code-scroll[hidden] { display: none; }
 .docs-code-line-numbers { flex-shrink: 0; user-select: none; padding: 14px 10px 14px 14px; border-right: 1px solid var(--border); color: #7f8b98; text-align: right; font-variant-numeric: tabular-nums; }
 .docs-code-block .docs-code-scroll pre { flex: 1; flex-shrink: 0; margin: 0 !important; padding: 14px 18px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; color: var(--foreground); font: inherit; min-width: max-content; line-height: inherit; white-space: pre; }
 .docs-code-block .docs-code-scroll code { font: inherit; background: transparent !important; padding: 0 !important; border: 0 !important; color: inherit; white-space: pre; }

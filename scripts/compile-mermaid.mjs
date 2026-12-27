@@ -48,6 +48,11 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
   await page.goto("http://127.0.0.1:" + server.address().port);
+  // Label boxes are sized from the measured text, so measure with the font the
+  // site draws them in. Without it, labels are cut off at their right edge.
+  await page.addStyleTag({ url: "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=block" });
+  const faces = await page.evaluate(() => Promise.all([400, 600, 700].map(weight => document.fonts.load(weight + " 15px Inter"))));
+  if (faces.some(face => !face.length)) throw new Error("Inter did not load; diagram labels would be cut off.");
   await page.evaluate(async (config) => {
     const { default: mermaid } = await import("/mermaid.esm.min.mjs");
     mermaid.initialize(config);

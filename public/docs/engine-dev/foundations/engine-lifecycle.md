@@ -37,48 +37,47 @@ The graph exists because some startup tasks are expensive and could run in paral
 
 The outline below shows the whole startup from `main()` to the running application.
 
-```
-main()
-├── dev_bootstrap::run_if_requested()  — developer bootstrap commands exit here
-├── prepare_process()
-│   ├── Rustls crypto provider
-│   ├── dialog helper placement
-│   ├── DXC requirement (Windows ARM64)
-│   └── macOS accessibility permission
-├── Register the main thread; route wgpui frame scopes to the flamegraph
-│   (profiling itself stays off until the Flamegraph panel records)
-├── Parse args (dotenv, pipeline cache path, clap)
-└── InitGraph execution (ordered by deps):
-
-    1. LOGGING           — Tracy + tracing-subscriber setup
-    2. APPDATA           — Config directory creation (~/.pulsar/)
-    3. SETTINGS          — Load engine config from PulsarConfig
-    4. RUNTIME           — Tokio async runtime (multi-threaded)
-    5. BACKEND           — EngineBackend::init(), set as the global
-                          Plugin components arrive later through `inject_plugin_components`
-    6. ENGINE_CONTEXT    — EngineContext::new() (no dependencies: it may run
-                          before any of 1-5 in the topological order)
-                          Creates StateStore, KeyedStore, handles URI project paths
-    7. DEV_DETECT        — Auto-detect source build (check if binary is in target/debug/ or target/release/)
-                          Stash embedded default.level for editor scenarios
-    8. SET_GLOBAL        — EngineContext::set_global() (stores in OnceLock)
-    9. DISCORD           — Discord Rich Presence init
-    10. URI_REGISTRATION — Register pulsar:// URL scheme
-
-└── GPU policy check (discrete GPU enforcement; after logging, so it can log)
-└── startup::build_gpui_application()
-    └── app.run(move |cx| {
-        ├── startup::init_ui_stack(cx)
-        │   ├── WindowManager / WindowRegistry globals
-        │   ├── ui::init(cx)                — UI system bootstrap
-        │   ├── ui::themes::init(cx)        — Theme system (load .json themes)
-        │   ├── ui_core::init(cx)           — Core editor shell: keybindings, undo keys,
-        │   │                                 file manager, editor tools
-        │   └── window_manager::register_all_windows(cx)
-        │                                   — Process inventory::submit! registrations
-        └── startup::open_startup_project — the loading screen of the project given by
-                                            `--project-path` or a `pulsar://` link; without one it quits
-    })
+```mermaid
+flowchart TB
+  main["main()"]
+  boot["dev_bootstrap::run_if_requested()<br/>developer bootstrap commands exit here"]
+  subgraph prep["prepare_process()"]
+    direction TB
+    p1["Rustls crypto provider"] --> p2["dialog helper placement"] --> p3["DXC requirement (Windows ARM64)"] --> p4["macOS accessibility permission"]
+  end
+  thread["Register the main thread; route wgpui frame scopes to the flamegraph<br/>(profiling itself stays off until the Flamegraph panel records)"]
+  args["Parse args (dotenv, pipeline cache path, clap)"]
+  subgraph init["InitGraph execution (ordered by deps)"]
+    direction TB
+    s1["1. LOGGING<br/>Tracy + tracing-subscriber setup"]
+    s2["2. APPDATA<br/>Config directory creation (~/.pulsar/)"]
+    s3["3. SETTINGS<br/>Load engine config from PulsarConfig"]
+    s4["4. RUNTIME<br/>Tokio async runtime (multi-threaded)"]
+    s5["5. BACKEND<br/>EngineBackend::init(), set as the global<br/>Plugin components arrive later through inject_plugin_components"]
+    s6["6. ENGINE_CONTEXT<br/>EngineContext::new() (no dependencies: it may run<br/>before any of 1-5 in the topological order)<br/>Creates StateStore, KeyedStore, handles URI project paths"]
+    s7["7. DEV_DETECT<br/>Auto-detect source build (check if binary is in target/debug/ or target/release/)<br/>Stash embedded default.level for editor scenarios"]
+    s8["8. SET_GLOBAL<br/>EngineContext::set_global() (stores in OnceLock)"]
+    s9["9. DISCORD<br/>Discord Rich Presence init"]
+    s10["10. URI_REGISTRATION<br/>Register pulsar:// URL scheme"]
+    s1 --> s2 --> s3 --> s4 --> s5 --> s6 --> s7 --> s8 --> s9 --> s10
+  end
+  gpu["GPU policy check<br/>(discrete GPU enforcement; after logging, so it can log)"]
+  app["startup::build_gpui_application()"]
+  subgraph run["app.run(move |cx| ...)"]
+    direction TB
+    subgraph ui["startup::init_ui_stack(cx)"]
+      direction TB
+      u1["WindowManager / WindowRegistry globals"]
+      u2["ui::init(cx)<br/>UI system bootstrap"]
+      u3["ui::themes::init(cx)<br/>Theme system (load .json themes)"]
+      u4["ui_core::init(cx)<br/>Core editor shell: keybindings, undo keys,<br/>file manager, editor tools"]
+      u5["window_manager::register_all_windows(cx)<br/>Process inventory::submit! registrations"]
+      u1 --> u2 --> u3 --> u4 --> u5
+    end
+    open["startup::open_startup_project<br/>the loading screen of the project given by<br/>--project-path or a pulsar:// link; without one it quits"]
+    ui --> open
+  end
+  main --> boot --> prep --> thread --> args --> init --> gpu --> app --> run
 ```
 
 In words, the process first handles developer bootstrap commands and prepares itself (the cryptography provider, the dialog helper, the DXC shader compiler requirement on Windows ARM64, and the macOS accessibility permission). It then parses its arguments and runs the `InitGraph`. After that it enforces the GPU policy, which requires a discrete GPU, and finally builds the GPUI application and opens the project. The project comes from the `--project-path` argument or from a `pulsar://` link. If neither is given, the editor quits.
