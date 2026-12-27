@@ -204,7 +204,7 @@ Pressing Play while the game runs keeps the Play snapshot the session began with
 
 The server streams around the character of every player, wherever they are, so each player has ground and scenery around them on the machine that simulates. A client streams around its own camera and character from its own copy of the level. Which of the level's scenery is in the world is never sent over the network.
 
-What the server replicates is outside of streaming on both sides. An object that a client is told of is never taken out by the client's streaming, and one the server destroyed does not come back with its cell. A server that simulates one zone of a larger world (see the zones of a world directory) keeps its whole level.
+What the server replicates is outside of streaming on both sides. An object that a client is told of is never taken out by the client's streaming, and one the server destroyed does not come back with its cell. A server that simulates one zone of a larger world (see the zones of a world directory) streams too. The scenery of a level is the same on every server, so each has what is around its own players. What one zone alone decides about, which is everything that acts or is replicated, stays in the world of the server that has it, and goes to the next zone as before.
 
 ## Where streaming does not apply
 
