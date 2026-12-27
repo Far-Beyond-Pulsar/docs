@@ -100,6 +100,10 @@ Helio, the renderer, saves the pipelines that the graphics driver has compiled i
 
 Each file is rewritten in place, through a `*.tmp` file and a rename, after a build that changed it. It is never larger than 384 MiB (`MAX_CACHE_FILE_BYTES` in `helio_core`); a larger file is removed and the cache starts again. Temporary files left by a killed process are removed at the next save once they are an hour old. Note that the editor's two folders lie outside the two roots that the gate reads.
 
+## Packages
+
+The files of a project's [packages](/docs/engine-dev/foundations/packages) are in `.pulsar/packages/`, at most 16 GiB of them. The package manager removes a folder that nothing locks and no editor holds. The repositories they were fetched from are in the application data folder, `packages/`, which the sweep keeps under 8 GiB.
+
 ## Level copies
 
 A file named `<level>.bak` may appear beside a level. It is the level as it was before the first editor save that put into it a class that older editors cannot read (`pulsar_class::records::NewerFormatClassRegistration`). There is at most one per level file, it is the size of that file, and it is never rewritten, so in kind it does not accumulate (the gate does not see project files). It belongs to the user, and nothing deletes it.
