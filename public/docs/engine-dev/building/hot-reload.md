@@ -8,7 +8,7 @@ order: 4
 
 This page is the technical description. For how to use it, with screenshots, see [Hot reload of your game code](/docs/guides/game-dev/hot-reload).
 
-This page covers only games made by Build & Run. Play in Editor loads and unloads the game's library, which is a different mechanism described in [Building a game](/docs/engine-dev/building/game-build). Changing the engine's own code while the editor runs is a third mechanism, described in [Live edits of the engine](/docs/engine-dev/building/live-edit).
+This page covers only games made by Build & Run. Play in Editor loads the game's library into the editor, which is a different mechanism described in [Building a game](/docs/engine-dev/building/game-build). Changing the engine's own code while the editor runs is a third mechanism, described in [Live edits of the engine](/docs/engine-dev/building/live-edit).
 
 ## What happens to an edit
 
