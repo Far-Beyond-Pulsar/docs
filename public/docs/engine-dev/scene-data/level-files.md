@@ -44,6 +44,19 @@ A save of many files can be interrupted. It therefore first writes what it is ab
 
 A copy of the level (Save as Default, or the snapshot that Play in Editor runs) is written as one file.
 
+## Opening part of a level
+
+The **Regions** tab of the level editor shows a split level from above, as squares of 512 m. A click opens or closes one. An object is in the region its topmost parent stands in, so what belongs together opens together. No file says which region an object is in.
+
+What is in a closed region is only in its files. The Hierarchy lists it in grey as "not open", and **Open Region** in its menu opens where it is. A region closes only while the level has no unsaved change, so what is closed always equals its file.
+
+- Which regions are open does not show in the files. A save leaves the files of closed objects alone, and a new object gets the place among its siblings that it would get with everything open.
+- An undo or redo that needs a closed object opens its region first. While a save is running and regions are closed, undo waits.
+- Play in Editor and copies of the level (Save As, Save as Default) have the closed regions too. Play reads them into the editor's world first; Stop takes them out again.
+- No region opens or closes while the level loads, saves or plays, or in a shared session.
+
+Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole. Opening a level still reads all of its files once, to know where everything is.
+
 ## When the files do not fit together
 
 A merge can leave files that disagree, for example when one branch deletes a folder and the other puts an object in it. The level opens anyway, nothing is removed from the disk, and the log names each problem:
@@ -73,4 +86,5 @@ The whole level is still in the package. A saved game and a zone of a server cha
 |---|---|
 | Reading, saving, converting, the index | `crates/core/level_files` |
 | The open files of a level in the editor | `ui_level_editor::scene_edit::split_files` |
+| Regions | `level_files::regions`; in the editor `ui_level_editor::state::regions`, `ui::regions` and the `RegionsPanel` |
 | The split of a packaged level | `engine_backend::scene::level_streaming::cooked` |
