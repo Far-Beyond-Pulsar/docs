@@ -142,6 +142,16 @@ If a project has a real `plugins/` folder on disk, the virtual one hides it, and
 
 The cost of the mount layer is a lookup over the mounted project roots on each call, and there is usually only one. The design follows the common idea of opt-in mount points layered over a file system, with the difference that the source of each folder is a plugin rather than a directory.
 
+## Package folders
+
+A project can also show the files of a directory on disk under `plugins/`, as `plugins/<package id>/`. Unlike a plugin's folder, which every mounted project gets from the enabled plugins, a package folder belongs to one project and can be added and removed while that project is open. `virtual_fs::set_package_mounts(project, mounts)` sets the whole set at once: what is new appears, what is left out goes, and each change is reported as a file event. It changes nothing when any entry is unusable, for instance when an installed plugin's folder already has the name.
+
+A package folder is read-only unless its mount says it is writable, which is allowed only for a directory inside the project (a [`path` package](packages.md#packages-you-are-writing-path-packages)). Its files are streamed from where they lie (`virtual_fs::open_read`, `virtual_fs::open_disk_file`). Nothing outside the mounted directory can be reached through it: a path with a `..` component is refused, and so is one that a symbolic link or junction leads out of the directory. Listings leave links out.
+
+A packaged game serves the package folders that the packager listed in `plugins/packages.list`, from the game's own content.
+
+Each plugin library has its own copy of `engine_fs`. The editor hands every library its table of mounted projects and packages before the library's code runs, so a path under `plugins/` reads the same everywhere.
+
 ## Packaging
 
 Packaging is the process of building the files that ship with a game. A shipped game needs to see the same plugin files as the editor did, without depending on how the editor's plugin obtained them (for instance by downloading or generating them).
