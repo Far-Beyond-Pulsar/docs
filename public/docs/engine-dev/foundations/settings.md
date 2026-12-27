@@ -197,6 +197,8 @@ Settings on the Viewport page (`editor.viewport`) decide how often a visible vie
 | `ambient_fps` | 15 | Frames per second drawn by a focused viewport when only content that moves on its own is changing (wind, water, particles). 0 keeps the display's rate, so the viewport runs freely. A camera move, an edit or streaming content is always drawn at the display's rate. |
 | `hidden_release_seconds` | 0 | How long a level tab may stay hidden before its renderer's video memory is freed. The scene stays, and showing the tab builds the renderer again, which takes seconds. While above 0, tabs that start hidden are built only when shown. 0 keeps every tab's renderer built. |
 
+Play-in-Editor shortens this delay. While a game plays in the editor, a hidden viewport frees its renderer's video memory after one second, even when `hidden_release_seconds` is 0, and a shorter delay that you have set still applies. The game draws with a renderer of its own, so a viewport covered by the Game tab would otherwise hold a second copy of the scene on the graphics card. A viewport that stays visible beside the game keeps drawing. A released viewport is built again when it is shown, or after the game stops.
+
 A further setting, `snap_typed_values` (off by default; labelled "Snap typed positions" in the Location snap popover), rounds a position that is typed into the properties panel (on Enter or on leaving the field), or stepped by its buttons, to `location_snap`. This is the step that dragging a gizmo already snaps to.
 
 ### Field of view
