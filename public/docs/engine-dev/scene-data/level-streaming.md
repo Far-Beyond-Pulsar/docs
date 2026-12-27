@@ -246,6 +246,6 @@ Two other causes of single slow ticks were the indexes that find objects by id a
 ## Not built
 
 - Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
-- Storing a level per cell in a package or in the project's cache, so that loading and saving read only the cells they need.
+- Loading a saved game or a zone of a server from the cells of a package ([level files](/docs/engine-dev/scene-data/level-files)): both read the whole level.
 - Letting a changed unit leave and return with its changes.
 - One merged stand-in for a whole cell, which meshes without impostors would need. Shadows from stand-ins.
