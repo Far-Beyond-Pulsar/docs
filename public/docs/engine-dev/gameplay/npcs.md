@@ -59,6 +59,10 @@ Scripts can call Move To, Stop Moving, Get and Set Memory, Run Behavior, Make No
 
 A **behavior tree** describes what an NPC should do as a hierarchy of cards. The tree is read from top to bottom and left to right, and higher branches win over lower ones. The kinds of node are:
 
+![The behavior tree editor showing a selector with Fight, Look into it, Patrol and Stroll branches](/docs/assets/npcs/07-behavior-editor.png)
+
+*The behavior tree editor. The memory the tree reads is listed on the left.*
+
 | Node | What it does |
 |---|---|
 | **Selector** | Tries branches from the top and runs the first one that can run |
@@ -104,6 +108,10 @@ Two pieces are outside this plugin. `ScriptPhaseRegistration`, in `engine_backen
 ## Senses
 
 `SensesComponent` and `NoticeableComponent` (`component/src/senses.rs`) provide sight, hearing, reported damage and teams. A memory value can be **filled by a sense**, such as "nearest enemy it sees", "last sound it heard" or "last attacker". This replaces the Blueprint wiring between senses and memory that every NPC would otherwise repeat.
+
+![A patrolling guard in Play with its name, current task, sight cone and path drawn over the level](/docs/assets/npcs/06-debug-draw.png)
+
+*Debug drawing during Play: the guard is labelled with the task it is running, and its senses and path are drawn.*
 
 Sight tests distance, angle and team first, and casts rays only for what is left, within a budget per frame, with the nearest and most recently seen targets first. Rays go through `physics_api::world` (`Physics::raycast`), which answers immediately from a snapshot.
 

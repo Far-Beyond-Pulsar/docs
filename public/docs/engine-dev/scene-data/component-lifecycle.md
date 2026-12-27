@@ -45,6 +45,10 @@ Scripts cannot call a lifecycle function directly. The lifecycle crate does not 
 | `tick` | Every frame, for each live enabled instance, ordered by class name and then by entity. | Play. |
 | `end_play` | The component is disabled or removed, its object is despawned, or the session ends. | Play. |
 
+![The component list of a selected cube in the Properties panel](/docs/assets/physics/05-collider-added.png)
+
+*The components of one object. Each has its own lifecycle calls.*
+
 A change that a callback makes to its own component does not cause `construct` to run again. Restoring a snapshot, undoing a large change or loading a level constructs each live instance once. When `end_play` runs because a component was removed, the component is already gone, so anything the end needs should be kept in the session's resources.
 
 ## The session

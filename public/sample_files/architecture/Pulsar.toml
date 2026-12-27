@@ -7,7 +7,7 @@ version = "0.1.0"
 author = "Pulsar Developer"
 description = "A sample Pulsar game with custom types"
 company = "Pulsar Studios"
-license = "MIT"
+license = "MPL-2.0"
 
 [window]
 title = "Blank Project - Pulsar Engine"

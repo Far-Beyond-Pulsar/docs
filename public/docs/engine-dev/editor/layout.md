@@ -6,6 +6,10 @@ order: 2
 
 When you arrange the editor, you expect it to look the same the next time you open the project. The layout system remembers the dock tree (the arrangement of panels docked to the sides and centre), the tabs, the zoom state, the drawers, the window's size and position, pop-out windows, and every window of the project.
 
+![The editor with the chat docked on the left, the viewport in the middle and the hierarchy and properties on the right](/docs/assets/layout/01-docked-panels.png)
+
+*One arrangement of docked panels and tabs, which the layout file records.*
+
 This page explains the file the layout is saved in, when it is written, how it is restored safely, how to make a new panel restorable and what is deliberately not remembered. The code is in `crates/editor/ui_core/src/app/layout/` and `app/chrome.rs`. The parts that belong to the dock itself (the restore key and ephemeral flag on `PanelState`, `DockAreaState.zoomed`, and the pop-out registry and events) live in the `ui` crate, the submodule `crates/ui/wgpui-component`.
 
 ## The layout file

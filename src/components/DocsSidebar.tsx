@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { docRoute } from '@/utils/doc-routes';
 import { DevModeSwitch, useDevMode } from '@/components/DevMode';
+import { openSearch } from '@/components/SearchDialog';
 import { isDevDoc } from '@/utils/audience';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, ChevronDown } from 'lucide-react';
@@ -214,9 +215,9 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
 
   const sidebarContent = (
     <nav className="h-full bg-background px-5 pt-8 pb-6">
-      <Link href="/search" className="flex items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white">
-        Search documentation <span aria-hidden="true">⌕</span>
-      </Link>
+      <button type="button" onClick={() => openSearch()} className="flex w-full cursor-pointer items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white">
+        Search documentation <kbd className="text-xs" aria-hidden="true">Ctrl K</kbd>
+      </button>
       <DevModeSwitch className="mb-5" />
 
       {/* Logo/Title */}

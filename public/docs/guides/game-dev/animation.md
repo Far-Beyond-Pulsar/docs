@@ -10,7 +10,13 @@ icon: "PersonStanding"
 
 An animated character is a few assets working together: a **skeletal mesh** and its **skeleton**, one **sequence** per clip, optionally a **blend space** that mixes clips by a number, and an **animation graph** that decides what the character does. This guide takes a small rigged robot with an Idle and a Walk clip from a `.glb` file to a level.
 
+It helps to know what each of those words means before you start. A **skeletal mesh** is the visible surface of the character. Each point on that surface is tied to one or more **bones**, so when a bone turns, the surface around it follows. The **skeleton** is the list of those bones and how they connect: the hips carry the spine, the spine carries the arms, and so on. A **sequence**, also called a clip, records how the bones move over time.
+
+You work through the assets in the order they depend on each other. The import makes the mesh, skeleton and clips. A blend space is built from the clips, a graph uses the blend space, and an object in the level uses the graph. Every one of them has to belong to the same skeleton.
+
 ## 1. Import the model
+
+A `.glb` file holds the mesh, the skeleton and the clips together. Importing splits it into separate engine assets, so that each can be opened, changed and reused on its own. For example, a second character with the same skeleton can play the same Walk clip.
 
 Copy the `.glb` into your project's `assets` folder. When the editor offers to import it, click **Import...**.
 
@@ -20,23 +26,29 @@ Keep **Import animations** on, then click **Import 1 file**. A message says what
 
 ![Import finished](/docs/assets/animation/02-imported.png)
 
-For this robot the import made a `.skmesh`, a `.skeleton`, `robot_Idle.animseq` and `robot_Walk.animseq`.
+Leave **Import animations** off only when you want the model without its clips. For this robot the import made a `.skmesh`, a `.skeleton`, `robot_Idle.animseq` and `robot_Walk.animseq`.
 
 ![The imported files](/docs/assets/animation/03-imported-files.png)
 
 ## 2. Look at a clip and add a notify
 
-Open `robot_Walk.animseq`. You get the bones, a viewport, a timeline and the clip's properties.
+Open `robot_Walk.animseq`. The **Bones** list on the left shows the skeleton, the viewport in the middle plays the clip, and the panel on the right holds its properties: length, frame rate and skeleton. The timeline at the bottom has one row for each bone that moves. Each diamond on a row is a **key**, a stored position of that bone at that moment, and the engine fills in the movement between keys.
+
+Press the play button on the timeline, or drag along it, to check that the clip looks right before you build anything on top of it.
 
 ![The sequence editor](/docs/assets/animation/04-sequence-editor.png)
 
-A **notify** is an event at a point in the clip, such as a footstep. Move the playhead, then click **+** on the **Notifies** lane. Set its **Name**, **Time** and **Payload**, and save.
+A **notify** is an event at a point in the clip, such as a footstep. It lets the game react at exactly the right moment of the movement, for instance by playing a sound when a foot touches the ground. Without it you would have to time the sound by hand, and it would drift as soon as the animation played faster or slower. Move the playhead, then click **+** on the **Notifies** lane. Set its **Name**, **Time** and **Payload**, and save.
 
 ![A notify at 0.4 seconds](/docs/assets/animation/05-notify.png)
 
-A notify fires as a Blueprint event on every character that plays the asset.
+A notify fires as a Blueprint event on every character that plays the asset. You add it once to the clip, not once for each character. **Payload** is extra data that travels with the event, such as which foot it was.
+
+The **Notify states** lane below is for things that last for a while instead of happening at one instant. A state reports when it begins and when it ends.
 
 ## 3. Make a blend space
+
+Switching straight from the Idle clip to the Walk clip would make the character jump from one pose to the other. A **blend space** avoids that. You place clips along a line, each at a number, and for any number in between, the engine mixes the neighbouring clips. In a game that number is usually the character's speed: 0 is standing and the far end is walking.
 
 In the Files drawer, right-click and choose **New > Animation > Blend Space**.
 
@@ -46,17 +58,21 @@ The new asset reports problems until it has a skeleton and samples.
 
 ![An empty blend space](/docs/assets/animation/07-new-blend-space.png)
 
-Set **Skeleton** to `robot`. Then right-click the map and choose **Add Idle here** at the left end, and **Add Walk here** at the right end.
+The blend space needs to know which skeleton it is for, because it only accepts clips made for that skeleton. Set **Skeleton** to `robot`. Then right-click the map and choose **Add Idle here** at the left end, and **Add Walk here** at the right end.
 
 ![Adding a sample](/docs/assets/animation/08-add-sample-menu.png)
 
-Move the preview point. Halfway between the two, the pose is 50% Idle and 50% Walk.
+The horizontal line in the map is the axis, named **Speed** here and running from 0 to 1. The list on the left shows each sample and where it sits. Move the preview point along the line and watch the viewport. The percentages beside the two clips show how much each one counts. Halfway between the two, the pose is 50% Idle and 50% Walk.
+
+A blend space with one axis is enough here. The **2D** button adds a second axis, for mixes that depend on two numbers, such as speed and direction.
 
 ![The blend preview](/docs/assets/animation/09-blend-space-preview.png)
 
 Save.
 
 ## 4. Make an animation graph
+
+The blend space says how to mix clips. The **animation graph** says what the character actually does: which clips or blend spaces play, and which numbers from the game steer them. It is a set of connected nodes. Poses flow along the wires from left to right, and whatever reaches **Output Pose** is what you see on the character.
 
 Create **New > Animation > Animation Graph** and set its skeleton. A new graph has only **Output Pose**.
 
@@ -65,6 +81,8 @@ Create **New > Animation > Animation Graph** and set its skeleton. A new graph h
 Press **Tab** or click **+ Node** to add nodes.
 
 ![The node list](/docs/assets/animation/11-node-palette.png)
+
+A **parameter** is a named value that the graph reads and the game changes while it runs. It is the handle the rest of your game uses: a script does not need to know which clips exist, it only sets a number.
 
 Then:
 
@@ -76,7 +94,11 @@ Then:
 
 Drag the slider under **Live preview** to see the character go from standing to walking. The slider changes the preview only. In the game, scripts set the parameter. Save.
 
+The **Blend Space Player** also has its own settings on the right. **Play rate** speeds up or slows down only this node.
+
 ## 5. Put the character in a level
+
+An object in the level becomes an animated character through two components. **SkeletalMeshComponent** says what it looks like, and **AnimationComponent** says how it moves. With only the first, you see the robot standing in the shape it was modelled in.
 
 Add an empty object, then **Add component** and search for "skeletal".
 
@@ -98,7 +120,9 @@ Add **AnimationComponent** to the same object and set:
 
 ![The animation component](/docs/assets/animation/16-animation-component.png)
 
-Set both **Playing** and **Playback Rate**, or nothing moves.
+Set both **Playing** and **Playback Rate**, or nothing moves. **Playing** pauses or resumes the whole animation. **Playback Rate** scales its speed: 2 is twice as fast, 0.5 is half, and a negative number plays backwards.
+
+**Root Motion Mode** decides whether the movement stored in a clip moves the object itself. Leave it on **IgnoreRootMotion**. The character then animates on the spot, and your game code decides where it goes.
 
 ## 6. Play
 
@@ -106,11 +130,13 @@ Press Play. The character is in the **Game** tab, using the graph.
 
 ![Playing](/docs/assets/animation/17-playing.png)
 
-The parameter's **Default** is 0 here, which is the Idle end of the blend space. To make the character walk, set the parameter from a script, or change its default.
+The parameter's **Default** is 0 here, which is the Idle end of the blend space, so the robot stands and idles. To make the character walk, set the parameter from a script, or change its default. A script does this with `anim_set_float` on the **AnimationComponent**, giving the parameter's name and the new value. A rename of `Param1` to something like `Speed` makes that script easier to read.
+
+A number parameter can also fill itself. In the graph editor, **Filled by** can take the value from how fast the object moves or which way it moves, so no script is needed. Speed is measured in centimetres per second, so the blend space axis must then use that scale too: put Walk at the character's walking speed rather than at 1.
 
 ## Known limits
 
-- This guide does not cover changing the parameter from a Blueprint during play.
+- This guide does not walk through setting the parameter from a Blueprint, and **Filled by** was not tried with this robot.
 - Montages, IK rigs, retargeting and pose search appear in the New menu but are not covered here.
 - In the Files drawer the **New** submenu can draw partly under the menu it opened from.
 - In the node list, some long descriptions overlap the line below.

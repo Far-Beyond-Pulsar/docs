@@ -44,6 +44,10 @@ Global illumination probes were tried for stored plants and gave no measurable g
 - Contact shadows on blades were rejected because blades shade themselves. Where the sun casts contact shadows, opaque receivers take the smaller of traced and contact visibility.
 - A per-plant colour tint comes from the plant's record: the variant carries a seed (0 means none), flagged by `INSTANCE_FLAG_TINT_SEED`, and the impostor's `impostor_tree_tint` in the `mesh_impostor_mean` snippet applies it, so crowns are not all one colour.
 
+![Grass blades from a foliage volume casting shadows around a cube and a crate](/docs/assets/foliage/06-taller.png)
+
+*Grass blades of a foliage volume under a directional light.*
+
 ## Following the ground
 
 With `near_ground_conform` (on), each near plant's vertices are lifted to the ground under it, using a 3 by 3 grid of ground samples per plant (`stored_near_ground.wgsl`, `INSTANCE_FLAG_GROUND_CONFORM`). This stops patches floating or sinking on slopes. The ground mesh must be flagged `foliage_ground`. It costs nine rays per near row, and it is a deliberate difference from the reference renderer.

@@ -10,6 +10,10 @@ A packaged game should ship exactly what its levels can reach, say why each item
 
 **Levels** are selected by reference. `pulsar_package` cooks the levels that the project lists (Project Settings > Game), the startup level, and then every level that those levels or their classes show through a level display (sublevel) component, at any depth. A listed level that does not exist is reported and left out. A startup level that does not exist is an error, and a project with no startup level gets a warning.
 
+![The Game page of Project Settings with the Default Level and Included Levels settings](/docs/assets/project-settings/02-game-page.png)
+
+*The default level and the included levels decide what is packed.*
+
 **Classes** are not yet selected by reference. The cook compiles and validates every class it finds in the project's class registry. Two safeguards reduce false failures:
 
 - The sample classes under a plugin's `examples/` folder are not project content and are left out of the registry.

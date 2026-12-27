@@ -6,6 +6,10 @@ order: 6
 
 Several visual effects need to know where the solid objects in a scene are. Smoke has to flow around a wall, and sparks should land on the floor instead of falling through it. Rather than give each effect its own private copy of the colliders, Pulsar publishes them once, in one format that says nothing about what kind of effect will read it. The physics plugin produces this data, and any plugin may consume it. This is called a *contract*: a named, typed piece of data that one side publishes and another reads.
 
+![A cube with a StaticMeshComponent, a RigidBodyComponent and a ColliderComponent listed in the Properties panel](/docs/assets/physics/05-collider-added.png)
+
+*A cube with a collider, the component that makes it a collision source.*
+
 The collision contract is owned by the frame, not by any plugin. It lives in `helio_frame_api::collision` (`crates/renderer/helio/crates/helio-frame-api/src/collision.rs`), with its shader code in `src/shaders/collision.wgsl`. No plugin owns a separate collider row for its own use.
 
 ## The pieces

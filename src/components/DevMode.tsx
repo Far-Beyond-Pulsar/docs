@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Cog, Wrench, X } from 'lucide-react';
 import DevGears from '@/components/DevGears';
+import SearchDialog from '@/components/SearchDialog';
 import { DEV_SECTION, isDevDoc } from '@/utils/audience';
 
 const STORAGE_KEY = 'pulsar-docs-dev-mode';
@@ -53,6 +54,7 @@ export function DevModeProvider({ children }: { children: React.ReactNode }) {
     <DevModeContext.Provider value={{ dev, toggle }}>
       {dev && <DevGears />}
       {children}
+      <SearchDialog />
       {dev && (
         <button type="button" className="dev-badge" onClick={toggle} aria-label="Leave developer mode">
           <Cog className="dev-badge-cog" size={15} aria-hidden="true" />
