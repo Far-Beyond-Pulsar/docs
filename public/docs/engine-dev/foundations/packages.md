@@ -10,7 +10,7 @@ You use them in the Extensions window of the editor or from the command line.
 
 ```text
 pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>] [--allow-code]
-pulsar allow <id> [--yes]
+pulsar allow <id> [--yes [--try-anyway]]
 pulsar update [<id>]
 pulsar remove <id>
 pulsar restore [--locked]
@@ -137,7 +137,17 @@ A sync resolves it again before it writes the generated project. A plugin whose 
 
 `pulsar package` refuses to package while a plugin that is on waits for permission. `--allow-packages` allows, for that run only, the files that `Pulsar.lock` names, whatever they compile. Use it on a build machine that trusts the lock it was given.
 
-The plugin goes into the game. The editor does not build or load it yet, so its components cannot be placed in a level. A plugin that downloads files from a vendor cannot be added yet, and a package with plugins cannot be edited in the project.
+### Another engine version
+
+Native code is held to the engine it was written for. A package's plugin is built on the engine minor version that the package's `engine` names, for example any 0.3 release for `engine = "0.3.3"`. On another minor version the game is built without it and the editor does not load it, until the package is updated or you try it anyway. In the Extensions window, **Review native code** then warns you and offers **Try anyway**. On the command line, add `--try-anyway` to `pulsar allow <id> --yes`. The choice is kept with the permission, on your computer, for those files and that engine minor version. `--allow-packages` does not make it for you. A package that names no engine is held to the minor versions you allowed it on.
+
+### In the editor
+
+Once a package is allowed, its plugins are built and loaded like the project's own: **Build for the editor** in the Extensions window, described under "A project's own plugins" in [Plugin system](/docs/engine-dev/foundations/plugin-system). The project folder's permission plays no part. This needs the source checkout the editor was compiled from, so an installed editor builds the plugin into the game only, and its components cannot be placed in levels there. The plugin needs a `dll` feature and a `cdylib` crate type, or the window says that it cannot be built.
+
+The checkout has its own `Cargo.lock`, so Cargo could pick other versions there than it did for the game. The build therefore runs in two steps. The first only resolves, with `cargo metadata`, and compiles nothing. If the plugin would then compile a crate from outside the engine that your permission does not list, the build stops. Otherwise the second step builds with `--locked` from that resolution, and the checkout's `Cargo.toml` and `Cargo.lock` are put back afterwards. The whole package folder is copied into the checkout for the build, without its content and samples.
+
+A plugin that downloads files from a vendor cannot be added yet, and a package with plugins cannot be edited in the project.
 
 ## What the engine reads of a package with plugins
 
@@ -198,7 +208,8 @@ The network is used by `add`, `update` and `remove` when a version is not yet do
 
 ## What is not there yet
 
-- Building a package's plugins for the editor, and taking a permission back.
+- Taking a permission back.
+- Loading a package's plugin in an editor that was installed without the engine sources.
 - Private repositories.
 - Finding packages in the registry (the Browse tab).
 - A `packages_search` agent tool, which needs the registry.
@@ -209,4 +220,4 @@ If a repository is deleted, a machine without the files cannot get them, and the
 
 ## How far this is tested
 
-The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run. Neither have adding, allowing and building a package with plugins, on the command line or in the window, the restore checks, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run. Neither have adding, allowing and building a package with plugins, on the command line or in the window, nor building one for the editor or holding it to an engine version, nor have the restore checks, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
