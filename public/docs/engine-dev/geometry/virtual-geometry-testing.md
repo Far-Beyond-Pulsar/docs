@@ -37,6 +37,9 @@ Tests worth knowing:
 - `vg/build/tests/lod_validation.rs` checks how many triangles are selected over many resolutions and distances, and CPU-rasterised coverage.
 - `vg/build/tests/shape_fidelity.rs` compares cuts with originals.
 - `feature/vg-cull/tests` compare the GPU cull with a CPU reference exactly.
+- `feature/vg/tests/skinned.rs` compares posed clusters, and their motion vectors, with a mesh that was posed beforehand.
+- `feature/vg/tests/shadow_casters.rs` compares a shadow atlas drawn from clusters with one drawn from the mesh. At the finest cut the covered texels are identical. At the default cut the outline may move by one texel.
+- `crowd_frames` in the installed-plugin tests draws the same walking people with ordinary levels and with clusters (`CROWD_FRAMES_DRAWN=levels,clusters`) and times both. It runs only when asked for with `--ignored`.
 - `vg/codec/tests/pages.rs` checks exact round trips and that damaged files are refused without a panic.
 - `virtual_geometry_acceptance` in the installed-plugin tests compares virtual geometry with classic drawing. Run GPU acceptance suites one at a time (`--test-threads=1`); in parallel they run out of memory or drift past tolerances.
 
@@ -50,11 +53,14 @@ These justify current design choices. They were taken on the hardware named and 
 | Root shortcut for distant instances (test the root clusters directly, skip the hierarchy) | 100,000 distant instances: cull jobs 3.40 million to 0.30 million, early cull 2.13 to 1.18 ms. |
 | Publishing an object-structure marker so that moving objects refits the tree instead of rebuilding | 100,000 instances, 1 % moving: tree 10.98 to 0.09 ms, frame total 30.9 to 5.4 ms. |
 | Following changes only in host upkeep | 1,000 meshes with 100 instances each: 16.4 ms to 6 µs per sync when nothing changes. |
+| Leaving the pose code out of frames without skinned clusters | RTX 4090, museum at 1920×1080: the early cull of a crowded forest view had grown by 0.10 to 0.14 ms with the pose code. Without it, two of three runs measured within 0.04 ms of the cull before characters, and the first within 0.17 ms. |
+| Shadow maps drawn from clusters, camera at rest | RTX 4090: 0.03 to 0.09 ms more in frames of 4.1 to 4.4 ms. The shadow passes themselves did not change, because nothing was drawn again. |
 | Builder handling of disconnected foliage | Pinned root pages across a set of test assets fell from 3,671 to 55. |
 
 ## Known problems
 
 - **Stalls of about 2 seconds in the early cull** were seen on an RTX Spark laptop (Vulkan). The traversal no longer spins on unwritten queue slots, but the laptop shows the stalls with and without that change, so the cause is unknown.
+- **Fixed cost of the early cull.** On an RTX 4090 the early cull takes about 0.4 ms however little is in view, which is half of its time in most views. The late cull, which starts with many jobs, takes 0.08 to 0.19 ms. The likely reason is the time it takes to spread work from one job to all workgroups.
 - **Distant leaf trees.** Scatter forests of leaf-card trees can look sparse or speckled at a distance. The builder has since improved (CPU measurements show aspens matching the original), but the forest has not been looked at on a GPU since.
 - **Trees at middle distance** are still far from one triangle per pixel. Replacing a leaf with anything but itself deviates by the size of a leaf, so this needs a different representation: instanced plant parts or [impostors](/docs/engine-dev/geometry/mesh-impostors).
 - **Far-instance floor.** A mesh's coarsest level can still be about a thousand triangles, so the cost of very many distant instances scales with their number.
@@ -75,12 +81,15 @@ Do not retry these without a new idea. More builder experiments are listed in [V
 | An in-house graph partitioner with groups of 4 to 8 clusters | Replaced by `meshopt_partitionClusters`; locked vertices per level fell from 25 to 48 % down to 18 to 25 % on a test sphere. |
 | Very large groups at every level | Distant objects got worse: coarser cut steps and looser spheres. Large groups are used only near the top. |
 | Stored errors with a blanket safety margin or relaxed for appearance | Too conservative on solids (tens to hundreds of times too many triangles) or not a bound. The error is measured. |
+| Clusters with room for 255 vertices, and groups of 4 clusters for leaves | The processor counted 25 to 50 % fewer clusters, but an RTX 4090 was slower. The cull walks three to four times as many groups, and a group costs as much as four clusters. Full clusters in groups of 16 drew 11 to 25 % more triangles, which cancelled the gain. |
 | Merging leaf cards into larger ones | Crowns became over-covered, with visible oversized cards. |
 | Ray-tracing the VG proxies in the engine world | The capped proxy was up to 22 % of the mesh radius off. The engine traces the fallback copy. |
 
 ## Not built
 
-- Virtual-geometry shadows. Shadows and rays see the fallback copy.
+- Rays against clusters. Rays see the fallback copy.
+- Shadows from the clusters of stored foliage and Clade plants. They cast through their impostors.
+- One raster pass for all shadow faces of a light. Each face has its own.
 - A smaller resident page layout, or page decoding on the GPU.
-- Skeletal and deforming meshes.
+- Static meshes that deform.
 - Alpha scaling by mip level to stop very thin masked strokes fading with distance. Classic drawing has the same behaviour.

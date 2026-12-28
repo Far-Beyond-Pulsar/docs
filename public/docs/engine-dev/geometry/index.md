@@ -18,7 +18,7 @@ These pages go deeper into individual systems, including their limits and the ch
 
 - [Clade: close-range plants built from repeated parts](/docs/engine-dev/geometry/clade): What Clade is, how a plant gets from a source file to the screen, the rules it must obey, and what is not built yet.
 - [Mesh impostors: activation, atlases and baking](/docs/engine-dev/geometry/mesh-impostors): How a mesh gets a baked stand-in, where the atlas is stored, how it is baked, and how much memory it uses.
-- [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry): How very detailed static meshes are cut into clusters and drawn at the detail their size on screen needs, and how to use and change the feature.
+- [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry): How very detailed meshes are cut into clusters and drawn at the detail their size on screen needs, and how to use and change the feature.
 - [Clade file formats](/docs/engine-dev/geometry/clade-file-formats): The plant source, cooked plant, composed plant and edit layer files, their layouts, limits and storage rules.
 - [Drawing mesh impostors](/docs/engine-dev/geometry/impostor-rendering): How an impostor is selected, handed over from geometry and marched, its performance options, and its measured quality.
 - [Virtual geometry at run time](/docs/engine-dev/geometry/virtual-geometry-runtime): How virtual geometry instances are prepared, culled, rasterised, shaded and streamed each frame, and the rules that keep this correct.
