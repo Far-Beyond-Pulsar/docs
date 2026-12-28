@@ -9,6 +9,7 @@ A **package** is a GitHub repository, or a folder of one, that a project adds to
 You use them in the Extensions window of the editor or from the command line.
 
 ```text
+pulsar search [<words>…] [--refresh]
 pulsar inspect <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>]
 pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>] [--with-code]
 pulsar allow <id> [--yes [--try-anyway]]
@@ -20,9 +21,33 @@ pulsar new-package <folder> --id <id>
 pulsar check-package <folder>
 ```
 
-Each command works on the current folder, or on `--project <dir>`.
+Each command works on the current folder, or on `--project <dir>`. `pulsar search` needs no project.
 
 To see what a package holds before you add it, run `pulsar inspect`. It downloads the package into the app data cache and prints the versions that would change, the size, and for each plugin its crates, the build scripts they run and the contracts it needs. It adds, builds and runs nothing. The crates that the plugin's own crates need in turn are not in this list, because only Cargo can find them. `pulsar add --with-code` prints those.
+
+## Finding a package
+
+A public repository, [Far-Beyond-Pulsar/Plugins](https://github.com/Far-Beyond-Pulsar/Plugins), keeps a list of packages. **Browse** in the Extensions window, `pulsar search` and the chat agent's `packages_search` all read it. A search finds the packages that have every word you type somewhere in their name, id, description, author, repository or tags. Without words you get the whole list.
+
+A listing says where a package is and nothing more. Being listed does not mean that anyone reviewed the package. What you add comes from the package's own repository, and it is checked and reviewed like any other. A package does not have to be listed to be added.
+
+The engine asks GitHub for the list only when you browse or search, and at most once an hour. **Read again** in the window and `--refresh` on the command line ask at once. When GitHub cannot be reached, you get the list as it was last read, with a note that says so.
+
+To list a package, open a pull request there that adds a file `packages/<name>.json`:
+
+```json
+{
+  "id": "acme.rocks",
+  "name": "Rocks",
+  "repo_url": "https://github.com/acme/packs",
+  "folder": "rocks",
+  "description": "Forty scanned rocks with materials.",
+  "author": "Acme",
+  "tags": ["rocks", "nature"]
+}
+```
+
+`id`, `name` and `repo_url` are required, and `id` is the one in the package's `pulsar-package.toml`. `folder` is for a package that is not at the top of its repository. A file that cannot be used, or that repeats an id, is left out of the list, and the others stay. The reader is `package_manager::registry`.
 
 ## Private repositories
 
@@ -36,6 +61,7 @@ Everyone who opens the project needs access to the repository. For someone witho
 
 Packages are listed first, before the engine's plugins: those the project asked for, then those they brought in. Each row shows the version, the repository and the state: installed, not downloaded or update available.
 
+- **Browse** shows the [list of packages](#finding-a-package) with a search box, up to 100 at a time. **Details** on one opens the add form filled in for it and shows its details first, as below. A package that the project already has is marked.
 - **Show details first**, on the add form, finds the commit that an add would start from (by the release tags, or the commit you gave), reads its `pulsar-package.toml` and `README.md` from `raw.githubusercontent.com` and shows them as plain text. No file of the content is downloaded and the project does not change. A private repository is fetched into the app data cache instead, so that the sign-in goes to `github.com` only. What is added is decided again from the downloaded files.
 - **Add** takes a repository and, if you want, a version, a commit, a folder or a package id. **Download and review** fetches the package into the app data cache and shows its files, their sizes and what it needs. The project changes only when you confirm.
 - **Check for updates** reads the release tags of the listed packages. It downloads no files.
@@ -210,7 +236,7 @@ The Extensions window shows the plan before it applies it. In code, the function
 
 ## Agent tools
 
-The editor's chat agent has `packages_list`, `packages_plan` and `packages_apply`. `packages_plan` changes nothing in the project but may download from any public repository into the per-user cache. Like the agent's web search and URL fetch it runs without asking; because it writes that cache, Plan mode and subagents do not get it. Its `changes` list holds each version change, the repository each incoming package comes from, the engine plugins it needs, the files a return would move to the trash and the project files that use what a removal takes (the first 20 of each). `packages_apply` takes that list, asks on every call with it on its card, and changes nothing if the list differs by the time it runs. It does not run while a game runs or a build is going. No tool can allow a package's code.
+The editor's chat agent has `packages_list`, `packages_search`, `packages_plan` and `packages_apply`. `packages_search` answers with at most 50 packages of the [list](#finding-a-package), and says how many more there are. `packages_plan` changes nothing in the project but may download from any public repository into the per-user cache. Like the agent's web search and URL fetch, both run without asking. Because both write that cache, Plan mode and subagents do not get them. A plan's `changes` list holds each version change, the repository each incoming package comes from, the engine plugins it needs, the files a return would move to the trash and the project files that use what a removal takes (the first 20 of each). `packages_apply` takes that list, asks on every call with it on its card, and changes nothing if the list differs by the time it runs. It does not run while a game runs or a build is going. No tool can allow a package's code.
 
 ## Opening a project
 
@@ -232,17 +258,16 @@ Every file of every package ships with the game, because a script may name any o
 | `<app data>/package_code_trust.json` | What you allowed of packages' plugins | 512 entries |
 | `<app data>/package_review/` | A copy of the game's crates while what packages compile is checked | 256 MiB, removed after each check |
 
-The network is used by `add`, `update` and `remove` when a version is not yet downloaded, and by `restore` when a commit is missing.
+The network is used by `add`, `update` and `remove` when a version is not yet downloaded, by `restore` when a commit is missing, and by a search when the list of packages was last read more than an hour ago.
 
 ## What is not there yet
 
 - Loading a package's plugin in an editor that was installed without the engine sources.
-- Finding packages in the registry (the Browse tab).
-- A `packages_search` agent tool, which needs the registry.
+- A picture or a rating of a listed package.
 - Scanning is by file name, by the first bytes and by the class folder rule. A shader or material graph is data to these checks.
 
 If a repository is deleted, a machine without the files cannot get them, and the lock cannot help.
 
 ## How far this is tested
 
-The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. `path` packages and the listing of plugin packages have not been compiled or run. Adding and allowing a package with plugins, recording its crates, leaving it out and allowing it for one run are covered by tests against a small stand-in engine, with a stand-in for crates.io. So is `pulsar inspect`. Signing in with git is covered by a test against a small git server that asks for a name and password. It was not tried with a private repository on GitHub, and Git LFS in a private repository is not tested at all. The warning about another host is covered by tests of the text, and was not looked at in the window. In the editor on Windows, one package with a plugin and one crate from crates.io was reviewed, allowed and built into a game from the Build window. After that crate changed to another version, the next build left the plugin out and the Problems panel named the package. That package came from a repository on the same computer, not from GitHub. Building a package's plugin for the editor has not been tried, nor have the restore checks, content packages in the editor, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. `path` packages and the listing of plugin packages have not been compiled or run. Adding and allowing a package with plugins, recording its crates, leaving it out and allowing it for one run are covered by tests against a small stand-in engine, with a stand-in for crates.io. So is `pulsar inspect`. Finding a package is covered by tests against a small git server. `pulsar search` also read the list on GitHub, on Linux, and gave the earlier list when GitHub could not be reached; no package was listed there yet. **Browse** was not looked at in the window. Signing in with git is covered by a test against a small git server that asks for a name and password. It was not tried with a private repository on GitHub, and Git LFS in a private repository is not tested at all. The warning about another host is covered by tests of the text, and was not looked at in the window. In the editor on Windows, one package with a plugin and one crate from crates.io was reviewed, allowed and built into a game from the Build window. After that crate changed to another version, the next build left the plugin out and the Problems panel named the package. That package came from a repository on the same computer, not from GitHub. Building a package's plugin for the editor has not been tried, nor have the restore checks, content packages in the editor, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
