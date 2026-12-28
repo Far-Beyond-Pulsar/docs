@@ -45,7 +45,7 @@ An NPC is assembled from components. `AiControllerComponent` runs a behavior on 
 | `NavmeshComponent` | A box of the level that is walkable | Size, the bodies it is built for, detail and its file |
 | `NavAreaComponent` | Blocks an area, or gives it a ground type | Shape and ground type. It follows its object, so a door or crate blocks as it moves |
 | `NavLinkComponent` | A way across a gap: a jump, ladder or door | Two ends, one or both ways, cost and an event raised when used |
-| `NavAgentComponent` | Moves an object to where it is sent: along the navmesh, or through the air or water | Body, movement (walking, flying or swimming), walking and running speed, and whether it avoids others |
+| `NavAgentComponent` | Moves an object to where it is sent: along the navmesh, or through the air or water | Body, movement (walking, flying or swimming), walking, running and swimming speed, and whether it avoids others |
 | `AiControllerComponent` | Runs a behavior on its object | Behavior, automatic start and this NPC's memory values |
 | `SensesComponent` | Sight, hearing and damage | Range, angle and time to forget |
 | `NoticeableComponent` | Lets the object be seen and heard, and says whose side it is on | Team, and eye and body points. NPCs and players carry it |
@@ -168,6 +168,43 @@ One trap matters if you work on the tile code: a polygon edge lying on a tile's 
 
 An agent reaches its speed, stops and turns at `acceleration` (20 m/s², or the character's own), and brakes in time for the end of its path. Whatever placed a `pulsar_scene_model::motion::Course` on the object (its animation does, for motion matching) is told the next four seconds of the path every frame, including corners and the end (`agent.rs`, `say_courses`). An agent gives up after 8 seconds of getting nowhere, and time spent among others on their way counts for less, so a queue may stand for a minute. In tests where crowds cross at a door and in a corridor, an acceleration of 10 m/s² made them take a tenth longer and come closer to each other (24 crossings each); at 20 m/s² they took 4 percent longer than with no limit.
 
+## Walking into water
+
+An NPC on foot finds one way over land and through water. It walks in until the water is as deep as its chest, swims across, and walks out where it can stand again. Nobody has to place links on the shore or change **Movement**. This works for whatever answers `pulsar_liquids`: the water plugin's lakes and oceans, simulated fluids, and seas around planets.
+
+### The navmesh holds the water
+
+Where water is too deep to stand in, the navmesh of a body that swims lies under the surface, as deep as the feet of a swimmer hang (`nav/src/water.rs`). That depth is 0.7 of the body's height (`FLOATS`), the same share at which a character's controller begins to swim. On a shore the bed reaches exactly that height, so walked and swum ground join without a gap, and paths, crowds, planets and streaming need no second system.
+
+Swum polygons have a kind of ground of their own (`tile::SWUM`), whose cost is **Deep water** in the `.navtypes` file. The default is 3, so NPCs walk up to three times as far to stay dry. The following rules decide what is swum:
+
+- A place under water with no air above it is closed, such as a flooded tunnel. A cave with air over the water is swum.
+- Water with nothing solid under it is swum too, so an ocean needs no floor.
+- A painted kind of ground does not dry the water. An area that blocks does close it.
+- A quay higher than the body's step is not climbed. Put a Nav Link there.
+
+Each body type says what it does **In deep water**: it *Swims* (the default), *Stays out*, or *Walks* along the bed as if there were no water. Give the body type of a vehicle *Stays out*, because a vehicle does not swim.
+
+### Follow the water
+
+A tile holds the water that it was built with, and its stamp includes that water, so a saved level loads as it is. The builder looks at still liquids five times a second (`component/src/waters.rs`). When the surface of a pool rises or sinks by about 0.1 m, or the pool moves, the tiles in it are built again. Where a liquid is simulated, the tiles around each NPC are looked at every 4 seconds, and are built again when the surface there has changed by about 0.25 m.
+
+Between two builds a swimmer follows the real surface, up to 1 m from where the navmesh has it. When the water runs out from under a swimmer, it sinks with the surface and goes on walking on the bed.
+
+### Swim
+
+`NavAgentComponent` swims at its **Swim Speed**, 1 m/s by default. `Is Swimming` tells a script whether it swims, and the events `Started Swimming` and `Stopped Swimming` say when that changes, which is where a Blueprint changes the animation. An object with a `CharacterComponent` swims by itself, and the agent gives it the way and the speed.
+
+*Find Spot*, *Wander*, hiding places, spot searches and spawners leave deep water out, unless the NPC is swimming already. An NPC therefore enters water only when it is on its way somewhere.
+
+With 10,000 NPCs on their way, a frame takes 9.5 ms on land and 10.5 ms when all of them swim, in a release build on four cores (`npcs_plugin`'s `tests/wade.rs`, `ten_thousand_in_the_water`). The navmesh of 320 m by 320 m takes 1.1 s without water and 1.4 s with it.
+
+### Limits
+
+- Swimmers on a navmesh stay at the surface. An NPC that dives needs the **Movement** *Swimming*, which the next section describes.
+- Swimmers ignore the current.
+- An object that is not a character floats up to 0.1 m too high or too low, because that is how exact a navmesh is where it stood on land.
+
 ## Flying and swimming
 
 An agent whose **Movement** is *Flying* or *Swimming* goes through **open space**: every place where its body touches nothing solid, and for a swimmer, every place where its whole body is under a liquid's surface. It needs no navmesh. A behaviour written for an NPC on foot runs unchanged on one that flies, because Move To, Follow and Patrol only say where to go.
@@ -200,7 +237,7 @@ In a release build on four cores at 2.1 GHz, 1,000 agents that fly between and o
 ### Limits
 
 - An object with a `CharacterComponent` cannot fly or swim, because a character walks by itself. Its trip fails and says so.
-- An agent does not change its movement by itself. A walking NPC that falls into a lake does not begin to swim. A script can set **Movement** at any time.
+- An agent does not change its **Movement** by itself. A script can set it at any time. An NPC on foot swims at the surface without that (see *Walking into water*).
 - *Find Spot*, hiding places and the `nearest` sense look for places on a navmesh, so they do not find any in the air.
 - Swimmers ignore the current.
 - Open space does not see a collider that a script moves, such as a door or a lift.
@@ -417,7 +454,7 @@ The normal Properties panel shows the AI Controller card: the behavior (with Ope
 
 ### Navigation types
 
-The `.navtypes` editor (`editor/src/types.rs`, opened from the Navigation panel) shows bodies drawn to one scale between the steepest slope and the highest step they take, and ground types with their color and what a meter costs. Open levels follow the saved file (`navigation::file_changed`): costs change at once, and a body that changed has its tiles rebuilt.
+The `.navtypes` editor (`editor/src/types.rs`, opened from the Navigation panel) shows bodies drawn to one scale between the steepest slope and the highest step they take, and ground types with their color and what a meter costs. Each body says what it does in deep water, and *Deep water* comes last in the list of grounds with its cost. Open levels follow the saved file (`navigation::file_changed`): costs change at once, and a body that changed has its tiles rebuilt.
 
 ### Assistant tools
 
@@ -449,11 +486,12 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 | `npcs_level.rs` | Spawners, squads, schedules with the day clock, spot searches, and 50 people through one door with and without bodies, each in a whole level that the game's own loop plays |
 | `npcs_package.rs` | Packaging |
 | `npcs_presets.rs` | A new guard patrols and catches the player, and one NPC becomes twenty |
-| `npcs_planets.rs` | A planet that moves and turns: walking and flying round it, and round what is put on it |
+| `npcs_planets.rs` | A planet that moves and turns: walking and flying round it, and round what is put on it; swimming a river on it |
+| `npcs_swim.rs` | An NPC and a character walk into the water plugin's water, swim across and walk out |
 | `npcs_voxel.rs` | Voxel ground: dug in the editor, saved and read back; dug while playing; woods |
 | `npcs_zones.rs` | A world that two servers share: a guard walks from one to the other and keeps its round, and a spawner runs on one server only. It is the same hour on both, whichever sets it, and after one or both of them restart |
 
-The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/fly.rs` and `tests/swim.rs` cover flying and swimming; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
+The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/fly.rs` and `tests/swim.rs` cover flying and swimming; `tests/wade.rs` covers walking into water that lies still, moves, rises and runs dry; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
 
 ## Design decisions
 

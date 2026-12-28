@@ -79,6 +79,19 @@ A bird, a drone or a fish uses the same behaviours as a guard on foot. Only its 
 
 The NPC goes over and round what is in its way and keeps clear of others. A swimmer stays completely under the surface of the water. **Leans** says how many degrees its nose goes up and down with its way; 0 keeps it level, which suits a drone.
 
+## 6. Let an NPC cross water
+
+An NPC on foot walks into a lake, swims where it cannot stand, and walks out on the other side. You do not have to set anything up.
+
+1. Put a water volume in the level, and check that at least one shore is no steeper than the NPC can walk.
+2. In Navigation mode, look at the navmesh. Deep water has a colour of its own.
+3. Use **Test path** from one shore to the other. The way goes through the water when walking round it is more than three times as far.
+4. On the **Nav Agent**, set **Swim Speed** in metres per second.
+
+To change how much NPCs avoid water, open **Bodies and ground** in the Navigation panel and change the cost of **Deep water**. For each body you can also choose what it does **In deep water**: it swims, stays out, or walks along the bed. Choose **Stays out** for vehicles.
+
+The events **Started Swimming** and **Stopped Swimming** of the Nav Agent tell a Blueprint when to change the animation. An NPC cannot climb out over a high quay, so put a Nav Link there.
+
 ## Reference
 
 The list shows what comes with NPCs and where to set the time budget.
@@ -95,5 +108,5 @@ The list shows what comes with NPCs and where to set the time budget.
 - Crossing a nav link plays no animation.
 - The editor draws senses and routes for a selected NPC, but you cannot drag them.
 - An idle NPC that is pushed aside does not go back, unless **Returns To Place** is on.
-- An NPC does not begin to swim or fly by itself. A script can change **Movement** while the game runs.
+- An NPC on foot swims only at the surface. To make it dive or fly, let a script change **Movement** while the game runs.
 - **Watch** works only for a game on this machine.
