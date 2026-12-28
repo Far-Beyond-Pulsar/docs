@@ -55,6 +55,7 @@ These justify current design choices. They were taken on the hardware named and 
 | Following changes only in host upkeep | 1,000 meshes with 100 instances each: 16.4 ms to 6 µs per sync when nothing changes. |
 | Leaving the pose code out of frames without skinned clusters | RTX 4090, museum at 1920×1080: the early cull of a crowded forest view had grown by 0.10 to 0.14 ms with the pose code. Without it, two of three runs measured within 0.04 ms of the cull before characters, and the first within 0.17 ms. |
 | Shadow maps drawn from clusters, camera at rest | RTX 4090: 0.03 to 0.09 ms more in frames of 4.1 to 4.4 ms. The shadow passes themselves did not change, because nothing was drawn again. |
+| Shadow maps drawn from clusters, walking camera | RTX 4090: 0.5 to 0.6 ms more in frames of 4.3 to 4.8 ms, because the sun's maps are drawn again as the camera moves. The shadow pass takes 0.48 ms at the median and up to 1.8 ms in the worst frame. The trees of this scene cast no shade in the shadow maps before the change, so the comparison is with missing shadows. |
 | Builder handling of disconnected foliage | Pinned root pages across a set of test assets fell from 3,671 to 55. |
 
 ## Known problems
