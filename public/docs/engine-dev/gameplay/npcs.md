@@ -45,7 +45,7 @@ An NPC is assembled from components. `AiControllerComponent` runs a behavior on 
 | `NavmeshComponent` | A box of the level that is walkable | Size, the bodies it is built for, detail and its file |
 | `NavAreaComponent` | Blocks an area, or gives it a ground type | Shape and ground type. It follows its object, so a door or crate blocks as it moves |
 | `NavLinkComponent` | A way across a gap: a jump, ladder or door | Two ends, one or both ways, cost and an event raised when used |
-| `NavAgentComponent` | Walks an object along the navmesh | Body, walking and running speed, and whether it avoids others |
+| `NavAgentComponent` | Moves an object to where it is sent: along the navmesh, or through the air or water | Body, movement (walking, flying or swimming), walking and running speed, and whether it avoids others |
 | `AiControllerComponent` | Runs a behavior on its object | Behavior, automatic start and this NPC's memory values |
 | `SensesComponent` | Sight, hearing and damage | Range, angle and time to forget |
 | `NoticeableComponent` | Lets the object be seen and heard, and says whose side it is on | Team, and eye and body points. NPCs and players carry it |
@@ -167,6 +167,44 @@ One trap matters if you work on the tile code: a polygon edge lying on a tile's 
 `NavAgentComponent` (`component/src/agent.rs`) plans a path, follows it and steers around other agents. It moves a `CharacterComponent` when its object has one. Move To, Follow and Stop are script methods, so a Blueprint can use an agent without a behavior. A card's pace and stopping distance apply to that trip only (`agent::Trip`), and the component's own settings are never written. An agent that is blocked gives up after about 10 seconds, or after a minute when it is among others who are also on their way, so that a queue at a door does not close it.
 
 An agent reaches its speed, stops and turns at `acceleration` (20 m/s², or the character's own), and brakes in time for the end of its path. Whatever placed a `pulsar_scene_model::motion::Course` on the object (its animation does, for motion matching) is told the next four seconds of the path every frame, including corners and the end (`agent.rs`, `say_courses`). An agent gives up after 8 seconds of getting nowhere, and time spent among others on their way counts for less, so a queue may stand for a minute. In tests where crowds cross at a door and in a corridor, an acceleration of 10 m/s² made them take a tenth longer and come closer to each other (24 crossings each); at 20 m/s² they took 4 percent longer than with no limit.
+
+## Flying and swimming
+
+An agent whose **Movement** is *Flying* or *Swimming* goes through **open space**: every place where its body touches nothing solid, and for a swimmer, every place where its whole body is under a liquid's surface. It needs no navmesh. A behaviour written for an NPC on foot runs unchanged on one that flies, because Move To, Follow and Patrol only say where to go.
+
+### Describe open space
+
+Open space is kept in tiles, like a navmesh (`nav/src/open/tile.rs`). A tile is divided into columns as wide as the radius of the body, and each column lists the heights between which the middle of the body can be. The lists come from the same colliders and columns of ground as a navmesh, widened by the size of the body. Columns side by side with the same heights are then merged into boxes, so open sky is a few very large boxes and only the space near walls has small ones. A tile takes about 2 ms to build and 9 to 44 KB of memory.
+
+Nothing is saved. A game builds the tiles within 24 m of each agent and along the next 256 m of its way, nearest first, on threads that no frame waits for (`component/src/open/tiles.rs`). It lets go of a tile after nobody was near it for 10 seconds. A tile is built again when the ground or a collider in it changes. For swimmers it is also built again when a still pool changes, and every 4 seconds where a liquid is simulated.
+
+A collider that appears or goes while a level is played is followed for open space, but not for the navmesh.
+
+### Find a way
+
+`OpenSpace::flight` (`nav/src/open/search.rs`) searches from box to box with A* and then pulls the way tight, so that it touches only the corners that it goes round. When the goal lies in a closed space, a short search outwards from the goal finds that out before the long search starts. The agent then goes to the nearest place that it can reach and fails with a reason, as on foot. On a planet the same search works on the maps of the ball, and ways are arcs round it.
+
+The following times are from `cargo bench -p npcs_nav --bench open`, on one core, for ways of 200 to 400 m. In woods, a low way takes 0.7 ms at the median and 1.5 ms at the 95th percentile, and is 2.3% longer than a straight line. In a town, a low way takes 0.4 ms at the median and 0.9 ms at the 95th percentile. A way high above either takes 0.01 to 0.09 ms.
+
+### Move through it
+
+Agents that fly or swim are moved together after those that walk (`component/src/agent/afloat.rs`).
+
+- **Avoidance** (`nav/src/open/flock.rs`) is reciprocal velocity avoidance in three dimensions. Each agent looks at its twelve nearest neighbours up to two seconds ahead, and at less time where it is crowded. It also reads how far it is from solid things in six directions, so that it does not give way into a wall. Agents that walk and players near it count too, but they do not give way to it.
+- **Turning.** The object faces along its way, and its nose goes up and down with it by at most **Leans** degrees.
+- **Liquids.** Where a simulated surface sinks below the top of a swimmer, the swimmer goes down with it.
+- **Checks.** An agent looks at its way again only when a tile that the way goes through has changed.
+
+In a release build on four cores at 2.1 GHz, 1,000 agents that fly between and over 400 blocks take 3.0 ms a frame at the median and 4.4 ms at the 95th percentile (`npcs_plugin`'s `tests/fly.rs`, `a_thousand`). Each of them is sent to a new place as soon as it arrives.
+
+### Limits
+
+- An object with a `CharacterComponent` cannot fly or swim, because a character walks by itself. Its trip fails and says so.
+- An agent does not change its movement by itself. A walking NPC that falls into a lake does not begin to swim. A script can set **Movement** at any time.
+- *Find Spot*, hiding places and the `nearest` sense look for places on a navmesh, so they do not find any in the air.
+- Swimmers ignore the current.
+- Open space does not see a collider that a script moves, such as a door or a lift.
+- The ground is read once for each column, so a sharp edge of the ground can be off by half a column, about 20 cm for a person.
 
 ## Living ground
 
@@ -411,10 +449,11 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 | `npcs_level.rs` | Spawners, squads, schedules with the day clock, spot searches, and 50 people through one door with and without bodies, each in a whole level that the game's own loop plays |
 | `npcs_package.rs` | Packaging |
 | `npcs_presets.rs` | A new guard patrols and catches the player, and one NPC becomes twenty |
+| `npcs_planets.rs` | A planet that moves and turns: walking and flying round it, and round what is put on it |
 | `npcs_voxel.rs` | Voxel ground: dug in the editor, saved and read back; dug while playing; woods |
 | `npcs_zones.rs` | A world that two servers share: a guard walks from one to the other and keeps its round, and a spawner runs on one server only. It is the same hour on both, whichever sets it, and after one or both of them restart |
 
-The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
+The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/fly.rs` and `tests/swim.rs` cover flying and swimming; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
 
 ## Design decisions
 
@@ -432,5 +471,4 @@ The following decisions were made on 2026-12-22.
 - A task graph's live wires are not shown while its task runs. Watching a game on another device is not possible, since the connection works only on this machine.
 - Class macros are not offered inside task graphs.
 - A collider that names a mesh file is not ground (physics does not simulate it either); Problems names it.
-- NPCs only walk: they do not fly, swim or drive (`docs/movement.md` in the plugin proposes an order).
 - Text is in English only, whereas other plugins ship 16 languages.
