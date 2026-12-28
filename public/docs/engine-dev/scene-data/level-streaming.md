@@ -147,7 +147,7 @@ Bodies normally find their ground loaded by the second rule. The first is for a 
 
 The game never reads ground from the disk inside such a tick. Streaming reports the ground that is still missing as solid things that are coming (`SolidSource::all_coming` in `pulsar_solids`): for each cell, the box around its solid content and 1 m more. Physics holds a dynamic body or a character that would enter such a box in its next step, together with the dynamic bodies that it touches or is joined to. They stay where they are, and when the ground has arrived they go on with the speed they had. All other bodies, and the rest of the game, carry on. The box is that of the whole cell, so a body can also wait beside the solid objects in it.
 
-If the ground cannot be read, the body stays where it is, because it would otherwise fall out of the level. The cell is tried once and the log reports it once. It is tried again only after no body and no source has needed it for a while.
+If the ground cannot be read, the body stays where it is, because it would otherwise fall out of the level. The cell is tried once and the log reports it once. It is tried again only when it is needed anew, after neither a body nor a source needed it.
 
 A blocking load, such as in a headless run, still waits for the disk. Convex hull and triangle mesh colliders are not covered. Their objects never leave the world, so there is no cell to wait for, but the collider is solid only once its mesh has loaded, and streaming holds no body until then.
 
