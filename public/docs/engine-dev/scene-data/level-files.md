@@ -48,21 +48,24 @@ To split a level into cells, the engine must know how far each object matters an
 |---|---|
 | `props` | The object's settings that the split into cells depends on, as the object has them: `always_loaded`, `layer`, `content_space` and `rigid_frame`. |
 | `reach` | How far the object's components matter, by class, in the unit the class declares: the object's own units or metres. When an object has several components of a class, it is the furthest of them. |
-| `assets` | The assets that a reach was read from, each with a stamp of the version that was read. The stamp is made from the content of the file, so it is the same on every machine. |
+| `assets` | By class, the assets that its reach was read from, such as a mesh and its skeleton, each with a stamp of the version that was read. The stamp is made from the content of the file, so it is the same on every machine. |
 
-A key with nothing to say is left out. A class is left out of `reach` when one of its components on the object has no known reach, or when the asset a reach comes from cannot be read. The object's `classes` still name it, so a reader can tell that something is missing and has to look at the component itself. What a class declares as its `role` is not in the head, because it is the same for all its objects and belongs to the plugin.
+A key with nothing to say is left out. A class is left out of `reach` when one of its components on the object has no known reach, or when an asset the reach comes from cannot be read. The object's `classes` still name it, so a reader can tell that something is missing and has to look at the component itself. What a class declares as its `role` is not in the head, because it is the same for all its objects and belongs to the plugin.
 
 The three values are a copy, and the object is the truth. They are worked out when the editor writes the object's file or splits a level, and never cause a file to be written. If only an asset changes, or a plugin is turned off, or a file is from before the head had these values, a save leaves the file as it is. Otherwise a new version of one mesh would change the file of every object that uses it. The values are renewed the next time the object's file is written for another reason. Splitting a level writes them for every object. `placeless` is different: a save writes the topmost object's file when that changes.
 
 A reader must therefore expect a head that says nothing or is old:
 
 - Without a value, it has to read the components, as for a class that is left out of `reach`.
-- When the stamp of an asset is not that of the asset's file now (`level_files::stamp_of`), the reach may be old.
+- When the stamp of an asset is not that of the asset's file now (`level_files::stamp_of`), the reach of that class may be old.
 - The stamp covers the asset only. It does not show that a plugin has changed how it works out a reach.
+- A class can have a reach here and no `assets`, because its reach follows from the component's own values, or because the class does not name its assets.
+
+An engine from before these values does not know them. When it saves the level, it writes the files of the objects it has open without them, also of those that nobody changed.
 
 So far the values are only written. The split into cells still works out every reach from the components, so a missing or old value changes nothing in a level that streams. Opening part of a level uses other parts of the descriptor: the parent, the transform and `placeless`.
 
-A component needs nothing of its own for this beyond the reach it declares. Only a class whose reach is read from an asset has to name that asset, with [`reach_asset`](/docs/engine-dev/scene-data/level-streaming#which-objects-may-stream).
+A component needs nothing of its own for this beyond the reach it declares. Only a class whose reach is read from assets has to name them, with [`reach_assets`](/docs/engine-dev/scene-data/level-streaming#which-objects-may-stream).
 
 ## Saving
 
