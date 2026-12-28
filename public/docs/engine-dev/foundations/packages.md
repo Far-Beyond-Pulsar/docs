@@ -9,6 +9,7 @@ A **package** is a GitHub repository, or a folder of one, that a project adds to
 You use them in the Extensions window of the editor or from the command line.
 
 ```text
+pulsar inspect <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>]
 pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>] [--with-code]
 pulsar allow <id> [--yes [--try-anyway]]
 pulsar disallow <id>
@@ -20,6 +21,8 @@ pulsar check-package <folder>
 ```
 
 Each command works on the current folder, or on `--project <dir>`. Only public repositories work.
+
+To see what a package holds before you add it, run `pulsar inspect`. It downloads the package into the app data cache and prints the versions that would change, the size, and for each plugin its crates, the build scripts they run and the contracts it needs. It adds, builds and runs nothing. The crates that the plugin's own crates need in turn are not in this list, because only Cargo can find them. `pulsar add --with-code` prints those.
 
 ## In the Extensions window
 
@@ -130,6 +133,8 @@ The engine writes each file straight from git's stored objects. It never checks 
 
 A package can list plugin folders. `pulsar add <owner/repository> --with-code` writes such a package into the store and prints each plugin and every crate from outside the engine that building them compiles. It allows nothing. Read the list, then run `pulsar allow <id> --yes` to allow exactly that. The Extensions window has the same two steps. The agent tools refuse to add a package with plugins, but can restore and update one that is already there.
 
+Most crates come from crates.io or GitHub. A crate from another host was published where few people look at the code, so both lists name it in a warning with its host. The warning refuses nothing: you decide whether you trust the host.
+
 A permission is for the SHA-256 of the package's files and for a set of crates, each with its version, source and checksum. It is kept in the app data, outside every project, so a cloned project brings none: run `pulsar allow <id>` to see the list, and add `--yes` to allow it, or open the package in the Extensions window.
 
 Allowing also writes the list of crates into the package's entry in `Pulsar.lock`. Commit it. Every other machine then resolves the same versions, so your team is asked about the list that you saw and not about whatever is newest that day. The record allows nothing by itself. It is dropped when the package's files change. The entry then has a line such as this one, with one text for each crate:
@@ -162,7 +167,7 @@ A plugin that downloads files from a vendor cannot be added yet, and a package w
 
 ## What the engine reads of a package with plugins
 
-`preview_add` reads such a package without adding it, so that a person can be shown what it holds and needs. No command and no window uses it yet.
+`preview_add` reads such a package without adding it, so that a person can be shown what it holds and needs. `pulsar inspect` prints it. No window uses it yet.
 
 `preview_add` downloads over git into the per-user cache and returns a `Preview`. It holds the changes, the `Pulsar.lock` that the project would have, the engine plugins that would need to be turned on, the download size and one listing for each plugin. A listing names the plugin's crates, which of them have a build script or are procedural macros, the native library that a crate says it links, the engine crates, crates.io and git dependencies, the contracts it requires and provides, and the files of another vendor that it would ask to download. A `Preview` is not a plan, so nothing can apply it. Nothing is written into the project, and nothing is built or run.
 
@@ -230,4 +235,4 @@ If a repository is deleted, a machine without the files cannot get them, and the
 
 ## How far this is tested
 
-The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. `path` packages and the listing of plugin packages have not been compiled or run. Adding and allowing a package with plugins, recording its crates, leaving it out and allowing it for one run are covered by tests against a small stand-in engine, with a stand-in for crates.io. In the editor on Windows, one package with a plugin and one crate from crates.io was reviewed, allowed and built into a game from the Build window. After that crate changed to another version, the next build left the plugin out and the Problems panel named the package. That package came from a repository on the same computer, not from GitHub. Building a package's plugin for the editor has not been tried, nor have the restore checks, content packages in the editor, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. `path` packages and the listing of plugin packages have not been compiled or run. Adding and allowing a package with plugins, recording its crates, leaving it out and allowing it for one run are covered by tests against a small stand-in engine, with a stand-in for crates.io. So is `pulsar inspect`. The warning about another host is covered by tests of the text, and was not looked at in the window. In the editor on Windows, one package with a plugin and one crate from crates.io was reviewed, allowed and built into a game from the Build window. After that crate changed to another version, the next build left the plugin out and the Problems panel named the package. That package came from a repository on the same computer, not from GitHub. Building a package's plugin for the editor has not been tried, nor have the restore checks, content packages in the editor, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
