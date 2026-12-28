@@ -90,6 +90,8 @@ The poses are one table on the GPU (`SKIN_POSES`, written by `component/src/pose
 
 A frame without skinned clusters uses pipelines that leave the pose code out. Otherwise every cluster of the scene would pay for characters that are not there.
 
+Rays do not see the clusters of a character. They meet the ordinary level of detail that the mesh shows, in the same pose. The two surfaces are close but not equal, so a ray that leaves the drawn surface may start just under the traced one, and the character would then shadow itself. The rows that describe a character to the ray tracer therefore carry `RAY_INSTANCE_CUT` while it is drawn as clusters. A ray passes the character's own surface where it meets it from behind and within the error of a drawn cut, about one pixel. That distance is enough because a level is shown only where it differs from the finest one by less than a pixel. A larger distance would also pass real shadows, such as the shadow of an arm on the body.
+
 ### Shadows
 
 A light that uses shadow maps draws the meshes of this page from their clusters. This covers static meshes, moving meshes and characters. The shadow atlas exists only where rays do not shadow the lights: on devices without ray queries, and where fog or a transparent surface reads a shadow map.
@@ -105,7 +107,9 @@ Starting a cull costs the GPU about the same however little it finds. The faces 
 
 Clipping at the tile needs a device with clip distances (`CLIP_DISTANCES`). On a device without them each face has a cull and a draw of its own, with the tile as the viewport.
 
-A face is drawn again only when a caster or its light has moved, and only in the parts that changed, so a scene at rest costs nothing here. When a face had to use coarser clusters than it wanted, it asks for the missing pages. It is drawn again once more pages have arrived, after 8 frames at first and at most 256.
+A face is drawn again only when a caster or its light has moved, and only in the parts that changed, so a scene at rest costs nothing here. The `ShadowDirty` pass (`feature/shadow-dirty`) finds those parts. It lists the casters that moved, then tests each of them against each face in a GPU thread of its own. A single thread that walked the list for a whole face would make the time grow with the number of moving characters.
+
+When a face had to use coarser clusters than it wanted, it asks for the missing pages. It is drawn again once more pages have arrived, after 8 frames at first and at most 256.
 
 A face falls back to the classic copy while its clusters or pipelines are not ready, when it is past the eight faces that one caster cull can list, and on devices without a GPU draw count.
 
