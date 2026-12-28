@@ -171,7 +171,7 @@ A plugin takes part with registrations:
 | Registration | What for |
 |---|---|
 | `StreamingSourceRegistration` | Lists places where content is wanted, every tick. |
-| `AreaReadyRegistration` | Holds a place back from `Ready` until the plugin's own data is there, such as a navmesh. |
+| `AreaReadyRegistration` | Holds a place back from `Ready` until the plugin's own data is there, such as a navmesh or a terrain's ground. Voxel terrain holds a place back until the ground within 4 m of it can be stood on. |
 | `CellEventsRegistration` | Is told which cells came and went, at most once a tick and once more when the level ends. |
 
 A plugin that streams data of its own follows `sources::streaming_sources(world)`, which has every source of the last tick whether or not the level streams. Cell events are only for data that belongs to the objects of a cell. A listener reads the world and does not write it: a change made there would not be saved as play's.
