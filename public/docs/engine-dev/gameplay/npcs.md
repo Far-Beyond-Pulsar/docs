@@ -214,7 +214,9 @@ Measured with `cargo bench -p npcs_nav --bench routes` (1 km² of hills, woods a
 Ten thousand agents move in one frame, and a corridor or door full of them clears.
 
 - **Neighbors** (`nav/src/crowd.rs`): a hashed grid of 2 m squares, with a row's squares side by side, and each agent looks at its eight nearest on its floor.
-- **Steering**: agents steer around each other by reciprocal velocity avoidance. In the open this is the formula in `nav/src/avoid.rs`. Where three others are within 1.3 m, or someone among others gets nowhere for half a second, a small neural network of 2,626 numbers takes over (`nav/src/steer.rs`, `nav/steer.net`), processing eight agents at a time. It is not used beside whoever does not give way, such as a player. Other sizes and speeds are scaled to the body the network learned with. Its answer is limited to 8 m/s², touching agents are pushed apart, and the navmesh still keeps everyone on the ground.
+- **Steering**: agents steer around each other by reciprocal velocity avoidance. In the open this is the formula in `nav/src/avoid.rs`. Where three others are within 1.3 m, or someone among others gets nowhere for half a second, a small neural network of 2,626 numbers takes over (`nav/src/steer.rs`, `nav/steer.net`), processing eight agents at a time. It is not used beside whoever does not give way, such as a player. Other sizes and speeds are scaled to the body the network learned with. Its answer is limited to 8 m/s², and the navmesh still keeps everyone on the ground.
+- **Touching**: agents that touch are pushed apart, and that push moves them without becoming speed of their own (`Steered::shove`). When it did become speed, everyone in a doorway bounced off everyone else, and a door took half as long again to clear.
+- **Bodies**: an agent with a `CharacterComponent` has a capsule in physics, and capsules that stop each other hold two groups in a doorway for good. An agent that avoids others therefore sets `in_crowd` on its `CharacterControllerComponent`, and controllers that both have it set do not stop each other: the steering alone keeps them apart. Players, walls, doors and moving bodies still stop them, and they still stop players.
 - **Training** (`nav/training/steer.py`, a quarter of an hour on four cores): the trainer walks made-up crowds and traces back through time what went wrong. There are no recordings of real people. A test holds the Rust side to the answers of the Python one.
 - **Per frame** (`component/src/agent.rs`): an agent decides 20 times a second, not all in the same frame, and moves every frame, or less often where that cannot be seen (see "Many NPCs on a server"). A frame reads the world, steps the agents in groups of 256 on every core, and writes their transforms in batches. An agent's state is borrowed where it lies (`OnItsWay`) rather than moved out and back.
 
@@ -226,11 +228,13 @@ The following results are from `cargo bench -p npcs_nav --bench crowds`. "Time" 
 
 | Scene | Time with network | Overlap with network | Time, formula alone | Overlap, formula alone |
 |---|---|---|---|---|
-| 160 going both ways in a 5 m corridor | 1.17x | 0.5 | 1.74x | 19 |
-| 50 going both ways through a 2.4 m door | 2.2x | 1.5 | 3.3x | 14 |
-| 200 out of one 2.4 m door | 1.6x | 6.5 | 1.7x | 12 |
-| 80 in a circle swapping sides | 1.18x | 0.0 | 1.5x | 4.4 |
-| 400 going every way in the open | 1.16x | 0.3 | 1.1x | 0.0 |
+| 160 going both ways in a 5 m corridor | 1.18x | 2.6 | 1.74x | 19 |
+| 50 going both ways through a 2.4 m door | 1.6x | 3.7 | 3.3x | 14 |
+| 200 out of one 2.4 m door | 1.5x | 9.7 | 1.7x | 12 |
+| 80 in a circle swapping sides | 1.18x | 0.1 | 1.5x | 4.4 |
+| 400 going every way in the open | 1.11x | 0.9 | 1.1x | 0.0 |
+
+Before the push stopped becoming speed, the door took 2.2x with 1.5 seconds of overlap. Overlap is the price of the faster door: in a doorway, someone is about 5 cm inside the space of those around them at any time, out of a body 90 cm across.
 
 ## Senses at scale
 
@@ -403,7 +407,7 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 |---|---|
 | `npcs.rs` | A navmesh over real colliders, saved and read back; a cart, a character and a link; 50 agents through one 2.4 m door both ways; senses |
 | `npcs_behaviors.rs` | A guard patrols, chases, sets and clears memory, goes back and reloads a saved file |
-| `npcs_level.rs` | Spawners, squads, schedules with the day clock, and spot searches, each in a whole level that the game's own loop plays |
+| `npcs_level.rs` | Spawners, squads, schedules with the day clock, spot searches, and 50 people through one door with and without bodies, each in a whole level that the game's own loop plays |
 | `npcs_package.rs` | Packaging |
 | `npcs_presets.rs` | A new guard patrols and catches the player, and one NPC becomes twenty |
 | `npcs_voxel.rs` | Voxel ground: dug in the editor, saved and read back; dug while playing; woods |
