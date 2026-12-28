@@ -14,7 +14,7 @@ The `pulsar.default_pipelines` plugin generates these from the enabled plugins:
 
 | Pipeline | What it runs |
 |---|---|
-| `Deferred` (also the fallback) | Shadows, G-buffer, lighting, GI, sky, fog, post-processing, with TSR or FXAA. |
+| `Deferred` (also the fallback) | Shadows, G-buffer, lighting, GI, sky, fog, post-processing, with an upscaler or FXAA. |
 | `DeferredFxaa` | Deferred with FXAA in place of temporal anti-aliasing. |
 | `Forward` | Forward-lit opaque geometry without a G-buffer. |
 | `Sprites2D` | A 2D world with no lighting and no tone mapping, used by `.level2d` files. |

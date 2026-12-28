@@ -31,7 +31,7 @@ The **Game** page has these settings:
 
 ## Change a rendering setting
 
-The **Rendering** page covers upscaling, render scale, reflections and more. **Upscaling** draws the picture at a lower resolution and then enlarges it. A setting that has no effect at present says so. For example, **Render Scale** says so while **Upscaling** is Automatic.
+The **Rendering** page covers upscaling, render scale, reflections and more. **Upscaling** draws the picture at a lower resolution and then enlarges it ([Upscaling and frame rate](./upscaling) helps you choose). A setting that has no effect at present says so. For example, **Render Scale** says so while **Upscaling** is Automatic.
 
 ![The Rendering page](/docs/assets/project-settings/03-rendering-page.png)
 
