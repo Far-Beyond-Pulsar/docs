@@ -440,6 +440,8 @@ notices = "NOTICES.txt"                    # optional, in the plugin's folder
 
 **Pinned files.** A file whose size or SHA-256 differs from the descriptor is not kept.
 
+**Plugins from packages.** A plugin that comes with a package shows the same part in the package's details, once you have allowed its code ([Packages](/docs/engine-dev/foundations/packages)).
+
 **Location.** Files go to `<app data>/external/<plugin>/<id>/<version>/` (`pulsar_install_layout::external_dir`), never into a project. The plugin's build script finds them there. Until they are there, the plugin is left out of the game with a problem that says so, and the project builds without it.
 
 **In a shipped game.** A file with `ship = true` is copied beside the program of a packaged game, with the licence as `Licenses/<plugin>-<id>.txt`. When the entry names `notices` (a text in the plugin's folder holding what the vendor requires a program shipped with its files to say), that is copied too (`pulsar_project::external::beside_game`, placed by `pulsar_platforms::folder::assemble`). A dedicated server gets none of these files.
