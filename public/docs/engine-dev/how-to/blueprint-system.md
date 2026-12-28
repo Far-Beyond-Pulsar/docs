@@ -74,7 +74,11 @@ A packaged game reads the binary form, `Pulsar/modules/<id>.pvm`, and `module_fi
 
 ## Classes set to Rust
 
-The picker on the toolbar (Rust or VM) is saved with the class as its `compile_target`. For a class set to `rust`, `pulsar_project::sync` generates Rust source from the stored module (using `pulsar_script_codegen::actor::generate_actor`) into the generated game crate. The Blueprint editor itself writes no Rust. The generated code is a `#[derive(EngineClass)]` struct wrapping `pulsar_game::scripting::export::ExportedScript`, with an `impl pulsar_game::lifecycle::NativeActor`.
+A class can be generated as Rust in two places, and they are not joined yet.
+
+The picker on the toolbar (Rust or VM) says what the **Compile** button makes while the editor is open. With Rust, the button writes the class's module as Rust source into the class's folder (`events/events.rs`). The choice is not saved with the class.
+
+A graph file whose top level holds `"compile_target": "rust"` asks for the class in the generated game crate. The editor never writes that key, and saving the class removes it. For such a class, `pulsar_project::sync` generates Rust source from the stored module, using `pulsar_script_codegen::actor::generate_actor`. The generated code is a `#[derive(EngineClass)]` struct wrapping `pulsar_game::scripting::export::ExportedScript`, with an `impl pulsar_game::lifecycle::NativeActor`.
 
 **Note that the game compiles this code but still runs the module,** because nothing yet binds a placed object to the compiled form (see "Rust classes" on the [Game Build](/docs/engine-dev/building/game-build) page). The graph needs at least one event node, and classes that subscribe to events scoped to a component are refused with the message "Use the VM compile target for this class". In both cases the class runs as a script, with a warning in the build log.
 
