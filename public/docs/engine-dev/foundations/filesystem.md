@@ -73,7 +73,7 @@ engine_fs::virtual_fs::find_by_extension(root, ext)
 engine_fs::virtual_fs::provider()                 // the active provider, mounts composed
 ```
 
-`change_files` replaces and removes many files, each whole or not at all, with few flushes on a local NTFS disk. On other Windows file systems a removed file can come back after a loss of power.
+`change_files` replaces and removes many files with few flushes on a local NTFS disk. Each file is whole or as it was; the set as a whole can be half done. On Windows, anywhere but on such a disk, a removed file can come back after a loss of power.
 
 Each free function takes its own copy of the active layer out of the lock that guards it before calling into it. This means that a provider whose events call back into the VFS, such as the file index refreshing a path, cannot deadlock.
 

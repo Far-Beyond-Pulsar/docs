@@ -48,7 +48,7 @@ A save of many files can be interrupted. It therefore first writes what it is ab
 
 Every file of a level is written under a temporary name first, `.<file>.<process>.<number>.tmp`, and then renamed. A save that is killed between the two leaves the temporary file behind. Reading a level deletes those in its objects folder that nothing has written for ten minutes; newer ones may belong to a save that is still running. Other files in the folder are left alone.
 
-On a local NTFS disk the new files are written beside the old ones in batches of 512, then the disk is flushed once, and only then do they take their places. Elsewhere each file is flushed on its own. After a loss of power each file is therefore whole, and the journal goes only when every file it writes is on the disk.
+On a local NTFS disk the new files are written beside the old ones in batches of 512. The disk is flushed once for each batch, and only then do its files take their places. Elsewhere each file is flushed on its own. After a loss of power each file is therefore whole, and the journal goes only when every file it writes is on the disk.
 
 An object whose file differs only in how it is written, such as spaces or the order of keys, is left as it is. If its descriptor is not first in the file, an index without a cache has to read the whole file.
 
