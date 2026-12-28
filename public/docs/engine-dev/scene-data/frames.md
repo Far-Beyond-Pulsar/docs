@@ -65,6 +65,48 @@ Rigid frames, sublevel placements and portal projections are authored differentl
 
 A `Static` object inside a rigid frame is fixed only relative to the frame. The join therefore marks it movable in the world, because static shadow casters and ray-tracing instances are keyed to a fixed world transform and would otherwise go stale.
 
+## Where a frame is
+
+A `Transform` stores its angles in 32 bits. On something as large as the Earth, that puts a point at the surface up to 0.85 m from where it should be. A rigid frame therefore has a pose of its own in `f64` (`FramePose`): a position, a rotation, a velocity, a spin and the time at which it is there. The code is in `pulsar_scene_model::frames`.
+
+A frame can be moved in two ways, and the last one in a tick counts:
+
+- **`set_pose`** puts the frame somewhere with a velocity and a spin, and the frame goes on from there by itself. Use this for a planet that turns or a moon that circles.
+- **Writing the owner's `Transform`**, as a script, a physics body or the editor does. The velocity and spin are then measured from one tick to the next. They are noisy, and a jump counts as speed for one tick. A frame that nobody writes any more stands still.
+
+The `Transform` of a frame is only its rounded pose, so do not build a frame's matrix from it. Use these functions instead:
+
+| Function | What it gives |
+|---|---|
+| `pose_of` | The pose of a frame, in its direct parent |
+| `world_pose_of` | Where any object is in the level, in `f64` |
+| `place_of` | The position of any object in the nearest frame above it |
+| `world_matrix_of` | The matrix of any object, with the exact poses of the frames above it |
+| `convert`, `convert_pose` | A point, or a thing that moves, taken from one frame to another |
+
+`world_transform_of` also starts from the exact poses, but its result has 32-bit angles. `convert` goes through the nearest object above both frames, so two things on one planet keep their precision wherever the planet is. Drawing and streaming go through the middle of the level. An `f64` there has steps of 0.03 mm at the distance of the Sun and of about 2 m at a light-year. The table that the renderer reads is in `f32`, so drawing does not have the precision of the poses yet.
+
+### The key of a frame
+
+A frame has a key, which `frame_key` works out from the id of its object. It is the same on every machine and in every run, and streaming names frames by it. A level in which two frames have the same key does not load, and the error names both. Give one of them another id.
+
+### Frame time
+
+Frames move in game time (`frame_time`). It starts at 0 with a new game and stands still while the game is paused or a level is loading. A host whose clock is shared with other machines calls `TickLoop::set_frame_time` before each tick. Time never goes back: when the shared clock is behind, the frames wait for it. The log says so once if it is more than a second behind.
+
+A game that goes on, or one that joins others, calls `TickLoop::start_frame_time` with the time and the poses it kept (`keep_frames`). It may do this before, during or after the load of the level. The frames get their poses once the level's objects are under their parents and before the surroundings are chosen. Two rules apply:
+
+- While a level is being played, ask for the next level first. Otherwise the call is for the level that is played.
+- When a load fails, what was said for it is dropped. Call `start_frame_time` again for the next level.
+
+Kept poses name a frame by its object's id, so a frame whose id changed loses its kept pose, and one that was renamed does not. A frame's size is not part of a kept pose: it stays the one in the `Transform`.
+
+### Frames that another machine leads
+
+The machine that leads a frame reads its `FrameRecord` from `frame_records`. The others pass the record's `there` to `set_led_pose`, with a `PoseOrder` that says which of two poses is the newer one. A pose that comes late changes nothing, and one for a frame that is not in the world yet waits for it. What is written to the `Transform` of such a frame on another machine is undone in the next tick, and the log says so once.
+
+The engine does not send these records or save kept poses by itself yet.
+
 ## Sublevels
 
 A level can show another level file inside itself through the `SubLevelDisplayComponent`. `engine_backend::scene::sublevel_display` instantiates the file's objects under the displaying object as generated children (`LevelInstanceMember`). They are rebuilt from the file and are never saved with the level that shows them. The displaying object becomes a rigid frame, so moving it moves the whole sublevel with one matrix.
@@ -85,7 +127,8 @@ The renderer hands it to render-host parts before a frame is drawn, so something
 
 ## Limits and known problems
 
-- There are at most 255 spaces, because the id is 8 bits of the instance flags.
+- At most 255 spaces are drawn through a slot, because the id is 8 bits of the instance flags. A rigid frame beyond that is still a frame, with a pose and a key, but it is drawn as an ordinary group.
+- Every tick looks at every rigid frame. The cost with thousands of them has not been measured.
 - The changed-ancestor scan is proportional to the number of rows in a frame with a change, although rewriting is proportional to the number that moved.
 - When the frame origin moves in a camera-relative scene, every row is resolved again.
 - A moving frame still advances the placement buffer's generation, so the join runs its moved path with an empty list.
