@@ -26,7 +26,7 @@ An empty field in World Settings is stored as `auto`, and the engine picks that 
 - With only the range empty, the range is four of the given cells, and never under 256 m.
 - With only the cell size empty, the cells are a quarter of the given range.
 
-The same file always gives the same sizes, on every machine. The empty field shows the size that was picked for the level as it was last saved, such as "Automatic: 128 m", and the log names it too. New levels start with `auto`. A level without a value has the defaults above, so that it plays as it always did.
+The same file always gives the same sizes, on every machine. The empty field shows the size that was picked for the level as it was last saved, such as "Automatic: 128 m", and the log names it too. It says only "Automatic" when the level does not stream, and after a change of one of these settings until the next save. New levels start with `auto`. A level without a value has the defaults above, so that it plays as it always did.
 
 Most of the land decides, so a very dense town in a wide country may load nearly whole. Give such a level numbers.
 
