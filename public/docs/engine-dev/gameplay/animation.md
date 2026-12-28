@@ -166,7 +166,7 @@ The runtime is split into these modules.
 
 ### Who owns what
 
-Compiled data is immutable and shared: `CompiledGraph` and its `Program`s, `CompiledClip`, `CompiledBlendSpace`, `CompiledIkRig`, `RetargetPlan`, `CompiledPoseDb` and `CompiledMontage`. Two components that play the same graph hold the same `Arc`.
+Compiled data is immutable and shared: `CompiledGraph` and its `Program`s, `CompiledClip`, `CompiledBlendSpace`, `CompiledIkRig`, `RetargetPlan`, `CompiledPoseDb`, `CompiledMontage`, and one `RuntimeSkeleton` with its list of bone names for each skeleton asset (`component/src/rig.rs`). Two components that play the same graph hold the same `Arc`.
 
 Per-character state is kept in an `AnimInstance` inside each `AnimationComponent`. It is never serialized and never cloned, so a duplicated component starts its own playback. It holds the parameters, node state (clocks, cross-fades, state machine states, the Pose Search cursor and query history), the `MontageSet`, the evaluated and previous poses, curves, the root motion of the latest advance and the queue of pending notifies. Nothing from the running game is ever written back into `.animgraph`, `.montage` or any other asset.
 
@@ -252,19 +252,21 @@ The skinned mesh component (`meshes_component::SkeletalMeshComponent`) is the on
 
 ### Crowds
 
-To keep large numbers of characters affordable, small and distant ones share poses (`component/src/share.rs`). Characters less than a twentieth of the view's height share a pose, and beyond 400 larger characters, the smallest of those do too. Their clocks still run as usual (state machines, Montages, notifies and Pose Searches); what is skipped is sampling the pose. Where frames are shorter than the 1/30 s of a clip that one pose stands for (1/15 s for characters under a fiftieth of the view's height), a character's clocks advance once per pose by the whole interval, each in its turn (`clocks_due`), so its notifies and state changes can arrive at most that late. A character that plays a Montage, has root motion or shows its own pose moves every frame.
+To keep large numbers of characters affordable, small and distant ones share poses (`component/src/share.rs`). Characters less than a twentieth of the view's height share a pose, and beyond 400 larger characters, the smallest of those do too. Their clocks still run as usual (state machines, Montages, notifies and Pose Searches); what is skipped is sampling the pose. Where frames are shorter than the 1/30 s of a clip that one pose stands for (1/15 s for characters under a fiftieth of the view's height), a character's clocks advance once per pose by the whole interval, each in its turn (`clocks_due`), so its notifies and state changes can arrive at most that late. Where a character stands is read only when its turn may have come (`asks_where_it_is`), and its speed is measured over all the time since the last reading. A character that plays a Montage, has root motion or shows its own pose moves every frame.
 
 `AnimInstance::look` describes what a pose is made of (which clips, the position in them in steps of 1/30 s, and how much of each, in quarters). Every character with the same answer shows the same `helio_component::skinning::SharedPose`. The first one to need a pose makes it with its own graph, and it is kept while shown and for about ten seconds after. Nothing is authored or baked, and any graph works. The size of a character comes from its meshes (`SkinnedMeshAccess::span`, written by the skin cache for every view; the largest value from the last tenth of a second counts, and a quarter of it for a character out of view).
 
 Some characters never share: one whose bones are held by physics, one that nothing draws, and whatever a graph adds on top of its clips (IK and turned bones), which is indistinguishable at that size. A character with root motion samples its own pose to get the motion. `AnimationComponent::animated_pose` is the pose being shown in either case, while `bone_world_pose` is only the character's own. The mesh component is not written while a pose is shared; a `ShownShared` marker next to it says which pose it shows, the skin cache skins that pose once for each mesh, and the ray-traced scene has one bottom-level acceleration structure for it.
 
-The cost of the animation phase was measured with `tests/many_characters.rs` (run with `--ignored`; 60 bones, release build, 4-core machine).
+The cost of the animation phase was measured with `tests/many_characters.rs` (run with `--ignored`; 60 bones, clips with a key in every frame, release build, 4-core machine). Runs differ by up to 1 ms.
 
 | Scenario | Time |
 |---|---|
-| 1,000 characters, each with its own pose | 7.7 ms (17.7 ms before the phase was made parallel and the palette stopped doing string lookups) |
+| 1,000 characters, each with its own pose | 4.2 ms |
 | 1,000 characters sharing poses | 0.9 ms |
-| 10,000 characters sharing poses | 8.9 ms |
+| 10,000 characters sharing poses | 7.1 ms |
+
+The time of the 10,000 is mostly spent waiting for memory, because each character's state is read and written in place. A change there should keep what every frame touches small and together.
 
 Level of detail for bones and curves is not built; crowds share poses instead.
 
