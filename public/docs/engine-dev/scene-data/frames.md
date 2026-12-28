@@ -59,7 +59,7 @@ Rigid frames, sublevel placements and portal projections are authored differentl
 - Spaces that have no entity, such as portal projections, take slots through `helio_core::CoordinateSpaceAllocator`, which `engine_backend::scene::SpaceTable` implements over the same table.
 - `SpaceSync` in `engine_backend::scene` runs the allocator when needed, builds the table each frame and uploads it only when it changes. The editor renderer and both game render paths use it.
 
-`frame_table(world, origin)` composes every space's world matrix in `f64` and hands it over relative to the frame origin. A previous-frame table is kept so that moving frames produce motion vectors.
+`frame_table(world, origin)` composes every space's world matrix in `f64` and hands it over relative to the frame origin. The renderer keeps the previous frame's table so that moving frames produce motion vectors. When the origin steps, it moves that table along, so both tables are relative to this frame's origin and a frame that stands still has no motion. A slot that another object took over since starts without motion.
 
 ### Static objects inside a frame
 
@@ -89,13 +89,16 @@ The renderer hands it to render-host parts before a frame is drawn, so something
 - The changed-ancestor scan is proportional to the number of rows in a frame with a change, although rewriting is proportional to the number that moved.
 - When the frame origin moves in a camera-relative scene, every row is resolved again.
 - A moving frame still advances the placement buffer's generation, so the join runs its moved path with an empty list.
-- On some GPUs the compiler drops the low half of the origin (`(position - hi) - lo` loses `lo`), giving up to about 0.25 m of error at planet radius. This affects every camera-relative consumer. The test `camera_relative_frames_get_positions_relative_to_the_world_origin` showed it.
+- On some GPUs the compiler drops the low half of the origin (`(position - hi) - lo` loses `lo`), giving up to about 0.25 m of error at planet radius. The test `camera_relative_frames_get_positions_relative_to_the_world_origin` showed it. The shader that resolves the hierarchy (`hierarchy_resolve.wgsl`) guards its sums, so that the low half stays whatever order a compiler adds in; `pair_order.rs` in `helio-scene-derivations` tests that. Other shaders that do this subtraction themselves have not been checked.
 - `Transform` cannot express shear. A rotated, non-uniformly scaled parent over a rotated child resolves to the nearest shear-free result, and the editor does not warn.
 - Physics and scripts that read the raw `Transform` see parent-relative values. Use `world_transform_of` for world poses.
 - Voxel worlds require an unparented, unrotated owner.
 - Hiding a group and grouping undo have rough edges: grouping is one undo step per moved object plus one for the folder.
 - The hierarchy shows no indicator for a rigid frame, and the inspector has no field for it.
-- Motion vectors of frame members have been checked only by construction, not visually.
+- The picture tests in `plugins/installed/tests/render_acceptance.rs` check where ordinary, transparent and dense meshes of a frame are drawn, and the motion of an ordinary mesh when the origin steps. The motion of virtual geometry and impostors at that moment has no test.
+- When a mesh changes frames in the same update in which its new frame takes over the old frame's slot, it has one frame of wrong motion.
+- Dense meshes inside a frame are drawn from their triangles, not from their clusters.
+- What is seen through a pair of portals that turns has one frame of false motion when the origin steps.
 
 ## Not built
 
