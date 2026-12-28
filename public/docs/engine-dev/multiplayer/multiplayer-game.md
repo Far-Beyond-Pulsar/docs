@@ -538,6 +538,16 @@ Use a log for what must be received in full and in order, and a state for what o
 
 The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, as with logs, and telling a player only about what is near is not built either.
 
+## Shared states: what is the same in every zone
+
+Some things belong to no zone of a world with [several servers](#how-zones-work), because every server has to know them at all times: the time of day, or which layers of the level are on. If one server decided them, the others would have to wait whenever that server was away. A **shared state** (`pulsar_class::replication::SharedStateRegistration`) is held by every server instead. Each goes on with it by itself, tells the others what it has, and takes from them what is newer.
+
+- **`now`** returns the whole state as bytes. It is asked every tick, and the other servers are told when the answer differs from the last one. A state that changes all the time, such as a clock, returns something new only now and then. A server that another one meets is told all of it.
+- **`hear`** takes in what another server has. The state itself defines which of two is newer, by an order that is the same on every server. All servers then agree in the end, in whatever order they hear of one another. The number of times a state was set makes a good order, with a second value for two that were set equally often.
+- **`class`** names the component that holds the state, if there is one. An object made during play for such a component stays on its server, since every server has its own.
+
+The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Their tests are in that file and in `plugins/installed/tests/npcs_zones.rs`. Without zones, a shared state is never asked.
+
 ## Project settings
 
 Multiplayer settings are in Project Settings, **Multiplayer** (`project.multiplayer`, defined in `pulsar_settings/src/project/multiplayer.rs`). The server's values win, and clients are told the ones that matter when they join. A dedicated server's command line can override some of them.

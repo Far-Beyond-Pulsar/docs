@@ -55,7 +55,7 @@ An NPC is assembled from components. `AiControllerComponent` runs a behavior on 
 | `AttitudesComponent` | How teams take each other: friendly, neutral or hostile | Added to a project setting of the same kind. Senses and hearing follow it, and scripts change it while the game runs |
 | `SquadComponent` | NPCs that share memory | The values its members share. A value one has fills the same name in those without one. *Take Role* and *Take Target* claim what no other member holds. When a member is destroyed or leaves the squad, the others lose what only it knew, and its role and target are free |
 | `ScheduleComponent` | What an NPC does at what hour, and where | It writes the hour's activity and place into memory |
-| `DayClockComponent` | The time of day, for schedules | Kept in saved games |
+| `DayClockComponent` | The time of day, for schedules | The hour, the day (the first is 0) and how many minutes of play a day takes. Kept in saved games, and the same on every server of a world |
 | `SpotSearchComponent` | A search the author makes | Weighs distance, sight, height and friends. *Find Spot* walks to the best point, and the selected object's points and scores are drawn on the level |
 
 A `NavAgentComponent` can also be used without any behavior, for a pet or for click-to-move. It drives a `CharacterComponent` by class name when the object has one, and otherwise moves the transform itself. **Create > NPC** places a character, an AI controller and the starter behavior, with no player input mapping.
@@ -393,6 +393,7 @@ A newcomer can get an NPC that does something without learning the plugin first.
 - **A navmesh that fits** (`NavmeshComponent::fits_level`, `component/src/build.rs`). Its box follows the level's colliders and, over ground that is not colliders, extends 96 m around its NPCs, up to 1,024 m from the object in each direction. It grows in steps of 32 m on the tiles' own grid, so existing tiles are kept. The editor writes the box into the component, and a game reads it.
 - **Behaviors** (`assets/behaviors/`, served read-only as `plugins/NPCs/behaviors/`): `Wander`, `Patrol`, `Guard`, `Chase` and `Flee`. A *Follow Route* card without a route walks the NPC's own `PatrolRouteComponent`, placed where the NPC began.
 - **Good spots** (`component/src/spots.rs`). *Wander*, *Take Cover*, *Get Away* and *Get A View* draw 32 places on the NPC's own island, rank them and look for a path to the best six at most. A path three times longer than the straight line, or one passing within 2 m of the threat, does not count. A choice takes 10 to 16 microseconds (`npcs_plugin`'s `tests/spots.rs`).
+- **The day** (`component/src/schedule.rs`). A clock goes on by itself, and `DayClockComponent` holds what it shows. A level with schedules and no clock is given one at 8 o'clock. In a world that several servers share, each server has its own clock, and they tell one another the time twice a second as a [shared state](/docs/engine-dev/multiplayer/multiplayer-game#shared-states-what-is-the-same-in-every-zone). Of two clocks, the one that was set more often is right, and of two that were set equally often, the one that is further on. A script that sets the hour, the day or their speed on one server therefore sets it on all of them, a server that starts or was away takes the time of the others, and a server that falls behind catches up. How often a clock was set is saved with it.
 - **Groups** (`component/src/group.rs`). `NpcGroupComponent` copies its object with its children, 16 per frame, and counts itself down to one, so a saved game does not copy again.
 - **Players** (`component/src/senses/player.rs`). An object with a `PlayerInputComponent` and no `NoticeableComponent` is given one, on the team "Player".
 - **Watching in game** (`component/src/show.rs`, `src/watch.rs`). In Play and in Build & Run (when `pulsar_content::is_shipped` is false), F9 draws, over the 40 nearest NPCs within 80 m, the way each goes, how far and wide it sees and hears, whom it sees and the running branch of its tree ("Fight > Chase"). The engine has no text for debug lines, so the letters are drawn as strokes (`show/letters.rs`). The editor draws the same for a selected NPC.
@@ -411,7 +412,7 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 | `npcs_package.rs` | Packaging |
 | `npcs_presets.rs` | A new guard patrols and catches the player, and one NPC becomes twenty |
 | `npcs_voxel.rs` | Voxel ground: dug in the editor, saved and read back; dug while playing; woods |
-| `npcs_zones.rs` | A world that two servers share: a guard walks from one to the other and keeps its round, and a spawner runs on one server only |
+| `npcs_zones.rs` | A world that two servers share: a guard walks from one to the other and keeps its round, and a spawner runs on one server only. It is the same hour on both, whichever sets it, and after one or both of them restart |
 
 The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
 
@@ -429,7 +430,6 @@ The following decisions were made on 2026-12-22.
 ## Not built
 
 - A task graph's live wires are not shown while its task runs. Watching a game on another device is not possible, since the connection works only on this machine.
-- Servers that share a world do not share a day clock. A server whose part of the level has none starts its own at 8 o'clock, so an NPC's activity can change when it crosses over.
 - Class macros are not offered inside task graphs.
 - A collider that names a mesh file is not ground (physics does not simulate it either); Problems names it.
 - NPCs only walk: they do not fly, swim or drive (`docs/movement.md` in the plugin proposes an order).
