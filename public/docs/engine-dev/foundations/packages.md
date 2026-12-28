@@ -1,0 +1,223 @@
+---
+title: "Packages"
+description: "How a project adds content from GitHub, what the project's files record, and what a package may hold."
+order: 11
+---
+
+A **package** is a GitHub repository, or a folder of one, that a project adds to get files made elsewhere. This page is about the crate `package_manager`: the files of a project and of a package, how versions are chosen, what is refused and what happens on disk. A package holds content, plugins or both. Plugins are native code, and nothing from them is built until you [allow it](#packages-with-plugins). Scripts are refused.
+
+You use them in the Extensions window of the editor or from the command line.
+
+```text
+pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>] [--allow-code]
+pulsar allow <id> [--yes [--try-anyway]]
+pulsar update [<id>]
+pulsar remove <id>
+pulsar restore [--locked]
+pulsar new-package <folder> --id <id>
+pulsar check-package <folder>
+```
+
+Each command works on the current folder, or on `--project <dir>`. Only public repositories work.
+
+## In the Extensions window
+
+Packages are listed first, before the engine's plugins: those the project asked for, then those they brought in. Each row shows the version, the repository and the state: installed, not downloaded or update available.
+
+- **Show details first**, on the add form, finds the commit that an add would start from (by the release tags, or the commit you gave), reads its `pulsar-package.toml` and `README.md` from `raw.githubusercontent.com` and shows them as plain text. No file of the content is downloaded and the project does not change. What is added is decided again from the downloaded files.
+- **Add** takes a repository and, if you want, a version, a commit, a folder or a package id. **Download and review** fetches the package into the app data cache and shows its files, their sizes and what it needs. The project changes only when you confirm.
+- **Check for updates** reads the release tags of the listed packages. It downloads no files.
+- **Change version**, in a listed package's details, takes any released version, also of another major version. A downgrade is allowed. If another package needs a higher version, that one is used and the review says so.
+- A removal's review names the project's files that hold a path `plugins/<id>/` or the id of one of the package's assets or classes. The list can miss uses: a path that a script builds, or a compressed file. A file over 64 MiB is not read, and the review says when it knows the list is incomplete.
+- A package with plugins is marked in the review of an add, an update or a version change, and the button that adds one reads **Add and review code**. Writing its files allows nothing. The window then works out what building the plugins would compile and lists each plugin and every crate from outside the engine. **Allow this code** gives the [permission](#packages-with-plugins) for what is listed, and **Not now** leaves the package in the project and out of the game. While a downloaded package waits, the window shows a banner and the Problems panel a finding, and its details offer **Review native code**.
+- When the content needs an engine plugin that the project has turned off, the review offers to turn it on. It stays off unless you press the button. Reopen the project afterwards.
+- **Copy into project**, on a sample in the details, copies it to `samples/<id>/<folder>/` after a second press. Nothing is written over, and a sample with a class that the project already has is refused.
+- The window looks at `Pulsar.toml` and `Pulsar.lock` every two seconds. After a pull or a branch switch that names other versions, it says that packages changed and offers **Apply**, or **Restore** when files are missing. Nothing is remounted or fetched before you press it.
+- **Update**, **Remove** and **Restore** are on the package's details. Every change that moves a version is reviewed first. A restore of exactly what the lock names starts at once, unless it has something to say: that a release tag moved or is gone. The locked commit is installed either way. A restore refuses a locked package that needs a newer engine.
+- A running job shows its step and a **Cancel** button, and appears in the Tasks window. Changes are refused while a game runs or a build is going.
+- When a project opens with packages that are not downloaded, or with files that disagree, a notice offers **Restore**, and the Problems panel lists a finding. Nothing is downloaded until you press it, unless you turned on **Download Packages on Open** (Editor Settings, Source Control; off by default). With it on, opening a project whose only problem is missing files downloads what `Pulsar.lock` names, without a review, and changes neither `Pulsar.toml` nor `Pulsar.lock`. A moved or removed release tag then goes to the log, and a failed download shows the notice. Files that disagree are never resolved unasked.
+
+The texts of this part are in `crates/editor/ui_plugin_manager/locales`. Messages from `package_manager`, such as why a package is refused, are in English.
+
+## The project's files
+
+`Pulsar.toml` records what you asked for. You may edit it by hand.
+
+```toml
+[packages]
+"acme.rocks" = { github = "acme/pulsar-rocks", version = "1.4.0" }
+"acme.props" = { github = "acme/pulsar-kit", folder = "packages/props", rev = "<40 characters of a commit>" }
+```
+
+`Pulsar.lock` records everything that list brings in: the exact commit of each package and a SHA-256 hash of its files. Commit both files. A second machine then gets the same bytes, as long as the repository still has the commit.
+
+The files of downloaded packages are in `.pulsar/packages/<id>-<commit>/`. Version control ignores that folder, and you never edit it. The content of each package appears, read-only, at `plugins/<id>/`.
+
+Two situations make the two committed files disagree: you edit `Pulsar.toml`, or a merge changes one of them. `pulsar restore` brings them to agree again. `pulsar restore --locked` fails instead, which is what a build machine wants. `pulsar package` runs a locked restore before it packages.
+
+## Packages you are writing (`path` packages)
+
+A package can also be a folder of the project. `Pulsar.toml` lists it by `path`, and `Pulsar.lock` records its path, version and dependencies, without a commit or a hash.
+
+```toml
+[packages]
+"me.kit" = { path = "packages/me.kit" }
+```
+
+Its content appears at `plugins/<id>/` like any other package's, and there you can create, change, rename and delete files. You work under the same paths and ids that every user of the package will have, so nothing is converted when you publish it. To publish, push the folder to a repository of its own and tag it.
+
+- **New package**, in the Extensions window, makes `packages/<id>/` with the same files as `pulsar new-package`, described under [A package](#a-package), and lists it in `Pulsar.toml`.
+- **Edit in project**, in the details of a downloaded package, copies it to `packages/<id>/` and changes its entry to that path. References do not move. The entry keeps `github`, the version or commit, and the commit it was copied from.
+- **Return to the published version**, in the details of such a copy, plans the published package again, at the version or commit the entry kept. The review says if that is not the commit that was copied, and lists the files of your folder that the published package does not have as they are. The folder moves to `.pulsar/trash/packages/`; it is not deleted. A folder that is not this package's, is reached through a link or holds another listed package is left where it is, and the return is refused.
+- **Remove** takes the entry out of `Pulsar.toml`. The folder and its files stay. A package whose folder has been deleted or can no longer be read can still be removed.
+
+The folder must be inside the project and reached through no link. It cannot be under `plugins/`, `extensions/`, `src/`, `target/` or a folder whose name starts with a dot. Only `path` packages are writable. Downloaded ones stay read-only.
+
+While a `path` package is mounted, project listings leave its real content folder out, so each file is in the project once, at `plugins/<id>/`. The manifest, the README and the samples stay visible under `packages/<id>/`. Copying a folder in the file manager still takes the hidden files with it. A write under `plugins/<id>/` is refused if any part of its path is a link or leads out of the content folder, and files are replaced atomically, so a hard link is never written through.
+
+Asset ids of a package's files are kept in its own table, `plugins/<id>/asset_ids.json`, and never in the project's `.pulsar/asset_ids.json`. A file of a downloaded package that has no id in that table cannot be given one.
+
+The code for `path` packages has not been compiled or run. Its tests are written but have not passed yet, and nothing described in this section has been tried in the editor.
+
+## A package
+
+The file `pulsar-package.toml` at the top of the package says what it is.
+
+```toml
+id = "acme.rocks"       # permanent: it is part of the path of every file
+name = "Rocks"
+version = "1.4.0"       # equals the tag it is released under
+description = "Twelve rocks and a cliff"
+license = "MIT"
+engine = "0.3.3"        # the oldest engine it works with
+content = "content"     # the folder shown as plugins/acme.rocks/
+requires = []           # engine plugins the content needs
+
+[[samples]]             # optional: folders a project may copy
+name = "Cliff scene"
+path = "samples/cliff"
+
+[dependencies]
+"acme.stone" = { github = "acme/pulsar-stone", version = "2.1.0" }
+```
+
+An id uses lower case letters, digits, `-` and `_`, in parts separated by dots. Ids that start with `pulsar.` belong to the engine.
+
+Samples are not shown under `plugins/` and follow the same rules as the content.
+
+`pulsar new-package <folder> --id acme.rocks` writes a package with no assets yet: a manifest, a README and `content/asset_ids.json`, an empty table of asset ids. It passes the check as it is. A package needs at least one file in its content folder, so keep the table until there are others. `pulsar check-package <folder>` checks one as adding it would. It also reports sample folders and `asset_ids.json` entries that are missing, and any asset or class id published under the newest version tag that has changed or gone. It warns about a missing license and about references to `plugins/<name>/` outside the package, its dependencies and `requires`. It exits non-zero on problems.
+
+To release a version, push the tag `v1.4.0`. A repository that holds several packages uses `<id>-v1.4.0`.
+
+The content folder can hold a table of asset ids, `asset_ids.json`, in the same form as a project's. Every class in a package needs its `class_id` already, because the engine never writes an id into a package class.
+
+## What is refused
+
+A package comes from someone you may not know, so the engine checks every file before it writes any of them into your project.
+
+- In a content folder, and anywhere outside the plugin and crate folders, code: source files, libraries, programs, shell and script files, shader source, `Cargo.toml`, `build.rs` and `pulsar-plugin.toml`, and any file that starts like a program.
+- Anything in a class folder other than `class.json`, `prefab.json` and pictures. This rule keeps scripts out whatever their language calls them.
+- Symbolic links, git submodules and broken Git LFS pointers.
+- Paths that would leave the package, names Windows reserves, names with characters that are not seen, and two names that differ only in case.
+- Files the operating system acts on, such as shortcuts, `desktop.ini` and `autorun.inf`.
+- A class name, class id or asset id that the project or another package already uses.
+- More than 100,000 files, a file over 256 MiB, a package over 4 GiB, or more than 16 GiB of packages in one project.
+
+The engine writes each file straight from git's stored objects. It never checks out a working copy, so no hook or filter of the repository runs. It only fetches from `https://github.com` and follows no redirect to another host. If your git configuration rewrites that address (`url.<base>.insteadOf`), the fetch is refused.
+
+## Packages with plugins
+
+A package can list plugin folders. `pulsar add <owner/repository> --allow-code` writes such a package into the store, prints each plugin and every crate from outside the engine that building them compiles, and allows exactly that. In the Extensions window the same two steps are separate: you add the package, read the list and then allow it. The agent tools refuse to add a package with plugins, but can restore and update one that is already there.
+
+A permission is for the SHA-256 of the package's files and for a set of crates, each with its version, source and checksum. It is kept in the app data, outside every project, so a cloned project brings none: run `pulsar allow <id>` to see the list, and add `--yes` to allow it, or open the package in the Extensions window.
+
+The crates are found with `cargo metadata`, which downloads them and runs no build script. It resolves the whole workspace that a sync would generate, with your scripts crates and plugins in it, because Cargo adds up the features that all of them turn on. The workspace is a copy in the app data, `package_review/`, so that no `.cargo/config.toml` or toolchain file of the project takes part.
+
+A sync resolves it again before it writes the generated project. A plugin whose files are not allowed, or that would compile a crate that is not on the list, is left out of the game, and the sync's problems say why. When the list passes, the sync writes the versions it resolved into the project's `Cargo.lock`, so the build compiles what was checked. An update that changes any file of the package asks again.
+
+`pulsar package` refuses to package while a plugin that is on waits for permission. `--allow-packages` allows, for that run only, the files that `Pulsar.lock` names, whatever they compile. Use it on a build machine that trusts the lock it was given.
+
+### Another engine version
+
+Native code is held to the engine it was written for. A package's plugin is built on the engine minor version that the package's `engine` names, for example any 0.3 release for `engine = "0.3.3"`. On another minor version the game is built without it and the editor does not load it, until the package is updated or you try it anyway. In the Extensions window, **Review native code** then warns you and offers **Try anyway**. On the command line, add `--try-anyway` to `pulsar allow <id> --yes`. The choice is kept with the permission, on your computer, for those files and that engine minor version. `--allow-packages` does not make it for you. A package that names no engine is held to the minor versions you allowed it on.
+
+### In the editor
+
+Once a package is allowed, its plugins are built and loaded like the project's own: **Build for the editor** in the Extensions window, described under "A project's own plugins" in [Plugin system](/docs/engine-dev/foundations/plugin-system). The project folder's permission plays no part. This needs the source checkout the editor was compiled from, so an installed editor builds the plugin into the game only, and its components cannot be placed in levels there. The plugin needs a `dll` feature and a `cdylib` crate type, or the window says that it cannot be built.
+
+The checkout has its own `Cargo.lock`, so Cargo could pick other versions there than it did for the game. The build therefore runs in two steps. The first only resolves, with `cargo metadata`, and compiles nothing. If the plugin would then compile a crate from outside the engine that your permission does not list, the build stops. Otherwise the second step builds with `--locked` from that resolution, and the checkout's `Cargo.toml` and `Cargo.lock` are put back afterwards. The whole package folder is copied into the checkout for the build, without its content and samples.
+
+A plugin that downloads files from a vendor cannot be added yet, and a package with plugins cannot be edited in the project.
+
+## What the engine reads of a package with plugins
+
+`preview_add` reads such a package without adding it, so that a person can be shown what it holds and needs. No command and no window uses it yet.
+
+`preview_add` downloads over git into the per-user cache and returns a `Preview`. It holds the changes, the `Pulsar.lock` that the project would have, the engine plugins that would need to be turned on, the download size and one listing for each plugin. A listing names the plugin's crates, which of them have a build script or are procedural macros, the native library that a crate says it links, the engine crates, crates.io and git dependencies, the contracts it requires and provides, and the files of another vendor that it would ask to download. A `Preview` is not a plan, so nothing can apply it. Nothing is written into the project, and nothing is built or run.
+
+Reading and adding a plugin package apply these rules on top of those for content:
+
+- A plugin folder, and each crate folder it reaches by `path`, holds source and data only. Programs and libraries that are already built are refused, by name and by their first bytes, as are scripts and Git LFS files.
+- A crate's `Cargo.toml` may not contain `[workspace]`, `[patch]`, `[replace]` or nightly features, and the package may not contain `.cargo/` or a toolchain file.
+- A `path` dependency must stay inside the package. A git dependency needs an `https://` address and a full commit in `rev`. Other registries are refused.
+- Every source file that Cargo is told to compile must belong to its crate.
+- Plugin ids that start with `pulsar.` and editor-only plugins are refused.
+
+The dependency lists hold what the package's own manifests name. What those dependencies depend on in turn is not listed, because only Cargo's resolution can tell, and it is not run. These checks are not a sandbox. A build script or a procedural macro that is allowed to run has all the rights of the person building.
+
+
+## Large files (Git LFS)
+
+A package may keep large files in Git LFS. The engine recognises a pointer file and asks the repository's LFS server over HTTPS for the object, without credentials. Each object must have the SHA-256 and the size that its pointer names. The size counts towards the same limits as any file. Objects are kept in the app data cache. GitHub limits the LFS bandwidth of a repository, so a much-used package can stop downloading until the limit resets.
+
+## Choosing versions
+
+A project uses one version of each package. `version = "1.4.0"` means 1.4.0 or later within major version 1. Below 1.0, the minor version must also match. Each package is used at the highest version that anything asks for. A new release changes nothing until you run `pulsar update`.
+
+Two packages that need different major versions of a third are refused, and the message names both. `pulsar remove` never takes another package back to an older version. Instead, it lists that package in `Pulsar.toml` at the version in use.
+
+`pulsar add` picks the newest release that your engine is new enough for. `pulsar update` stays within the major version. To move to a new major version, use **Change version** or run `pulsar add` with `--version`.
+
+## Changes are all or nothing
+
+Every operation first makes a **plan**: what is added, what changes and what goes. Nothing in the project changes while the plan is made. Applying the plan writes all the files to a staging folder, checks them and then moves them into place. If something fails or you cancel, the project stays as it was.
+
+The Extensions window shows the plan before it applies it. In code, the functions are `plan_add`, `plan_remove`, `plan_update`, `plan_restore` and `apply`. They block, so call them from a background task.
+
+## Agent tools
+
+The editor's chat agent has `packages_list`, `packages_plan` and `packages_apply`. `packages_plan` changes nothing in the project but may download from any public repository into the per-user cache. Like the agent's web search and URL fetch it runs without asking; because it writes that cache, Plan mode and subagents do not get it. Its `changes` list holds each version change, the repository each incoming package comes from, the engine plugins it needs, the files a return would move to the trash and the project files that use what a removal takes (the first 20 of each). `packages_apply` takes that list, asks on every call with it on its card, and changes nothing if the list differs by the time it runs. It does not run while a game runs or a build is going. No tool can allow a package's code.
+
+## Opening a project
+
+Opening a project uses the network only with **Download Packages on Open** turned on. `status` says whether packages are missing or whether the two files disagree. `mount_installed` shows the packages that are present and returns a **lease**; the editor calls `mount_project_packages`, which keeps that lease for the open project. While an editor holds the lease, another editor does not remove those folders.
+
+A folder is shown only after this computer has checked it against git. A cloned project can carry its own `.pulsar/packages` folder, and a lock with a hash that fits it, so those two prove nothing together. The check is recorded in the app data, outside the project. A folder with no record, or with a file written since, counts as missing until `pulsar restore` checks it again.
+
+## Disk and network
+
+| Folder | What it holds | Limit |
+|---|---|---|
+| `<project>/.pulsar/packages/` | The files of each locked package | 16 GiB of packages a project. Unused folders go after each change |
+| `<app data>/packages/` | The repositories that packages were fetched from, and their LFS objects | 8 GiB, oldest first |
+| `<app data>/package_records/` | One small record for each package folder that was checked | 16 MiB, oldest first |
+| `<app data>/package_code_trust.json` | What you allowed of packages' plugins | 512 entries |
+| `<app data>/package_review/` | A copy of the game's crates while what packages compile is checked | 256 MiB, removed after each check |
+
+The network is used by `add`, `update` and `remove` when a version is not yet downloaded, and by `restore` when a commit is missing.
+
+## What is not there yet
+
+- Taking a permission back.
+- Loading a package's plugin in an editor that was installed without the engine sources.
+- Private repositories.
+- Finding packages in the registry (the Browse tab).
+- A `packages_search` agent tool, which needs the registry.
+- Cooking only the package files a game reaches. A packaged game ships every file of every package.
+- Scanning is by file name, by the first bytes and by the class folder rule. A shader or material graph is data to these checks.
+
+If a repository is deleted, a machine without the files cannot get them, and the lock cannot help.
+
+## How far this is tested
+
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run. Neither have adding, allowing and building a package with plugins, on the command line or in the window, nor building one for the editor or holding it to an engine version, nor have the restore checks, **Return to the published version**, **Show details first**, downloading on open and the agent tools.

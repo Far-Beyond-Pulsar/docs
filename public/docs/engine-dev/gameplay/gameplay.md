@@ -35,6 +35,18 @@ How a game is run depends on the platform.
 
 There is one important shader rule for Adreno GPUs. On the Galaxy S25 (Adreno 830), a pipeline whose shader passes a large struct to a function **by value** can fail with `VK_ERROR_UNKNOWN` ("Failed to link shaders"), either every time or only sometimes, and the device is then lost. `Camera` and `SkyFrame` did this. Pass only the fields that the function reads instead, as `helio_view_clipped`, `gbuffer_motion`, `cloud_layer_params` and `sky_has_clouds` do. The SPIR-V is valid, so only the device reveals the problem.
 
+### What a game prints
+
+A print node runs on the game's tick. If the node wrote its line itself, the tick would stand still for as long as whatever takes the output does, such as a full pipe or a busy disk. A standalone game, a dedicated server and the editor therefore start a writer thread (`pulsar_std::console::start`), and a print only hands its line to that thread. Lines are written in the order in which they were printed. When 16,384 lines are waiting, further lines are dropped rather than the game being made to wait, and a warning reports how many are missing.
+
+The game's log works the same way, with a writer thread of its own (`pulsar_game::log::start`), in a standalone game and in a dedicated server. Up to 16,384 lines wait for it. When more come, they are dropped and the game goes on, and the log says at its end how many are missing. That note waits up to 500 ms for room, so it can be lost too when nothing reads the output for longer than that. The end of the game waits at most two seconds for the remaining lines. A game in the browser has no such thread.
+
+The generated start of a game calls `log::start`. A project that keeps its own `platforms/<platform>/pmain.rs` from before still compiles, but its log is written from the game's own threads until that file calls `pulsar_game::log::start()` and keeps what it returns until the game ends.
+
+The library that Play in Editor loads writes each line where it is printed, because no thread may still be running its code when it is unloaded.
+
+The nodes that end the process, Process Exit and Process Abort, first give the waiting lines a limited time, about a second for printed lines, to get out. The blocked output and dedicated server cases have not been tested.
+
 ### When something fails
 
 Failures are never silent. A failed step shows the failure dialog, with one card for each compiler error, and records a **finding** in the Problems panel (`ui_build/src/findings.rs`, with the sources `Build` and `Game`, replaced by the next build or run). A finding is created for a failed build, a game that could not start and a game that crashed. The task log stores a multi-line error as one row per line (`editor_task_queue::TaskLog::push`), so the dashboard shows all of it.
@@ -217,6 +229,8 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 |---|---|---|
 | Load Level | `game::load_level` | `level` (a string; the pin editor is the `.level` picker, `pin_type.level = LevelPath`). A level the player left is as they left it, and loading the current one restarts it |
 | Set Input Mode | `game::set_input_mode` | `mode` (`Game` or `UI`; a dropdown, `pin_type.mode = InputModeName`) |
+| Set Cursor Free | `game::set_cursor_free` | `free` (a boolean) |
+| Set Cursor Held | `game::set_cursor_held` | `held` (a boolean) |
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
 | Quit Game | `game::quit` | None |
 | Get Game Instance | `game::instance` | Result: the game instance's entity (null without one) |
@@ -230,6 +244,12 @@ The cap applies only to standalone windows, not the editor or Play-in-Editor. It
 #### Input mode
 
 The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
+
+#### Pointing with the mouse
+
+A standalone window captures the cursor on a left click in `Game` mode, and on Windows a hidden, captured cursor sits in the middle of the window. A game whose player points at things turns **Set Cursor Free** on (`GameControl::set_cursor_free`): gameplay input stays on, a click leaves the cursor alone, and `MouseMoved` carries its position. For the length of a camera drag, **Set Cursor Held** (`GameControl::set_cursor_held`) hides the cursor and holds it where it is (`CursorGrabMode::Locked`, or `Confined` and put back afterwards where a platform has no lock), while `MouseMoved` goes on with `dx` and `dy`. The window drops a hold when its focus changes, on Escape, on a switch to `UI` and when a level loads. The cursor then reappears where the drag began, unless the window has lost focus, in which case it is left where it is so that it does not move under another application. Play-in-Editor never grabs the cursor, so neither node changes anything there.
+
+While the cursor is captured or held on Windows, a mouse that reports absolute positions (remote desktop, some virtual machines and pen tablets) moves the view by the difference between its reports (`pointer.rs`).
 
 #### Flying in Play-in-Editor
 

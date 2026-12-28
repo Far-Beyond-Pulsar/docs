@@ -69,6 +69,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `asset_import` | Import of source assets such as FBX and OBJ (see [Asset import](#asset-import)) |
 | `asset_export` | Writing native assets as standard files (see [Asset export](#asset-export)) |
 | `pulsar_download` | The single HTTPS downloader for things the engine installs on request, such as language servers and platform tools, checking each against a pinned size and SHA-256 hash |
+| `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
 
 `engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
 
@@ -385,6 +386,7 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | [`particles`](https://github.com/Far-Beyond-Pulsar/Plugin_Particles) | `pulsar.particles` | GPU particles (Corona): effect files (`.particles`), their editor and the emitter component |
 | [`portals`](https://github.com/Far-Beyond-Pulsar/Plugin_Portals) | `pulsar.portals` | Portals, their pairing, projection and drawing |
 | [`splines`](https://github.com/Far-Beyond-Pulsar/Plugin_Splines) | `pulsar.splines` | Authored curves and their editor lines |
+| `geometry` (no repository of its own yet) | `pulsar.geometry` | Level geometry: rooms, walls, stairs and openings built in the level editor |
 | [`view_icons`](https://github.com/Far-Beyond-Pulsar/Plugin_ViewIcons) | `pulsar.view_icons` | The editor viewport's icons, drawn for any plugin that registers an image |
 | [`default_pipelines`](https://github.com/Far-Beyond-Pulsar/Plugin_DefaultPipelines) | `pulsar.default_pipelines` | The render pipelines the engine ships, as `.rendergraph` assets in its folder, made for the enabled plugins |
 

@@ -34,7 +34,7 @@ The rules for merged levels are these. A level is kept only if it passes the cov
 
 A prototype should end in at most eight root clusters. When it does not, when no proxy passes, or when there is no mean look, the cook reports an error in the Problems panel (keys `clade-gate:prototype-roots:<i>`, `clade-gate:proxy` and `clade-gate:mean-look`).
 
-The cook also computes **crown sky occlusion**: how much of the sky the plant's own crown hides from each placement, so that leaves deep in the crown are darker, as they are in the plant's impostor.
+The cook also computes **crown sky occlusion**: how much of the sky the plant's own crown hides from each placement, so that leaves deep in the crown are darker, as they are in the plant's impostor. As in the impostor's bake, the cook's rays go through the holes of a cut-out leaf (and through the back of a one-sided one), so a leaf card hides only what its alpha test keeps. A material whose source holds no opacity, or whose cut-out only its graph makes, counts as its whole triangle.
 
 ## Thinning
 
@@ -83,6 +83,16 @@ A camera passes when coverage overlap, mean colour difference and 99th-percentil
 The floor rule replaced fixed thresholds (overlap of at least 0.985 and mean colour difference of at most 2 levels). Those failed the full plant against itself moved by a quarter pixel, so they could not tell a perfect representation from a bad one. A single unaveraged frame of foliage mostly measures aliasing.
 
 The harness can be run on a real plant with the test `m2_budget_study` in `plant/build/tests/plant_fidelity.rs` (set `CLADE_SOURCES`). The measurement of the plant's own levels uses the ignored tests in `plant/build/tests/merged_levels.rs` (set `CLADE_COOKED`).
+
+## Authored sources and their mesh
+
+A plant source that an artist or a tool provides is cooked as it is. Nothing holds it to the mesh it is named after, so a source left over from another export of the plant draws branches and leaves that the mesh does not have. Near the camera the plant source is drawn and elsewhere the mesh, and the two then look different.
+
+For this reason the meshes plugin compares each authored source with the mesh beside it (`check_authored`), once a session for a given source and mesh. It measures the area of the bark and of the leaves in both, and reports a `clade-source-mesh` warning in the Problems panel when either differs by more than 5%. The warning gives both areas. The remedy is to export the mesh and the plant source from the same model, or to delete the source so that one is derived from the mesh.
+
+The check is skipped where the cut-out of a material cannot be read, because bark and leaves cannot then be told apart. A check that cannot be made is written to the log and never holds up the plant.
+
+The check is made again only if the source or the mesh changes, and its warning is withdrawn if the mesh is removed or the check can no longer be made. These two rules have not been compiled or run.
 
 ## Plants without a source
 
