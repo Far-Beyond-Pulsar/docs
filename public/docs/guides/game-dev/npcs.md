@@ -68,6 +68,17 @@ To find out why the guard does something, watch it while the game runs. Click **
 
 ![The node list](/docs/assets/npcs/09-add-node.png)
 
+## 5. Make an NPC that flies or swims
+
+A bird, a drone or a fish uses the same behaviours as a guard on foot. Only its way of moving is different, and it needs no navmesh.
+
+1. Select the NPC and remove its **Character** component. A character always walks, so an NPC that has one cannot fly.
+2. On its **Nav Agent**, set **Movement** to **Flying** or **Swimming**.
+3. Set **Walk Speed** and **Run Speed** to how fast it should fly or swim, in metres per second.
+4. Put the points of its patrol route in the air or under water, and press **Play**.
+
+The NPC goes over and round what is in its way and keeps clear of others. A swimmer stays completely under the surface of the water. **Leans** says how many degrees its nose goes up and down with its way; 0 keeps it level, which suits a drone.
+
 ## Reference
 
 The list shows what comes with NPCs and where to set the time budget.
@@ -83,5 +94,6 @@ The list shows what comes with NPCs and where to set the time budget.
 - **Test path** shows the length of the way and not the travel time.
 - Crossing a nav link plays no animation.
 - The editor draws senses and routes for a selected NPC, but you cannot drag them.
-- An idle NPC that is pushed aside does not walk back.
+- An idle NPC that is pushed aside does not go back, unless **Returns To Place** is on.
+- An NPC does not begin to swim or fly by itself. A script can change **Movement** while the game runs.
 - **Watch** works only for a game on this machine.
