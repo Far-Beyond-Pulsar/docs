@@ -22,6 +22,7 @@ pub trait FsProvider: Send + Sync + 'static {
     fn read_file_prefix(&self, path: &Path, len: usize) -> Result<Vec<u8>>;
     fn write_file(&self, path: &Path, content: &[u8]) -> Result<()>;
     fn write_file_atomically(&self, path: &Path, content: &[u8]) -> Result<()>;
+    fn change_files(&self, write: &[(PathBuf, &[u8])], delete: &[PathBuf]) -> Result<()>;
     fn create_file(&self, path: &Path, content: &[u8]) -> Result<()>;
     fn create_executable_file(&self, path: &Path, content: &[u8]) -> Result<()>;
     fn append_file(&self, path: &Path, content: &[u8]) -> Result<()>;
@@ -62,6 +63,7 @@ Most code does not call a provider directly. It calls the free functions in `vir
 engine_fs::virtual_fs::set_provider(provider);   // swap the backend; mounts stay
 engine_fs::virtual_fs::read_file(path) / read_to_string(path) / read_file_prefix(path, n)
 engine_fs::virtual_fs::write_file(path, bytes) / write_file_atomically / create_file / append_file
+engine_fs::virtual_fs::change_files(write, delete)  // many files, each whole or not at all
 engine_fs::virtual_fs::open_read(path)            // Box<dyn Read + Seek>
 engine_fs::virtual_fs::open_write(path)           // FsWriter: write, then finish()
 engine_fs::virtual_fs::copy(from, to) / rename(from, to) / delete_path(path)
@@ -70,6 +72,8 @@ engine_fs::virtual_fs::exists(path) / metadata(path) / is_file / is_dir / canoni
 engine_fs::virtual_fs::find_by_extension(root, ext)
 engine_fs::virtual_fs::provider()                 // the active provider, mounts composed
 ```
+
+`change_files` replaces and removes many files, each whole or not at all, with few flushes on a local NTFS disk. On other Windows file systems a removed file can come back after a loss of power.
 
 Each free function takes its own copy of the active layer out of the lock that guards it before calling into it. This means that a provider whose events call back into the VFS, such as the file index refreshing a path, cannot deadlock.
 
