@@ -4,7 +4,7 @@ description: "Build a car from boxes and cylinders, set its controls, drive it a
 category: "game-dev"
 position: 32
 icon: "Car"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-28"
 ---
 
 # Vehicles
@@ -87,6 +87,19 @@ Add a **CameraComponent** to the car so that the view follows it (see the [racin
 
 ![Driving](/docs/assets/vehicles/07-driving.png)
 
+## Let an NPC drive
+
+A computer-controlled driver uses the same throttle, brake and steering as you do. Its behaviour is the same as that of an NPC on foot (see [NPCs and navigation](./npcs)).
+
+1. Add a **NavAgentComponent** and an **AiControllerComponent** to the car. On the controller, choose a behaviour that goes somewhere, such as `plugins/NPCs/behaviors/Patrol.behavior`.
+2. Add a **PatrolRouteComponent** to the car, with its points along the road that it should follow.
+3. In the Navigation panel, open **Bodies and ground** and add a body type that is as wide as the car. Set **In deep water** to **Stays out**, because a car does not swim.
+4. Choose that body type on the car's **NavAgentComponent**, and check that the navmesh covers the road.
+
+On an open plain without obstacles, you can set **Mover Path** on the Nav Agent to **Straight** instead. The car then drives straight to its goal and needs no navmesh.
+
+When the NPC stops driving, it leaves the handbrake on. To let the car roll, turn off **Parks For Npcs** on the VehicleComponent.
+
 ## Tune the wheels and engine
 
 A `.vwheel` file describes one kind of wheel, including its **grip curve**, which sets how strongly the tire holds the ground as it slips. Double-click a `.vwheel` file. Drag the grip curve or change the values on the right.
@@ -106,5 +119,6 @@ A `.vengine` file describes an engine and its gearbox. Its editor has the torque
 - No engine or tire sound yet.
 - No editor for the `.vehicle` file itself; it is JSON.
 - No multiplayer support.
+- An NPC that drives does not keep clear of NPCs that walk, and does not cross nav links.
 - A parked car does not go to sleep, and creeps slightly on a slope with the brake held.
 - Only keyboard driving of the hatchback was checked for this guide.

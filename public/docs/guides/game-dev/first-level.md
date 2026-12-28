@@ -10,8 +10,6 @@ icon: "Rocket"
 
 A **level** is one scene of your game with the objects in it. In this guide you build a small one, with a floor, a sun and a box, and save it. You need a project opened from the blank template.
 
-> **Back up your level first.** In the version used for this guide, **New Scene** followed by **Save** replaced the project's existing `scene/default.level` without asking. Copy that file somewhere safe before you start, or try this in a new project.
-
 ## 1. Start a new scene
 
 Open **Project** in the level toolbar and choose **New Scene**.
@@ -58,7 +56,7 @@ Choose **Create > Cube**. Set **Scale** to `0.01` on all three axes and **Positi
 
 ## 6. Save
 
-Click **Save** at the top right of the level toolbar. The editor writes the level to `scene/default.level`.
+Click **Save** at the top right of the level toolbar. A level that already has a file is written to that file. A level that you made with **New Scene** has no file yet, so the editor opens **Save Scene As** in the `scene` folder of your project. Choose a name and save it there.
 
 ## About Play
 
