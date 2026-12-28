@@ -107,7 +107,9 @@ A graph is glass when its output sets `specular_transmission`, a value from 0 to
 
 None of these is a shader pin, so other graphs compile exactly as they did before.
 
-The importer writes these properties from the glTF extensions (`gltf_extras`, the companion's `add_coverage`), together with `blend` and the source's own opacity (alpha 1 for opaque glass). The transmission texture is imported as an image with the role `SourceImageRole::Transmission`. Volume absorption is not baked into the base colour.
+The importer writes these properties from the glTF extensions (`helio_asset_compat::gltf_materials`, the companion's `add_coverage`), together with `blend` and the source's own opacity (alpha 1 for opaque glass). The transmission texture is imported as an image with the role `SourceImageRole::Transmission`. Volume absorption is not baked into the base colour.
+
+Some programs load a glTF or GLB file directly, without importing it, such as the example `interior_walk`. They call `helio_asset_compat::load_scene_file`, which reads the same extensions and puts the glass on the material rows, so a window in such a scene is see-through as well. It reads the values only: a directly loaded file does not use `specular_transmission_texture`.
 
 The material row carries the glass data (`helio_mats::MaterialGlass`, `FLAG_SPECULAR_TRANSMISSION`, `class_params[1..3]`, and the index of refraction in `roughness_metallic[2]`), which WGSL reads as `material_glass`. The share for each texel comes from the graph (`material_graph_transmission`).
 

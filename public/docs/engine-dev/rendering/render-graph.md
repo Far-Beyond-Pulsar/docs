@@ -130,7 +130,9 @@ Every pass that the default deferred pipeline can hold from these plugins is a n
 
 #### Transparency
 
-`helio.pass.transparent` draws the back faces of the transparent meshes first (depth, and the glass thickness), and then performs weighted blended order-independent transparency (OIT) with coloured transmittance and refraction, writing radiance, transmittance and refraction targets. Materials are shaded with their own template and graph.
+`helio.pass.transparent` first draws the back faces of the transparent meshes, which store their depth and normal. They say where light leaves a glass body, so they are drawn only while a material in the scene has a glass thickness above 0. The pass then performs weighted blended order-independent transparency (OIT) with coloured transmittance and refraction, writing radiance, transmittance and refraction targets. Materials are shaded with their own template and graph.
+
+Light that crosses a glass body bends, so the pass follows the bent ray through the depth buffer to find what is behind the glass. Thin glass (thickness 0) does not bend light. What is behind it is read at the same pixel, without that search, so a window or a light bulb skips that work.
 
 `helio.pass.transparent_composite` takes the opaque scene behind, refracts it and blurs it behind rough glass (the blur levels are made only while the scene has glass), multiplies it by the transmittance, adds the radiance of the transparent layers and writes the result into the advancing scene colour. Its settings are in the group `transparency` (refraction, blur levels and opaque glass sun shadows).
 
