@@ -34,7 +34,7 @@ A `get_mut` call returns a guard object, and the write happens when the guard is
 
 ## Archetypes and component ids
 
-Entities that have the same set of components share an `Archetype`, whose components are stored in tightly packed columns indexed by `ComponentId`. The function `component_id::<T>()` assigns an id to a type the first time it is used and caches it for each thread.
+Entities that have the same set of components share an `Archetype`, whose components are stored in tightly packed columns indexed by `ComponentId`. The function `component_id::<T>()` assigns an id to a type the first time it is used and keeps it in one table that every thread reads without a lock, so a typed read makes no call into the implementation library.
 
 ## Queries
 
