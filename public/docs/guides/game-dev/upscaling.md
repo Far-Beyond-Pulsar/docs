@@ -19,6 +19,7 @@ Open **Project Settings**, click **Rendering** and find **Upscaling** under **Qu
 | Choice | When to use it |
 |---|---|
 | **Automatic** | The default. It is the same as Balanced |
+| **Ultra Performance (33 %)** | The game is still too slow with Performance. What moves, and what comes into view behind it, is clearly less exact |
 | **Performance (50 %)** | The game is too slow. The picture is softer while things move |
 | **Balanced (67 %)** | A good start for most games |
 | **Quality (75 %)** | The game is fast enough and you want a sharper picture |
