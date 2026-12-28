@@ -83,6 +83,17 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 
 The server does not send every object to every player. A player is told about whole cells of a grid around its camera, set by an entry radius, an exit margin and a maximum number of objects. Near objects are sent more often than far ones, and within a byte budget the most overdue are sent first, as described in [Replication for many players](#replication-for-many-players). An object can be visible to everyone or to its owner only. A separate maximum viewing distance per class is not built.
 
+Objects are seen up to a distance from the origin of the world that depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
+
+| Cell size | Reach along each axis |
+|---|---|
+| 50 m (the default) | 107 million km, about 0.7 of the distance from the Earth to the Sun |
+| 100 m | 215 million km |
+| 1,000 m | 2.1 billion km |
+| 4,096 m or more | 8.8 billion km, which is the most |
+
+An object further out leaves what players see, and is sent again when it is back within reach. The same happens while its scale is above 524,288 along any axis, so a planet should not be a small sphere scaled up to its size. A player keeps their own character on their own machine, so that they can bring it back. An object whose position, rotation or scale is not a finite number stays where players last had it. The log names the first objects to which this happens and says which value was wrong. After that it only names one now and then, with the count so far.
+
 ## Starting a session, and what replicates
 
 To start a session, call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. Without a password, traffic is still encrypted but anyone may join. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
@@ -387,6 +398,7 @@ All three processes also need the same secret of at least 16 characters, given w
 - An object that a save rule leaves out of saves does not move to another zone and has no copies.
 - A plain function called on a copy acts only on the copy, and is overwritten by the next update. Use an event that runs on the server instead.
 - A trade between players in two zones is not a single step. Move one player first, or make it two trades that can each be undone.
+- When a zone's server comes back without a player's character, for example with an empty store, the player is told so. They control nothing until the game gives them another character.
 - The game mode and game state that players see are those of the zone containing the level's start point, where new players begin. The other servers run their own, which players do not see.
 - Such a world stays in its level: **Open Level** is refused. A sublevel that is shown must not contain objects that a zone decides.
 - The zones in the zones file are fixed. A store knows which ground it was made for and refuses a different map. For zones that change with the load, see the next section.
