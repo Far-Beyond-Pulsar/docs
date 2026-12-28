@@ -70,7 +70,7 @@ The editor used to take 11 to 13 seconds to build the deferred pipeline where a 
 - Voxel pipelines compile while the graph builds (`BuildHints`), so the first chunk no longer waits for them.
 - The task pools are sized to the machine (`editor_task_queue::default_worker_counts`), because a long task holds its worker and queued compiles waited behind it.
 - The UI reads the level editor's tab decoration with `try_read`, so a long renderer lock no longer stalls the sidebar.
-- The pipeline cache (`PULSAR_PIPELINE_CACHE`) is used on Vulkan only, and is keyed by device identity.
+- The pipeline cache (`PULSAR_PIPELINE_CACHE`) is keyed by device identity. Direct3D 12 had none when these numbers were taken. Our copy of wgpu now has one there too, which keeps the bytecode that DXC compiles, and each graphics API has a file of its own (`helio::driver_cache_file`). On a laptop, the pipelines of the voxel planet level then build in 1.7 seconds instead of 12.6.
 
 The viewport also stopped rendering at full rate when idle; see [Render runtimes](/docs/engine-dev/rendering/render-runtimes), "Frame policy". `ambient_fps = 0` restores free running.
 
