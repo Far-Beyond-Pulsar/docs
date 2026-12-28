@@ -31,6 +31,7 @@ These guides take you step by step through making a game with Pulsar. Screenshot
 - [NPCs](./npcs)
 - [Profiling and the Problems panel](./profiling-and-problems)
 - [Project settings](./project-settings)
+- [Upscaling and frame rate](./upscaling)
 - [Build and package your game](./build-and-package)
 
 ## Driving and physics

@@ -29,7 +29,7 @@ The window is made of these parts:
 
 ## Tool modes
 
-The mouse has a different job in the viewport depending on what you are editing. The first menu of the level toolbar switches between these **tool modes**: **Level Edit**, **Spline**, **Voxel Sculpt**, **Terrain**, **Foliage** and **Navigation**.
+The mouse has a different job in the viewport depending on what you are editing. The first menu of the level toolbar switches between these **tool modes**: **Level Edit**, **Spline**, **Geometry**, **Voxel Sculpt**, **Terrain**, **Foliage** and **Navigation**. The plugins of your project add most of them, so a mode is missing when its plugin is disabled.
 
 ![The tool mode menu](/docs/assets/editor-tour/02-tool-modes.png)
 
@@ -58,6 +58,8 @@ The **Command Palette** lets you find an action by its name, so you do not have 
 To show or hide the files of your project, click **Files** at the bottom left or press **Ctrl+Space**. Double-click a folder to open it, or double-click a file to open its editor.
 
 ![The Files drawer](/docs/assets/editor-tour/06-files.png)
+
+You can rename and move files here while they are open in the code editor, and its tabs follow. A file that is open in another editor keeps its name. If you try to rename or move it, or a folder that contains it, a message names the file to close first.
 
 ## Viewport overlays
 

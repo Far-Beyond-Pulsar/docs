@@ -37,6 +37,7 @@ The light's component also has the following settings:
 | Movability | Whether it can change while the game runs |
 | Light Channels | Which objects it lights |
 | Intensity Units | The unit of Intensity (Lumens by default) |
+| Editor Icon | Whether the editor draws an icon where the light is. Without its icon, you cannot select the light by clicking it in the viewport. It still lights the level |
 | Exposure Compensation | Adjusts its brightness relative to the camera exposure |
 
 ## Add a sky

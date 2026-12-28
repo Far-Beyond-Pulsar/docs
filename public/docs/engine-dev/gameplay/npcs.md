@@ -31,6 +31,7 @@ The plugin lives in the `Plugin_NPCs` repository, as the submodule `plugins/vend
 | `nav/` | `npcs_nav` | Navmesh building, tiles, path queries and avoidance. Plain data and math with no engine dependency, tested headless |
 | `behavior/` | `npcs_behavior` | The `.behavior` and `.navtypes` formats, validation, the compiled tree, and the interpreter with its recorder. No engine dependency |
 | `component/` | `npcs_component` | Components, systems, senses and the built-in tasks |
+| `api/` | `npcs_api` | The contract of a plugin that moves NPCs by a body of its own, such as a vehicle |
 | `editor/` | `npcs_editor` | The behavior editor, Navigation mode and gizmos |
 | Root | `npcs_plugin` | Registrations only |
 
@@ -44,7 +45,7 @@ An NPC is assembled from components. `AiControllerComponent` runs a behavior on 
 |---|---|---|
 | `NavmeshComponent` | A box of the level that is walkable | Size, the bodies it is built for, detail and its file |
 | `NavAreaComponent` | Blocks an area, or gives it a ground type | Shape and ground type. It follows its object, so a door or crate blocks as it moves |
-| `NavLinkComponent` | A way across a gap: a jump, ladder or door | Two ends, one or both ways, cost and an event raised when used |
+| `NavLinkComponent` | A way across a gap: a jump, ladder or door | Two ends, one or both ways, cost, a montage to play and the seconds that crossing takes, and whether it is shut until a script opens it |
 | `NavAgentComponent` | Moves an object to where it is sent: along the navmesh, or through the air or water | Body, movement (walking, flying or swimming), walking, running and swimming speed, and whether it avoids others |
 | `AiControllerComponent` | Runs a behavior on its object | Behavior, automatic start and this NPC's memory values |
 | `SensesComponent` | Sight, hearing and damage | Range, angle and time to forget |
@@ -105,6 +106,39 @@ An effect sets, clears or fills one memory value, and says how sure it is. A **w
 The card plans again when what it reads changes and the rest of the plan no longer reaches the goal, when a more important goal becomes possible, or when a step fails, is refused or does not bring about what was expected. A failed action is planned without for 5 s. One NPC searches at most four times a second for a card; over that the card fails and rests for 5 s. With no goal that applies and is unmet, the card fails, so a Selector goes on to its next branch; with **Takes over** (the default) it takes over from that branch as soon as a goal can be planned. The plan is not saved: a loaded NPC plans again.
 
 The limits are 16 goals, 32 actions, 64 different comparisons, 8 steps in a plan and 350 states in a search. Values are facts that hold or do not; the planner does no arithmetic on amounts. The search is in `behavior/src/plan.rs`, the compiled card in `behavior/src/tree/spec.rs` and the running of it in `behavior/src/runner/planning.rs`.
+
+### Task Networks
+
+A **Task Network** card also decides what to do in advance, but it follows ways that you wrote down instead of finding an order by itself. Use a Plan card when you know the goal and want the NPC to find the steps. Use a Task Network when you know how things are done and want the NPC to choose between those ways. This kind of planning is called a hierarchical task network.
+
+| Card | What it is |
+|---|---|
+| **Task Network** | The card in the tree. Its children are Tasks, and planning starts with the first |
+| **Task** | Something to get done. Its children are methods, tried from the top |
+| **Method** | One way to do its Task. Its children are steps, in order, and its conditions say when the way fits |
+| **Do** | A step that stands for another Task of the network |
+
+The other steps of a method are ordinary task cards. The planner takes the first Task apart with the first method that fits. It does the same with every Task it meets, until only task cards are left. When a later step cannot be taken, it goes back and tries the next method. It then runs the steps one after another.
+
+Conditions belong on methods and steps. Steps have effects, as the actions of a Plan card do, and one more kind that only a Task Network knows: **add** changes a whole number in memory by an amount. The planner can therefore reason about how many of something the NPC has.
+
+A Task can have parameters, and each Do card fills them in. A Do card can also use a Task of another behavior (`file.behavior#id`). Such a Task reads and writes only its own parameters, because it cannot know the memory of the behavior that uses it.
+
+The card plans again in these cases:
+
+- A step fails, is refused or does not bring about what was expected.
+- Something else changes memory so that the rest of the plan no longer works, or a condition of the running step stops being true.
+- A method higher up becomes possible.
+
+What the NPC changes by its own steps starts no search. As on a Plan card, a failed step is left out for 5 seconds, one NPC searches at most four times a second for a card, and **Takes over** (the default) takes over from lower branches as soon as there is a plan.
+
+The steps take no repeat, invert or ignore failure, and *Run Behavior* cannot be a step. The Task Network, Task and Do cards take no limits and no "meanwhile" graph. The conditions inside the network leave **When it changes** at nothing, because the planner watches them itself.
+
+The limits are 64 Tasks, 64 methods, 64 step cards, 64 comparisons, 8 counted values, 32 steps in a plan, Tasks 16 deep and 256 methods entered in one search. A Task counts once for each set of parameters it is used with. A network keeps the last 256 plans that it found.
+
+The editor lists these cards under **Add node** and edits their names and conditions. It has no fields for the parameters of a Task, for the Task that a Do card stands for or for the effects of a step. Write those in the `.behavior` file, or let the assistant do it with `behavior_write`. **Try it** works for Plan cards only. A watched NPC shows the steps of its plan, with the current one in brackets.
+
+The search is in `behavior/src/htn.rs`, the compiled card in `behavior/src/tree/network.rs` and the running of it in `behavior/src/runner/network.rs`.
 
 ### Trying, testing and examining a behavior
 
@@ -242,6 +276,24 @@ In a release build on four cores at 2.1 GHz, 1,000 agents that fly between and o
 - Swimmers ignore the current.
 - Open space does not see a collider that a script moves, such as a door or a lift.
 - The ground is read once for each column, so a sharp edge of the ground can be off by half a column, about 20 cm for a person.
+
+## Driving a vehicle
+
+An NPC whose object is a vehicle drives it instead of walking. Its behavior stays the same, because Move To, Follow Route and the other tasks only say where to go. The agent reports the same states and events as on foot.
+
+The two plugins meet in the contract `pulsar.npcs.movement` (the crate `npcs_api`). The owner of the body, here `pulsar.vehicles`, puts a `Mover` in the world. The `Mover` says which objects it moves, steers each one that is on its way once a frame, and reports whether it is there, moving or stuck. The vehicle is steered through the same throttle, brake and steering that a player or a script uses. Another plugin can move its own kind of body in the same way.
+
+The NPC plugin still finds the way. **Mover Path** on the Nav Agent says how.
+
+| Value | The way |
+|---|---|
+| **Navmesh** (the default) | Along the navmesh of the agent's body type, round what is in the way. Give a vehicle a body type that is wide enough for it and that stays out of deep water |
+| **Straight** | A straight line to the goal, which needs no navmesh |
+| **Open** | Through open space, for a body that flies. It needs no navmesh |
+
+The walking and running speeds of the agent are the speeds that the vehicle is asked for.
+
+There are limits. A way over a nav link is not driven, and the agent says that it cannot get there. NPCs that drive and NPCs that walk do not keep clear of each other. Roads are not known to the search, so lay a patrol route along a road that a driver should follow.
 
 ## Living ground
 
@@ -450,7 +502,7 @@ Navigation mode is a tool mode next to Level Edit, with five tools: **Test path*
 
 ### A selected NPC
 
-The normal Properties panel shows the AI Controller card: the behavior (with Open), team, the memory values that the behavior marks "per NPC", senses and movement. The viewport draws the sight cone cut by walls, the hearing range and the route. While playing, the current task is written above the NPC. Senses and routes are drawn but cannot be dragged, and there is no editor for one NPC's own memory values.
+The normal Properties panel shows the AI Controller card: the behavior (with Open), team, the memory values that the behavior marks "per NPC", senses and movement. The viewport draws the sight cone cut by walls, the hearing range and the route. While playing, the current task is written above the NPC. To change them on the level, choose **Adjust** in Navigation mode and drag a point of the route, or the edge of how far the NPC sees or hears. The panel of that mode also lists the memory values that the behavior sets on each NPC, with the values of the selected one, and you can edit them there.
 
 ### Navigation types
 
