@@ -49,4 +49,3 @@ When you package the game, the engine places AMD's library beside it, and AMD's 
 
 - FSR was not tried in a packaged game or in the editor's own viewport.
 - FSR 4, which AMD's library uses on Radeon RX 6000 cards and later, was not tried. On the cards that were tried, the library used FSR 3.1.
-- Fine patterns of light under water shimmer while upscaling is on.
