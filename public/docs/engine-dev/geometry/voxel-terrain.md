@@ -51,9 +51,9 @@ In a world of blocks, a block can also be a slab, stairs, a panel or a post. Eac
 
 ## How edits are saved
 
-Each edit is a brush: a sphere or a cube, with a place, a size, a material and what it does. The brushes are kept in order in a file beside the level, one file for each terrain. Saving adds only the new brushes, so a save costs what changed and not what exists.
+Each edit is a brush: a sphere or a cube, with a place, a size, a material and what it does. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
 
-Edits belong to the shape, size and voxel size of the world they were made in. If you resize a world, its edits are set aside, and they return when the old size does. The seed, the layers and the features can change under them.
+Edits belong to the shape, size and voxel size of the world they were made in. If you resize a world, its edits are set aside, and they return when the old size does. The scale of the object multiplies these sizes, so a change of scale sets the edits aside as well. The seed, the layers and the features can change under them.
 
 ## Use it from a script or a Blueprint
 
@@ -91,7 +91,7 @@ The plugin tells the rest of the engine about its ground through shared contract
 
 ### Pieces that fall
 
-When a dig cuts something off, such as a tree or a ledge, that piece falls while the game runs. It becomes a physics body with the weight of its materials, and it can be dug as well. The level saves where it came to rest. Nothing breaks under its own weight, so a thin bridge holds for as long as it is attached.
+When a dig cuts something off, such as a tree or a ledge, that piece falls while the game runs. It becomes a physics body with the weight of its materials, and it can be dug as well. The level saves where it came to rest. Very small pieces, under 8 voxels, vanish after 1.5 seconds. A piece larger than the largest size that the component allows stays where it is. Nothing breaks under its own weight, so a thin bridge holds for as long as it is attached.
 
 ## How it is drawn
 
@@ -99,12 +99,12 @@ The world is divided into **chunks** of 64 by 64 by 64 cells. Near the camera, a
 
 For each frame, the plugin does the following:
 
-1. A planner on its own thread decides which chunks are needed. A chunk is split into finer ones while its cells would cover more than one pixel. It also plans for where the camera is going to be in half a second.
+1. A planner on its own thread decides which chunks are needed. A chunk is split into finer ones while its cells would cover more than one pixel. What fills most of the view and is most too coarse comes first, and ground hidden behind hills comes later. The planner also looks ahead to where the camera is going to be in half a second.
 2. The graphics card makes the missing chunks from the recipe and the edits, within a time budget. Until a finer chunk is ready, the coarser one stays, so there is never a hole.
 3. The boxes of the chunks are drawn. Inside each box, a ray for each pixel steps through the voxels to the first solid one.
 4. The hits go into the G-buffer. From there on, the renderer lights the ground like any mesh.
 
-The graphics card and the processor work out the same ground from the same recipe, exactly to the bit. What you see is therefore what physics and scripts find. Code that changes the generator has to keep this true, so it uses whole numbers only.
+The graphics card and the processor work out the same ground from the same recipe, so they agree exactly on which cells are solid. What you see is therefore what physics and scripts find. On smooth ground the rounded surface differs a little: rays from scripts agree with the picture to a sixteenth of a cell, and the surface for physics to about 2 cm with voxels of 10 cm. Code that changes the generator has to keep this true, so it uses whole numbers only.
 
 [Bounced light](/docs/engine-dev/rendering/bounced-light), reflections and [shadows](/docs/engine-dev/rendering/shadows) follow rays through the same chunks. This needs no ray tracing hardware.
 
@@ -112,13 +112,15 @@ The graphics card and the processor work out the same ground from the same recip
 
 The page **Voxels** in the project settings (group `voxels`) holds what a computer can afford, while the component holds what the world is.
 
+The table leaves out four that only fine-tune shade and sun shadows.
+
 | Setting | Key | Default | Meaning |
 |---|---|---|---|
 | Detail (pixels a cell) | `lod_pixels` | 1 | How many pixels a cell may cover before a finer level is wanted. A smooth world uses twice this. Raise it for speed |
-| View Distance (km) | `view_distance_km` | 400 | How far chunks are planned |
+| View Distance (km) | `view_distance_km` | 400 | How far chunks are planned on a plane. On a planet the horizon is the limit |
 | Prefetch | `prefetch_seconds` | 0.5 | How far ahead the camera's motion is followed |
 | Footprints per Frame | `footprints_per_frame` | 256 | The most columns of chunks started in a frame |
-| Generation Budget (ms) | `generate_ms` | 3 | Time on the graphics card for new chunks in each frame |
+| Generation Budget (ms) | `generate_ms` | 3 | Time on the graphics card for new chunks in each frame at 60 frames per second. It is scaled to the real length of a frame. 0 means no limit |
 | Frame Budget (ms) | `frame_ms` | 0 | Time that a frame may take in all. 0 means the time between two pictures of the display |
 | Voxel Memory | `memory_mb` | 2 GiB | The most video memory for chunks |
 | Sky Occlusion Quality | `sky_rays` | 4 | Rays for the shade under overhangs, cast where GI does not already give it |
@@ -150,10 +152,10 @@ The design is written down beside the code. Start with [the renderer's README](h
 
 ## Known limits
 
-- The first start after an install or a driver update takes some seconds, because the shaders of the generator have to be compiled. The ground appears when they are ready.
-- NPCs walk only around the top of a planet, not all the way round.
+- The first start after an install, an engine update or a driver update can take up to a couple of minutes, because the shaders of the generator have to be compiled. The ground appears when they are ready. Later starts take some seconds.
 - A player's own dig shows only after the server has answered. In a game that is split into [zones](/docs/engine-dev/multiplayer/multiplayer-game), edits are not sent to the players.
-- Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. The same is true of asteroids that physics has pushed.
+- After a dig wider than 512 cells, the terrain does not look for loose pieces.
+- Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
 - A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
 - Smooth worlds have no block shapes, and asteroids are always made of blocks.
 - A level has one sun direction, so the sun is overhead at only one place of a planet.
