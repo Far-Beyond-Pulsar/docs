@@ -55,7 +55,7 @@ This reach is in metres, because a collider does not follow its object's scale. 
 | `ColliderComponent` | It is not a trigger. The reach of a box, sphere, capsule, cylinder or cone is its shape's, with its offset. A convex hull or triangle mesh that is made of what its object shows goes as far as that and what is under it. |
 | `RigidBodyComponent` | Its body type is Static. A dynamic or kinematic body stays, and its colliders and children stay with it. |
 
-A convex hull or triangle mesh collider is made once every object under it has its components. Until its meshes are loaded, bodies wait at its place. After 20 seconds it is made of what is there, and made again when the rest is loaded; the first one stays until then. A moving body whose own collider is still loading is held where it is, and nobody else waits for it. What another mesh collider under it is made of is not part of it. Its object stays in the world when nothing says how far what it shows goes.
+A convex hull or triangle mesh collider is made when every object under it has its components and their meshes are loaded. Bodies wait at its place meanwhile. After 20 seconds it is made of what is there, and made again when the rest is loaded; the first one stays until then. A body that physics moves is held where it is while its own collider is still loading, and nobody else waits for that one. Other bodies do wait for the collider of a kinematic one, such as a lift. What another mesh collider under it is made of is not part of it. Its object stays in the world when nothing says how far what it shows goes, when the collider names a mesh of its own in `mesh`, and when it has a `center` or a `rotation`.
 
 A trigger stays because kinematic objects can enter it wherever the viewer is.
 
