@@ -28,15 +28,36 @@ Near plants drawn as geometry cast no real-geometry shadows; they cast through t
 
 ## Canopy volumes and sky occlusion
 
-The floor of a forest is shaded by the crowns above it, but screen-space methods cannot see them. The foliage plugin describes its plants as `CanopyVolumes` (`helio_mesh_api`): boxes per cell, with finer 4 by 4 boxes per cell (`fine_volumes_near`) for the cover grid, which removed visible squares 128 m across. The meshes plugin uses them in three ways:
+The floor of a forest is shaded by the crowns above it, but screen-space methods cannot see them. The foliage plugin describes its plants as `CanopyVolumes` (`helio_mesh_api`): boxes per cell, with finer 4 by 4 boxes per cell (`fine_volumes_near`) for the cover grid, which removed visible squares 128 m across. The meshes plugin uses them in two ways:
 
-- **Ray scene.** The boxes (at most 4096 volumes) are appended to the top-level acceleration structure so that sun rays pass through them.
 - **Cover grid** (`canopy_cover`, 256 by 256, `canopy_cover_radius` 4000 m).
 - **Sky occlusion pass**, which darkens the floor's sky light with an indirect-occlusion target (`canopy_sky_occlusion`, 1). It needs hardware ray tracing.
 
-The return of light from the canopy is modelled by `canopy_return_model` (`canopy` or `crown`), with leaf reflectance of (0.06, 0.12, 0.05), transmittance of (0.03, 0.09, 0.01) and `canopy_crown_leaf_area` 4. `ray_tracing.volume_density_scale` scales volume density. Canopy boxes replace entity geometry for sun rays; when a sun-range change once stopped them shading the sun, crowns lost all canopy shade, so verify this in the editor after changing ray settings.
+The return of light from the canopy is modelled by `canopy_return_model` (`canopy` or `crown`), with leaf reflectance of (0.06, 0.12, 0.05), transmittance of (0.03, 0.09, 0.01) and `canopy_crown_leaf_area` 4. The boxes are not in the ray-traced scene: the sun reads the crowns from the cover grid at a distance and from the shadow maps nearby. After changing ray settings, verify in the editor that the crowns still shade the ground.
 
 Global illumination probes were tried for stored plants and gave no measurable gain for several milliseconds.
+
+## Plants in reflections and bounced light
+
+A stored plant is not an entity, so the ray-traced scene does not hold its mesh. Each stored plant within `ray_tracing.plant_radius` (1000 m; 0 leaves them out) is in that scene as three crossed triangles that read the pictures of its impostor. A ray that meets one receives the plant's colour, normal, roughness, transmission and occlusion, and passes through where the picture has a hole. The plants of one cell form one group, and the top-level structure holds the nearest 4096 groups.
+
+Three limits follow from this:
+
+- A plant needs an impostor to be seen by rays.
+- The cards do not sway in the wind.
+- Only rays that ask for every caster, which are those of reflections and bounced light, meet the cards. Shadow rays do not.
+
+The cost was measured on an RTX 4090 with 518,400 rays of each kind and trees in every direction:
+
+| Plants within | Plants | Memory | Bounced light | Mirrors | Mirror rays that hit |
+|---|---|---|---|---|---|
+| 250 m | 15,720 | 9 MB | 0.66 ms | 0.74 ms | 78 % |
+| 500 m | 39,300 | 17 MB | 0.67 ms | 1.03 ms | 88 % |
+| 1000 m | 146,720 | 55 MB | 0.71 ms | 1.21 ms | 97 % |
+| 2000 m | 550,200 | 197 MB | 0.57 ms | 1.18 ms | 99 % |
+| 4000 m | 2,103,860 | 746 MB | 0.67 ms | 1.07 ms | 99 % |
+
+The time of a ray hardly depends on the radius. Memory and build time grow with the area.
 
 ## Leaves and grass
 
