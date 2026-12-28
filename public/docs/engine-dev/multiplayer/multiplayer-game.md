@@ -360,7 +360,7 @@ A large world can be split across several servers. The ground is cut into **zone
 <project>-server --zones zones.json --zone east --world east.world
 ```
 
-All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
+All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A cut can be across x, y or z. A cut across y divides the world by height: a thing that rises more than 4 m above it goes to the zone above. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
 
 ### How zones work
 
@@ -391,7 +391,7 @@ All three processes also need the same secret of at least 16 characters, given w
 - Such a world stays in its level: **Open Level** is refused. A sublevel that is shown must not contain objects that a zone decides.
 - The zones in the zones file are fixed. A store knows which ground it was made for and refuses a different map. For zones that change with the load, see the next section.
 
-Not built: a trade across an edge as one step, one game state shared by all zones, and copies of players or controllers across the edge of what everyone sees.
+Not built: a trade across an edge as one step, one game state shared by all zones, copies of players or controllers across the edge of what everyone sees, and zones that follow a planet. The zones file can already describe those under `frames`, but servers refuse such a file.
 
 ## Zones that split and join with the load
 
