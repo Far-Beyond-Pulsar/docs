@@ -49,7 +49,7 @@ A pixel drawn through a chain carries its remap in the surface tag. Mesh materia
 
 ## Water reflections are not portals
 
-Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every render feature that draws in capture slots appears in it, but voxel terrain does not draw secondary views yet. Captures run no temporal history and no exposure of their own. The capture renders only while a placed water volume is in the view frustum, at `project.water.reflection_scale` (0.25 to 1.0, default 0.5) of the internal size, within `rendering.capture_depth` and `rendering.max_captures`.
+Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every render feature that draws in capture slots appears in it, voxel terrain included. Captures run no temporal history and no exposure of their own. The capture renders only while a placed water volume is in the view frustum, at `project.water.reflection_scale` (0.25 to 1.0, default 0.5) of the internal size, within `rendering.capture_depth` and `rendering.max_captures`.
 
 ## Limits
 

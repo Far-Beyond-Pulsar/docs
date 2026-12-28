@@ -1,0 +1,162 @@
+---
+title: "Voxel terrain"
+description: "Worlds made of small blocks that can be dug anywhere: how to add one, how edits are saved, how scripts and physics use it, how it is drawn and what its limits are."
+order: 41
+lastUpdated: "2026-12-28"
+---
+
+A **voxel** is a small cube of material, and voxel terrain is ground made of voxels. Every part of it can be dug, built on and painted, both in the editor and while the game runs. A world can be a flat plane, an endless plane or a whole planet the size of the Earth, with voxels between 0.1 m and 1 m wide. This page explains how to add such a world, how it fits into the engine and where its limits are. The code is in the plugin `pulsar.voxel`.
+
+A planet of this size cannot be stored as voxels. The terrain instead keeps a **recipe** and a list of **edits**. The recipe is a few settings from which the engine works out what lies at any place. The edits are what was dug and built. The graphics card makes the voxels near the camera from both, and nothing has to be loaded for the rest.
+
+## Add a world in the editor
+
+The first menu of the level toolbar has two tool modes for voxels. **Terrain** creates worlds, and **Voxel Sculpt** changes them.
+
+1. Choose **Terrain** and click one of the eight ready-made worlds. The editor adds the ground with its sky, sun, haze, plants, wind and look, and moves the camera over it. One undo takes all of it back.
+2. If the panel shows **Add Ground Textures**, click it to download the textures of the ready-made worlds. Until then the ground has plain colours.
+3. To put a second planet in the sky of the first, use **Add a Planet**. It has its own ground, gravity and air. **Add Asteroids** adds a field of 500 rocks that can be dug.
+
+A level has one sky, sun and wind. A new world from step 1 therefore replaces the ones in the level.
+
+### Sculpt it
+
+**Voxel Sculpt** has the tools **Dig**, **Build**, **Paint**, **Flatten** and **Smooth**. The brush is a sphere, a cube or a single block. Hold **Shift** to swap Dig and Build. One stroke is one undo step.
+
+## The terrain component
+
+`VoxelTerrainComponent` describes the whole world. The world is centred on its object, which can be moved, turned and parented. The object's scale has to be the same along all three axes.
+
+| Category | What it holds |
+|---|---|
+| World | The shape (`Sphere`, `Plane` or `InfinitePlane`), its size, the voxel size and the surface |
+| Generation | The generator and the seed |
+| Features | What grows and lies on the ground, such as trees, bushes, boulders and arches |
+| Environment | The planet's gravity and how far it reaches, and its air |
+| Materials | The terrain's own materials, the shapes of its blocks and how strong the colours vary |
+| Editing | Whether the ground can be dug |
+| Falling | Whether loose pieces fall, how large they may be and how long they stay |
+
+The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same edits. Smooth ground is drawn and walked on as a rounded surface.
+
+### The layers of the ground
+
+The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters and rivers. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
+
+### Materials and block shapes
+
+A voxel holds a number from 0 to 127. The number 0 is air, 1 to 28 are built-in materials with names, and 29 to 127 are free for the level. An entry in `materials` gives a number a colour or a `.material` for its top, sides and bottom.
+
+In a world of blocks, a block can also be a slab, stairs, a panel or a post. Each shape takes a number of its own from the list, counted down from 127. Do not change an entry that blocks were already built with, because those blocks would change too.
+
+## How edits are saved
+
+Each edit is a brush: a sphere or a cube, with a place, a size, a material and what it does. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
+
+Edits belong to the shape, size and voxel size of the world they were made in. If you resize a world, its edits are set aside, and they return when the old size does. The scale of the object multiplies these sizes, so a change of scale sets the edits aside as well. The seed, the layers and the features can change under them.
+
+## Use it from a script or a Blueprint
+
+The terrain's methods take positions in world metres. The table shows the most used ones.
+
+| Method | What it does |
+|---|---|
+| `get_block(x, y, z)` | The material of the block there, 0 for air |
+| `set_block(x, y, z, material)` | Places a block. Material 0 removes it |
+| `fill_sphere(x, y, z, radius, material)`, `fill_cube(x, y, z, half_size, material)` | Fills or clears a volume |
+| `set_block_shape(...)` | Places a slab, stairs, corner stairs, a panel or a post, turned as you say |
+| `raycast_distance(...)` | Distance to the first solid block, or -1. It runs at once, so use it for short rays |
+| `cast_ray(...)`, `ray_distance(ticket)` | The same without holding up the game. The answer comes about a frame later: -1 means nothing was hit, -2 that it is not ready |
+| `is_world_ready()` | Whether the world has been built as described |
+
+The terrain raises the events `block_broken`, `block_placed` and `block_material_changed` ([component events](/docs/engine-dev/scene-data/component-events)). A small edit raises one event for each block. A large one reports regions, each with a `count` of blocks.
+
+An `AsteroidFieldComponent` has methods of its own, such as `dig_rocks`, `fill_rocks` and `rock_ray`.
+
+The plugin's page [Voxel worlds in a level](https://github.com/Far-Beyond-Pulsar/Plugin_Voxel/blob/main/docs/voxel-system.md) lists every method.
+
+### In a multiplayer game
+
+Only the server digs. All players see its edits, including those who join later. On a player's machine the methods that change the ground return an error. To let players dig, give their character an event that runs on the server and dig there. The server must check what the player sent: how far away the place is, how large the hole is and how long ago the last one was.
+
+## What other systems see
+
+The plugin tells the rest of the engine about its ground through shared contracts, so no other system knows what a voxel is.
+
+- **Physics** collides with the drawn surface, blocks and smooth ground alike. After a dig, the new surface is ready a few milliseconds later. A body waits for ground that has not been read yet, and does not fall through it.
+- **NPCs** walk on the ground, around its trees and rocks, and find new ways when it is dug ([NPCs](/docs/engine-dev/gameplay/npcs)).
+- **Gravity** of a planet pulls towards its centre. Characters, bodies and cameras take their "up" from it.
+- **Fluids** stand on the ground and run into holes.
+- **Sound and impacts** learn what the ground is made of at each place.
+
+### Pieces that fall
+
+When a dig cuts something off, such as a tree or a ledge, that piece falls while the game runs. It becomes a physics body with the weight of its materials, and it can be dug as well. The level saves where it came to rest. Very small pieces, under 8 voxels, vanish after 1.5 seconds. A piece larger than the largest size that the component allows stays where it is. Nothing breaks under its own weight, so a thin bridge holds for as long as it is attached.
+
+## How it is drawn
+
+The world is divided into **chunks** of 64 by 64 by 64 cells. Near the camera, a cell is one voxel. Farther away, each level of detail doubles the width of a cell, so a chunk seen from orbit spans hundreds of kilometres.
+
+For each frame, the plugin does the following:
+
+1. A planner on its own thread decides which chunks are needed. A chunk is split into finer ones while its cells would cover more than one pixel. What fills most of the view and is most too coarse comes first, and ground hidden behind hills comes later. The planner also looks ahead to where the camera is going to be in half a second.
+2. The graphics card makes the missing chunks from the recipe and the edits, within a time budget. Until a finer chunk is ready, the coarser one stays, so there is never a hole.
+3. The boxes of the chunks are drawn. Inside each box, a ray for each pixel steps through the voxels to the first solid one.
+4. The hits go into the G-buffer. From there on, the renderer lights the ground like any mesh.
+
+The graphics card and the processor work out the same ground from the same recipe, so they agree exactly on which cells are solid. What you see is therefore what physics and scripts find. On smooth ground the rounded surface differs a little: rays from scripts agree with the picture to a sixteenth of a cell, and the surface for physics to about 2 cm with voxels of 10 cm. Code that changes the generator has to keep this true, so it uses whole numbers only.
+
+[Bounced light](/docs/engine-dev/rendering/bounced-light), reflections and [shadows](/docs/engine-dev/rendering/shadows) follow rays through the same chunks. This needs no ray tracing hardware.
+
+## Settings
+
+The page **Voxels** in the project settings (group `voxels`) holds what a computer can afford, while the component holds what the world is.
+
+The table leaves out four that only fine-tune shade and sun shadows.
+
+| Setting | Key | Default | Meaning |
+|---|---|---|---|
+| Detail (pixels a cell) | `lod_pixels` | 1 | How many pixels a cell may cover before a finer level is wanted. A smooth world uses twice this. Raise it for speed |
+| View Distance (km) | `view_distance_km` | 400 | How far chunks are planned on a plane. On a planet the horizon is the limit |
+| Prefetch | `prefetch_seconds` | 0.5 | How far ahead the camera's motion is followed |
+| Footprints per Frame | `footprints_per_frame` | 256 | The most columns of chunks started in a frame |
+| Generation Budget (ms) | `generate_ms` | 3 | Time on the graphics card for new chunks in each frame at 60 frames per second. It is scaled to the real length of a frame. 0 means no limit |
+| Frame Budget (ms) | `frame_ms` | 0 | Time that a frame may take in all. 0 means the time between two pictures of the display |
+| Voxel Memory | `memory_mb` | 2 GiB | The most video memory for chunks |
+| Sky Occlusion Quality | `sky_rays` | 4 | Rays for the shade under overhangs, cast where GI does not already give it |
+
+If a view needs more chunks than the memory holds, all cells become a little larger. Nothing goes missing. A change of **Voxel Memory** makes the worlds again and keeps their edits.
+
+## Find out what it is doing
+
+Start the editor with the environment variable `PULSAR_VOXEL_STATS=1`. It then writes a line that starts with `VOXEL_STATS` to `engine.log` twice a second. If `waiting` stays above 0 while the camera stands still, new chunks do not keep up.
+
+In the profiler, look for the scopes that begin with `VoxelChunks`.
+
+## Where the code is
+
+The plugin is in `plugins/vendor/voxel`.
+
+| Crate | Folder | Contents |
+|---|---|---|
+| `helio-voxel-data` | `api/` | The edits and their files, which other plugins may read |
+| `helio-voxel-world` | `world/` | The ground itself: grid, generators, edits and questions about them. It uses no graphics card |
+| `helio-pass-voxel-planet` | `feature/` | The planner, the making of chunks and their drawing |
+| `voxel_component` | `component/` | The components, their methods and the ready-made worlds |
+| `voxel_editor` | `editor/` | The tool modes and inspectors |
+| `voxel_plugin` | `.` | The registration of the plugin |
+
+The projects `voxel_planet`, `voxel_building`, `voxel_falling`, `voxel_asteroids` and others in `assets/examples` show one thing each. To build and open one, run `just example voxel_planet`.
+
+The design is written down beside the code. Start with [the renderer's README](https://github.com/Far-Beyond-Pulsar/Plugin_Voxel/blob/main/feature/README.md) and [the chunk octree](https://github.com/Far-Beyond-Pulsar/Plugin_Voxel/blob/main/feature/docs/chunk-octree.md).
+
+## Known limits
+
+- The first start after an install, an engine update or a driver update can take up to a couple of minutes, because the shaders of the generator have to be compiled. The ground appears when they are ready. Later starts take some seconds.
+- A player's own dig shows only after the server has answered. In a game that is split into [zones](/docs/engine-dev/multiplayer/multiplayer-game), edits are not sent to the players.
+- After a dig wider than 512 cells, the terrain does not look for loose pieces.
+- Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
+- A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
+- Smooth worlds have no block shapes, and asteroids are always made of blocks.
+- A level has one sun direction, so the sun is overhead at only one place of a planet.
+- The Forward pipeline does not draw voxel terrain.
