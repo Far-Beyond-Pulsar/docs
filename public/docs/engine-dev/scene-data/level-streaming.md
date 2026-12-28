@@ -13,10 +13,28 @@ Streaming is chosen per level in its `world_settings`, shown in the World Settin
 | Key | Default | Meaning |
 |---|---|---|
 | `level_streaming` | `false` | Whether this level streams. |
-| `streaming_cell_size` | 64 m | The side of the smallest cell. |
-| `streaming_load_range` | 256 m | How near a source must be to bring in a smallest cell. |
+| `streaming_cell_size` | 64 m | The side of the smallest cell, or `auto`. |
+| `streaming_load_range` | 256 m | How near a source must be to bring in a smallest cell, or `auto`. |
 
 Values below 1 m or non-finite values fall back to the defaults.
+
+### Sizes the engine picks
+
+An empty field in World Settings is stored as `auto`, and the engine picks that size from the level's objects:
+
+- With both empty, it takes the largest cells of 64, 128 or 256 m that have at most about 2,000 objects in range over most of the land. The range is four cells.
+- With only the range empty, the range is four of the given cells, and never under 256 m.
+- With only the cell size empty, the cells are a quarter of the given range.
+
+The same file always gives the same sizes, on every machine, and the log names them. New levels start with `auto`. A level without a value has the defaults above, so that it plays as it always did.
+
+Most of the land decides, so a very dense town in a wide country may load nearly whole. Give such a level numbers.
+
+### A range for one object
+
+**Load Range** in the Properties panel, beside **Always Loaded**, is how near a source must be to bring in that object, in metres. Use it for a tower that has to be seen from further away than the houses around it. It is stored as `load_range` in the object's `props`, and goes for everything under the object that sets none itself.
+
+The range is rounded up to the level's own range, doubled or halved a number of times, and is never less than an eighth of it. A large object or a sound still comes in from as far as its size or its reach asks for. Objects that come and go together take the furthest range among them.
 
 ## Which objects may stream
 
@@ -104,6 +122,8 @@ A running game writes a shorter answer to its log when it loads a level: how man
 Each unit is a sphere built from its objects' reaches under their world transforms. It goes to grid level `k`, the first level whose cell size `cell_size * 2^k` is at least its diameter, in the cell that holds its centre. A cell is wanted when a source is within `load_range * 2^k` of its box, and released when every source is beyond 1.15 times that distance. Larger objects therefore appear from proportionally further away, so what pops in has about the same size on screen.
 
 A source that moves also wants what it will be near in the next two seconds, or for longer when cells usually take longer to arrive, but never further ahead than its load range. The game measures the speed of the camera, the view target and the players' characters over a quarter of a second, and counts what two measurements in a row have in common. A teleport or a cut to another camera is in one of them only, so nothing is loaded along the way there. Code that adds a source gives its `velocity` itself.
+
+On a planet or another large moving space, the speed is taken over its ground. In a space that is smaller than the load range, such as a train, it is the speed in the level.
 
 The sources are the renderer's asset focus, the camera the player looks through and what [code asks for](#asking-for-a-place). After the frame's scripts, each tick does the following:
 
@@ -226,9 +246,11 @@ Layers work in a level that does not stream too: only they come and go in it. A 
 
 An object whose class [does not stream](#which-objects-may-stream) stays in the world also when its layer is off. In a multiplayer session a layer that the server turns on or off is so for every player, also for one who joins later. What a client's own script turns on or off is so only on that machine, until the server says something else of the same layer. In a world of several zones it is so in all of them: the servers tell each other, and what was set last holds, also for a server that was away.
 
+`is_layer_ready` waits for everything else that is streaming in, too. It is also true when a part of the layer could not be read; the log says which.
+
 ## In Play in Editor
 
-Play in Editor normally adopts the editor's world, with the open level already in it. When the open level streams, `PieSession::new` takes the level out of that world before anything of it plays (`TickLoop::take_out_streaming_level`) and requests it like any other level. It is read from the Play snapshot, `target/pie/play.level`, so unsaved edits are included, and it starts around the editor camera. As in a packaged game, the game ticks without a level for the moment the snapshot is being read.
+Play in Editor normally adopts the editor's world, with the open level already in it. When the open level streams or has layers, `PieSession::new` takes the level out of that world before anything of it plays (`TickLoop::take_out_streaming_level`) and requests it like any other level. It is read from the Play snapshot, `target/pie/play.level`, so unsaved edits are included, and it starts around the editor camera. As in a packaged game, the game ticks without a level for the moment the snapshot is being read.
 
 Stop restores the editor's world from the undo snapshot taken before Play, so the editor gets its whole level back whatever was streamed out or changed.
 
@@ -261,6 +283,7 @@ What the server replicates is outside of streaming on both sides. An object that
 | Where the cells are, the sources and the moving spaces | `engine_backend::scene::level_streaming::grid`; `pulsar_scenedb::stream` decides |
 | How fast the players move | `pulsar_game::tick::levels::pace` |
 | Sources and readiness, cell events | `engine_backend::scene::level_streaming::sources` and `events`; for scripts `pulsar_game::scripting::streaming_natives` |
+| The sizes the engine picks, and the range of one object | `engine_backend::scene::level_streaming::plan::sizes` and `plan::range` |
 | Which objects go together | `engine_backend::scene::level_streaming::plan::groups` |
 | What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
