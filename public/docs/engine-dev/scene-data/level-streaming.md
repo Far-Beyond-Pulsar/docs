@@ -52,10 +52,12 @@ This reach is in metres, because a collider does not follow its object's scale. 
 
 | Component | Streams when |
 |---|---|
-| `ColliderComponent` | It is a box, sphere, capsule, cylinder or cone and not a trigger. Its reach is its shape's, with its offset. |
+| `ColliderComponent` | It is not a trigger. The reach of a box, sphere, capsule, cylinder or cone is its shape's, with its offset. A convex hull or triangle mesh that is made of what its object shows goes as far as that and what is under it. |
 | `RigidBodyComponent` | Its body type is Static. A dynamic or kinematic body stays, and its colliders and children stay with it. |
 
-A convex hull or triangle mesh collider keeps its object in the world. It is built from meshes that are still loading when the object arrives, so it could not be solid in time. A trigger stays because kinematic objects can enter it wherever the viewer is.
+A convex hull or triangle mesh collider is made once every object under it has its components. Until its meshes are loaded, bodies wait at its place. After 20 seconds it is made of what is there, and made again when the rest is loaded. What another mesh collider under it is made of is not part of it. Its object stays in the world when nothing says how far what it shows goes.
+
+A trigger stays because kinematic objects can enter it wherever the viewer is.
 
 A class without a reach says what it is with `role`:
 
@@ -284,7 +286,6 @@ Two other causes of single slow ticks were the indexes that find objects by id a
 
 ## Not built
 
-- Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
 - Loading a saved game or a zone of a server from the cells of a package ([level files](/docs/engine-dev/scene-data/level-files)): both read the whole level.
 - Letting a changed unit leave in a multiplayer session or a kept world. It stays in the server's world instead, which is how a client that joins late hears what changed.
 - One merged stand-in for a whole cell, which meshes without impostors would need. Shadows from stand-ins.

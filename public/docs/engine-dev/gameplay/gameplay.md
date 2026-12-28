@@ -306,7 +306,7 @@ There are no Blueprint helper nodes such as Get Control Rotation, Get Actor Forw
 A `ColliderComponent` with the shape `TriangleMesh` (or `ConvexHull`) and an empty `mesh` field is built from the geometry that its object shows **and that of every object under it** (`physics_plugin/src/components/collider_geometry.rs`). One collider on a level folder therefore makes everything in it solid. It reads the engine's content geometry (`content_triangles`, which meshes register), places each object's triangles through the hierarchy (`world_matrix_of`), and builds the shape on the physics thread. For the Bistro level, that is 2.8 million triangles in 0.8 s.
 
 - The simulation does not start while such a collider's level is still loading assets (`holds_for_geometry`, capped at 30 s), because the packaged game streams meshes in after play begins.
-- Geometry that appears later (a sublevel, or a streamed or spawned mesh) does not rebuild the collider until the collider itself changes, and a mesh named by path in `mesh` is not simulated.
+- In a level that streams, the collider waits for what is under it to arrive and load ([level streaming](/docs/engine-dev/scene-data/level-streaming)). Other geometry that appears later (a sublevel or a spawned mesh) does not rebuild it until the collider itself changes, and a mesh named by path in `mesh` is not simulated.
 - Every triangle collides, including foliage.
 
 ## Input latency
