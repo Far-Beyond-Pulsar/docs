@@ -51,7 +51,7 @@ Three refinements keep the cut stable and affordable:
 - **Crowded meshes.** A mesh with far more triangles than pixels it covers (a tree, typically) has its errors counted by less, down to `plant_detail`. The measure (`helio_vg_format::crowding`) is read from the hierarchy when the asset is registered. Measured on a GPU cull of 60 firs, this reduced 3.5 million triangles to 1.2 million.
 - **Budget.** When a bin would overflow, the cull raises its error threshold until the cut fits, small instances first, so clusters are not dropped arbitrarily.
 
-The traversal is one dispatch for each phase. Its workgroups stay alive until no work is left: each works on its own list of jobs, and shares part of it when others have none. Work spreads from a single job at the root of the instance tree, so every frame pays for filling the workgroups before most of them have anything to do.
+The traversal is one dispatch for each phase. Its workgroups stay alive until no work is left: each works on its own list of jobs, and shares part of it when others have none. The walk of the instance tree starts six levels below its root, from up to 64 nodes at once, because work that starts from one job needs many steps to reach every workgroup. The levels that are skipped are not tested: one step tests 64 nodes as fast as one. A workgroup that holds more jobs than its next step can test hands on all the others. Every frame still pays for the steps in which the work spreads through the levels inside each mesh.
 
 ### The overdraw valve
 
