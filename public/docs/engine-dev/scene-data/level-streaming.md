@@ -26,7 +26,7 @@ An empty field in World Settings is stored as `auto`, and the engine picks that 
 - With only the range empty, the range is four of the given cells, and never under 256 m.
 - With only the cell size empty, the cells are a quarter of the given range.
 
-The same file always gives the same sizes, on every machine, and the log names them. New levels start with `auto`. A level without a value has the defaults above, so that it plays as it always did.
+The same file always gives the same sizes, on every machine. The empty field shows the size that was picked for the level as it was last saved, such as "Automatic: 128 m", and the log names it too. New levels start with `auto`. A level without a value has the defaults above, so that it plays as it always did.
 
 Most of the land decides, so a very dense town in a wide country may load nearly whole. Give such a level numbers.
 
@@ -234,7 +234,7 @@ While the level is split into cells, on the worker, the maker is shown every com
 
 A layer is a named set of objects that a script turns on and off, such as a burnt variant of a village. An object is in the layer that its **Layer** field in the Properties panel names, with everything under it. A layer that is off is out of the world wherever the viewer is, and what play changed in it comes back with it.
 
-A layer is on when the level starts, unless **Layers Off at Start** in the World Settings lists it. The list has commas between the names. Scripts use:
+A layer is on when the level starts, unless **Layers Off at Start** in the World Settings lists it. The list has commas between the names. The button beside it lists the layers that objects of the open level name, and marks a name in the text that none of them has. A layer that only a closed region has is not listed. The **Layer** field of an object has the same list. Scripts use:
 
 | Function | What it does |
 |---|---|
