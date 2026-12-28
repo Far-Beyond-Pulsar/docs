@@ -20,15 +20,23 @@ pulsar new-package <folder> --id <id>
 pulsar check-package <folder>
 ```
 
-Each command works on the current folder, or on `--project <dir>`. Only public repositories work.
+Each command works on the current folder, or on `--project <dir>`.
 
 To see what a package holds before you add it, run `pulsar inspect`. It downloads the package into the app data cache and prints the versions that would change, the size, and for each plugin its crates, the build scripts they run and the contracts it needs. It adds, builds and runs nothing. The crates that the plugin's own crates need in turn are not in this list, because only Cargo can find them. `pulsar add --with-code` prints those.
+
+## Private repositories
+
+A package can be in a private repository that you may read. The engine keeps no password and has no sign-in of its own. It uses the one that git has for `https://github.com`, for example from Git Credential Manager, from the macOS keychain or from `gh auth setup-git`. If git can open the repository on your computer, so can the engine. Git must be installed.
+
+The engine first asks GitHub without a sign-in. Only when GitHub refuses does it run `git credential fill`, and git may then open its own window for you to sign in. GitHub gives the same answer for a repository that does not exist, so a mistyped name can open that window too. The name and password go to `github.com` only, for the repository and for its Git LFS objects. If GitHub does not accept them, the engine tells git to forget them, as git does itself, and the next try asks again.
+
+Everyone who opens the project needs access to the repository. For someone without it, the package stays "not downloaded" and the message says that git has no sign-in for it. A build machine needs a credential helper or `GIT_ASKPASS`, because the engine never asks in a terminal.
 
 ## In the Extensions window
 
 Packages are listed first, before the engine's plugins: those the project asked for, then those they brought in. Each row shows the version, the repository and the state: installed, not downloaded or update available.
 
-- **Show details first**, on the add form, finds the commit that an add would start from (by the release tags, or the commit you gave), reads its `pulsar-package.toml` and `README.md` from `raw.githubusercontent.com` and shows them as plain text. No file of the content is downloaded and the project does not change. What is added is decided again from the downloaded files.
+- **Show details first**, on the add form, finds the commit that an add would start from (by the release tags, or the commit you gave), reads its `pulsar-package.toml` and `README.md` from `raw.githubusercontent.com` and shows them as plain text. No file of the content is downloaded and the project does not change. A private repository is fetched into the app data cache instead, so that the sign-in goes to `github.com` only. What is added is decided again from the downloaded files.
 - **Add** takes a repository and, if you want, a version, a commit, a folder or a package id. **Download and review** fetches the package into the app data cache and shows its files, their sizes and what it needs. The project changes only when you confirm.
 - **Check for updates** reads the release tags of the listed packages. It downloads no files.
 - **Change version**, in a listed package's details, takes any released version, also of another major version. A downgrade is allowed. If another package needs a higher version, that one is used and the review says so.
@@ -184,7 +192,7 @@ The dependency lists hold what the package's own manifests name. What those depe
 
 ## Large files (Git LFS)
 
-A package may keep large files in Git LFS. The engine recognises a pointer file and asks the repository's LFS server over HTTPS for the object, without credentials. Each object must have the SHA-256 and the size that its pointer names. The size counts towards the same limits as any file. Objects are kept in the app data cache. GitHub limits the LFS bandwidth of a repository, so a much-used package can stop downloading until the limit resets.
+A package may keep large files in Git LFS. The engine recognises a pointer file and asks the repository's LFS server over HTTPS for the object, with git's sign-in only if the repository is private. Each object must have the SHA-256 and the size that its pointer names. The size counts towards the same limits as any file. Objects are kept in the app data cache. GitHub limits the LFS bandwidth of a repository, so a much-used package can stop downloading until the limit resets.
 
 ## Choosing versions
 
@@ -225,7 +233,6 @@ The network is used by `add`, `update` and `remove` when a version is not yet do
 ## What is not there yet
 
 - Loading a package's plugin in an editor that was installed without the engine sources.
-- Private repositories.
 - Finding packages in the registry (the Browse tab).
 - A `packages_search` agent tool, which needs the registry.
 - Cooking only the package files a game reaches. A packaged game ships every file of every package.
@@ -235,4 +242,4 @@ If a repository is deleted, a machine without the files cannot get them, and the
 
 ## How far this is tested
 
-The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. `path` packages and the listing of plugin packages have not been compiled or run. Adding and allowing a package with plugins, recording its crates, leaving it out and allowing it for one run are covered by tests against a small stand-in engine, with a stand-in for crates.io. So is `pulsar inspect`. The warning about another host is covered by tests of the text, and was not looked at in the window. In the editor on Windows, one package with a plugin and one crate from crates.io was reviewed, allowed and built into a game from the Build window. After that crate changed to another version, the next build left the plugin out and the Problems panel named the package. That package came from a repository on the same computer, not from GitHub. Building a package's plugin for the editor has not been tried, nor have the restore checks, content packages in the editor, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. `path` packages and the listing of plugin packages have not been compiled or run. Adding and allowing a package with plugins, recording its crates, leaving it out and allowing it for one run are covered by tests against a small stand-in engine, with a stand-in for crates.io. So is `pulsar inspect`. Signing in with git is covered by a test against a small git server that asks for a name and password. It was not tried with a private repository on GitHub, and Git LFS in a private repository is not tested at all. The warning about another host is covered by tests of the text, and was not looked at in the window. In the editor on Windows, one package with a plugin and one crate from crates.io was reviewed, allowed and built into a game from the Build window. After that crate changed to another version, the next build left the plugin out and the Problems panel named the package. That package came from a repository on the same computer, not from GitHub. Building a package's plugin for the editor has not been tried, nor have the restore checks, content packages in the editor, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
