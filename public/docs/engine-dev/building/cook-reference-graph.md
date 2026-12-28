@@ -23,6 +23,8 @@ Validation links classes the same way the game does: it runs each plugin's game-
 
 **Assets** are found by walking cooked levels and prefabs. A string is treated as an asset reference when its key is in `ASSET_KEYS` (`crates/core/pulsar_package/src/cook.rs`), ends in `_asset`, or its value has an asset file extension. References inside assets (a material's textures, a mesh's materials, an animation graph's clips) are followed only as far as the specific cook handlers do, so an asset that nothing names directly may be left out.
 
+**Files of packages** (`plugins/<package id>/`) all ship at first, because a script may name any of them. The project setting **Ship Only Used Package Files** (Project Settings > Game, `only_used_package_files` in `Pulsar/project.json`) treats them like the project's own files instead: only the assets that the walk above reaches ship, and the game then has each of them once, under `assets/`. With the setting off, a package file that a level uses ships twice, as the package has it and as it was cooked.
+
 ## Not built: a full reference graph
 
 The planned design replaces the guessing with a graph. Nothing of it exists in code yet (there is no `ReferenceExtractor` and no `graph.json`).
