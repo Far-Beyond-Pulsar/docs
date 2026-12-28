@@ -71,7 +71,7 @@ A `Transform` stores its angles in 32 bits. On something as large as the Earth, 
 
 A frame can be moved in two ways, and the last one in a tick counts:
 
-- **`set_pose`** puts the frame somewhere with a velocity and a spin, and the frame goes on from there by itself. Use this for a planet that turns or a moon that circles.
+- **`set_pose`** puts the frame somewhere with a velocity and a spin, and the frame goes on from there by itself. Use this for a planet that turns. The way of a frame is a straight line, so a moon that circles needs a new pose every tick, or a parent frame that spins.
 - **Writing the owner's `Transform`**, as a script, a physics body or the editor does. The velocity and spin are then measured from one tick to the next. They are noisy, and a jump counts as speed for one tick. A frame that nobody writes any more stands still.
 
 The `Transform` of a frame is only its rounded pose, so do not build a frame's matrix from it. Use these functions instead:
@@ -92,7 +92,7 @@ A frame has a key, which `frame_key` works out from the id of its object. It is 
 
 ### Frame time
 
-Frames move in game time (`frame_time`). It starts at 0 with a new game and stands still while the game is paused or a level is loading. A host whose clock is shared with other machines calls `TickLoop::set_frame_time` before each tick. Time never goes back: when the shared clock is behind, the frames wait for it. The log says so once if it is more than a second behind.
+Frames move in game time (`frame_time`). It starts at 0 with a new game and stands still while the game is paused or while the objects of a level come into the world. A host whose clock is shared with other machines calls `TickLoop::set_frame_time` before each tick. Time never goes back: when the shared clock is behind, the frames wait for it. The log says so once if it is more than a second behind.
 
 A game that goes on, or one that joins others, calls `TickLoop::start_frame_time` with the time and the poses it kept (`keep_frames`). It may do this before, during or after the load of the level. The frames get their poses once the level's objects are under their parents and before the surroundings are chosen. Two rules apply:
 
