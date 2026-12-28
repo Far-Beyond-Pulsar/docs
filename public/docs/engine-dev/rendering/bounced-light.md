@@ -71,9 +71,9 @@ A reflection ray leaves a surface in the direction in which it mirrors. The plug
 - If the last frame showed that place, the ray takes its colour from there. The reflection is then as sharp as the screen, and it is also cheaper.
 - Otherwise the radiance cache lights the place. This is why objects behind the camera show in a mirror.
 
-The denoiser then smooths the result. A surface rougher than **Reflection Roughness Limit** sends no ray and takes the probes' light along its reflection. Reflections are traced only in the main view and only by the deferred pipeline.
+The denoiser then smooths the result. A surface rougher than **Reflection Roughness Limit** sends no ray and takes the probes' light along its reflection. The change is gradual and starts at three quarters of the limit. Reflections are traced only in the main view and only by the deferred pipeline.
 
-By default a ray ends at the first surface it meets, so a mirror seen in a mirror shows the light of the probes. **Reflection Bounces** lets the ray go on for up to three more surfaces, and each step costs up to one more ray per traced pixel.
+By default a ray ends at the first surface it meets, so a mirror seen in a mirror shows the light of the probes, unless the last frame showed that mirror. **Reflection Bounces** lets the ray go on for up to three more surfaces, and each step costs up to one more ray per traced pixel.
 
 If screen-space reflections and planar reflections are both on, no place is left for traced reflections. They then turn off, and the log says so.
 
@@ -87,7 +87,7 @@ All settings are on the page **Global Illumination** in the project settings, in
 | GI Probe Spacing | `probe_spacing` | 0, which means 0.5 m | Distance between the finest probes. Use 1 m for open ground, where reach matters more than detail |
 | Radiance Cache Size | `radiance_cache_slots` | 0, which means 18 | Slots as a power of two, from 12 to 24. The default of 262,144 slots takes about 40 MiB |
 | Radiance Cache Rays | `radiance_cache_rays` | 0, which means 32,768 | The most rays per frame that light cells. More rays settle a moving view sooner |
-| Radiance Cache Cell Angle | `radiance_cache_cell_angle` | 0, which means 40 | Size of a cell as seen from the camera, in thousandths of its distance |
+| Radiance Cache Cell Angle | `radiance_cache_cell_angle` | 0, which means 40 at the default cache size | Size of a cell as seen from the camera, in thousandths of its distance. At 0, a cache with more slots has smaller cells |
 | GI Quality | `quality` | `pixels_16` | See [Choose a quality](#choose-a-quality) |
 | Pixel Hit Light Samples | `pixel_hit_samples` | 4 | Lights compared at the end of a pixel's ray before one of them gets the shadow ray |
 | Traced Reflections | `reflections` | `half` | `off`, `half` (one ray for each block of 2 by 2) or `full` |
