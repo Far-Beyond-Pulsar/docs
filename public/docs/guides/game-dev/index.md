@@ -36,6 +36,7 @@ These guides take you step by step through making a game with Pulsar. Screenshot
 ## Driving and physics
 
 - [Physics and collisions](./physics-and-collisions)
+- [Fluids](./fluids)
 - [Input actions and mappings](./input-actions)
 - [Vehicles](./vehicles)
 - [Force feedback from Blueprints](./force-feedback)
