@@ -10,7 +10,7 @@ Game worlds are full of geometry, far more than a graphics card could draw at fu
 
 Start with [Authored mesh LOD](/docs/engine-dev/geometry/lod), which covers the simplest technique: switching to simpler hand-made meshes as objects get farther away. [VG shape fidelity](/docs/engine-dev/geometry/vg-shape-fidelity) then looks at virtual geometry, which simplifies meshes automatically, and measures how closely the simplified result matches the original. [Mesh instance sets](/docs/engine-dev/geometry/mesh-instance-sets) shows how one mesh can be placed millions of times without an object for each copy. Finally, the [Clade editor](/docs/engine-dev/geometry/clade-editor-plan) is where you check how a plant built from repeated parts looks and what it costs.
 
-The [level geometry](/docs/engine-dev/geometry/level-geometry) plugin is different: it covers the rooms, walls and stairs that you model in the level editor itself.
+Two pages cover the ground and buildings of a level. The [level geometry](/docs/engine-dev/geometry/level-geometry) plugin covers the rooms, walls and stairs that you model in the level editor itself. [Voxel terrain](/docs/engine-dev/geometry/voxel-terrain) covers worlds made of small blocks, up to whole planets, that can be dug anywhere.
 
 ## Design and internals
 

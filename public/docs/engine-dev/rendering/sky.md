@@ -50,6 +50,21 @@ The panorama, stars and shooting stars fade according to the brightness of the d
 
 On a planet (`PlanetAtOwner`), a light's elevation is measured from the camera's own horizon, where "up" is away from the planet's centre, so a round planet has a night side and sunrises. A flat ground level (`GroundAtOrigin`) has world +Y as up wherever the camera is. Above the air, the stars and panorama appear regardless of the sun, fading in from 15% to 45% of the way up.
 
+## Clouds in the wind, and the water in them
+
+The clouds drift with the wind of the level, which is a `WindComponent` of the foliage plugin. They move at four times the speed that the wind has near the ground. To give the clouds a wind of their own, turn off `cloud_use_global_wind` and set `cloud_wind`. A level without a wind uses `cloud_wind` as well.
+
+Clouds hold water that a game can take, add to and rain out. The settings below are in the Clouds category of the `AtmosphereComponent`.
+
+| Setting | Meaning |
+|---|---|
+| `cloud_water_g_per_m3` | Grams of water in a cubic metre of cloud. It decides what a cloud gives when it is collected and what it takes to make one. Default 0.3, as in a real cloud. |
+| `changed_clouds_minutes` | Minutes until the clouds are again as if the game had not changed them. A value of 0 leaves them changed. Default 20. |
+| `rain_mm_per_hour` | Rain under clouds without gaps, in millimetres an hour. A shower has 10 and a downpour 50. Default 0, which means that it never rains. |
+| `rain_cloud_cover` | How much of the sky the clouds over a place must hide before it rains there. 0 is none of it and 1 is all of it. Default 0.7. |
+
+Scripts call `cloud_cover`, `cloud_litres`, `rain_at`, `thin_clouds` and `seed_clouds`. Another plugin calls `pulsar_air::clouds`, which does not name the sky. A change reaches at least 200 m around its place, because the weather has no finer detail. Rain is an amount of water that falls. The sky does not draw raindrops. See [fluids](/docs/engine-dev/gameplay/fluids) for how a pond collects it.
+
 ## Clouds at night
 
 The moon is not part of the sky component. It is a directional `LightComponent` with an emitter disk. The clouds add up every directional light, each with its own direction and radiance (`cloud_directional_radiance`), and use the air's irradiance (`sky_table_eval`, also per light) as their ambient light.
