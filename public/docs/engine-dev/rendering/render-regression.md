@@ -105,6 +105,25 @@ just render-regress measure <dir>
 
 This reports the temporal measures of the PNGs in a folder: speckle pixels per frame, temporal deviation, mean change, share of changing pixels and events. Files named `shot_PP_*.png` are grouped by pose, as produced by `voxel_craft`'s `VOXEL_CRAFT_BURST`. This command replaces `voxel_craft`'s `tools/flicker.py`.
 
+## Measuring a camera flight
+
+```
+just render-regress flight <dir>
+```
+
+This compares the pairs of pictures that the editor's `viewport_flight` tool wrote (`moving_NN.png` and `settled_NN.png`; see "Camera flights" on the [MCP server page](/docs/engine-dev/building/mcp)). It prints one line for each pair, and then their mean:
+
+| Value | What it measures |
+|---|---|
+| `bright_share`, `dark_share` | The share of pixels, in clusters of four or more, that are brighter (or darker) in motion than everything within two pixels of them at rest. High values mean noise, or light or shadow that arrives late. An edge that is one pixel off does not count. |
+| `dots_ppm` | How many pixels in a million stand out from the median of the 3 by 3 pixels around them in motion, more than anything within two pixels does at rest. It finds an edge or a thin gap that breaks into dots or steps. |
+| `grain` | How much a pixel differs from the mean of its 3 by 3 pixels, divided by the same value at rest. Above 1 is noisier, and below 1 is blurred. |
+| `mad` | The mean absolute difference of the encoded values |
+| `lum_ratio` | The mean luminance in motion divided by that at rest, which shows light that lags |
+| `tile_max` | The largest difference in the mean of a tile. It finds a late shadow or object that the mean of the whole picture hides. |
+
+A case takes the same values with a metric of `type = "moving"` (`frames = "moving_*.png"` and `settled = "settled_*.png"`).
+
 ## Adding a case
 
 To add a case:
