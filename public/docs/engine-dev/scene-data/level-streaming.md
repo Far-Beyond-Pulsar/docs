@@ -42,6 +42,8 @@ Every other sound stays. One that plays once would play again each time it retur
 
 Water stays in the world. It has no far stand-in, so a lake would vanish in plain sight, and what floats on it would fall.
 
+A class whose reach is read from an asset, such as a mesh, should also declare `reach_asset`, beside `streams` or `streams_metres`. It returns the path of that asset in the project, or `None` when the component has none. The files of a split level [repeat each object's reach](/docs/engine-dev/scene-data/level-files#what-the-head-says-for-streaming), and with `reach_asset` they also say which version of the asset it came from. Without it, nothing shows that the reach in the file is old once the asset has changed. No built-in class declares it yet, so the reach of a mesh is written without a version.
+
 A class that bodies stand on or run into declares `solid` in place of `streams`:
 
 ```rust
