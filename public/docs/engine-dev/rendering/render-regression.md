@@ -124,6 +124,10 @@ This compares the pairs of pictures that the editor's `viewport_flight` tool wro
 
 A case takes the same values with a metric of `type = "moving"` (`frames = "moving_*.png"` and `settled = "settled_*.png"`).
 
+## Measuring a still camera
+
+When the camera and the scene both hold still, the picture should not change. A pale disc that stands on a wall for fifty frames breaks that rule, and the other metrics miss it: two consecutive frames both show it, a mean of the burst spreads it out, and the reduced picture that is compared with the reference hides it. A metric of `type = "standing"` finds it. It takes a burst of five or more frames that are well apart (set `HELIO_CAPTURE_EVERY`), forms the median of all of them at each pixel, and compares every frame with that median. The values are those of a camera flight in the table above, and a bright disc appears in `bright_share`. The median is free of a disc that stands for less than half of the burst, so choose a burst much longer than the fault you are looking for. The case `gi_lamp_room` uses this metric.
+
 ## Adding a case
 
 To add a case:
