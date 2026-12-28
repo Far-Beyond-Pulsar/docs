@@ -183,6 +183,7 @@ One module decides the frame rate of every runtime (`render_runtimes/pacing.rs`,
 | Focused, `Interactive` | At full rate. A frame is interactive when the camera moved, the scene's revision changed, an editor command is pending, content is streaming in, the temporal resolve is settling, or there was a resize. |
 | Focused, `Ambient` (only content that moves on its own, such as wind, water and particles) | At `editor.viewport.ambient_fps` (default 15; 0 means full rate). |
 | Focused, `Idle` (the renderer found nothing to draw and skipped the frame) | A 60 Hz poll for the next change, with no GPU work and no published frame. |
+| Focused, `Waiting` (a status screen stands in for the scene, because the render pipeline is still building or the level has none) | At most 60 frames a second, so that the build keeps the processor. |
 
 **Full rate** is `editor.viewport.max_fps`. The default, 0, sets no limit, and the profiler's `uncap_frame_rate` option lifts any limit. With no limit, the frames in flight pace the runtime, so it draws as fast as the GPU does. The display is not a limit: the window presents without waiting (see [UI compositor thread](/docs/engine-dev/editor/ui-compositor)) and shows the newest frame. Frames above the refresh rate cost GPU time and power, and they shorten the time from an input to the picture that shows it.
 
