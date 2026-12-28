@@ -1,10 +1,10 @@
 ---
 title: "Virtual geometry"
-description: "How very detailed static meshes are cut into clusters and drawn at the detail their size on screen needs, and how to use and change the feature."
+description: "How very detailed meshes are cut into clusters and drawn at the detail their size on screen needs, and how to use and change the feature."
 order: 50
 ---
 
-**Virtual geometry** (VG) draws a very detailed static mesh as many small **clusters** of triangles. For each part of the mesh, and for each frame, the GPU picks a level of detail that is as simple as possible while still differing from the original by less than a set number of pixels. The cost of a mesh then follows the pixels it covers rather than the number of triangles in its source.
+**Virtual geometry** (VG) draws a very detailed mesh as many small **clusters** of triangles. For each part of the mesh, and for each frame, the GPU picks a level of detail that is as simple as possible while still differing from the original by less than a set number of pixels. The cost of a mesh then follows the pixels it covers rather than the number of triangles in its source.
 
 This page explains the idea, how to turn it on, the settings, the code layout and the file format. Two further pages cover [how a frame is drawn and streamed](/docs/engine-dev/geometry/virtual-geometry-runtime) and [testing, debug views and known limits](/docs/engine-dev/geometry/virtual-geometry-testing). How closely simplified meshes match their originals is measured in [VG shape fidelity](/docs/engine-dev/geometry/vg-shape-fidelity).
 
@@ -28,9 +28,20 @@ When an instance has virtual geometry on for the first time, the host builds the
 
 The following cannot use virtual geometry and stay classic:
 
-- Skeletal meshes and static meshes whose movability is `Dynamic` (deforming), because clusters are built once.
+- Static meshes whose movability is `Dynamic` (deforming), because clusters are built once.
 - Blended (transparent) material slots. Alpha-tested ("masked") and two-sided materials are supported.
 - Meshes whose coarsest level is larger than 16 pages (see "Limits" below).
+
+### Characters
+
+A skeletal mesh can be drawn as clusters too, placed by its pose. `SkeletalMeshComponent::virtual_geometry` turns this on for one character. It is off by default.
+
+The cluster data of a skeletal mesh is a separate file beside the mesh, named `<mesh>.skmesh.vgeo`. The editor prepares it on a background task, and packaging a game ships it with the mesh. A game never prepares it, so a game without the file draws the mesh's ordinary levels of detail. A character also keeps those levels when:
+
+- the levels of the mesh do not share the same material sections, or
+- a material slot is one that virtual geometry cannot draw, such as a transparent one.
+
+The ordinary levels stay in use for ray tracing in every case.
 
 Virtual geometry and authored [mesh LOD](/docs/engine-dev/geometry/lod) are alternatives, not layers. While an instance is using virtual geometry, its `LODComponent` does nothing. If virtual geometry is on but not ready, the authored LOD still applies, so there is never a frame with neither.
 
@@ -99,9 +110,11 @@ project(self_error) <= tau  &&  project(parent_error) > tau
 
 Every cluster can be tested alone with this rule, with no communication between neighbours.
 
+A simplified piece of a character can look right in the pose it was modelled in and wrong once a joint bends. The builder therefore measures the error of a skeletal mesh in that pose and in four sample poses, and stores the largest. A vertex that simplification moves takes its joints from the nearest point of its own connected piece of the original surface. The nearest point of any piece would be wrong where two pieces touch, for example where a head reaches into a neck.
+
 ## File format and layouts
 
-The cluster data is a `.vgeo` image. It is stored as an optional chunk inside the native `.mesh` file (`PMSH`, version 4 and later), after the untouched classic geometry. For geometry without a native `.mesh`, it is kept at `.pulsar/cache/vgeo/<content id>.v<FORMAT_VERSION>.vgeo`. It is keyed by the content id of the source geometry. Two constants decide when caches are rebuilt: `FORMAT_VERSION` (8) in `vg/format` and `COOK_REVISION` (20) in `vg/build`. Raise `COOK_REVISION` when the builder's output changes.
+The cluster data is a `.vgeo` image. It is stored as an optional chunk inside the native `.mesh` file (`PMSH`, version 4 and later), after the untouched classic geometry. For geometry without a native `.mesh`, it is kept at `.pulsar/cache/vgeo/<content id>.v<FORMAT_VERSION>.vgeo`. It is keyed by the content id of the source geometry. Two constants decide when caches are rebuilt: `FORMAT_VERSION` (8) in `vg/format` and `COOK_REVISION` (22) in `vg/build`. Raise `COOK_REVISION` when the builder's output changes.
 
 | Item | Layout |
 |---|---|

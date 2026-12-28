@@ -8,7 +8,7 @@ This page describes what happens once a mesh has been cooked. For the concepts, 
 
 ## Instances and the fallback copy
 
-A mesh with stored cluster data is loaded with only a **fallback copy**: one cut through its DAG at a fixed error, with every material section preserved. The full triangles exist on the GPU only as cluster pages. The fallback is what shadows and rays see, and what the main view draws until the clusters are resident.
+A mesh with stored cluster data is loaded with only a **fallback copy**: one cut through its DAG at a fixed error, with every material section preserved. The full triangles exist on the GPU only as cluster pages. The fallback is what rays see. The main view and the shadow maps draw it until the clusters they need are resident.
 
 The host (`virtual_geometry_host.rs`) decides which instances swap, and the swap is a world write made only on frames that need one. The rules are:
 
@@ -51,6 +51,8 @@ Three refinements keep the cut stable and affordable:
 - **Crowded meshes.** A mesh with far more triangles than pixels it covers (a tree, typically) has its errors counted by less, down to `plant_detail`. The measure (`helio_vg_format::crowding`) is read from the hierarchy when the asset is registered. Measured on a GPU cull of 60 firs, this reduced 3.5 million triangles to 1.2 million.
 - **Budget.** When a bin would overflow, the cull raises its error threshold until the cut fits, small instances first, so clusters are not dropped arbitrarily.
 
+The traversal is one dispatch for each phase. Its workgroups stay alive until no work is left: each works on its own list of jobs, and shares part of it when others have none. Work spreads from a single job at the root of the instance tree, so every frame pays for filling the workgroups before most of them have anything to do.
+
 ### The overdraw valve
 
 Each 16×16 screen tile estimates how many triangles it holds per covered pixel. A tile above `tile_density_limit` scales the error of the clusters over it, up to 32 times. The valve exists for pathological stacks of sub-pixel triangles such as dense foliage; it is not a quality control. Its constants in `feature/vg-cull` are stability rules, not dials, and a wrong value makes the picture oscillate:
@@ -70,7 +72,7 @@ Measured on a museum and a forest scene (RTX 4090), turning the valve off select
 There are two rasterisers, both writing a visibility id and depth:
 
 - **Hardware.** The vertex shader fetches clusters itself (vertex pulling) through indirect draws. Bins are a surface family (one-sided, two-sided, cut-out) times a triangle class of 32, 64, 96 or 128 triangles.
-- **Compute.** A cluster whose longest triangle edge on screen is under `compute_edge` pixels is rasterised in a compute shader with 64-bit `atomicMax`. Without 64-bit atomics a tiled shared-memory kernel is used instead, and masked clusters fall back to the hardware path. An edge over 128 pixels is never sent to compute.
+- **Compute.** A cluster whose longest triangle edge on screen is under `compute_edge` pixels is rasterised in a compute shader with 64-bit `atomicMax`. Without 64-bit atomics a tiled shared-memory kernel is used instead, and masked clusters fall back to the hardware path. An edge over 128 pixels is never sent to compute. Along each row of pixels, a triangle's thread visits only the span that the triangle can cover.
 
 Alpha testing happens at raster time, before a pixel can compete for depth, with the same rule as classic drawing (`helio_mats::vg_alpha`). Two-sided materials skip the backface cone test.
 
@@ -78,7 +80,32 @@ Alpha testing happens at raster time, before a pixel can compete for depth, with
 
 A compute pass recomputes perspective-correct barycentrics from the three vertices of each visible triangle and writes the same G-buffer and depth as classic meshes, so lighting and everything after it are unchanged. Materials are shaded by kernels binned by material program, at most 256 programs with visible pixels in a frame. A program that has no bin yet is shaded through the material table until the GPU's request has been read back.
 
-While virtual geometry is drawing an instance, the classic main view skips it (`classic_suppressed`). Shadow lists are not affected: shadows use the classic fallback copy.
+While virtual geometry is drawing an instance, the classic main view skips it (`classic_suppressed`). Shadow maps decide for themselves, as the next section describes.
+
+### Characters
+
+A character's clusters are stored in the pose the character was modelled in. Every rasteriser and the shading pass move each vertex by the joints that hold it, at most four. The cull enlarges a cluster's bounds by how far those joints have moved.
+
+The poses are one table on the GPU (`SKIN_POSES`, written by `component/src/pose_table.rs`). It has a row for each instance, with the number of joints and where this frame's and last frame's matrices start, followed by the matrices. The skin cache owns the table, because it decides which pose an instance shows, and a pose shared by several characters is stored once. The shading pass places each triangle in both poses, so the motion vectors are exact.
+
+A frame without skinned clusters uses pipelines that leave the pose code out. Otherwise every cluster of the scene would pay for characters that are not there.
+
+### Shadows
+
+A light that uses shadow maps draws the meshes of this page from their clusters. This covers static meshes, moving meshes and characters. The shadow atlas exists only where rays do not shadow the lights: on devices without ray queries, and where fog or a transparent surface reads a shadow map.
+
+The work is divided between two owners. The shadow pass (`feature/shadow`) decides which casters a **face** holds and in what form. A face is one view of a light, such as one cascade of the sun or one side of a lamp. The form is the classic mesh, an [impostor](/docs/engine-dev/geometry/impostor-shadows) or the clusters. Virtual geometry then picks and draws the clusters. The two meet at `helio_mesh_api::ClusterCasterDrawer`.
+
+For each face, on the GPU:
+
+1. The caster cull marks the instances whose clusters the face wants and leaves their classic triangles out.
+2. `vg_shadow_faces.wgsl` turns the face into a view for the cluster cull, and the marks into its starting jobs.
+3. The cull picks clusters with the same error in pixels as the main view, measured in the texels of the face. A distant cascade therefore takes far simpler clusters than a near one.
+4. The hardware rasteriser draws them as depth only. Cut-outs use the opacity of their own material.
+
+A face is drawn again only when a caster or its light has moved, and only in the parts that changed, so a scene at rest costs nothing here. When a face had to use coarser clusters than it wanted, it asks for the missing pages. It is drawn again once more pages have arrived, after 8 frames at first and at most 256.
+
+A face falls back to the classic copy while its clusters or pipelines are not ready, when it is past the eight faces that one caster cull can list, and on devices without a GPU draw count.
 
 ## Streaming and memory
 
@@ -94,6 +121,8 @@ Statistics are named `meshes.vg_detail_*` (held, limit, wanted and the largest e
 ## Rules for changes
 
 **Indirect draws and `instance_index`.** An indirect draw whose vertex shader indexes data with `@builtin(instance_index)` must not rely on a nonzero `first_instance`. On DX12 without indirect-call validation (the editor's `InstanceFlags::empty()`), `SV_InstanceID` starts at 0 even though the adapter reports `INDIRECT_FIRST_INSTANCE`, so the draw reads the wrong rows. Pass the base as an instance-rate vertex attribute instead, either through `helio_mesh_api::draw_slots` or, as the VG raster does, with `first_instance = 0` and a stride-0 attribute. Tests for indirect draws must create their wgpu instance with `InstanceFlags::empty()`, or they hide the fault.
+
+**Last frame's place.** `StaticObjectRow::prev_transform` holds where the object stood in the last frame, kept by the scene join. Motion vectors are computed from it. A producer that writes this frame's transform there makes everything that moves smear.
 
 **No spinning on another workgroup.** A GPU does not promise that another workgroup runs, so the traversal offers a job only after it is written and never waits in a loop for a slot.
 

@@ -18,7 +18,7 @@ On the forest test level this cut the 95th-percentile walking frame from 51.7 to
 
 Limits of proxy casters:
 
-- Near cascades still draw full triangle geometry, about 10 ms per redraw on the forest. A second cascade takes proxies only for meshes whose switch distance lies inside it, and virtual geometry has no cheaper near caster.
+- Near cascades take no proxies. Meshes that [virtual geometry](/docs/engine-dev/geometry/virtual-geometry-runtime#shadows) draws cast from their clusters there, and other meshes from their full triangles. With full triangles a redraw took about 10 ms on the forest; it has not been measured with clusters. A second cascade takes proxies only for meshes whose switch distance lies inside it.
 - Only the caster cull chooses proxies. It covers the static layer only and at most 8 faces per frame, and takes 20 bytes per static caster per face region. Faces past the eighth, and devices without a GPU draw count, draw triangles. Culled and unculled faces are compared bit for bit in the `caster_cull_gpu` test.
 - A second camera with a taller view than the main one, and instances seen through a portal, can draw triangles of a mesh that casts through its atlas into a cascade they read.
 - An instance whose impostor is turned off keeps its proxy shadow in cached faces until they redraw, unless its edit moves the static caster generation (not checked).
