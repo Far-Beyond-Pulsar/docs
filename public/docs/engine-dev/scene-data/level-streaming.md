@@ -38,11 +38,17 @@ The range is rounded up to the level's own range, doubled or halved a number of 
 
 ### Scenery distance
 
-**Scenery Distance** in the Project Settings, under **Streaming** and then **Levels**, is how much of the load range the level's scenery gets. Low is half of it, Medium three quarters, and High all of it. High is the default. The choice goes for a level from when it starts.
+**Scenery Distance** in the Project Settings, under **Streaming** and then **Levels**, is how much of the load range the level's scenery gets. Low is half of it, Medium three quarters, High all of it, and Ultra one and a half times as much. High is the default. A change goes for a level that is running too, without a new cook.
 
-Scenery is an object that is only there to be seen: everything on it and under it belongs to classes that say so, and nothing in it is solid. A mesh without a collider or a lamp is scenery. A wall with a collider, a sound, or anything that acts by itself is not, and comes in from the level's load range whatever is chosen.
+Scenery is an object that is only there to be seen: everything on it and under it belongs to classes that say so, and nothing in it or above it is solid. A mesh without a collider or a lamp is scenery. These are not, and come in from as far as before, whatever is chosen:
 
-Scenery has cells of its own in every level, whether or not the distance is lowered. The setting changes only from how far these cells come in, so machines with different choices divide a level the same way. A range set for one object is shortened with the rest when that object is scenery. [Far stand-ins](#far-stand-ins) are drawn from where the objects leave.
+- a wall with a collider, a sound, or anything that acts by itself. A class that says nothing counts as such. A component that only adds data to an object (`StreamingRole::Passive`) does not count.
+- an object that has a [range of its own](#a-range-for-one-object), or is in a group with one that is not scenery. Objects that come and go together are scenery only if all of them are.
+- an object that is always loaded.
+
+Scenery that play changed stays in the world while the distance is Low or Medium. A script finds an object by its name or id only while that is in the world, so give scenery that scripts look for a load range of its own.
+
+Scenery has cells of its own in every level, whether or not the distance is lowered. The setting changes only from how far these cells come in, so machines with different choices divide a level the same way. [Far stand-ins](#far-stand-ins) are drawn from where the objects leave.
 
 A plugin's class says that it is scenery in its `ClassSpec`, beside its reach:
 
@@ -54,7 +60,7 @@ A plugin's class says that it is scenery in its `ClassSpec`, beside its reach:
 })
 ```
 
-Say it only when the game goes on the same without the object. Static meshes with their level of detail and virtual geometry settings, and lights, say it.
+Say it only when the game goes on the same without the object. Static meshes, with the components for their level of detail and virtual geometry, and lights say it. Skinned meshes do not.
 
 ## Which objects may stream
 
