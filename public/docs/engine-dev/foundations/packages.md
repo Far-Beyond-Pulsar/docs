@@ -252,7 +252,7 @@ A folder is shown only after this computer has checked it against git. A cloned 
 
 ## In a packaged game
 
-Every file of every package ships with the game, because a script may name any of them. To make the game smaller, turn on **Ship Only Used Package Files** on the Game page of Project Settings. The game then gets only the package files that its levels, classes and assets use, as it does with the project's own files. A package file that a script names ships too, unless the script puts the name together as it runs. [What a build includes](/docs/engine-dev/building/cook-reference-graph) describes how the build finds what is used.
+Every file of every package ships with the game, because a script may name any of them. To make the game smaller, turn on **Ship Only Used Package Files** on the Game page of Project Settings. The game then gets only the package files that its levels, classes and assets use, as it does with the project's own files. A package asset that a script names ships too, unless the script puts the name together as it runs. Levels and input files that only a script names do not. [What a build includes](/docs/engine-dev/building/cook-reference-graph) describes how the build finds what is used.
 
 ## Disk and network
 
