@@ -9,7 +9,7 @@ A **package** is a GitHub repository, or a folder of one, that a project adds to
 You use them in the Extensions window of the editor or from the command line.
 
 ```text
-pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>] [--allow-code]
+pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>] [--with-code]
 pulsar allow <id> [--yes [--try-anyway]]
 pulsar update [<id>]
 pulsar remove <id>
@@ -29,7 +29,7 @@ Packages are listed first, before the engine's plugins: those the project asked 
 - **Check for updates** reads the release tags of the listed packages. It downloads no files.
 - **Change version**, in a listed package's details, takes any released version, also of another major version. A downgrade is allowed. If another package needs a higher version, that one is used and the review says so.
 - A removal's review names the project's files that hold a path `plugins/<id>/` or the id of one of the package's assets or classes. The list can miss uses: a path that a script builds, or a compressed file. A file over 64 MiB is not read, and the review says when it knows the list is incomplete.
-- A package with plugins is marked in the review of an add, an update or a version change, and the button that adds one reads **Add and review code**. Writing its files allows nothing. The window then works out what building the plugins would compile and lists each plugin and every crate from outside the engine. **Allow this code** gives the [permission](#packages-with-plugins) for what is listed, and **Not now** leaves the package in the project and out of the game. While a downloaded package waits, the window shows a banner and the Problems panel a finding, and its details offer **Review native code**.
+- A package with plugins is marked in the review of an add, an update or a version change, and the button that adds one reads **Add and review code**. Writing its files allows nothing. The window then works out what building the plugins would compile and lists each plugin and every crate from outside the engine. **Allow this code** gives the [permission](#packages-with-plugins) for what is listed, and **Not now** leaves the package in the project and out of the game. While a downloaded package waits, the window shows a banner and the Problems panel a finding, and its details offer **Review native code**. A package waits again when a sync finds that it would now compile a crate that you have not allowed. When a sync could not find out what a package would compile, the Problems panel says that it was left out of the game, and why.
 - When the content needs an engine plugin that the project has turned off, the review offers to turn it on. It stays off unless you press the button. Reopen the project afterwards.
 - **Copy into project**, on a sample in the details, copies it to `samples/<id>/<folder>/` after a second press. Nothing is written over, and a sample with a class that the project already has is refused.
 - The window looks at `Pulsar.toml` and `Pulsar.lock` every two seconds. After a pull or a branch switch that names other versions, it says that packages changed and offers **Apply**, or **Restore** when files are missing. Nothing is remounted or fetched before you press it.
@@ -49,7 +49,7 @@ The texts of this part are in `crates/editor/ui_plugin_manager/locales`. Message
 "acme.props" = { github = "acme/pulsar-kit", folder = "packages/props", rev = "<40 characters of a commit>" }
 ```
 
-`Pulsar.lock` records everything that list brings in: the exact commit of each package and a SHA-256 hash of its files. Commit both files. A second machine then gets the same bytes, as long as the repository still has the commit.
+`Pulsar.lock` records everything that list brings in: the exact commit of each package, a SHA-256 hash of its files and, for a package with plugins that you allowed, the [crates they compile](#packages-with-plugins). Commit both files. A second machine then gets the same bytes, as long as the repository still has the commit.
 
 The files of downloaded packages are in `.pulsar/packages/<id>-<commit>/`. Version control ignores that folder, and you never edit it. The content of each package appears, read-only, at `plugins/<id>/`.
 
@@ -127,15 +127,23 @@ The engine writes each file straight from git's stored objects. It never checks 
 
 ## Packages with plugins
 
-A package can list plugin folders. `pulsar add <owner/repository> --allow-code` writes such a package into the store, prints each plugin and every crate from outside the engine that building them compiles, and allows exactly that. In the Extensions window the same two steps are separate: you add the package, read the list and then allow it. The agent tools refuse to add a package with plugins, but can restore and update one that is already there.
+A package can list plugin folders. `pulsar add <owner/repository> --with-code` writes such a package into the store and prints each plugin and every crate from outside the engine that building them compiles. It allows nothing. Read the list, then run `pulsar allow <id> --yes` to allow exactly that. The Extensions window has the same two steps. The agent tools refuse to add a package with plugins, but can restore and update one that is already there.
 
 A permission is for the SHA-256 of the package's files and for a set of crates, each with its version, source and checksum. It is kept in the app data, outside every project, so a cloned project brings none: run `pulsar allow <id>` to see the list, and add `--yes` to allow it, or open the package in the Extensions window.
 
+Allowing also writes the list of crates into the package's entry in `Pulsar.lock`. Commit it. Every other machine then resolves the same versions, so your team is asked about the list that you saw and not about whatever is newest that day. The record allows nothing by itself. It is dropped when the package's files change. The entry then has a line such as this one, with one text for each crate:
+
+```toml
+crates = ["talk_sdk 1.0.0 registry+https://github.com/rust-lang/crates.io-index <checksum>"]
+```
+
+The recorded versions come before the ones in the project's `Cargo.lock`, which an engine update rewrites. The engine's own versions come before both. If Cargo cannot use a recorded version, for example because another crate of the game needs a newer one, the package is resolved without the record and waits until you allow the new list.
+
 The crates are found with `cargo metadata`, which downloads them and runs no build script. It resolves the whole workspace that a sync would generate, with your scripts crates and plugins in it, because Cargo adds up the features that all of them turn on. The workspace is a copy in the app data, `package_review/`, so that no `.cargo/config.toml` or toolchain file of the project takes part.
 
-A sync resolves it again before it writes the generated project. A plugin whose files are not allowed, or that would compile a crate that is not on the list, is left out of the game, and the sync's problems say why. When the list passes, the sync writes the versions it resolved into the project's `Cargo.lock`, so the build compiles what was checked. An update that changes any file of the package asks again.
+A sync resolves it again before it writes the generated project. A plugin whose files are not allowed, or that would compile a crate that is not on the list, is left out of the game, and the sync's problems say why. The sync also records in `.pulsar/build/generated.json` what it left out because of its crates, which is where the Extensions window and the Problems panel read it. A build from the editor shows the sync's problems as warnings when it ends. The workspace that a platform builds is resolved on its own, so a build checks that one too, and stops if a package would compile something else there. When the list passes, the sync writes the versions it resolved into the project's `Cargo.lock`, so the build compiles what was checked. An update that changes any file of the package asks again.
 
-`pulsar package` refuses to package while a plugin that is on waits for permission. `--allow-packages` allows, for that run only, the files that `Pulsar.lock` names, whatever they compile. Use it on a build machine that trusts the lock it was given.
+`pulsar package` refuses to package while a plugin that is on waits for permission. `--allow-packages` allows, for that run only, what `Pulsar.lock` names: the files of each package and the crates recorded for them. If a package would compile any other crate, or its crates were never recorded, nothing is packaged. Use it on a build machine that trusts the lock it was given.
 
 ### Another engine version
 
@@ -145,7 +153,7 @@ Native code is held to the engine it was written for. A package's plugin is buil
 
 Once a package is allowed, its plugins are built and loaded like the project's own: **Build for the editor** in the Extensions window, described under "A project's own plugins" in [Plugin system](/docs/engine-dev/foundations/plugin-system). The project folder's permission plays no part. This needs the source checkout the editor was compiled from, so an installed editor builds the plugin into the game only, and its components cannot be placed in levels there. The plugin needs a `dll` feature and a `cdylib` crate type, or the window says that it cannot be built.
 
-The checkout has its own `Cargo.lock`, so Cargo could pick other versions there than it did for the game. The build therefore runs in two steps. The first only resolves, with `cargo metadata`, and compiles nothing. If the plugin would then compile a crate from outside the engine that your permission does not list, the build stops. Otherwise the second step builds with `--locked` from that resolution, and the checkout's `Cargo.toml` and `Cargo.lock` are put back afterwards. The whole package folder is copied into the checkout for the build, without its content and samples.
+The checkout has its own `Cargo.lock`, so Cargo could pick other versions there than it did for the game. The build therefore runs in two steps. The first only resolves, with `cargo metadata`, and compiles nothing. It starts from the versions that `Pulsar.lock` records. If the plugin would then compile a crate from outside the engine that your permission does not list, the build stops. Otherwise the second step builds with `--locked` from that resolution, and the checkout's `Cargo.toml` and `Cargo.lock` are put back afterwards. The whole package folder is copied into the checkout for the build, without its content and samples.
 
 A plugin that downloads files from a vendor cannot be added yet, and a package with plugins cannot be edited in the project.
 
@@ -220,4 +228,4 @@ If a repository is deleted, a machine without the files cannot get them, and the
 
 ## How far this is tested
 
-The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run. Neither have adding, allowing and building a package with plugins, on the command line or in the window, nor building one for the editor or holding it to an engine version, nor have the restore checks, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. Two later corrections to copying samples were not compiled. None of it has been tried in the editor. `path` packages and the listing of plugin packages have not been compiled or run. Adding and allowing a package with plugins, recording its crates, leaving it out and allowing it for one run are covered by tests against a small stand-in engine, with a stand-in for crates.io. Building a package with plugins, on the command line or in the window, and building one for the editor have not been tried, nor have the restore checks, **Return to the published version**, **Show details first**, downloading on open and the agent tools.
