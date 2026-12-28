@@ -4,7 +4,7 @@ description: "Make a class, add events, nodes and variables, compile it and put 
 category: "game-dev"
 position: 20
 icon: "Workflow"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-28"
 ---
 
 # Blueprint basics
@@ -30,6 +30,7 @@ The class editor has these areas:
 - **Components** (top left): what the object is made of.
 - **Variables, Macros, Events, Traits** (bottom left).
 - **EventGraph** (centre): your nodes.
+- **Viewport** (a tab in the centre): the components of the class in 3D.
 - **Properties, Compiler, Save Data** (right).
 - **Compile** (toolbar).
 
@@ -93,7 +94,19 @@ Then click **Compile**. The **Compiler** tab ends with **COMPLETE**.
 
 Save with the disk button next to Compile, or press **Ctrl+S**.
 
-## 8. Put it in a level
+## 8. See it in the Viewport
+
+The **Viewport** tab shows what an instance of the class looks like in a level, before you place one. It follows every change that you make to the components.
+
+Click a component in the view to select it, and drag its handles to place it. The buttons switch between **Move (W)**, **Rotate (E)** and **Scale (R)**. **Snap** moves in steps of 0.25 m and turns in steps of 15 degrees. **Frame (F)** points the camera at the selection. **Ctrl+Z** takes a move back.
+
+### Shape the object with On Construct
+
+**On Construct** is an event that runs each time an object of the class is built. That happens when you place it, when its level loads and when the game spawns it. It also runs in the Viewport after you compile. Use it to set up components from variables, such as a fence whose length is a variable.
+
+The nodes after On Construct change the components of that instance. When you change a variable of a placed instance, the editor builds the instance again, so you see the result at once. A value that you set by hand on the instance wins over the value that On Construct gives it. Only the values that you set by hand are saved with the level.
+
+## 9. Put it in a level
 
 A class does nothing on its own. It runs through its instances, so place an instance of the class in the level. The instance appears in the Hierarchy with the tag **class**.
 
@@ -101,7 +114,7 @@ A class does nothing on its own. It runs through its instances, so place an inst
 
 The usual way is to drag the class file from Files into the viewport. That drag was not verified for this page. The instance in the picture was placed through the editor's Model Context Protocol (MCP) server, which lets outside tools control the editor.
 
-## 9. Play
+## 10. Play
 
 Click **Play in Editor**. A **Game** tab opens. Click the view to control the game, press **Esc** to release it and use the stop button to end.
 

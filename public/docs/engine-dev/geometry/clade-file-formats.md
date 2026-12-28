@@ -78,7 +78,7 @@ The composed file is written by `meshes_component::clade_vg`. It holds what the 
 - The **mean look**: the average albedo, coverage, normal and visibility of the plant in the 64-byte row layout that far points use for impostor atlases, followed by the covered share in eight height bands.
 - Optionally, the number of triangles drawn at the hand-over (tagged `HAND`), and the edit layer's section overrides and options hash (tagged `LAYR`).
 
-The header is the magic `CLVG`, the version, the source hash, the two cook revisions and the counts of materials, prototypes and placements. The format version is 7. The version is part of every prototype's content id, so an old cluster asset is never mistaken for a new one. A value of zero for a placement's sphere or error means "not known", and nothing may be culled because of it.
+The header is the magic `CLVG`, the version, the source hash, the two cook revisions and the counts of materials, prototypes and placements. The format version is 8. Since version 8, a leaf that is cut out by its texture hides only what its solid part covers. The version is part of every prototype's content id, so an old cluster asset is never mistaken for a new one. A value of zero for a placement's sphere or error means "not known", and nothing may be culled because of it.
 
 ## When a plant is cooked again
 

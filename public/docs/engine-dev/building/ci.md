@@ -19,6 +19,7 @@ Continuous integration (CI) is the set of automated jobs that check every change
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
 | `pr-release-guard.yml` | Pull requests | Blocks commits marked `[FORCE-RELEASE]` |
 | `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS x86_64 and arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
+| `comment-guard.yml` | Each new or edited issue, comment, discussion or review, every 15 minutes, and manually | Hides comments from outsiders that contain a command which downloads and runs code, and warns the owners. It uses the organisation's own action, `Far-Beyond-Pulsar/comment-guard` |
 | `welcome.yml` | A first issue or pull request | Greets a new contributor |
 
 Windows builds use the release profile in `ci.yml` and `release.yml`. A debug build of `wgpui_dylib` exceeds the linker's limit of 65535 exports (error LNK1189), and even `cargo check` links it, because some build scripts do.
