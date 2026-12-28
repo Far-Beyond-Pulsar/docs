@@ -11,6 +11,7 @@ You use them in the Extensions window of the editor or from the command line.
 ```text
 pulsar add <owner/repository> [--version 1.4.0 | --rev <commit>] [--folder <dir>] [--id <id>] [--with-code]
 pulsar allow <id> [--yes [--try-anyway]]
+pulsar disallow <id>
 pulsar update [<id>]
 pulsar remove <id>
 pulsar restore [--locked]
@@ -143,6 +144,8 @@ The crates are found with `cargo metadata`, which downloads them and runs no bui
 
 A sync resolves it again before it writes the generated project. A plugin whose files are not allowed, or that would compile a crate that is not on the list, is left out of the game, and the sync's problems say why. The sync also records in `.pulsar/build/generated.json` what it left out because of its crates, which is where the Extensions window and the Problems panel read it. A build from the editor shows the sync's problems as warnings when it ends. The workspace that a platform builds is resolved on its own, so a build checks that one too, and stops if a package would compile something else there. When the list passes, the sync writes the versions it resolved into the project's `Cargo.lock`, so the build compiles what was checked. An update that changes any file of the package asks again.
 
+To take a permission back, press **Take permission back** in the package's details in the Extensions window, or run `pulsar disallow <id>`. It is taken back for the files that the project has now, in every project on this computer that has the same files. The game is generated again without the plugins, and the package waits like one that was never allowed. An editor that has already loaded one of the plugins keeps it until you restart it, because a loaded library cannot be taken out of a running program. The crates in `Pulsar.lock` stay, so allowing the package again gives the same versions.
+
 `pulsar package` refuses to package while a plugin that is on waits for permission. `--allow-packages` allows, for that run only, what `Pulsar.lock` names: the files of each package and the crates recorded for them. If a package would compile any other crate, or its crates were never recorded, nothing is packaged. Use it on a build machine that trusts the lock it was given.
 
 ### Another engine version
@@ -216,7 +219,6 @@ The network is used by `add`, `update` and `remove` when a version is not yet do
 
 ## What is not there yet
 
-- Taking a permission back.
 - Loading a package's plugin in an editor that was installed without the engine sources.
 - Private repositories.
 - Finding packages in the registry (the Browse tab).

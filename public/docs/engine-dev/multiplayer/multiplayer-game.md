@@ -332,13 +332,13 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 ```text
 <project>-server [--port N] [--level LEVEL] [--max-players N] [--tick-rate HZ]
-                 [--password-file FILE] [--world WHERE] [--content DIR] [--log FILE] [--ticks N]
+                 [--password-file FILE] [--world WHERE] [--content DIR] [--log FILE] [--stdin] [--ticks N]
                  [--browsers | --certificate FILE --certificate-key FILE]
                  [--zones FILE (--zone NAME | --gateway N | --host ADDRESS | --director)
                   [--zone-secret-file FILE] [--zone-listen ADDRESS] [--metrics ADDRESS]]
 ```
 
-**The program** is `pulsar_game::server`: the game's tick loop at a fixed rate (the `project.multiplayer` setting `tick_rate_hz`, 30 by default), with no window or renderer. It stops cleanly on Ctrl+C or a terminate signal. When it falls more than 250 ms behind, it discards that time instead of running a burst of ticks, and says so in its status line once a minute. `--log` writes a log file that never grows beyond `server_log_limit_mb`.
+**The program** is `pulsar_game::server`: the game's tick loop at a fixed rate (the `project.multiplayer` setting `tick_rate_hz`, 30 by default), with no window or renderer. It stops cleanly on Ctrl+C or a terminate signal. Windows has no signal that one program can send another for this, so a program that starts the server gives it `--stdin` and writes the line `stop` to its standard input; this works on every system. Told a second time, by either way, the server exits at once. When it falls more than 250 ms behind, it discards that time instead of running a burst of ticks, and says so in its status line once a minute. `--log` writes a log file that never grows beyond `server_log_limit_mb`.
 
 **Its role** is `NetRole::DedicatedServer`, started with `TickLoop::serve`. Nobody plays on the server itself: the game mode and game state run, but no player controller or character is spawned. A player who connects gets both, and the game mode receives `on_player_joined`.
 
@@ -415,7 +415,7 @@ The `--host` option is the address at which the other servers reach this one. In
 - **A split** takes a waiting server, gives it an empty zone and only then half the ground, cut so that both halves have about the same amount of work. A zone is never cut narrower than twice `border`. The director always keeps `spares` servers waiting to take over for a server that stops. With none left there is no split, so start as many servers as the busiest hour needs, plus one.
 - **A join** gives a zone's ground to the zones on the other side of its edge. Its server keeps running until everything has left and nothing is on the way to it, then closes the store and waits again.
 - **A border rests** for 15 seconds after changing, so that zones do not swing back and forth.
-- **A server that stops unexpectedly** is replaced as soon as its connection breaks. One that is told to stop (Ctrl+C or a terminate signal) asks to be replaced first and exits when another server has its zone, which is how to take a machine out of service.
+- **A server that stops unexpectedly** is replaced as soon as its connection breaks. One that is told to stop (Ctrl+C, a terminate signal, or `stop` with `--stdin`) asks to be replaced first and exits when another server has its zone, which is how to take a machine out of service.
 - **If the director stops**, the world continues with the current borders and servers. Only a server that stops in the meantime is not replaced until the director restarts. The director remembers its decisions, waits 7 seconds for the existing servers and continues.
 - **The first zone**, `zone-0`, begins with the level, receives new players and never gives its ground away.
 - **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, and each zone's server, load, players and objects, in the format Prometheus reads.
