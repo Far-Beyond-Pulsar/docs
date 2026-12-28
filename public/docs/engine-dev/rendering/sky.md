@@ -71,6 +71,21 @@ The networks are generated shader functions, `cloud_sun_network.wgsl` and `cloud
 
 The `albedo` of a cloud layer is the share of light that a droplet keeps at each turn. Its default is 0.99, which is darker than real droplets (about 0.9999). The networks were fitted for values from 0.95 to 0.9999.
 
+## Clouds in the wind, and the water in them
+
+The clouds drift with the wind of the level, which is a `WindComponent` of the foliage plugin. They move at four times the speed that the wind has near the ground. To give the clouds a wind of their own, turn off `cloud_use_global_wind` and set `cloud_wind`. A level without a wind uses `cloud_wind` as well.
+
+Clouds hold water that a game can take, add to and rain out. The settings below are in the Clouds category of the `AtmosphereComponent`.
+
+| Setting | Meaning |
+|---|---|
+| `cloud_water_g_per_m3` | Grams of water in a cubic metre of cloud. It decides what a cloud gives when it is collected and what it takes to make one. Default 0.3, as in a real cloud. |
+| `changed_clouds_minutes` | Minutes until the clouds are again as if the game had not changed them. A value of 0 leaves them changed. Default 20. |
+| `rain_mm_per_hour` | Rain under clouds without gaps, in millimetres an hour. A shower has 10 and a downpour 50. Default 0, which means that it never rains. |
+| `rain_cloud_cover` | How much of the sky the clouds over a place must hide before it rains there. 0 is none of it and 1 is all of it. Default 0.7. |
+
+Scripts call `cloud_cover`, `cloud_litres`, `rain_at`, `thin_clouds` and `seed_clouds`. Another plugin calls `pulsar_air::clouds`, which does not name the sky. A change reaches at least 200 m around its place, because the weather has no finer detail. Rain is an amount of water that falls. The sky does not draw raindrops. See [fluids](/docs/engine-dev/gameplay/fluids) for how a pond collects it.
+
 ## Clouds at night
 
 The moon is not part of the sky component. It is a directional `LightComponent` with an emitter disk. The clouds add up every directional light, each with its own direction and radiance (`cloud_directional_radiance`), and use the air's irradiance (`sky_table_eval`, also per light) as their ambient light.

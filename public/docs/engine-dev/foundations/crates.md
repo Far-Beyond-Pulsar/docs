@@ -106,6 +106,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_solids` | What is solid in a scene |
 | `pulsar_gravity` | Which way is down, and how strongly things are pulled |
 | `pulsar_liquids` | Whether a point is in a liquid, how deep, and how the liquid flows there |
+| `pulsar_air` | The level's wind, and how much water its clouds hold, take, give and rain |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
 
@@ -127,6 +128,10 @@ Each may name the surface type it is made of (a collider names the one from its 
 `pulsar_gravity` provides the level's single direction of gravity (set in World Settings) and *wells*, which pull towards their own centre as far as they reach (`Well`) and are registered by a plugin with `GravityRegistration`. Whatever falls, stands or looks for the way up calls `Gravity::at` or `up`.
 
 `pulsar_liquids` covers level surfaces, whether flat or wrapped around a planet, and simulated surfaces (`LiveLiquid`), registered by a plugin with `LiquidsRegistration`. Whatever floats or swims calls `Liquids::at`. Physics, which moves the bodies, tells a simulated liquid what is standing in it, and the liquid makes room (`LiveLiquid::make_room`).
+
+#### `pulsar_air`
+
+A level has one wind and one set of clouds, and several plugins need them. The plugin that owns the wind registers a `WindRegistration`, and the one that owns the clouds registers a `CloudsRegistration`. In the shipped set these are foliage and sky. Whatever the wind moves calls `wind`, and whatever takes water from the clouds or gives them some calls `clouds::take` or `clouds::give`, which return what really moved. See [fluids](/docs/engine-dev/gameplay/fluids).
 
 ### Game runtime
 
@@ -371,17 +376,17 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 |---|---|---|
 | [`materials`](https://github.com/Far-Beyond-Pulsar/Plugin_Materials) | `pulsar.materials` | Material assets and instances, the material table, templates, the graph compiler and graph editor |
 | [`meshes`](https://github.com/Far-Beyond-Pulsar/Plugin_Meshes) | `pulsar.meshes` | Static, skeletal and virtual-geometry meshes, their drawers, culling, import and levels of detail |
-| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows and lighting models |
+| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows and lighting models ([Shadows](/docs/engine-dev/rendering/shadows)) |
 | [`sky`](https://github.com/Far-Beyond-Pulsar/Plugin_Sky) | `pulsar.sky` | The atmosphere, clouds and the sky's lighting inputs (see [sky](/docs/engine-dev/rendering/sky)) |
-| [`gi`](https://github.com/Far-Beyond-Pulsar/Plugin_GI) | `pulsar.gi` | Global illumination: the probe clipmap and the frame's radiance cache (publishing Helio's `rays::radiance_cache`), traced through the frame's ray streams |
+| [`gi`](https://github.com/Far-Beyond-Pulsar/Plugin_GI) | `pulsar.gi` | Global illumination: the probe clipmap and the frame's radiance cache (publishing Helio's `rays::radiance_cache`), traced through the frame's ray streams ([Bounced light](/docs/engine-dev/rendering/bounced-light)) |
 | [`bake`](https://github.com/Far-Beyond-Pulsar/Plugin_Bake) | `pulsar.bake` | Baked lighting (indirect lightmaps, reflection probes, potentially visible sets) through the frame's contracts; vendors the Nebula baker |
-| [`fog`](https://github.com/Far-Beyond-Pulsar/Plugin_Fog) | `pulsar.fog` | Global and local fog and volumetric fog |
+| [`fog`](https://github.com/Far-Beyond-Pulsar/Plugin_Fog) | `pulsar.fog` | Global and local fog, volumetric fog, and the smoke and flames that other plugins simulate (`helio-fog-api`) |
 | [`water`](https://github.com/Far-Beyond-Pulsar/Plugin_Water) | `pulsar.water` | Water volumes, their simulation and caustics |
-| [`fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_Fluids) | `pulsar.fluids` | Ponds, pumps, buckets and sensors over one fluid world with exact amounts |
+| [`fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_Fluids) | `pulsar.fluids` | Water, lava, smoke and fire in one fluid world with exact amounts, its components and the `.fluid` editor (`fluids_editor`) (see [fluids](/docs/engine-dev/gameplay/fluids)) |
 | [`post`](https://github.com/Far-Beyond-Pulsar/Plugin_Post) | `pulsar.post` | Post-processing volumes and camera baselines |
 | [`lens`](https://github.com/Far-Beyond-Pulsar/Plugin_Lens) | `pulsar.lens` | The camera lens and lens flare (see [lens](/docs/engine-dev/rendering/lens)) |
 | [`foliage`](https://github.com/Far-Beyond-Pulsar/Plugin_Foliage) | `pulsar.foliage` | Foliage and the level's wind |
-| [`voxel`](https://github.com/Far-Beyond-Pulsar/Plugin_Voxel) | `pulsar.voxel` | Destructible voxel worlds (documented in its `docs/voxel-system.md`) |
+| [`voxel`](https://github.com/Far-Beyond-Pulsar/Plugin_Voxel) | `pulsar.voxel` | Destructible voxel worlds ([Voxel terrain](/docs/engine-dev/geometry/voxel-terrain), and its `docs/voxel-system.md`) |
 | [`decals`](https://github.com/Far-Beyond-Pulsar/Plugin_Decals) | `pulsar.decals` | Projected decals |
 | [`particles`](https://github.com/Far-Beyond-Pulsar/Plugin_Particles) | `pulsar.particles` | GPU particles (Corona): effect files (`.particles`), their editor and the emitter component |
 | [`portals`](https://github.com/Far-Beyond-Pulsar/Plugin_Portals) | `pulsar.portals` | Portals, their pairing, projection and drawing |

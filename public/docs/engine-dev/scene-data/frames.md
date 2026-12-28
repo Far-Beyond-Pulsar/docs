@@ -92,7 +92,7 @@ The renderer hands it to render-host parts before a frame is drawn, so something
 - On some GPUs the compiler drops the low half of the origin (`(position - hi) - lo` loses `lo`), giving up to about 0.25 m of error at planet radius. This affects every camera-relative consumer. The test `camera_relative_frames_get_positions_relative_to_the_world_origin` showed it.
 - `Transform` cannot express shear. A rotated, non-uniformly scaled parent over a rotated child resolves to the nearest shear-free result, and the editor does not warn.
 - Physics and scripts that read the raw `Transform` see parent-relative values. Use `world_transform_of` for world poses.
-- Voxel worlds require an unparented, unrotated owner.
+- A voxel world requires a scale that is positive and the same along all three axes. It may be parented and rotated.
 - Hiding a group and grouping undo have rough edges: grouping is one undo step per moved object plus one for the folder.
 - The hierarchy shows no indicator for a rigid frame, and the inspector has no field for it.
 - Motion vectors of frame members have been checked only by construction, not visually.

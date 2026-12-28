@@ -7,6 +7,8 @@ lastUpdated: "2026-12-28"
 
 To **bake** is to compute something about a scene once, before it is shown, so that a frame only reads the result. The baked lighting plugin (`pulsar.bake`) bakes three things: the light that bounces between surfaces, reflections, and which parts of a scene can see each other. This page explains what each of them does, how to run a bake from code and where the limits are.
 
+For bounced light that is computed while the game runs, read [Bounced light and traced reflections](/docs/engine-dev/rendering/bounced-light).
+
 There is no panel or component for baking in the editor. A program that hosts the renderer bakes and installs the result itself. The cathedral examples of the meshes, GI, decals, post and water plugins do this.
 
 ## What a bake holds
