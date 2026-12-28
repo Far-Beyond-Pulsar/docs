@@ -42,6 +42,8 @@ The editor draws the navmesh in blue. Choose **Test path** and drag from one pla
 
 If the panel says that the start is not on walkable ground, check the collider of the floor.
 
+To change the route or the senses of a guard, choose **Adjust** in the same panel and select the guard. Then drag a point of its route, or the edge of how far it sees or hears.
+
 ## 3. Play
 
 Press **Play**. The guard walks its patrol route.
@@ -92,12 +94,18 @@ To change how much NPCs avoid water, open **Bodies and ground** in the Navigatio
 
 The events **Started Swimming** and **Stopped Swimming** of the Nav Agent tell a Blueprint when to change the animation. An NPC cannot climb out over a high quay, so put a Nav Link there.
 
+## 7. Let an NPC drive
+
+An NPC can drive a vehicle with the same behaviours that it uses on foot. See [Vehicles](./vehicles) for how to build the car and add a driver to it.
+
 ## Reference
 
 The list shows what comes with NPCs and where to set the time budget.
 
-- Ready-made behaviours in `plugins/NPCs/behaviors/`: Wander, Patrol, Guard, Chase and Flee.
-- Components: AiController, NavAgent, Senses, Noticeable, PatrolRoute, NpcGroup, Navmesh, NavArea and NavLink.
+- Ready-made behaviours in `plugins/NPCs/behaviors/`: Wander, Patrol, Guard, Chase, Flee and ArmedGuard. An armed guard without a weapon fetches one first.
+- Components for one NPC: AiController, NavAgent, Senses, Noticeable, PatrolRoute and Schedule (what it does at what hour).
+- Components for many NPCs: NpcGroup (copies one NPC), Spawner (keeps a number of them alive), Squad (shares memory) and Attitudes (which teams are friends or enemies).
+- Components for the level: Navmesh, NavArea, NavLink, ActivitySpot (a place that an NPC takes, such as a bench), SpotSearch (finds a good place) and DayClock (the time of day).
 - **Project Settings > Plugins > NPCs > Time for NPCs (ms per frame)** sets how many milliseconds of each frame NPCs may use.
 
 ## Known limits
@@ -105,8 +113,7 @@ The list shows what comes with NPCs and where to set the time budget.
 - Only ground that stands still is walkable. Triggers, and anything carried by a moving body or a character, are not ground.
 - A collider that names a mesh file is not ground.
 - **Test path** shows the length of the way and not the travel time.
-- Crossing a nav link plays no animation.
-- The editor draws senses and routes for a selected NPC, but you cannot drag them.
+- Crossing a nav link plays an animation only if you set **Montage Asset** on the link.
 - An idle NPC that is pushed aside does not go back, unless **Returns To Place** is on.
 - An NPC on foot swims only at the surface. To make it dive or fly, let a script change **Movement** while the game runs.
 - **Watch** works only for a game on this machine.

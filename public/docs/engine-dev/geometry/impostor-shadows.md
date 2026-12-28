@@ -62,6 +62,7 @@ The sun is row 0 of `DIRECTIONAL_LIGHTS`. Related settings:
 | `traced_shadow_first_cascade` | 2 | Cascade from which tracing replaces the maps |
 | `traced_cell_metres` | 8 | Grid cell size (4 to 32) |
 | `traced_shadow_block` | 1 | 2 traces one ray per 2 by 2 block |
+| `traced_coverage_once` | off | A ray that starts inside a crown takes the coverage of that crown once, instead of at every layer of its depth. More sun reaches the crown's own leaves, and the shade inside it has less depth. The ground and neighbouring trees take a crown once either way |
 | `traced_shadows_in_reflections` | off | Trace shadows in reflections too |
 
 Debug views 72 to 75 belong to the tracer and exist only when the setting is on. The tracer's targets are frame resources declared per view graph. **Any new pass that samples the directional shadow maps must declare `SUN_SHADOW_MAPS` demand**, and a texture that is read by something that is not a view must be asked for by its reader, or the map is not drawn.

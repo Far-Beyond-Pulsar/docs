@@ -73,7 +73,7 @@ The **package** is the folder that holds the finished game. It is in your projec
 target/release/package/<project>_entry/
 ```
 
-The folder holds the `.exe`, the DLLs that it needs and a `Content` folder with your packed assets. A DLL is a library file that the program loads when it runs. Share the whole folder, because the `.exe` does not work without the rest. A small test project came to about 156 MB.
+The folder holds the `.exe`, the DLLs that it needs and a `Content` folder with your packed assets. A DLL is a library file that the program loads when it runs. If a plugin of your project brings files from another company, those files and a `Licenses` folder are there too. Share the whole folder, because the `.exe` does not work without the rest. A small test project came to about 156 MB.
 
 The build packs only the default level and the levels under **Included Levels**. A level that is not listed is missing from the game. See [Project settings](./project-settings).
 
