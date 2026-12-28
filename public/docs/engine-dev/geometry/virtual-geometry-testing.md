@@ -61,7 +61,7 @@ These justify current design choices. They were taken on the hardware named and 
 ## Known problems
 
 - **Stalls of about 2 seconds in the early cull** were seen on an RTX Spark laptop (Vulkan). The traversal no longer spins on unwritten queue slots, but the laptop shows the stalls with and without that change, so the cause is unknown.
-- **Fixed cost of the early cull.** On an RTX 4090 the early cull takes about 0.4 ms however little is in view, which is half of its time in most views. The late cull, which starts with many jobs, takes 0.08 to 0.19 ms. The likely reason is the time it takes to spread work from one job to all workgroups.
+- **Fixed cost of the early cull.** On an RTX 4090 the early cull takes about 0.3 ms however little is in view, estimated from the seven views of the museum at 1920×1080. The whole early cull takes 0.36 to 0.81 ms in those views. The late cull, which starts with many jobs, takes 0.08 to 0.19 ms. What remains is likely the time in which work spreads through the levels inside each mesh, where each level is one more trip through the queue.
 - **Distant leaf trees.** Scatter forests of leaf-card trees can look sparse or speckled at a distance. The builder has since improved (CPU measurements show aspens matching the original), but the forest has not been looked at on a GPU since.
 - **Trees at middle distance** are still far from one triangle per pixel. Replacing a leaf with anything but itself deviates by the size of a leaf, so this needs a different representation: instanced plant parts or [impostors](/docs/engine-dev/geometry/mesh-impostors).
 - **Far-instance floor.** A mesh's coarsest level can still be about a thousand triangles, so the cost of very many distant instances scales with their number.
