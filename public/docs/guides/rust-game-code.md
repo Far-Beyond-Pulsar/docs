@@ -5,7 +5,8 @@ order: 1
 ---
 
 This guide shows game developers how to write a game in Rust. Put `.rs` files in
-your project's `src/` folder and press Play. There is nothing to register, no
+your project's `src/` folder and choose **Build & Run** (see
+[Build and package](./game-dev/build-and-package)). There is nothing to register, no
 manifest to edit and no module list to keep. You write a class that turns a cube,
 split code into modules, use physics and place a class in a level.
 
@@ -263,7 +264,7 @@ Blueprint nodes under **Physics**.
 
 The class can be placed only after the engine has built your code:
 
-1. Press **Play** once. This builds your code and writes a class folder for each
+1. Choose **Build & Run** once. This builds your code and writes a class folder for each
    class. The first build compiles the engine for your project and takes a long
    time; later builds reuse it.
 2. In the Files drawer, turn on **Show hidden files** and open
@@ -277,7 +278,7 @@ The class can be placed only after the engine has built your code:
 
 The AI chat can also place it ("place the class Spinner").
 
-After changing code, press Play again. While the code does not compile, the
+After changing code, start the game again with **Build & Run**. While the code does not compile, the
 error is shown and nothing runs.
 
 ## 8. Renaming a class
@@ -335,7 +336,7 @@ The table below lists common symptoms and their likely causes.
 
 | You see | Likely cause |
 |---|---|
-| the class is not in `.pulsar/build/classes` | Play has not built since you added it |
+| the class is not in `.pulsar/build/classes` | the game has not been built since you added it |
 | `no method named get_mut` or a missing type | a missing `use pulsar::scene::..` |
 | a warning about a module name | the file or folder name is not a Rust identifier |
 | your edit to a generated file vanished | generated files are rewritten; edit `src/` only |
@@ -346,6 +347,9 @@ The table below lists common symptoms and their likely causes.
 
 ## Current limits
 
+- **Play in Editor** may not be able to load a project's own Rust code. The log
+  says so before the build and again when loading fails, and building again does
+  not help. Use **Build & Run**, which does not have this limit.
 - In Play in Editor, every code change rebuilds and relinks the game's Play
   library. Hot reload is for a game started with Build & Run.
 - No starter code is created for a new project.

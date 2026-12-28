@@ -45,7 +45,7 @@ Three limits follow from this:
 
 - A plant needs an impostor to be seen by rays.
 - The cards do not sway in the wind.
-- Only rays that ask for every caster, which are those of reflections and bounced light, meet the cards. Shadow rays do not.
+- Only rays that ask for every caster, which are those of reflections and bounced light, meet the cards. Shadow rays do not, and neither do the rays that continue a screen-space reflection.
 
 The cost was measured on an RTX 4090 with 518,400 rays of each kind and trees in every direction:
 
