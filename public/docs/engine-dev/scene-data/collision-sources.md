@@ -88,7 +88,8 @@ On the consumer side, there is one join table, re-derived only when the source r
 An audit on 2026-12-21 looked at every system that touches colliders or physics on its own behalf.
 
 - **Neural fluids** (and neural fog, since removed) used to consume `neural_fog_obstacle_sources` from the fog plugin's `api`. It has been moved to this contract.
-- **Water** still uses the legacy `PhysicsComponent` on the `WaterSim` channel, which derives a `WaterHitboxSourceRow` (`water_hitbox_sources`, in the water plugin's `api`) with no shape; the join bounds it by the owner's meshes. It reads no collider data and will be removed along with the legacy component (`level_migrate`). Its successor will be a water consumer of this contract under `LIQUID_SURFACES`.
+- **Water** reads no collider data. Physics asks `pulsar_liquids` where a liquid is and tells it what stands in it, so a boat makes waves without a collider row. The older `WaterHitboxSourceRow` has been removed, and the `WaterSim` channel of the old `PhysicsComponent` no longer reaches the water.
+- **Fluids** (`pulsar.fluids`) simulate on the CPU and take the ground from `pulsar_solids`, which includes voxel terrain and thin walls.
 - **`physics2d`** has its own 2D world and no coupling to 3D colliders.
 - **Particles** consume this contract under `POINT_SIMULATIONS` (built after the audit). Each step first lists the colliders within reach of a component, and its particles test only those. An emitter that does not have `Collide` set pays nothing.
 - **Foliage, decals, audio, AI and character** code do not consume colliders today. Each would add a table under its own bit.
