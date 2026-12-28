@@ -46,7 +46,7 @@ Scenery is an object that is only there to be seen: everything on it and under i
 - an object that has a [range of its own](#a-range-for-one-object), or is in a group with one that is not scenery. Objects that come and go together are scenery only if all of them are.
 - an object that is always loaded.
 
-Scenery that play changed stays in the world while the distance is Low or Medium. A script finds an object by its name or id only while that is in the world, so give scenery that scripts look for a load range of its own.
+Once play has changed something in a cell of scenery, that cell comes and goes as far as the rest of the level, so what a player did is seen from the same distance on every machine. It leaves once at the shorter distance and comes back at once. A script finds an object by its name or id only while that is in the world, so give scenery that scripts look for a load range of its own.
 
 Scenery has cells of its own in every level, whether or not the distance is lowered. The setting changes only from how far these cells come in, so machines with different choices divide a level the same way. [Far stand-ins](#far-stand-ins) are drawn from where the objects leave.
 
