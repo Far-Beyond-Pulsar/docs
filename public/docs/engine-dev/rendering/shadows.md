@@ -32,6 +32,10 @@ Each directional light sends one ray per pixel to a random point on its disk. Th
 
 **Infinite Light Budget** says how many directional lights get such a ray, 4 by default, the brightest first. The others are treated like lamps.
 
+### What a ray meets
+
+A ray does not always meet exactly what is drawn. [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry-runtime#shadows) is traced as a simplified copy of the mesh, and a character as the level of detail that it shows. The plants of a stored forest are traced as crossed cards within 1000 m, the setting `ray_tracing.plant_radius` ([Foliage lighting](/docs/engine-dev/geometry/foliage-lighting)).
+
 ### Lamps and glowing meshes
 
 A scene can have thousands of lamps, so a pixel cannot send a ray to each. It picks instead:
@@ -63,11 +67,17 @@ The four cascades follow the depth of what is on screen, so a room gets much fin
 
 At most 256 lights have maps at once. Lights are ranked by how much of the screen they reach and by their `shadow_priority`. The size of a tile follows the size of the light's reach on screen, between 128 and 2048 texels. A light that finds no room gets no map.
 
+A mesh is drawn into a face from the clusters of its [virtual geometry](/docs/engine-dev/geometry/virtual-geometry-runtime#shadows), as an [impostor](/docs/engine-dev/geometry/impostor-shadows) or as its ordinary triangles.
+
 ### Static and moving objects
 
-Each face has two layers. Objects that do not move are drawn once into the first layer and kept. Moving objects are drawn into the second. When an object moves, only the parts of the face that it touched are drawn again. A scene at rest therefore redraws nothing.
+Each face has two layers. Objects that do not move are drawn once into the first layer and kept. Moving objects are drawn into the second. A scene at rest therefore redraws nothing. Three kinds of change cause a redraw:
 
-A face with very many triangles is redrawn over several frames, and the old shadow stays until the new one is complete.
+- **An object moves.** Only the parts of the second layer that it touched are drawn again.
+- **The number of moving objects changes.** The second layer of every face is drawn again.
+- **An object at rest is added, removed or changes its shape.** The first layer of every face is drawn again.
+
+If a first layer has very many triangles, its redraw is spread over several frames. The old shadow stays until the new one is complete, and moving objects are still drawn in each frame. A card that cannot take the number of draws from its own memory redraws the layer in one go.
 
 ## The properties of a light
 
@@ -139,4 +149,5 @@ The debug view **Shadow Heatmap** shows the shadow factor of each pixel: white i
 - Traced shadows need some frames to settle. A pixel that has just come into view is noisier than its surroundings.
 - With shadow maps, the sun's shadow of meshes ends with the last cascade, at most 2000 m from the camera.
 - With maps, a light that finds no room in the atlas shines through objects.
+- With maps, moving glass casts no shadow at all, because the tint is kept with the first layer.
 - A glass object tints a shadow by its surface. **Glass Shadow Thickness** also counts its thickness, for shadow maps only.
