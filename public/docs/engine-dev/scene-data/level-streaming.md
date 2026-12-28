@@ -139,17 +139,17 @@ For each body, the cells whose solid content lies along its path are treated in 
 
 | Path of the body | What happens to a cell on it |
 |---|---|
-| The next 0.5 seconds, 4 m around the body's size | When its content is in memory, it is in the world before the tick ends, even if that takes longer than the budget. When it is still on disk, it is read before other cells, and the body waits for it. |
+| The next 0.5 seconds, 4 m around the body's size | When its content is in memory, it is in the world before the tick ends, even if that takes longer than the budget. When it is still on disk, it is read before other cells, and the body waits if it would reach it before then. |
 | The next 2 seconds, 4 m around the body's size | It is brought in on the budget, before cells that are only near a source. |
 | A quarter of a smallest cell further around | It is not brought in, but it does not leave either. |
 
 Bodies normally find their ground loaded by the second rule. The first is for a body that has just appeared, was moved by a script or is faster than the budget allows. If the ground is in memory, that tick takes longer. Half a second is two of the longest steps the simulation takes at once, because a collider that arrives at the end of one tick is solid from the next tick's step.
 
-The game never reads ground from the disk inside such a tick. Streaming reports the ground that is still missing as solid things that are coming (`SolidSource::all_coming` in `pulsar_solids`): for each cell, the box around its solid content and 1 m more. Physics holds a dynamic body or a character that would enter such a box in its next step, together with the dynamic bodies that it touches or is joined to. They stay where they are, and when the ground has arrived they go on with the speed they had. All other bodies, and the rest of the game, carry on. The box is that of the whole cell, so a body can also wait beside the solid objects in it.
+The game never reads ground from the disk inside such a tick. Streaming reports the ground that is still missing as solid things that are coming (`SolidSource::all_coming` in `pulsar_solids`): for each cell, the box around its solid content and 1 m more. Physics holds a dynamic body or a character that is in such a box or would enter it in the next steps, together with the dynamic bodies that it touches or is joined to. They stay where they are, and when the ground has arrived they go on with the speed they had. All other bodies, and the rest of the game, carry on. The box is that of the whole cell, so a body can also wait beside the solid objects in it.
 
-If the ground cannot be read, the body stays where it is, because it would otherwise fall out of the level. The cell is tried once and the log reports it once. It is tried again only when it is needed anew, after neither a body nor a source needed it.
+If the ground cannot be read, the body stays where it is, because it would otherwise fall out of the level. A piece that broke off a voxel terrain is removed after five minutes without coming to rest, as anywhere else. The cell is tried once and the log reports it once. It is tried again only when it is needed anew, after neither a body nor a source needed it.
 
-A blocking load, such as in a headless run, still waits for the disk. Convex hull and triangle mesh colliders are not covered. Their objects never leave the world, so there is no cell to wait for, but the collider is solid only once its mesh has loaded, and streaming holds no body until then.
+A blocking load, such as in a headless run, still waits for the disk. Convex hull and triangle mesh colliders are not covered. Their objects do not leave the world because the viewer is far away, so streaming has no ground to wait for. The collider is solid only once its mesh has loaded, and streaming holds no body until then.
 
 Only the cells' solid content counts, so a light or a mesh without a collider does not come in for a body nobody sees. A body that has not changed since the last tick is not looked up again.
 
