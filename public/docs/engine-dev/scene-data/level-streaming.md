@@ -36,6 +36,26 @@ Most of the land decides, so a very dense town in a wide country may load nearly
 
 The range is rounded up to the level's own range, doubled or halved a number of times, and is never less than an eighth of it. A large object or a sound still comes in from as far as its size or its reach asks for. Objects that come and go together take the furthest range among them.
 
+### Scenery distance
+
+**Scenery Distance** in the Project Settings, under **Streaming** and then **Levels**, is how much of the load range the level's scenery gets. Low is half of it, Medium three quarters, and High all of it. High is the default. The choice goes for a level from when it starts.
+
+Scenery is an object that is only there to be seen: everything on it and under it belongs to classes that say so, and nothing in it is solid. A mesh without a collider or a lamp is scenery. A wall with a collider, a sound, or anything that acts by itself is not, and comes in from the level's load range whatever is chosen.
+
+Scenery has cells of its own in every level, whether or not the distance is lowered. The setting changes only from how far these cells come in, so machines with different choices divide a level the same way. A range set for one object is shortened with the rest when that object is scenery. [Far stand-ins](#far-stand-ins) are drawn from where the objects leave.
+
+A plugin's class says that it is scenery in its `ClassSpec`, beside its reach:
+
+```rust
+.class::<LightComponent>(ClassSpec {
+    streams: Some(LightComponent::streaming_reach),
+    scenery: true,
+    ..Default::default()
+})
+```
+
+Say it only when the game goes on the same without the object. Static meshes with their level of detail and virtual geometry settings, and lights, say it.
+
 ## Which objects may stream
 
 A plugin class opts in by declaring a reach in its `ClassSpec`:
