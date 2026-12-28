@@ -50,6 +50,27 @@ The panorama, stars and shooting stars fade according to the brightness of the d
 
 On a planet (`PlanetAtOwner`), a light's elevation is measured from the camera's own horizon, where "up" is away from the planet's centre, so a round planet has a night side and sunrises. A flat ground level (`GroundAtOrigin`) has world +Y as up wherever the camera is. Above the air, the stars and panorama appear regardless of the sun, fading in from 15% to 45% of the way up.
 
+## Light inside the clouds
+
+A cloud is bright because light turns many times inside it before it reaches the eye. This is called **multiple scattering**, and most of the brightness of a thick cloud comes from it. Following every turn is too slow for a frame, so the cloud march (`cloud_trace.wgsl`) takes that light from a cheaper source. The project setting **Cloud Lighting** (`cloud_lighting` in the `sky` group) chooses which one.
+
+| Choice | Value | Where the light comes from |
+|---|---|---|
+| **Approximate**, the default | `octaves` | A few scaled copies of the light that turned once. Thick clouds come out too dark, above all under a low sun. |
+| **Path Traced Fit** | `network` | Two small networks, one for the sun and one for the light of the sky and the ground. They were fitted to clouds that a path tracer lit through the plugin's own cloud density. |
+
+The next table shows how far a picture of the clouds is from the path traced one, as a share of its light. The clouds are seen from the ground and lit by the sun alone, in a sky that the networks were not fitted to.
+
+| Sun above the horizon | Approximate | Path Traced Fit |
+|---|---|---|
+| 55 degrees | 65% | 18% |
+| 25 degrees | 82% | 19% |
+| 9 degrees | 94% | 23% |
+
+The networks are generated shader functions, `cloud_sun_network.wgsl` and `cloud_sky_network.wgsl`. What they are asked is computed in `cloud_light.wgsl`, which the march and the training share. If you change the density of the clouds, their phase function (which says how light turns at a droplet) or `cloud_light.wgsl`, the networks no longer match and you must fit them again. The README of the sky plugin gives the command. [Small networks in shaders](/docs/engine-dev/rendering/small-networks) explains the method.
+
+The `albedo` of a cloud layer is the share of light that a droplet keeps at each turn. Its default is 0.99, which is darker than real droplets (about 0.9999). The networks were fitted for values from 0.95 to 0.9999.
+
 ## Clouds at night
 
 The moon is not part of the sky component. It is a directional `LightComponent` with an emitter disk. The clouds add up every directional light, each with its own direction and radiance (`cloud_directional_radiance`), and use the air's irradiance (`sky_table_eval`, also per light) as their ambient light.

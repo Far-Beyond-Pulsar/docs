@@ -61,3 +61,13 @@ The sky settings include these:
 - **Sun Angular Radius Deg**
 - The density and start of aerial perspective, the haze that fades distant things
 - The Rayleigh and Mie scattering values, which describe how the air and the particles in it scatter light
+
+## Make thick clouds brighter
+
+Real clouds are bright because light bounces many times inside them. By default the engine only approximates those bounces, so thick clouds can look too dark, above all when the sun is low. The setting **Cloud Lighting** offers a closer match, for some extra work on the graphics card.
+
+1. Open the **Project** menu and choose **Project Settings**.
+2. In the search box, type `Cloud Lighting`.
+3. Change the setting from **Approximate** to **Path Traced Fit**.
+
+The clouds in every level of the project become brighter. This setting affects only clouds, so turn them on in the sky's settings first.
