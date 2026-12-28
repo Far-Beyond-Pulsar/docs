@@ -25,6 +25,7 @@ The **Game** page has these settings:
 - **Default Level**: the level the game starts in. Play in the editor plays the open level instead.
 - **Included Levels**: other levels to ship. Only the listed levels and the assets they use are packaged, so add every level that a script loads.
 - **Game Instance**: a Blueprint class that the game creates before any level. It stays when the game loads another level, so it can hold data that must survive a level change.
+- **Ship Only Used Package Files**: leave out the files of your [packages](/docs/engine-dev/foundations/packages) that the game's levels, classes and assets do not use. It is off at first, so every file of every package ships. Turn it on for a smaller game, unless a script loads a package file by its name.
 
 ![The Game page](/docs/assets/project-settings/02-game-page.png)
 

@@ -218,6 +218,10 @@ Opening a project uses the network only with **Download Packages on Open** turne
 
 A folder is shown only after this computer has checked it against git. A cloned project can carry its own `.pulsar/packages` folder, and a lock with a hash that fits it, so those two prove nothing together. The check is recorded in the app data, outside the project. A folder with no record, or with a file written since, counts as missing until `pulsar restore` checks it again.
 
+## In a packaged game
+
+Every file of every package ships with the game, because a script may name any of them. To make the game smaller, turn on **Ship Only Used Package Files** on the Game page of Project Settings. The game then gets only the package files that its levels, classes and assets use, as it does with the project's own files. A package file that only a script names is missing from such a game. [What a build includes](/docs/engine-dev/building/cook-reference-graph) describes how the build finds what is used.
+
 ## Disk and network
 
 | Folder | What it holds | Limit |
@@ -235,7 +239,6 @@ The network is used by `add`, `update` and `remove` when a version is not yet do
 - Loading a package's plugin in an editor that was installed without the engine sources.
 - Finding packages in the registry (the Browse tab).
 - A `packages_search` agent tool, which needs the registry.
-- Cooking only the package files a game reaches. A packaged game ships every file of every package.
 - Scanning is by file name, by the first bytes and by the class folder rule. A shader or material graph is data to these checks.
 
 If a repository is deleted, a machine without the files cannot get them, and the lock cannot help.
