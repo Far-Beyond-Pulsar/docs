@@ -25,7 +25,7 @@ The editor also has AI features. [Code editor AI integration](/docs/engine-dev/e
 These pages go deeper into individual systems, including their limits and the choices behind them.
 
 - [Hierarchy (outliner) performance](/docs/engine-dev/editor/hierarchy-performance): How the hierarchy panel avoids doing work proportional to the whole level, and what still does.
-- [UI compositor thread](/docs/engine-dev/editor/ui-compositor): How wgpui presents windows from a separate thread so a busy UI thread does not stall the 3D viewport.
+- [UI compositor thread](/docs/engine-dev/editor/ui-compositor): How wgpui presents windows from a separate thread, so that neither the UI nor the 3D viewport waits for the other or for the display.
 - [UI rendering cost and the retained node tree plan](/docs/engine-dev/editor/ui-retained-rendering): Why a UI frame costs what it does, what is retained today and the planned design for a frame that costs only what changed.
 - [Writing elements that survive retention](/docs/engine-dev/editor/ui-element-retention): The hidden state and side effects in GPUI elements and canvases that make skipping them show stale content, and how to avoid them.
 - [Testing the UI framework](/docs/engine-dev/editor/ui-framework-testing): How to run the framework, component library and motion tests, and what they do not cover.
