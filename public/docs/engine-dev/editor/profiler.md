@@ -211,7 +211,7 @@ The scene shared by the engine and editor is a plain `parking_lot::RwLock<SceneD
 
 ### Turns
 
-Some work needs the scene for a long stretch and locks it many times. Such work takes a **turn** with the scene before taking the lock (`SceneLockExt::turn` and `write_in_turn`). A frame holds a turn from `SceneRenderer::prepare_frame` until its upload is finished (`PreparedFrame::turn`), and a game tick holds one for each phase that runs over a whole kind of object (animation, physics, components and notifications). A frame locks the scene about a dozen times in that stretch. Without the turn, the game tick on its own thread got in between those locks and the frame waited for it several times. A wait for a turn is reported as a wait for the lock at the same site. Take a turn before the lock, and never while holding it.
+Some work needs the scene for a long stretch and locks it many times. Such work takes a **turn** with the scene before taking the lock (`SceneLockExt::turn` and `write_in_turn`). A frame holds a turn from `SceneRenderer::prepare_frame` until its upload is finished (`PreparedFrame::turn`), and a game tick holds one for each stretch that runs over a whole kind of object (animation, physics, components, scripts and notifications) or has a budget of time (streaming and loading a level). Scripts include what plugins do in the script phase: NPCs look and decide there. A frame locks the scene about a dozen times in that stretch. Without the turn, the game tick on its own thread got in between those locks and the frame waited for it several times. A wait for a turn is reported as a wait for the lock at the same site. Take a turn before the lock, and never while holding it.
 
 ### Cost and coverage
 
