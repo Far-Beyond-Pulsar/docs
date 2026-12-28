@@ -1,0 +1,133 @@
+---
+title: "Bounced light and traced reflections"
+description: "How light that bounces between surfaces is computed while the game runs, what each GI quality does, how reflections are traced, and which settings and limits apply."
+order: 9
+lastUpdated: "2026-12-28"
+---
+
+Light that reaches a surface straight from a lamp or the sun is **direct light**. Light that has first bounced off another surface is **bounced light**, also called indirect light or **global illumination** (GI). The plugin `pulsar.gi` computes bounced light and traced reflections while the game runs, so both follow lights and objects that move and ground that is dug. This page explains how the plugin works, how to choose its settings and where its limits are. For bounced light that is computed in advance, read [Baked lighting](/docs/engine-dev/rendering/baked-lighting).
+
+The plugin has no component and no editor panel. It adds passes to the [render graph](/docs/engine-dev/rendering/render-graph) and a page of project settings.
+
+## When it runs
+
+GI follows rays through the scene and looks at what they meet. It does not know any kind of object. It writes its rays into a buffer called a **ray stream**, and each kind of object that can be hit answers with its own **tracer**.
+
+| Kind | How its tracer works | What it needs |
+|---|---|---|
+| Meshes | The ray query hardware of the graphics card | A card with ray queries, and **Hardware Ray Queries** on, which is the default |
+| Voxel terrain | A walk through its own chunks in a compute shader | Nothing more than the terrain itself |
+
+If no tracer runs, GI adds no passes and surfaces keep the ambient light of the sky. A scene of meshes on a card without ray queries therefore has no bounced light from this plugin. A voxel world still has it there, but its rays do not meet the meshes.
+
+The [Forward pipeline](/docs/engine-dev/rendering/forward-pipeline) has no bounced light on any card.
+
+## The three parts
+
+GI keeps light in two places and gathers it in a third. Each part covers what the others do badly.
+
+### The probes
+
+A **probe** is a point in the air that stores the light arriving from all directions and how far away the surroundings are. The probes stand in six cubic grids around the camera, each with 24 probes along a side and twice the spacing of the grid inside it. With the default spacing of 0.5 m, the grids reach from 6 m to 192 m from the camera.
+
+Each frame updates 2,720 probes with 64 rays each. The probes that have just come into the grids go first, and the others take turns. A probe inside a wall or the ground is left out. When a pixel reads the probes around it, it compares its distance to each probe with the distances that the probe measured. This keeps light from leaking through walls.
+
+Fog and smoke read the probes too, so bounced light also shows in the air.
+
+### The radiance cache
+
+A ray that meets a surface has to know how much light that surface receives. The **radiance cache** stores this. It divides the surfaces that rays meet into **cells** and keeps the light that arrives at each. Near the camera the cells are small, and they grow with the distance. Because a cell takes light from other cells, light can bounce many times without longer rays.
+
+A cell exists only where a ray that matters to the picture has met a surface. The cache spends its rays by need: new cells first, then cells whose light has changed, then the rest in turn. A scene at rest costs little. When the cache is more than half full, the cells that were read least recently make room.
+
+### The pixels' gather
+
+The probes cannot show detail that is finer than their spacing, such as the darkness under a table. At the qualities called **Pixels' rays**, the visible surfaces send rays of their own. The gather works in four steps:
+
+1. One pixel of each block sends a ray. Where a small bright place gives much of the light, such as a patch of sun on a wall, later rays are aimed at it more often.
+2. The cache gives the bounced light where the ray ends. A light sample with a shadow ray gives the direct light there.
+3. The renderer's denoiser averages the result over up to 32 frames and over neighbouring pixels.
+4. A search in the depth buffer adds the shading of creases that are smaller than a block.
+
+A pixel that has just come into view has few samples, so it leans on the probes until it has enough.
+
+## Choose a quality
+
+**GI Quality** decides what a pixel reads. It is in **Project Settings > Global Illumination**, and its key is `quality` in the group `gi`.
+
+| Choice | Value | Rays from the pixels | Use it for |
+|---|---|---|---|
+| Probes only | `probes` | none | The lowest cost. There is no detail finer than the probes' spacing |
+| Pixels' rays, 1 in 16 | `pixels_16` | one for each block of 4 by 4 | The default |
+| Pixels' rays, 1 in 4 | `pixels_4` | one for each block of 2 by 2 | Finer detail at about four times the rays |
+| Pixels' rays, every pixel | `pixels_1` | one for each pixel | Comparisons and still pictures |
+
+These counts are in pixels of the [render resolution](/docs/engine-dev/rendering/upscaling), not of the finished picture. Secondary views, such as the mirrored view that water uses, always read the probes.
+
+## Traced reflections
+
+A reflection ray leaves a surface in the direction in which it mirrors. The plugin finds the light of what the ray meets in one of two ways:
+
+- If the last frame showed that place, the ray takes its colour from there. The reflection is then as sharp as the screen, and it is also cheaper.
+- Otherwise the radiance cache lights the place. This is why objects behind the camera show in a mirror.
+
+The denoiser then smooths the result. A surface rougher than **Reflection Roughness Limit** sends no ray and takes the probes' light along its reflection. Reflections are traced only in the main view and only by the deferred pipeline.
+
+By default a ray ends at the first surface it meets, so a mirror seen in a mirror shows the light of the probes. **Reflection Bounces** lets the ray go on for up to three more surfaces, and each step costs up to one more ray per traced pixel.
+
+If screen-space reflections and planar reflections are both on, no place is left for traced reflections. They then turn off, and the log says so.
+
+## Settings
+
+All settings are on the page **Global Illumination** in the project settings, in the group `gi`. A change takes effect without a restart.
+
+| Setting | Key | Default | Meaning |
+|---|---|---|---|
+| Global Illumination | `enabled` | on | Off, nothing is traced and surfaces take the ambient light alone |
+| GI Probe Spacing | `probe_spacing` | 0, which means 0.5 m | Distance between the finest probes. Use 1 m for open ground, where reach matters more than detail |
+| Radiance Cache Size | `radiance_cache_slots` | 0, which means 18 | Slots as a power of two, from 12 to 24. The default of 262,144 slots takes about 40 MiB |
+| Radiance Cache Rays | `radiance_cache_rays` | 0, which means 32,768 | The most rays per frame that light cells. More rays settle a moving view sooner |
+| Radiance Cache Cell Angle | `radiance_cache_cell_angle` | 0, which means 40 | Size of a cell as seen from the camera, in thousandths of its distance |
+| GI Quality | `quality` | `pixels_16` | See [Choose a quality](#choose-a-quality) |
+| Pixel Hit Light Samples | `pixel_hit_samples` | 4 | Lights compared at the end of a pixel's ray before one of them gets the shadow ray |
+| Traced Reflections | `reflections` | `half` | `off`, `half` (one ray for each block of 2 by 2) or `full` |
+| Reflection Roughness Limit | `reflection_max_roughness` | 0.5 | The roughest surface that sends a reflection ray |
+| Reflection Bounces | `reflection_bounces` | 0 | Further surfaces that a reflection ray follows, up to 3 |
+| Reflect On-Screen Surfaces | `reflection_screen_hits` | on | Take what the last frame showed from that frame |
+
+## What it costs
+
+The cost of GI follows what is on screen and what changes, not how many objects or lights the scene has.
+
+- **The probes** cost the same in every scene: 174,080 rays per frame. Their memory is about 24 MB.
+- **The cache** costs up to its ray limit while the view moves, and much less when the scene is at rest.
+- **The gather and the reflections** follow the render resolution and their quality.
+
+What one ray costs depends on the tracers, so dense foliage or a wide voxel view makes every part dearer.
+
+## See what it does
+
+Two debug views show the stored light. View 36 colours each pixel by its nearest probe. View 39 shows the cell of the cache at each surface, dark purple where a cell has no light yet. View 37, **GI Near Field**, shows the shading of creases.
+
+The renderer's statistics count the work. `rays.gi` counts the rays of the probes and the cache. `radiance_cache.cells`, `.new`, `.lit` and `.evicted` follow the cache. If `.evicted` stays high while the camera stands still, the cache is too small for the scene.
+
+## Where the code is
+
+The plugin is in `plugins/vendor/gi`.
+
+| Crate | Folder | Contents |
+|---|---|---|
+| `helio-gi-api` | `api/` | What other plugins read |
+| `helio-pass-gi` | `feature/` | The probes, the cache, the gather, the reflections and the settings |
+| `gi_plugin` | `.` | The registration of the plugin |
+
+The plugin's [`feature/README.md`](https://github.com/Far-Beyond-Pulsar/Plugin_GI/blob/main/feature/README.md) explains each pass and where its constants come from. Read it before you change the code.
+
+## Known limits
+
+- Meshes need a graphics card with ray queries. Without them, a scene of meshes keeps the sky's ambient light.
+- A change of light takes some frames to spread, because the probes, the cache and the denoiser all average over time.
+- A small object that blocks less than about a seventh of the light at a place is not recognised as a change. Its effect then appears over about 32 frames.
+- If every object is removed from a scene, the probes keep the light they had.
+- Bounced light ends at the outermost probe grid, 192 m from the camera at the default spacing, for the parts that only the probes light, such as fog.
+- Reflections follow at most three further surfaces.

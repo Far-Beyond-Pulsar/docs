@@ -371,9 +371,9 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 |---|---|---|
 | [`materials`](https://github.com/Far-Beyond-Pulsar/Plugin_Materials) | `pulsar.materials` | Material assets and instances, the material table, templates, the graph compiler and graph editor |
 | [`meshes`](https://github.com/Far-Beyond-Pulsar/Plugin_Meshes) | `pulsar.meshes` | Static, skeletal and virtual-geometry meshes, their drawers, culling, import and levels of detail |
-| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows and lighting models |
+| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows and lighting models ([Shadows](/docs/engine-dev/rendering/shadows)) |
 | [`sky`](https://github.com/Far-Beyond-Pulsar/Plugin_Sky) | `pulsar.sky` | The atmosphere, clouds and the sky's lighting inputs (see [sky](/docs/engine-dev/rendering/sky)) |
-| [`gi`](https://github.com/Far-Beyond-Pulsar/Plugin_GI) | `pulsar.gi` | Global illumination: the probe clipmap and the frame's radiance cache (publishing Helio's `rays::radiance_cache`), traced through the frame's ray streams |
+| [`gi`](https://github.com/Far-Beyond-Pulsar/Plugin_GI) | `pulsar.gi` | Global illumination: the probe clipmap and the frame's radiance cache (publishing Helio's `rays::radiance_cache`), traced through the frame's ray streams ([Bounced light](/docs/engine-dev/rendering/bounced-light)) |
 | [`bake`](https://github.com/Far-Beyond-Pulsar/Plugin_Bake) | `pulsar.bake` | Baked lighting (indirect lightmaps, reflection probes, potentially visible sets) through the frame's contracts; vendors the Nebula baker |
 | [`fog`](https://github.com/Far-Beyond-Pulsar/Plugin_Fog) | `pulsar.fog` | Global and local fog and volumetric fog |
 | [`water`](https://github.com/Far-Beyond-Pulsar/Plugin_Water) | `pulsar.water` | Water volumes, their simulation and caustics |
@@ -381,7 +381,7 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | [`post`](https://github.com/Far-Beyond-Pulsar/Plugin_Post) | `pulsar.post` | Post-processing volumes and camera baselines |
 | [`lens`](https://github.com/Far-Beyond-Pulsar/Plugin_Lens) | `pulsar.lens` | The camera lens and lens flare (see [lens](/docs/engine-dev/rendering/lens)) |
 | [`foliage`](https://github.com/Far-Beyond-Pulsar/Plugin_Foliage) | `pulsar.foliage` | Foliage and the level's wind |
-| [`voxel`](https://github.com/Far-Beyond-Pulsar/Plugin_Voxel) | `pulsar.voxel` | Destructible voxel worlds (documented in its `docs/voxel-system.md`) |
+| [`voxel`](https://github.com/Far-Beyond-Pulsar/Plugin_Voxel) | `pulsar.voxel` | Destructible voxel worlds ([Voxel terrain](/docs/engine-dev/geometry/voxel-terrain), and its `docs/voxel-system.md`) |
 | [`decals`](https://github.com/Far-Beyond-Pulsar/Plugin_Decals) | `pulsar.decals` | Projected decals |
 | [`particles`](https://github.com/Far-Beyond-Pulsar/Plugin_Particles) | `pulsar.particles` | GPU particles (Corona): effect files (`.particles`), their editor and the emitter component |
 | [`portals`](https://github.com/Far-Beyond-Pulsar/Plugin_Portals) | `pulsar.portals` | Portals, their pairing, projection and drawing |
