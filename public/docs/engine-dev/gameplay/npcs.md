@@ -51,9 +51,9 @@ An NPC is assembled from components. `AiControllerComponent` runs a behavior on 
 | `NoticeableComponent` | Lets the object be seen and heard, and says whose side it is on | Team, and eye and body points. NPCs and players carry it |
 | `PatrolRouteComponent` | An ordered list of points | Points with a wait at each, looping or back and forth |
 | `ActivitySpotComponent` | A spot NPCs take and hold, such as a bench or a post | The *Use Spot* card takes one. It is freed when the card ends or is stopped, the behavior ends or the NPC is gone |
-| `SpawnerComponent` | Keeps NPCs alive, copied from a sleeping template | How many, a delay or waves, and removal far from every player. It keeps its count in saved games, and only the authority spawns |
+| `SpawnerComponent` | Keeps NPCs alive, copied from a sleeping template | How many, a delay or waves, and removal far from every player. It keeps its count in saved games, and only the authority spawns. A frame makes at most 8, so a larger wave takes a few frames |
 | `AttitudesComponent` | How teams take each other: friendly, neutral or hostile | Added to a project setting of the same kind. Senses and hearing follow it, and scripts change it while the game runs |
-| `SquadComponent` | NPCs that share memory | The values its members share. A value one has fills the same name in those without one. *Take Role* and *Take Target* claim what no other member holds |
+| `SquadComponent` | NPCs that share memory | The values its members share. A value one has fills the same name in those without one. *Take Role* and *Take Target* claim what no other member holds. When a member is destroyed or leaves the squad, the others lose what only it knew, and its role and target are free |
 | `ScheduleComponent` | What an NPC does at what hour, and where | It writes the hour's activity and place into memory |
 | `DayClockComponent` | The time of day, for schedules | Kept in saved games |
 | `SpotSearchComponent` | A search the author makes | Weighs distance, sight, height and friends. *Find Spot* walks to the best point, and the selected object's points and scores are drawn on the level |
@@ -403,9 +403,11 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 |---|---|
 | `npcs.rs` | A navmesh over real colliders, saved and read back; a cart, a character and a link; 50 agents through one 2.4 m door both ways; senses |
 | `npcs_behaviors.rs` | A guard patrols, chases, sets and clears memory, goes back and reloads a saved file |
+| `npcs_level.rs` | Spawners, squads, schedules with the day clock, and spot searches, each in a whole level that the game's own loop plays |
 | `npcs_package.rs` | Packaging |
 | `npcs_presets.rs` | A new guard patrols and catches the player, and one NPC becomes twenty |
 | `npcs_voxel.rs` | Voxel ground: dug in the editor, saved and read back; dug while playing; woods |
+| `npcs_zones.rs` | A world that two servers share: a guard walks from one to the other and keeps its round, and a spawner runs on one server only |
 
 The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
 
@@ -423,6 +425,7 @@ The following decisions were made on 2026-12-22.
 ## Not built
 
 - A task graph's live wires are not shown while its task runs. Watching a game on another device is not possible, since the connection works only on this machine.
+- Servers that share a world do not share a day clock. A server whose part of the level has none starts its own at 8 o'clock, so an NPC's activity can change when it crosses over.
 - Class macros are not offered inside task graphs.
 - A collider that names a mesh file is not ground (physics does not simulate it either); Problems names it.
 - NPCs only walk: they do not fly, swim or drive (`docs/movement.md` in the plugin proposes an order).
