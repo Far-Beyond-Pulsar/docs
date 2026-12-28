@@ -96,12 +96,14 @@ A light that uses shadow maps draws the meshes of this page from their clusters.
 
 The work is divided between two owners. The shadow pass (`feature/shadow`) decides which casters a **face** holds and in what form. A face is one view of a light, such as one cascade of the sun or one side of a lamp. The form is the classic mesh, an [impostor](/docs/engine-dev/geometry/impostor-shadows) or the clusters. Virtual geometry then picks and draws the clusters. The two meet at `helio_mesh_api::ClusterCasterDrawer`.
 
-For each face, on the GPU:
+Starting a cull costs the GPU about the same however little it finds. The faces of one layer of the atlas that are redrawn in the same frame therefore share one cull, up to eight of them. The steps on the GPU are:
 
-1. The caster cull marks the instances whose clusters the face wants and leaves their classic triangles out.
-2. `vg_shadow_faces.wgsl` turns the face into a view for the cluster cull, and the marks into its starting jobs.
+1. The caster cull marks the instances whose clusters each face wants and leaves their classic triangles out.
+2. `vg_shadow_faces.wgsl` turns each face into a view for the cluster cull, and its marks into starting jobs. Each job carries the number of its view.
 3. The cull picks clusters with the same error in pixels as the main view, measured in the texels of the face. A distant cascade therefore takes far simpler clusters than a near one.
-4. The hardware rasteriser draws them as depth only. Cut-outs use the opacity of their own material.
+4. The hardware rasteriser draws the clusters of all these faces together, as depth only. Each triangle is moved to the tile of its face and clipped at the edges of that tile. Cut-outs use the opacity of their own material.
+
+Clipping at the tile needs a device with clip distances (`CLIP_DISTANCES`). On a device without them each face has a cull and a draw of its own, with the tile as the viewport.
 
 A face is drawn again only when a caster or its light has moved, and only in the parts that changed, so a scene at rest costs nothing here. When a face had to use coarser clusters than it wanted, it asks for the missing pages. It is drawn again once more pages have arrived, after 8 frames at first and at most 256.
 
