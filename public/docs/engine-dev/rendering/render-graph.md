@@ -255,11 +255,10 @@ These settings live in the `rendering` group.
 **CPU cost** (the "CPU Frame" page). None of these changes the image.
 
 - `encode_workers` (8) and `finish_segment_budget_us` (100) size the threads that finish encoder segments. There is one set of threads, `helio_core::EncoderFinisher`, shared by the graph's encoders and the host parts'.
-- `fold_host_submits` sends what host parts record with the frame's submission (`Renderer::submit_with_frame`).
 - `skip_unchanged_work` keeps resolved project settings and host-part state while nothing has changed.
 - `frames_in_flight` is 2 by default; 3 adds a frame of latency.
 
-**Host part publishing** happens in two steps: `RenderHostPart::publish_frame` reads the scene, and `finish_publishing` packs and records what was read. The frame's turn with the scene ends between the two steps, so that a game's tick can run beside the second one. A host part must therefore read everything in the first step.
+**Host part publishing** happens in two steps: `RenderHostPart::publish_frame` reads the scene, and `finish_publishing` packs and records what was read. The frame's turn with the scene ends between the two steps, so that a game's tick can run beside the second one. A host part must therefore read everything in the first step. The second step can hand commands to `Renderer::record_with_frame`, which records them on one of the encoder threads while the frame's own commands are recorded, and sends them ahead of the frame's in the same submission. Anything the frame looks up by key, such as a buffer, has to be published before that call.
 
 **Upscaling** (the "Upscaling" page, explained in [Upscaling](/docs/engine-dev/rendering/upscaling)). `upscale_texture_sharpening` (1) adds that much of `log2(render scale)` to the mip level at which material and impostor textures are read (`UpscaleOptions`, `camera.view_info.x`). A material entry point sets `scene_texture_footprint` from it, and a compute entry point scales its own UV gradients. `upscale_history_frames` (64), `upscale_moving_history_frames` (2) and `upscale_filter_width` (0.4) are TSR's history lengths and reconstruction sigma.
 
