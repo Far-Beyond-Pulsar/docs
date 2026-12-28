@@ -127,7 +127,7 @@ An ordinary object without the mark that moves does not take its children's cell
 
 The worker that splits a level then writes every cell to one file and drops the records from memory (`StreamedCells::keep_on_disk`). A thread that belongs to the level reads a cell when it is wanted, up to eight cells ahead, and the records of a cell are dropped again when it leaves the world. What stays in memory for a cell that is out is its box, its place in the file, and the ids of its objects, which a save needs to tell a streamed-out object from a destroyed one.
 
-An ordinary streaming step does not wait for the disk. While the cells it needs are being read it reports that it is not finished, and the tick does not take the world's write lock (`LevelStreaming::is_reading`). A blocking load, which has an unlimited budget, waits. Cells needed for immediate body safety must also be available before the tick ends.
+An ordinary streaming step does not wait for the disk. While the cells it needs are being read it reports that it is not finished, and the tick does not take the world's write lock (`LevelStreaming::is_reading`). A blocking load, which has an unlimited budget, waits. A body that comes to ground still on disk does not make the tick wait either: only that body waits, as [Ground under bodies](#ground-under-bodies) describes.
 
 The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the player's cache folder for a packaged game. It belongs to one load of the level, because a saved game changes what is in the cells, and its name is deleted as soon as the file is open. When it cannot be written (a full disk, a browser), the log has a warning and the cells stay in memory.
 
@@ -139,11 +139,17 @@ For each body, the cells whose solid content lies along its path are treated in 
 
 | Path of the body | What happens to a cell on it |
 |---|---|
-| The next 0.5 seconds, 4 m around the body's size | It is in the world before the tick ends, even if that takes longer than the budget. |
+| The next 0.5 seconds, 4 m around the body's size | When its content is in memory, it is in the world before the tick ends, even if that takes longer than the budget. When it is still on disk, it is read before other cells, and the body waits for it. |
 | The next 2 seconds, 4 m around the body's size | It is brought in on the budget, before cells that are only near a source. |
 | A quarter of a smallest cell further around | It is not brought in, but it does not leave either. |
 
-Bodies normally find their ground loaded by the second rule. The first is for a body that has just appeared, was moved by a script or is faster than the budget allows; that tick takes longer. Half a second is two of the longest steps the simulation takes at once, because a collider that arrives at the end of one tick is solid from the next tick's step.
+Bodies normally find their ground loaded by the second rule. The first is for a body that has just appeared, was moved by a script or is faster than the budget allows. If the ground is in memory, that tick takes longer. Half a second is two of the longest steps the simulation takes at once, because a collider that arrives at the end of one tick is solid from the next tick's step.
+
+The game never reads ground from the disk inside such a tick. Streaming reports the ground that is still missing as solid things that are coming (`SolidSource::all_coming` in `pulsar_solids`): for each cell, the box around its solid content and 1 m more. Physics holds a dynamic body or a character that would enter such a box in its next step, together with the dynamic bodies that it touches or is joined to. They stay where they are, and when the ground has arrived they go on with the speed they had. All other bodies, and the rest of the game, carry on. The box is that of the whole cell, so a body can also wait beside the solid objects in it.
+
+If the ground cannot be read, the body stays where it is, because it would otherwise fall out of the level. The cell is tried once and the log reports it once. It is tried again only after no body and no source has needed it for a while.
+
+A blocking load, such as in a headless run, still waits for the disk. Convex hull and triangle mesh colliders are not covered. Their objects never leave the world, so there is no cell to wait for, but the collider is solid only once its mesh has loaded, and streaming holds no body until then.
 
 Only the cells' solid content counts, so a light or a mesh without a collider does not come in for a body nobody sees. A body that has not changed since the last tick is not looked up again.
 
@@ -264,6 +270,7 @@ What the server replicates is outside of streaming on both sides. An object that
 | Sources and readiness, cell events | `engine_backend::scene::level_streaming::sources` and `events`; for scripts `pulsar_game::scripting::streaming_natives` |
 | Which objects go together | `engine_backend::scene::level_streaming::plan::groups` |
 | What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
+| Which bodies wait for ground on disk | `LevelStreaming::hold_bodies`, which reports it through `pulsar_solids`; for physics `physics_plugin::ground` and `holds` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | What play changed, while it is out | `engine_backend::scene::level_streaming::changed`; for saves `pulsar_game::save::track` and `capture` |
