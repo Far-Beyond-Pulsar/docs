@@ -71,7 +71,6 @@ The settings are in Project Settings, group `virtual_geometry` (`component/src/v
 | `two_phase_occlusion` | on | | Leaves out hidden pieces, using last frame's depth and then this frame's. |
 | `fit_cut_outs` | on | | Draws leaf and two-sided clusters with only the triangles they hold. |
 | `compute_edge`, `compute_edge_leaves` | 4 px | 0 to 32 | Longest triangle edge that the compute rasteriser draws, for solid and for cut-out or two-sided surfaces. |
-| `tile_density_limit` | 16 | 0 to 256 | Most triangles per pixel in a 16×16 tile before meshes there get coarser. 0 means no limit. |
 | `page_budget_mb` | 0 (automatic) | 0 to 65,536 | Video memory for loaded detail. A fixed value is at least 64. |
 | `coarser_when_full`, `coarser_limit` | off, 16 px | 1 to 64 px | Raises the error of everything together while the view needs more memory than the pool holds. |
 | `page_uploads` | 16 | 1 to 256 | Most pages uploaded in one frame. |
