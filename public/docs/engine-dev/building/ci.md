@@ -59,9 +59,11 @@ The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. 
 
 ## Tests below version 1.0.0
 
-While the engine version is 0.x.y, only one test runs. `ci.yml` skips its test steps (the SceneDB test gates and both nextest steps) and the packaging smoke test job, and `release.yml` skips the unit tests. Formatting, clippy, the guards, the compile checks, the lockfile check and the audit still run and block as always, and `package-engine.yml` still checks that the packaged editor loads. From 1.0.0 onwards, everything runs, and the unit tests block a release.
+While the engine version is 0.x.y, only two tests run. `ci.yml` skips its test steps (the SceneDB test gates and both nextest steps) and the packaging smoke test job, and `release.yml` skips the unit tests. Formatting, clippy, the guards, the compile checks, the lockfile check and the audit still run and block as always, and `package-engine.yml` still checks that the packaged editor loads. From 1.0.0 onwards, everything runs, and the unit tests block a release.
 
-The one test that does run has its own job, `plugin-costs`. It is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
+The two tests that do run share the job `plugin-costs`, which runs on `main` and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
+
+The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
 ## Clippy warnings
 

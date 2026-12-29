@@ -119,7 +119,7 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
 }
 ```
 
-A dedicated server that would end up linking drawing code fails the test `plugins/installed/tests/server_build.rs`. A plugin that only displays things should say `client_only` in its descriptor (see "What a dedicated server leaves out" on the [Plugin System](/docs/engine-dev/foundations/plugin-system) page).
+A dedicated server that would end up linking drawing code fails the test `crates/core/pulsar_project/tests/integration/server_build.rs`. A plugin that only displays things should say `client_only` in its descriptor (see "What a dedicated server leaves out" on the [Plugin System](/docs/engine-dev/foundations/plugin-system) page).
 
 ### Registration rules
 
