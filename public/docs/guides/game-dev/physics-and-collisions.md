@@ -67,6 +67,17 @@ Double-click a `.physmat` file in the Files panel to open its editor. Start from
 
 ![The physics material editor with asphalt](/docs/assets/physics/07-physics-material.png)
 
+## 7. Set a speed from a script
+
+A script can give an object a speed directly, for example to launch a ball or to throw the player off a launch pad. Which value it sets depends on what moves the object:
+
+- **A rigid body**: set `linear_velocity` (metres per second) or `angular_velocity` (radians per second) of its RigidBodyComponent.
+- **A character**: set `vertical_velocity` of its CharacterControllerComponent, in metres per second away from the ground. A jump sets the same value.
+
+Set the value once. The physics simulation takes it at its next step, and gravity, damping and collisions change it from there. While the object moves, the same property shows its current speed.
+
+To hold an object at a speed, such as a character on a jetpack, set the value in every frame. Gravity then has almost no effect, because each frame replaces what gravity changed.
+
 ## Reference
 
 The table lists the physics components.
@@ -76,7 +87,7 @@ The table lists the physics components.
 | RigidBodyComponent | Body Type Dynamic, Kinematic or Static; mass 0 derives mass from the colliders' density; gravity scale, damping, axis locks |
 | ColliderComponent | Box, sphere, capsule, cylinder or cone; centre and rotation; **trigger** (reports overlaps, blocks nothing); layer; physics material |
 | JointComponent | Fixed, hinge, slider, ball socket or spring |
-| CharacterControllerComponent | A capsule that walks, with step height and slope limit |
+| CharacterControllerComponent | A capsule that walks, with step height and slope limit, and pushes dynamic bodies it walks into |
 | ForceFieldComponent | Pushes bodies in a volume |
 
 A **collision layer** is the group that a collider belongs to. You set up collision layers in **Project Settings** under Physics.
@@ -85,4 +96,3 @@ A **collision layer** is the group that a collider belongs to. You set up collis
 
 - Mesh colliders (convex hull and triangle mesh) are skipped.
 - Bodies ignore the scale of the object and the transforms of its parents.
-- The character controller does not push dynamic bodies.
