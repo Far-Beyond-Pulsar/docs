@@ -122,11 +122,11 @@ None of the following showed up on Windows x86_64.
 
 **macOS linking.** macOS treats undefined symbols in a dynamic library or plugin as an error, and a Rust dylib exports only Rust symbols. SQLite, zlib and tree-sitter live as static C code inside the shared libraries. The Windows build exports them with `/EXPORT` directives, while macOS needs `-Wl,-exported_symbol,_name`, which is done in each library's `build.rs`. System frameworks that a dependency names (such as `IOSurface`) are not carried into a dylib link, so name them on the library.
 
-**Linux.** Linux compiled a Windows-only crate (`windows-future`) because the hack listed it for every platform. 32-bit Linux links with lld (configured in `.cargo/config.toml`), because GNU ld refuses the version script that the shared libraries add to the one from `rustc`. The `cross` image has neither lld nor the target's system libraries, so the release's `pre-build` step installs both, and it must fail when it cannot (a `|| true` there once hid a half-installed image).
+**Linux.** Linux compiled a Windows-only crate (`windows-future`) because the hack listed it for every platform. Linux on arm64 links with lld (configured in `.cargo/config.toml`), because GNU ld refuses the version script that the shared libraries add to the one from `rustc`; x86_64 already uses lld.
 
 **32-bit targets.** `usize` overflowed in `1 << 36` (the parking-lot layout fingerprint), so use `u64` for fingerprints.
 
-**Windows i686** does not build. `mach-dxcompiler-rs` (wgpu's static DirectX 12 shader compiler) ships no 32-bit binaries, and our wgpu fork's `wgpu-hal` still depends on it there (it excludes only aarch64). The library and plugin build matrices have five platforms, and the editor is not packaged for this one.
+**Windows i686** does not build. `mach-dxcompiler-rs` (wgpu's static DirectX 12 shader compiler) ships no 32-bit binaries, and our wgpu fork's `wgpu-hal` still depends on it there (it excludes only aarch64). The library and plugin build matrices leave it out, and the editor is not packaged for this one.
 
 **`-D warnings`** is part of every crate's hash, and it turned a deprecated `i64::max_value()` into a failed Unix release. The CI setup action sets it by default. Release builds set `rustflags: ""` so that the SDK and its consumers agree.
 
