@@ -62,4 +62,4 @@ The table lists the main settings of a plant type.
 
 - A volume holds at most 8 plant types.
 - In the check for this page, raising **Density** from 256 to 2000 made no visible difference.
-- **Create > Wind** adds wind to the level. Its effect on grass was not checked here.
+- **Create > Wind** adds wind to the level. The same wind also moves the clouds, the cables, the waves of water volumes, drifting ray fog and [smoke](./fluids) that is outside. Its effect on grass was not checked here.

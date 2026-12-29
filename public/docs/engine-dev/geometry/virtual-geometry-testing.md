@@ -90,7 +90,6 @@ Do not retry these without a new idea. More builder experiments are listed in [V
 
 - Rays against clusters. Rays see the fallback copy.
 - Shadows from the clusters of stored foliage and Clade plants. They cast through their impostors.
-- One raster pass for all shadow faces of a light. Each face has its own.
 - A smaller resident page layout, or page decoding on the GPU.
 - Static meshes that deform.
 - Alpha scaling by mip level to stop very thin masked strokes fading with distance. Classic drawing has the same behaviour.
