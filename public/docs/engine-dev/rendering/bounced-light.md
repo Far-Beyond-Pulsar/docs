@@ -56,7 +56,7 @@ A pixel that has just come into view has few samples, so it leans on the probes 
 
 The glass of a lantern, or the piece of ceiling right above a lamp, is small and very bright. A ray sent from the floor meets such a place only a few times in thousands. The rare ray that does would make its pixel, or its cell of the cache, far too bright, while the places around it would miss that light. In a room lit by lanterns this showed as soft pools of light that came and went.
 
-The plugin therefore also sends rays the other way. Each frame, 128 rays leave from the lamps for the cache, and another 128 leave for the gather. Each pixel or cell that is being lit compares four of the places they met. It picks one by the light that the place would bring and checks the way there with a shadow ray. Both kinds of ray count by how likely each was to find the place, so no light is counted twice or lost.
+The plugin therefore also sends rays the other way. Each frame, 128 rays leave from the lamps for the cache, and another 128 leave for the gather. Each pixel or cell that is being lit compares four of the places they met. It picks one by the light that the place would bring and checks the way there with a shadow ray. A place on a thin sheet, such as a curtain or a fence, lights only what is on the same side as the lamp, unless the material lets light through. Both kinds of ray count by how likely each was to find the place, so no light is counted twice or lost.
 
 ## When it runs
 
