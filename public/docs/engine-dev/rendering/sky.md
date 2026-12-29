@@ -67,7 +67,9 @@ On a planet (`PlanetAtOwner`), a light's elevation is measured from the camera's
 
 The composite does not work out the light of the air for every pixel. The atmosphere pass keeps it in a table for all directions around the camera (`SKY_VIEW`, 256 by 216), and each pixel reads it between the nearest entries. If the rows of that table are too far apart for how fast the light changes, they show as lines along the horizon.
 
-On the ground, the light changes fastest at the horizon. From high up, nearly all of it fades between the horizon and the level of the camera, which is a band of only 6 degrees at 40 km. The rows therefore follow the height of the camera (`sky_view_zenith_v` in `frame_sky.wgsl`): the higher it is, the more of them lie in that band. `deep_air_gpu` compares the table with the exact light in every direction near the horizon. The largest difference is 0.1% on the ground, 0.25% at 40 km and 0.8% at the top of the air, 99 km up. Above the air there is no table, and each pixel works out its own light.
+On the ground, the light changes fastest at the horizon. From high up, nearly all of it fades between the horizon and the level of the camera, which is a band of only 6 degrees at 40 km. The rows therefore follow the height of the camera (`sky_zenith_v` in `frame_sky.wgsl`): the higher it is, the more of them lie in that band. `deep_air_gpu` compares the table with the exact light in every direction near the horizon. The largest difference is 0.1% on the ground, 0.25% at 40 km and 0.8% at the top of the air, 99 km up. Above the air there is no table, and each pixel works out its own light.
+
+Rays that meet nothing, such as those of reflections, read the sky from a second table with maps for 16 heights (`SKY_RADIANCE`). Its rows follow the height of each map in the same way, and a point between two of them reads both where they look at the same part of the sky.
 
 ## Clouds from the ground to orbit
 
