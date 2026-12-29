@@ -146,7 +146,7 @@ The store's keys are `session`, `level/<n>/about`, `level/<n>/object/<id>`, `...
 
 ## The save file
 
-A save is stored as `<slot>.save`, with the previous save as `<slot>.save.old`. The file has a header with a checksum, a small JSON head for a load menu and a JSON body compressed with zstd (`save/store.rs`). The new file is written next to the slot and swapped in whole. A file with a wrong checksum is not loaded, and the previous one is loaded instead with a warning. A file of a newer format is refused and left alone.
+A save is stored as `<slot>.save`, with the previous save as `<slot>.save.old`. The file has a header with a checksum, a small JSON head for a load menu and a JSON body compressed with zstd (`save/store.rs`). The new file is written next to the slot and swapped in whole. A file with a wrong checksum is not loaded, and the previous one is loaded instead with a warning. A file of a newer format is refused and left alone. The format is 2 since a save can say that a layer was unloaded, and so is that of a kept world. This version still reads format 1, but an older version of the game refuses every save and every world that this one has written.
 
 | Game | Folder |
 |---|---|
