@@ -2,6 +2,7 @@
 title: "Packages"
 description: "How a project adds content from GitHub, what the project's files record, and what a package may hold."
 order: 11
+lastUpdated: "2026-12-29"
 ---
 
 A **package** is a GitHub repository, or a folder of one, that a project adds to get files made elsewhere. This page is about the crate `package_manager`: the files of a project and of a package, how versions are chosen, what is refused and what happens on disk. A package holds content, plugins or both. Plugins are native code, and nothing from them is built until you [allow it](#packages-with-plugins). Scripts are refused.
@@ -24,6 +25,24 @@ pulsar check-package <folder>
 Each command works on the current folder, or on `--project <dir>`. `pulsar search` needs no project.
 
 To see what a package holds before you add it, run `pulsar inspect`. It downloads the package into the app data cache and prints the versions that would change, the size, and for each plugin its crates, the build scripts they run and the contracts it needs. It adds, builds and runs nothing. The crates that the plugin's own crates need in turn are not in this list, because only Cargo can find them. `pulsar add --with-code` prints those.
+
+## Adding twelve rocks
+
+You need rocks, and somebody has published a package `acme.rocks`. You run one command:
+
+```text
+pulsar add acme/pulsar-rocks
+```
+
+This is what happens, and each step has a section below.
+
+1. The engine looks at the repository's releases and takes the newest one that works with your engine, 1.4.0 ([Choosing versions](#choosing-versions)).
+2. It reads the package's description and finds that it needs a second package, `acme.stone`. This one is added to the plan.
+3. It checks both. Is there a script or a program inside that nobody told you about? Is a file name dangerous? If so, it stops here ([What is refused](#what-is-refused)).
+4. It shows the plan and, once you agree, downloads the files and moves them into place in one step. If the connection fails in the middle, your project is as before ([Changes are all or nothing](#changes-are-all-or-nothing)).
+5. `Pulsar.toml` now says "acme.rocks, 1.4.0", which is what you asked for. `Pulsar.lock` says exactly which commit that was and what the files look like. You commit both, and a colleague who opens the project gets the same rocks, byte for byte.
+
+In the file browser the rocks are under `plugins/acme.rocks/`. You can place them but not change them. If you want to change one, "Edit in project" makes the package your own copy.
 
 ## Finding a package
 

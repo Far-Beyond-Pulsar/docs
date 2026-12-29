@@ -2,28 +2,33 @@
 title: "MCP server"
 description: "How the editor serves tools to external AI clients, and how to connect one."
 order: 7
+lastUpdated: "2026-12-29"
 ---
 
 The editor hosts a server for the **Model Context Protocol** (MCP), a standard way for AI applications to call tools in another program. An external AI client, such as Claude Code or an IDE, connects to the running editor and calls its tools. It can build and run the game, read the engine's log, list tasks, threads, problems and plugins, and drive the open level through the same tools that the editor's chat panel uses. This page explains the protocol and its security, how to connect a client, how tools are registered, and what the available tools do.
 
 The code is split in three. `crates/core/pulsar_mcp` is the mechanism and contains no tool. `crates/editor/ui_mcp` is the editor's host: it manages the server's lifecycle and offers the existing AI tools and tools that describe the editor. The other tools live in the crates that own the systems they touch (`ui_build`, `ui_log_viewer` and `ui_core`).
 
-## Protocol and transport
+## Ask the editor a question
 
-The server uses the request and response half of MCP's **Streamable HTTP** transport. A client sends one JSON-RPC message (or a batch) with `POST` to `http://127.0.0.1:<port>/mcp` and reads the JSON answer, or receives status `202` for a notification. `GET` and `DELETE` on `/mcp` answer `405`, because the server has no stream to offer and no session to end. The server is stateless (there is no `Mcp-Session-Id`), speaks protocol revisions 2025-06-18, 2025-03-26 and 2024-11-05, and implements `initialize`, `ping`, `tools/list` and `tools/call`. `tools/list` is not paginated and `listChanged` is false, so ask again if you need a fresh list.
+You work with an AI client in a terminal, and the editor is open beside it. You type: "The game stutters when I open the gate. Find out why." Without a connection the client can only read your code and guess. With one, it does what you would do yourself:
 
-There is no stdio transport. A client that only speaks stdio can use an HTTP bridge such as `mcp-remote`. There are also no push notifications. Instead, watching is done with a **cursor-based tool**, `logs_wait` (described below), which works with every client.
+1. It calls `build_start`. The editor builds the game and starts it, with its usual window and progress bar.
+2. It calls `build_status` until the game runs.
+3. It calls `profile_start` for the game with 20 seconds, and asks you to open the gate.
+4. It calls `profile_top_scopes` and `profile_frame_times`. One frame took 180 ms, and most of this time was spent in loading a sound.
+5. It reads the script of the gate, finds the line and suggests a change.
 
-A tool result carries text, `structuredContent` (the JSON) and images (`type: "image"`, in base64). A failure of the tool itself is reported with `isError: true` and says what to do instead, while a malformed call is a JSON-RPC error. A missing required argument is reported by name before the tool runs.
+Each call is a small message to a web server that runs inside the editor and answers only to programs on your own computer. "Call `build_status`" looks like this:
 
-## Security
+```json
+{ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+  "params": { "name": "build_status", "arguments": {} } }
+```
 
-- The server binds only to `127.0.0.1`, never to all network interfaces.
-- It requires a **bearer token** of 256 random bits, generated each time the server starts. The token is written, together with the URL, the process id and the path of the open project, to the editor's endpoint file `<app data>/mcp/endpoint-<pid>.json` (on Windows, `%APPDATA%\Pulsar\Pulsar_Engine\data\mcp\endpoint-<pid>.json`). It is not written into the project, because projects are under version control. There is one file per editor process, so a second editor started with MCP on does not hide the first; `pulsar_mcp::list_endpoints()` reads them all and a client picks the project it wants. The file also contains a ready-made `.mcp.json` entry. It is deleted when its server stops, or, after a crash, when the next server starts. If the configured port is taken, the server binds a free one and the file records the port it got. The token is compared in constant time, and a wrong one gets status `401`.
-- As a defence against DNS rebinding, the `Host` header must be `127.0.0.1`, `localhost` or `[::1]` with the server's own port, and an `Origin` header, when sent, must be a loopback origin. Otherwise the server answers `403`.
-- Tools carry **annotations** (`readOnlyHint`, `destructiveHint` and `idempotentHint`; `openWorldHint` is always false). `build_stop`, deleting objects, saving and the Blueprint `remove_*` tools are destructive. The AI tools that were written without annotations get them from the verb in their name (`ui_mcp/src/ai_tools.rs`): list, get, query and describe read; delete, remove, and save write destructively; and anything else writes.
-- The server is **off by default**. In Editor Settings under MCP Server, set `Enable MCP Server` and `Port` (default 47832). The setting is checked every two seconds (`editor / mcp`, `pulsar_settings::editor::mcp`). The environment variable `PULSAR_MCP=1` turns the server on for one editor session and `PULSAR_MCP_PORT` chooses the port, which is useful for headless runs and CI.
-- The server runs as editor services with heartbeats (`MCP server` and four `MCP worker N` entries in the Tasks window and Threads view), with no raw threads.
+The answer is text or JSON. You can send the same message from a script, without any AI.
+
+To try it, turn on **Enable MCP Server** in Editor Settings and follow [Connecting a client](#connecting-a-client). The list of everything that can be asked is under [Tool catalogue](#tool-catalogue).
 
 ## Connecting a client
 
@@ -49,6 +54,23 @@ Invoke-RestMethod $e.url -Method Post -Headers @{ Authorization = "Bearer $($e.t
   -ContentType application/json `
   -Body '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"build_status","arguments":{}}}'
 ```
+
+## Protocol and transport
+
+The server uses the request and response half of MCP's **Streamable HTTP** transport. A client sends one JSON-RPC message (or a batch) with `POST` to `http://127.0.0.1:<port>/mcp` and reads the JSON answer, or receives status `202` for a notification. `GET` and `DELETE` on `/mcp` answer `405`, because the server has no stream to offer and no session to end. The server is stateless (there is no `Mcp-Session-Id`), speaks protocol revisions 2025-06-18, 2025-03-26 and 2024-11-05, and implements `initialize`, `ping`, `tools/list` and `tools/call`. `tools/list` is not paginated and `listChanged` is false, so ask again if you need a fresh list.
+
+There is no stdio transport. A client that only speaks stdio can use an HTTP bridge such as `mcp-remote`. There are also no push notifications. Instead, watching is done with a **cursor-based tool**, `logs_wait` (described below), which works with every client.
+
+A tool result carries text, `structuredContent` (the JSON) and images (`type: "image"`, in base64). A failure of the tool itself is reported with `isError: true` and says what to do instead, while a malformed call is a JSON-RPC error. A missing required argument is reported by name before the tool runs.
+
+## Security
+
+- The server binds only to `127.0.0.1`, never to all network interfaces.
+- It requires a **bearer token** of 256 random bits, generated each time the server starts. The token is written, together with the URL, the process id and the path of the open project, to the editor's endpoint file `<app data>/mcp/endpoint-<pid>.json` (on Windows, `%APPDATA%\Pulsar\Pulsar_Engine\data\mcp\endpoint-<pid>.json`). It is not written into the project, because projects are under version control. There is one file per editor process, so a second editor started with MCP on does not hide the first; `pulsar_mcp::list_endpoints()` reads them all and a client picks the project it wants. The file also contains a ready-made `.mcp.json` entry. It is deleted when its server stops, or, after a crash, when the next server starts. If the configured port is taken, the server binds a free one and the file records the port it got. The token is compared in constant time, and a wrong one gets status `401`.
+- As a defence against DNS rebinding, the `Host` header must be `127.0.0.1`, `localhost` or `[::1]` with the server's own port, and an `Origin` header, when sent, must be a loopback origin. Otherwise the server answers `403`.
+- Tools carry **annotations** (`readOnlyHint`, `destructiveHint` and `idempotentHint`; `openWorldHint` is always false). `build_stop`, deleting objects, saving and the Blueprint `remove_*` tools are destructive. The AI tools that were written without annotations get them from the verb in their name (`ui_mcp/src/ai_tools.rs`): list, get, query and describe read; delete, remove, and save write destructively; and anything else writes.
+- The server is **off by default**. In Editor Settings under MCP Server, set `Enable MCP Server` and `Port` (default 47832). The setting is checked every two seconds (`editor / mcp`, `pulsar_settings::editor::mcp`). The environment variable `PULSAR_MCP=1` turns the server on for one editor session and `PULSAR_MCP_PORT` chooses the port, which is useful for headless runs and CI.
+- The server runs as editor services with heartbeats (`MCP server` and four `MCP worker N` entries in the Tasks window and Threads view), with no raw threads.
 
 ## How a tool is registered
 
@@ -165,7 +187,7 @@ The tests are in `ui_flamegraph/src/profile_db.rs` (every query over a recording
 
 ### Recording size
 
-A recording keeps at most `DEFAULT_RETAINED_EVENT_CAPACITY` (1,000,000) events, keeping the latest ones. A 60 second editor recording of a viewport at 146 frames per second no longer holds the first seconds, which is where the long scopes of an open are. To record an open, use a window of about 20 seconds, or read the log lines `helio::pipeline: graph ... node(s) built` and `node ... built N pass(es) in X ms: ...`, which are the build's own account of where its time went.
+A recording is written to its file while it runs, and no event is dropped because the recording is long. What a full queue or ring could not take is counted and stored as a gap. The file of a long recording is large, so record a short window around what you want to see, about 20 seconds. The log lines `helio::pipeline: graph ... node(s) built` and `node ... built N pass(es) in X ms: ...` are the pipeline build's own account of where its time went.
 
 ## Screenshots
 

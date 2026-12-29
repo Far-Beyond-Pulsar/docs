@@ -2,11 +2,19 @@
 title: "Problems panel and findings"
 description: "This page explains what the Problems panel shows and how code in the engine or a plugin can report a finding to it."
 order: 9
+lastUpdated: "2026-12-29"
 ---
 
 The Problems panel is the place where the editor tells its user what needs attention. It lists two kinds of items: code diagnostics, such as compiler errors, and **findings**, which are actionable facts about performance, the project and the editor itself. If you write code that can detect a problem its user should know about, publishing a finding is the way to surface it.
 
 The panel is implemented in `crates/editor/ui_problems` and appears both as the bottom drawer and as a pop-out window. The data model and the store for findings are in `crates/core/pulsar_findings`.
+
+A finding is more than a warning in a log. Compare these two:
+
+- In the log: `WARN texture pool exhausted (512/512)`. Few people see it, and those who do cannot act on it.
+- In the panel: "Textures are blurred because the texture memory is full. Raise Texture Memory or use smaller textures", with a button that opens the setting.
+
+The second one says what the user notices, why it happens and what they can do. If you cannot fill in the third part, your message probably belongs in the log.
 
 ## What the panel shows
 
