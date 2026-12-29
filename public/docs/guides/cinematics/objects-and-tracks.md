@@ -38,11 +38,11 @@ A spawned object exists only while the sequence plays. Use it for something the 
 
 ## Add a track
 
-Click **+** on the row of an object. The list holds the position, rotation and scale of the object, and the properties of its components that a key can hold.
+Click **+** on the row of an object. The list holds the position, rotation and scale of the object, and the properties of its components that a key can hold. After the properties of a component come its events.
 
 ![The tracks that a camera offers](/docs/assets/cinematics/add-track-menu.png)
 
-A new track starts with a key at the playhead that holds the value the object has at that moment.
+A new property track starts with a key at the playhead that holds the value the object has at that moment.
 
 Each track row has these controls.
 
@@ -59,6 +59,14 @@ Each track row has these controls.
 ![Track rows with their values](/docs/assets/cinematics/track-rows.png)
 
 To give another object a copy of a track, hold `Alt` and drag the track onto the other object.
+
+## Call a method with an event track
+
+An **event track** runs something a component can do, such as playing the object's sound or setting its score back to zero. The **+** menu of the object lists one entry for each method of its components that a script can call, takes no input and gives nothing back, such as **Event · ScoreComponent::reset_score**. A method that needs a value, such as the damage of the health component, is not listed.
+
+Choosing an entry adds a track with one call at the playhead. The method is called when playback in the game passes that point. Scrubbing and playing in the sequence editor do not call it, so your level does not change while you edit.
+
+Select a call and turn on **Required** to call it even when the player skips the sequence or another sequence interrupts it. Use it for a call the game depends on, such as opening a door the player has to walk through.
 
 ## Fade the screen or change the speed of time
 
@@ -85,5 +93,4 @@ To find a row in a long list, type in **Search tracks**. Press `F2` to rename wh
 
 ## Known limits
 
-- In testing, the **+** menu offered no track that calls a method, also for components whose methods Blueprints can call, such as the health component.
 - The details of a spawned object have no buttons to rename or delete it. Use `F2` or the menu of the row.
