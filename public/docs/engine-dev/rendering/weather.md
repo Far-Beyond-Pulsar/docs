@@ -24,13 +24,39 @@ The simulation reads these settings of the same category:
 
 `cloud_coverage` still says how much of the sky is cloudy on average. The weather decides where those clouds are. `cloud_mesoscale_km` and `cloud_cirrus` work as they do without the simulation. `cloud_circulation_cells` and `cloud_evolution` belong to the formula, so they do nothing while the weather is simulated.
 
-Storms need room. When the radius of the planet is less than four times `cloud_synoptic_km`, the differences from place to place become weaker. When it is not larger than `cloud_synoptic_km`, the weather is not simulated.
+## Another planet
+
+Without more settings, the weather is that of Earth. A `ClimateComponent` (**Climate** in the editor) on the same object as the sky says which planet it is instead. Its setting `kind` has these choices:
+
+| Kind | Like | What comes of it |
+|---|---|---|
+| `Earth` | Earth | Seas, storms that travel, and rain |
+| `Desert` | Mars | Thin and cold air. Strong wind lifts dust, which hides a quarter to two thirds of the sky. |
+| `Methane` | Titan | Very cold and thick air with slow winds. Methane makes clouds and rain near the equator. |
+| `Acid` | Venus | All the air goes round the planet in the same direction, under clouds that hide most of the sky. |
+| `GasGiant` | Jupiter | No ground. Streams in belts below, a jet at the equator, and three layers of cloud, each of its own substance. |
+| `OneFace` | A planet that always shows its sun the same side | Air rises under the sun and clouds gather there. The night side is clear. |
+| `Custom` | Your own | The numbers of the component |
+
+When you choose a kind in the editor, its numbers appear in the other settings, and when you change one of them the kind becomes `Custom`. A script does the same with the method `begin_from`.
+
+The component describes the planet (radius, length of a day, gravity, where the sun is), its air (amount, warmth, streams and storms), its ground (how much of it is wet, and how much is loose dust) and a list of up to three **substances**. A substance is what the air carries and what makes clouds, such as water, methane or dust. It either rises as vapour, or the wind blows it up from loose ground. Its settings say when it becomes cloud, how soon it rains out, how much of it hides the sky, and how high and how thick its clouds are.
+
+With a climate, the sky's own settings `cloud_circulation`, `cloud_storminess` and `cloud_synoptic_km` are not read, because the climate has these numbers itself. `cloud_pole` and `cloud_seed` still apply.
+
+Any numbers give weather. The function `World::sound` of the simulation changes a number that it cannot compute, such as wind faster than sound, to the nearest that it can.
+
+The radius of the sky (`planet_radius_km`) can be smaller than that of the climate. The planet then has the weather of the larger one, made smaller, as [What is computed](#what-is-computed) describes.
+
+### Small planets
+
+Storms need room. When the radius of the planet is less than four times `cloud_synoptic_km`, the differences from place to place become weaker. When it is not larger than `cloud_synoptic_km`, the weather is not simulated. With a climate, half of its storm size counts instead.
 
 ## What is computed
 
-The crate `weather_sim` (`plugins/vendor/sky/weather`) computes the weather. It depends on nothing, and names no engine type. The planet is the surface of a cube blown up to a sphere, with 48 by 48 cells on each of its six faces. On Earth, a cell is about 209 km wide. Each cell has two layers of air with their own wind, and the lower layer holds vapour and cloud.
+The crate `weather_sim` (`plugins/vendor/sky/weather`) computes the weather. It depends on nothing, and names no engine type. The planet is the surface of a cube blown up to a sphere, with 48 by 48 cells on each of its six faces. On Earth, a cell is about 209 km wide. Each cell has two layers of air with their own wind, and the lower layer holds the vapour and the cloud of each substance.
 
-A step moves air and water between neighbouring cells, so both are conserved up to rounding. The sun warms the equator, water evaporates from the sea, and what the air cannot hold becomes cloud. The heat of that cloud lifts the air, which draws more moist air in. The file `MODEL.md` in the crate gives the equations, the measurements and what they were compared with.
+A step moves air and water between neighbouring cells, so both are conserved up to rounding. On Earth, the sun warms the equator, water evaporates from the sea, and what the air cannot hold becomes cloud. The heat of that cloud lifts the air, which draws more moist air in. The file `MODEL.md` in the crate gives the equations, the measurements and what they were compared with.
 
 A planet smaller than Earth has the weather of an Earth made smaller. Its storms are smaller and pass more quickly, at most 300 times as fast.
 
@@ -61,7 +87,10 @@ While the weather is simulated, `rain_at` and `pulsar_air::clouds::rain` answer 
 
 ## Known limits
 
-- The whole planet is sea in a game for now. The simulation knows land and mountains, but the levels do not tell it where they are.
+- The clouds of every substance are drawn as clouds of water, with the heights and the colour that the sky's **Clouds** settings give. The simulation knows the height, the thickness and the amount of each layer, but the picture does not use them yet.
+- `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains, and do not say which substance it is. Dust that settles is not rain.
+- The belts of a gas giant are numbers that you give. The simulation does not find them, because what makes them is finer than its cells.
+- The ground is the same everywhere in a game for now. The simulation knows land and mountains, but the levels do not tell it where they are.
 - It rains about 1 mm a day on average, against 2.7 mm on Earth, and the high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons, and day and night do not change the weather.
 - The wind of the level (`WindComponent`) does not follow the weather. A storm does not bring wind to the plants.
