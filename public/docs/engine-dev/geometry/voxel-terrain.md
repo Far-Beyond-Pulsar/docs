@@ -2,7 +2,7 @@
 title: "Voxel terrain"
 description: "Worlds made of small blocks that can be dug anywhere: how to add one, how edits are saved, how scripts and physics use it, how it is drawn and what its limits are."
 order: 41
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-29"
 ---
 
 A **voxel** is a small cube of material, and voxel terrain is ground made of voxels. Every part of it can be dug, built on and painted, both in the editor and while the game runs. A world can be a flat plane, an endless plane or a whole planet the size of the Earth, with voxels between 0.1 m and 1 m wide. This page explains how to add such a world, how it fits into the engine and where its limits are. The code is in the plugin `pulsar.voxel`.
@@ -16,6 +16,10 @@ The first menu of the level toolbar has two tool modes for voxels. **Terrain** c
 1. Choose **Terrain** and click one of the eight ready-made worlds. The editor adds the ground with its sky, sun, haze, plants, wind and look, and moves the camera over it. One undo takes all of it back.
 2. If the panel shows **Add Ground Textures**, click it to download the textures of the ready-made worlds. Until then the ground has plain colours.
 3. To put a second planet in the sky of the first, use **Add a Planet**. It has its own ground, gravity and air. **Add Asteroids** adds a field of 500 rocks that can be dug.
+
+The ready-made Earth has an ocean, if the project has the plugin for water. An Earth that you add as a second planet has only its ground, gravity and air.
+
+Sand and gravel cover the shores of a world with an ocean, up to about 2 m above the water, and the floor of the sea. Steeper ground there is bare rock. Grass and trees need turf, so they stay out of the sea without a rule of their own. Anything that grows on sand needs a **Min height** for that, as the dry shrubs of the ready-made Earth have.
 
 A level has one sky, sun and wind. A new world from step 1 therefore replaces the ones in the level.
 
@@ -42,6 +46,29 @@ The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same 
 ### The layers of the ground
 
 The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters and rivers. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
+
+### What grows on the ground
+
+The list `features` holds **spawns**. A spawn is one rule for things that grow or lie on the ground, such as a wood of oaks or a field of boulders. Nothing is stored for each tree. The engine works out from the rule and the seed what stands at a place, and an edit can cut it away like any other voxel.
+
+A spawn divides the ground into squares of **Spacing** and puts at most one plant or rock in each. The table shows the properties that decide whether one grows there.
+
+| Property | What it asks |
+|---|---|
+| Density | The share of the squares where something grows |
+| Field scale, Field threshold | A noise pattern that gives a wood its clearings and its edge |
+| Grows in | The name of an earlier spawn whose noise pattern this one uses too. With the same field settings and heights, it grows in the same places |
+| Surfaces | The materials of the ground it grows on |
+| Heights, temperature, moisture | The altitude and the climate. A tree line can wander, so that it does not follow a contour |
+| Max relief | How much the ground may rise across its foot. 0 means any slope |
+
+The material of the ground depends on its slope, because steep ground is bare rock. A wood therefore ends by itself where the ground becomes too steep, and it needs no **Max relief**. Give its trees a small **Sink**, such as 0.2 m, or their trunks show a gap on the downhill side.
+
+Order the list from the widest spacing to the narrowest. A later spawn keeps away from what an earlier one stands on: the trunk of a tree, or the whole floor of a hut. It can grow under the crown of a tree, so young trees, bushes and rocks fill the ground of a wood. The ready-made Earth has two spawns of young trees that use **Grows in** to follow its broadleaf woods and its conifers.
+
+Far away, single trees are too small to draw. If a spawn has a **Far material**, the ground where it grows is drawn as a closed or broken canopy of that material instead. The same rule decides both, so a wood that you see from a distance is there when you reach it. Young trees have no far form of their own.
+
+Under dense trees there is far less light than on open ground. With a fixed exposure the floor of a wood is almost black. In the `PostProcessVolumeComponent` of the level, turn on **Override Exposure** and set **Exposure Mode** to **Auto**, so that the picture adapts to the shade. The levels with woods that come with the engine use an **Exposure Compensation** of -1, an **Exposure Min** of 1 and an **Exposure Max** of 4. Open ground then looks as it does with a fixed exposure, and shade is lit up to eight times brighter.
 
 ### Materials and block shapes
 
@@ -104,6 +131,8 @@ For each frame, the plugin does the following:
 3. The boxes of the chunks are drawn. Inside each box, a ray for each pixel steps through the voxels to the first solid one.
 4. The hits go into the G-buffer. From there on, the renderer lights the ground like any mesh.
 
+When the camera and the world stand still, the view draws a few more frames until every chunk and every sun shadow is at its final detail. After that the terrain asks for no more frames, and the editor can rest.
+
 The graphics card and the processor work out the same ground from the same recipe, so they agree exactly on which cells are solid. What you see is therefore what physics and scripts find. On smooth ground the rounded surface differs a little: rays from scripts agree with the picture to a sixteenth of a cell, and the surface for physics to about 2 cm with voxels of 10 cm. Code that changes the generator has to keep this true, so it uses whole numbers only.
 
 [Bounced light](/docs/engine-dev/rendering/bounced-light), reflections and [shadows](/docs/engine-dev/rendering/shadows) follow rays through the same chunks. This needs no ray tracing hardware.
@@ -157,6 +186,7 @@ The design is written down beside the code. Start with [the renderer's README](h
 - After a dig wider than 512 cells, the terrain does not look for loose pieces.
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
 - A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
+- A wood in the distance shows its grown trees only, so it has slightly more leaves up close, where the young trees are drawn too.
 - Smooth worlds have no block shapes, and asteroids are always made of blocks.
 - A level has one sun direction, so the sun is overhead at only one place of a planet.
 - The Forward pipeline does not draw voxel terrain.

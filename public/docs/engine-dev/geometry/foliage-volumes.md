@@ -35,6 +35,34 @@ Hiding the volume's object, or a parent of it, draws nothing but keeps the layer
 
 Each entry in `plants` has a name, a registered plant kind (`PlantKindRegistration`), and its own general, placement, tufts, wind, interaction and rendering settings. The registered kinds are `blades` (smooth strips) and `blocks` (stacks of cubes on voxel ground, with the edge set by the minimum width). `mesh` is the kind of the stored plants. Wind is per type and placement, while the `WindComponent` stays one per level because the water reads it too.
 
+### How far procedural plants reach
+
+The ground around the camera is covered by bands of tiles. Each band has tiles twice as wide as the one before it, and fewer tufts for each square metre, so every band costs about the same to place. Farther tufts are thinner in number and wider, and they take the colour of the ground, which is why a meadow keeps its look as it recedes.
+
+**Grass and Flowers** in the project settings chooses how far the bands go. A reach always ends where a band ends, because half a band costs as much as a whole one.
+
+| Grass and Flowers | Reach |
+|---|---|
+| low | 160 m |
+| medium | 320 m |
+| high | 640 m |
+| ultra | 1,280 m |
+
+**Grass Range** (`foliage.range`, advanced) sets another distance.
+
+### How plants move in the wind
+
+The gusts of the [level's wind](/docs/engine-dev/rendering/wind) are the only waves in a field. Every plant does two things:
+
+- It leans as far as the air at its root pushes it. When a gust crosses the field, the plants in it lie over, and rise again behind it.
+- It swings about that lean by itself, at a rate that depends on its height. Short grass swings about 1.7 times a second, and a tree of 10 metres about once in four seconds. Each plant has its own phase and its own pace, so neighbours do not move together.
+
+A blade that lies over is also lit as it lies. A gust is therefore visible from far away, as a band of lighter or darker grass that crosses the meadow.
+
+A stronger wind bends plants further, but does not make them swing faster. If the rate depended on the wind, every change of the weather would throw all the plants out of phase at once.
+
+The shader is `foliage_sway.wgsl` in the foliage plugin's `api` crate. A drawer calls `helio_wind_offset_pair` for the movement and `helio_wind_leant` for the normal. Both work in the plant's own axes, so plants on any side of a planet move along their own ground.
+
 ### Draw distances
 
 `draw_distances` is a list of entries `{ "mesh", "fade_start", "draw_distance" }`, in whole metres from the camera to the plant's middle. `mesh` names the plant as the foliage file does (for example `assets/meshes/fern.mesh`). An entry with an empty `mesh` applies to every kind without its own. Without an entry, or with a `draw_distance` of 0, a kind is drawn at any distance. The list belongs to the volume, not the file, so two volumes of one file can end their plants at different distances.
