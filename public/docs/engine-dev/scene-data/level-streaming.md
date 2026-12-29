@@ -228,14 +228,38 @@ A layer is on when the level starts, unless **Layers Off at Start** in the World
 |---|---|
 | `streaming::set_layer(name, on)` | Turns the layer on or off. The next step of the level's streaming does it. |
 | `streaming::prepare_layer(name)` | Loads what is near of the layer and keeps it out of the world. |
+| `streaming::unload_layer(name)` | Turns the layer off and forgets what play changed in it. When it is turned on again, its objects are as the level has them. |
 | `streaming::is_layer_on(name)` | Whether it was asked to be on. False for a layer that is only prepared. |
 | `streaming::is_layer_ready(name)` | Whether the streaming has done what was asked last: the layer is on and what is near of it is in the world, it is prepared and that is loaded, or it is off and out of the world. |
 
 Turning on a layer that is off waits for the disk. When it must be there at once, such as behind a door that is about to open, prepare it first and turn it on once it is ready. Saved games and the other players of a multiplayer session know that a layer is prepared, too.
 
+Turning a layer off keeps what play changed in it, and unloading it does not. Use `unload_layer` for a quest that starts over. It takes away every object of the layer that streams, also one that play moved or that a player carries, and brings back those that were destroyed once the layer is on again. This holds in saved games, in kept worlds and for every player.
+
+A player who carries something of the layer loses it, so do not build an inventory out of the level's own objects. When a player should keep something, give them an object made in play in place of the level's: it is of no layer, and unloading does not touch it.
+
+Two kinds of object stay as they are:
+
+- An object that does not stream is not reset, because no layer takes it out. This is so for one with a script and for one that is Always Loaded.
+- An object under which play put something that the level does not have there stays, with what is under it.
+
 Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off, and so does a server that keeps its world.
 
-An object whose class [does not stream](#which-objects-may-stream) stays in the world also when its layer is off. In a multiplayer session a layer that the server turns on or off is so for every player, also for one who joins later. What a client's own script turns on or off is so only on that machine, until the server says something else of the same layer. In a world of several zones it is so in all of them: the servers tell each other, and what was set last holds, also for a server that was away.
+An object whose class [does not stream](#which-objects-may-stream) stays in the world also when its layer is off. In a multiplayer session a layer that the server turns on or off is so for every player, also for one who joins later. What a client's own script turns on or off is so only on that machine, until the server says something else of the same layer. In a world of several zones it is so in all of them, as [the next section](#layers-in-a-world-of-several-servers) describes.
+
+### Layers in a world of several servers
+
+The first server of the world decides about its layers. With a zones file that is the zone whose name comes first when the names are sorted by their characters: digits come before letters, capitals before small letters, and `zone10` before `zone2`. In a world whose borders change it is the server the world began with. A script on another server asks it, and nothing about the layer changes anywhere until it has answered, so all players see the same world. While the first server is away, the layer stays as it was until that server is back. Then only the last thing that was asked is done, but an unload that was asked for is not forgotten.
+
+| Function | On several servers |
+|---|---|
+| `streaming::is_layer_waiting(name)` | Whether something was asked of the layer here that the first server has not answered. Always false in a world with one server. |
+| `streaming::is_layer_on(name)` | While the layer waits, how it was before. |
+| `streaming::is_layer_ready(name)` | Whether it is done on every server that is running. The first server has to say so. On a server that starts while the first one is away, it is false for every layer until the first is back. |
+
+What is still waiting is stored with the server's world, so a server that asked and stopped goes on asking when it is back.
+
+An object of the layer that went to another zone is not brought back when the layer is unloaded, and it is no longer part of the layer when it returns.
 
 ## In Play in Editor
 
