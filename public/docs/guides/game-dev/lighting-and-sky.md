@@ -74,6 +74,16 @@ The sky settings include these:
 
 Rayleigh and Mie are the two ways in which air scatters light. Rayleigh scattering comes from the gas itself. It scatters blue more than red, which makes the sky blue at noon and red at sunset. Mie scattering comes from larger particles such as dust and mist. It makes the white glow around the sun. For a hazy day, raise the Mie value. For an Earth-like sky, leave both as they are.
 
+## Make thick clouds brighter
+
+Real clouds are bright because light bounces many times inside them. By default the engine only approximates those bounces, so thick clouds can look too dark, above all when the sun is low. The setting **Cloud Lighting** offers a closer match, for some extra work on the graphics card.
+
+1. Open the **Project** menu and choose **Project Settings**.
+2. In the search box, type `Cloud Lighting`.
+3. Change the setting from **Approximate** to **Path Traced Fit**.
+
+The clouds in every level of the project become brighter. This setting affects only clouds, so turn them on in the sky's settings first.
+
 ## Let the weather change
 
 The clouds of a new sky follow a pattern that drifts with the wind. No storm passes through it, and no rain empties the clouds. If your game needs weather that changes, the engine can compute the weather of the whole planet, and the clouds follow it.
@@ -96,5 +106,7 @@ The clouds keep the height and the colour that you set in **Clouds**, so choose 
 It also rains where the simulation says. The sky does not draw raindrops, but the water is real: a container can collect it. See [Fluids](./fluids).
 
 If the level has a wind (**Create > Wind**), it follows the weather too, so a storm also moves the plants.
+
+If the level has a global fog, it follows the weather as well. To add one, open the **World** tab, find the environment settings and click **+ Global Fog**. A dust storm, snow or heavy rain then takes away the view, and the haze is thicker where the air is damp. To make a storm harder to see through than a real one, raise **Weather Haze** in the fog's **Weather** settings. To give the dust another colour, change **Dust Color** there.
 
 A saved game keeps its weather, and all players of a multiplayer game see the same clouds.

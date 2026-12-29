@@ -44,6 +44,10 @@ The component describes the planet (radius, length of a day, gravity, where the 
 
 With a climate, the sky's own settings `cloud_circulation`, `cloud_storminess` and `cloud_synoptic_km` are not read, because the climate has these numbers itself. `cloud_pole` and `cloud_seed` still apply.
 
+The setting `air_loses_w_m2` (**Air Loses W M2**) says how much heat the air loses to space. Only clouds give that heat back as they form, so it keeps the rain going. With more of it, it rains more and the winds towards the equator are stronger. Of the kinds, only `Earth` and `OneFace` use it.
+
+How wet and how loose the ground is, the planet of the level says itself, as [The land below](#the-land-below) describes. The two numbers of the component count where there is no such planet, and for ground of an unknown material. Turn `ground_of_level` (**Ground Of Level**) off to use the two numbers all over. The kinds `Acid` and `GasGiant` have it off, because their clouds do not come from the ground.
+
 Any numbers give weather. The function `World::sound` of the simulation changes a number that it cannot compute, such as wind faster than sound, to the nearest that it can.
 
 The radius of the sky (`planet_radius_km`) can be smaller than that of the climate. The planet then has the weather of the larger one, made smaller, as [What is computed](#what-is-computed) describes.
@@ -51,6 +55,51 @@ The radius of the sky (`planet_radius_km`) can be smaller than that of the clima
 ### Small planets
 
 Storms need room. When the radius of the planet is less than four times `cloud_synoptic_km`, the differences from place to place become weaker. When it is not larger than `cloud_synoptic_km`, the weather is not simulated. With a climate, half of its storm size counts instead.
+
+## The land below
+
+When the level has a planet in the middle of the sky, the simulation knows its land. You do not have to set anything. The heights of the ground, the materials on it and the sea change the weather in these ways:
+
+- Water evaporates from the sea and from wet ground. Air that has crossed a desert is dry.
+- Mountains stand in the way of the lower air. Where the wind comes up to them it rains, and behind them it rains less.
+- The wind lifts dust from dry sand, and none from the sea, from grass or from wet ground.
+- Rain wets the ground and snow lies on it, as [Wet ground and snow](#wet-ground-and-snow) describes.
+- The air is colder over high ground.
+
+The table shows what each material of the ground does. *Takes* is the rain that the soil can hold before more of it runs off, in kilograms over a square metre, which is the same as millimetres of rain. *Full at first* is how much of that it holds before any weather. *Loose* is how much dust the wind can lift from it when it is dry.
+
+| Material | Takes | Full at first | Loose |
+|---|---|---|---|
+| `mud` | 200 | 0.9 | 0 |
+| `grass` | 150 | 0.5 | 0 |
+| `snow`, `ice` | 150 | 0.5 | 0 |
+| `dirt` | 120 | 0.4 | 0.1 |
+| `sand` | 60 | 0.05 | 1 |
+| `gravel` | 30 | 0.1 | 0.1 |
+| `stone` | 5 | 0.2 | 0 |
+| Any other | 100 | 0.3 at most, or less when the climate says so | As the climate says |
+
+### Wet ground and snow
+
+The ground remembers the weather that was (`weather_sim::Soil`). Each cell keeps three amounts of water for its soil:
+
+- **The top of the soil** takes 5 mm. A shower wets it and a dry day dries it. While it is wet, the wind lifts no dust from it.
+- **The soil below** fills from the top within days and gives its water back over weeks. When it is less than three quarters full, less evaporates from it than from the sea. Rain that finds it full runs off, and the simulation does not follow that water.
+- **Snow** lies on the soil when it falls under freezing. It hides the soil, it keeps dust down, and it melts by 4 mm a day for each degree over freezing. The water from it goes into the soil.
+
+A dry land therefore stays dry, because little rises from it, and a wet one feeds its own rain. The planet begins with the snow of a winter where the sun leaves it under freezing, because the weather settles in less time than a winter takes.
+
+The sea is always as wet as it was. A level without a planet keeps the two numbers of the climate, which rain does not change.
+
+The simulation knows neither voxel terrain nor water volumes. It asks the two contracts that other systems use as well: `pulsar_solids` for the ground and `pulsar_liquids` for the sea. A source of solid ground takes part when it is a ball (`SolidSource::ball`) whose middle is the middle of the sky. A sea is a liquid that goes all the way round the same middle and has no basin. A lake is too small to count.
+
+A whole planet is a lot of ground, so the simulation does not ask for its columns. It asks for a map (`SolidSource::round_map`), which gives the height and the material of the natural ground, smoothed over the width of a place on the map. The simulation reads 221,184 places, 16 for each cell, on its own thread. For an Earth of voxels this took 0.7 seconds in a development build. It happens once for each planet, and again when all of the planet is replaced.
+
+What happens during a game:
+
+- **The planet is still being made when the level starts.** The weather waits for it.
+- **The sea rises or sinks, or the planet turns.** The weather goes on over the new land.
+- **Players dig or build.** The weather does not notice it, because a cell is far larger than what players change.
 
 ## What is computed
 
@@ -67,11 +116,23 @@ One background thread, `Pulsar-Weather`, steps the weather. A step covers about 
 The way from the simulation to the picture has these stages:
 
 1. For each cell, the simulation gives a share of the sky that is hidden, the kind of cloud, the high cirrus and how broken the clouds are (`weather_sim::Sky`).
-2. `helio_pass_sky::weather_map::WeatherMap` packs these for the two moments in 16 bytes for each cell, about 230 KB for the planet.
+2. `helio_pass_sky::weather_map::WeatherMap` packs these for the two moments, with the finer patterns that the next section describes, in 32 bytes for each cell, about 520 KB for the planet.
 3. The component `WeatherMapSource` on the sky's instance carries the map to the GPU. It is uploaded once for each step.
 4. The cloud pass bakes the planet's weather map from it (`cloud_planet_weather.wgsl`), in place of the formula.
 
-The clouds that players see have shapes far smaller than a cell. Those shapes still come from noise in the cloud shader, and the wind of the level still carries them.
+### Patterns finer than a cell
+
+A cell is wide, and the clouds in it are not the same all over. From space, a real storm shows arms that wind into a spiral, and a front is torn into streaks. The simulation gives these shapes without computing smaller cells.
+
+A pattern of patches and bands is laid on the air, and the air carries it. Each cell knows where its air was when the pattern was laid (`weather_sim::Pattern`), and the shader reads the noise at that place instead of at the cell. A storm therefore winds the pattern up, and a jet stretches it. On Earth the pattern goes from about 1,500 km down to about 50 km.
+
+After some days the wind would stir any pattern into nothing. For this reason there are two, and each is laid again when it is old, at a moment when only the other one is visible. A pattern lasts as long as a storm of the planet does, from 1 to 15 days.
+
+The clouds that players see from the ground have shapes smaller than that. Those shapes still come from noise in the cloud shader, and the wind of the level still carries them.
+
+A cell that the simulation fills with cloud keeps some gaps in the picture, and a cell without cloud can have a few, because no area of that size is ever fully closed or fully clear. The mean over the planet stays what `cloud_coverage` asks for.
+
+### The game sees the same clouds
 
 A game that asks about the clouds reads the same map, through `helio_pass_sky::weather::over`. What `cloud_cover` answers is therefore what is drawn.
 
@@ -100,32 +161,79 @@ The answer is `None` where no weather is simulated, so keep a setting of your ow
 | Value | What it is |
 |---|---|
 | `warmth` | How warm the air is, in kelvins. It is colder higher up. |
+| `damp` | How close the air at the ground is to dew, from 0 to 1. This is its relative humidity. Air without any vapour has 0. |
 | `wind` | The mean wind in metres per second, in the axes of the world. [Wind and gusts](/docs/engine-dev/rendering/wind) explains the gusts in it. |
 | `rain`, `snow` | What falls, in metres of water a second. Snow counts as the water that it melts to. |
 | `dust` | How much dust the air over the place holds, in kilograms over a square metre |
+| `dims` | How much of the light from straight above that dust takes, as an optical depth. A depth of 1 leaves about a third of the light. |
+| `dust_reaches` | How far up from the ground most of that dust reaches, in metres |
+| `lifts` | How much dust the wind lifts from the ground, in kilograms a square metre each second |
 | `settles` | How much of that dust settles, in kilograms a square metre each second |
 | `cover` | How much of the sky the clouds hide, from 0 to 1 |
+| `soaked` | How wet the weather has left the top of the soil in the country around, from 0 to 1. It is 0 over the sea. |
+| `lies` | Snow that lies in the country around, in kilograms over a square metre |
 
 The values go smoothly from one cell of the simulation to the next. The clouds decide where exactly it rains, so rain begins and ends with the cloud that a player sees. Above the clouds nothing falls.
 
+`soaked` and `lies` are the mean of a wide land, about 200 km on Earth. Use them for how a place is when players first come there. From then on, add what falls on that place yourself, from `rain` and `snow`, because a single cloud wets one valley and not the next.
+
 The level's wind follows the weather as well, unless the `WindComponent` says otherwise.
+
+## The fog follows the weather
+
+A sandstorm seen from space is a brown cloud. From inside, it is a wall that ends the view after some hundred metres. The clouds show the first, and the level's global fog (`GlobalFogComponent`) shows the second.
+
+The fog follows the weather where the game is seen from. The values that you give the fog are those of a usual day, and the weather changes the picture in two ways:
+
+- **Damp air makes the haze thicker.** The grains of haze take water from damp air and grow, so they scatter more light. The fog of a usual day has a relative humidity of 70%. At 90% it is 1.6 times as thick, and in dry air about 0.6 times.
+- **Dust, rain and snow add a haze of their own.** This haze is separate from yours, so it also appears where your own fog is thin.
+
+The weather says how much of each thing is in the air, and the fog plugin turns the amount into the light that it takes. It uses what others have measured, so the view ends where it does outdoors:
+
+| In the air | How far you see | Where the numbers come from |
+|---|---|---|
+| Rain, 25 mm an hour | About 2 km | Atlas (1953) |
+| Snow, 1 mm of water an hour | About 1.6 km | Warner and Gunn (1969) |
+| Dust, in the middle of a strong storm on a planet like Mars | About 800 m | The amount of dust in the simulation and how much of it hides the sky |
+
+The dust is in two layers. Most of it is mixed through the air, up to a height of 1.5 to 3 km. The dust that the wind lifts at that moment lies thickest along the ground, and a third of it is left 160 m higher. When you climb a hill in a storm, you therefore see farther. Both layers together hold exactly the dust that the weather has over the place.
+
+These settings of the `GlobalFogComponent` control the behaviour, in the category **Weather**:
+
+| Setting | What it does |
+|---|---|
+| `follows_weather` | Whether the fog follows the weather. It is on at first, and does nothing in a level without simulated weather. |
+| `weather_haze` | How much of the weather's dust, rain and snow is in the fog. 1 is as much as there is, 3 is three times as much, and 0 leaves your fog as it is. |
+| `dust_color` | The share of red, green and blue light that the dust scatters |
+
+The engine never saves what the weather does to the fog. The values in the level stay the ones that you gave.
+
+The haze is made of `GlobalFogComponent`s on objects that no list shows, and the fog pass draws them like any other. Twice a second, the system `pulsar.fog.weather` asks for the weather and changes them if the change can be seen. The pass usually drops its history when a fog changes, so that an edit shows at once. For the weather's changes it keeps the history and blends, because the row of the fog says that its values drift (`GlobalFogRow::drifts`). Without that, a coming storm would flicker.
+
+From high above, the weather of one place says nothing about the rest of the planet. The weather's part of the fog therefore fades out between 6 km and 25 km over the ground, and from there on the clouds alone show the storm.
 
 ## In the editor, in saved games and with several players
 
-- **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears after about three seconds, because it settles for 20 days in large cells first. Until then you see the clouds of the formula.
-- **A saved game** keeps the weather (`weather_kept` on the component), which adds about 300 KB to the file. A loaded game goes on with the same storms. See [Save games](/docs/engine-dev/gameplay/save-games).
-- **With several players**, every machine computes the weather from the same seed. The server tells its time every 10 seconds, and all of the weather once in each day of the weather, about 220 KB in parts. A player who joins late receives all of it at once. A server without a GPU computes the weather too, because rain and cloud cover are part of the game.
+- **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula.
+- **A saved game** keeps the weather (`weather_kept` on the component), which adds about 440 KB to the file, or 550 KB over a planet with soil. A loaded game goes on with the same storms. See [Save games](/docs/engine-dev/gameplay/save-games).
+- **With several players**, every machine computes the weather from the same seed. The server tells its time every 10 seconds, and all of the weather once in each day of the weather, about 330 KB in parts, or 410 KB over a planet with soil. A player who joins late receives all of it at once. A server without a GPU computes the weather too, because rain and cloud cover are part of the game.
 
 ## Known limits
 
 - The clouds of every substance are drawn as clouds of water, with the heights and the colour that the sky's **Clouds** settings give. The simulation knows the height, the thickness and the amount of each layer, but the picture does not use them yet.
 - `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains, and do not say which substance it is. Dust that settles is not rain.
-- The belts of a gas giant are numbers that you give. The simulation does not find them, because what makes them is finer than its cells.
-- The ground is the same everywhere in a game for now. The simulation knows land and mountains, but the levels do not tell it where they are.
-- It rains about 1 mm a day on average, against 2.7 mm on Earth, and the high wind at the equator blows from the east more strongly than on Earth.
+- The belts of a gas giant are numbers that you give, as streams in the deep gas. The simulation carries them up to the clouds and lets storms disturb them, but it does not find them, because what makes them is finer than its cells.
+- Only a planet has land for the weather. Over a flat level the ground is the same everywhere, because the level is smaller than one cell.
+- Rain that runs off the ground is gone. It makes no rivers, and it fills no lakes.
+- What digging, building or growing changes on the ground does not change how much rain it takes.
+- A sky does not turn with its planet. When the planet turns in the level, its land goes round under the weather.
+- The high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons, and day and night do not change the weather.
 - The level has one wind at a time, that of the weather where the game is seen from. The plants on the other side of a planet move in it too.
-- The weather does not know hills, coasts or the hour of the day, so a valley is as windy as the ridge above it.
+- The fog is the same in every direction, that of the weather where the game is seen from. You are inside a dust storm or outside of it, and do not see its edge come over the plain. The clouds do show the edge.
+- The haze shows also under a roof, as every global fog does.
+- Air never gets damp enough for mist on the ground, because that needs a cold night, and the weather knows no night.
+- The weather knows only land that is as large as its cells. A valley is as windy as the ridge above it, and a small island hardly counts. It does not know the hour of the day.
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
 - The sky does not draw raindrops.
 
