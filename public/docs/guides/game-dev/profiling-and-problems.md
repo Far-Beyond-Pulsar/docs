@@ -4,6 +4,7 @@ description: "See what is wrong with a project and where frame time goes"
 category: "game-dev"
 position: 22
 icon: "Activity"
+lastUpdated: "2026-12-29"
 ---
 
 # Profiling and the Problems panel
@@ -68,6 +69,18 @@ Read it from the top:
 A **spike** is a frame that takes much longer than the others. Click **Next spike** to jump to one. The tabs at the bottom break the time down: **Functions**, **Call tree**, **Sync waits**, **Scripts** and **Memory changes**.
 
 ![A spike and its call tree](/docs/assets/profiling-and-problems/09-next-spike-call-tree.png)
+
+## From a slow frame to its cause
+
+Suppose the game stutters each time an enemy appears. You can find the reason in a few steps:
+
+1. Record 10 seconds in which an enemy appears.
+2. Click **Next spike**. The timeline goes to a frame that took, for example, 40 ms instead of 16.7 ms.
+3. In the **Frame** panel, compare the CPU time with the GPU time. The larger one is the side to look at.
+4. Look at the longest items in the same panel. If one of them is a script, open the **Scripts** tab. If it is a function of the engine, open **Functions**.
+5. Change one thing, record again and compare.
+
+If the GPU time is the larger one and every frame is slow, not only the spikes, start with [Upscaling and frame rate](./upscaling).
 
 ## Known limits
 

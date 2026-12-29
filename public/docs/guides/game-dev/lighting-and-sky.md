@@ -4,11 +4,21 @@ description: "Light a level with a directional light and add a sky"
 category: "game-dev"
 position: 5
 icon: "Sun"
+lastUpdated: "2026-12-29"
 ---
 
 # Lighting and sky
 
 A level needs light before you can see what is in it. A level with no light and no sky renders black. This guide adds a light that acts as a sun, and then a sky.
+
+There are two ways to get a sun, and you need only one of them:
+
+| You want | Use |
+|---|---|
+| An indoor level, or full control over one light | A **Directional Light** of your own |
+| An outdoor level with a sky, clouds and a horizon | A **Sky**, which brings its own sun and moon |
+
+Read both parts once, then keep the one that fits your level.
 
 The **Create** menu offers **Point Light**, **Spot Light**, **Directional Light** and **Rect Light**. A **directional light** is a sun: it lights the whole level from one direction. A **sky** adds an atmosphere around the level, and you create it with **Sky**.
 
@@ -50,7 +60,7 @@ Click **Create Sky**. The settings for the atmosphere appear.
 
 ![The sky's settings](/docs/assets/lighting-and-sky/02-create-sky-button.png)
 
-The new Sky object has its own sun light (intensity 2) and moon light. If you also keep your own directional light, both lights light the level, so the scene can become brighter than you expect.
+The new Sky object has its own sun light (intensity 2) and moon light. If you also keep your own directional light, both lights light the level. The scene is then too bright and every object has two shadows. Delete your own light, or turn off its **Enabled**.
 
 The sky settings include these:
 
@@ -60,7 +70,9 @@ The sky settings include these:
 - **Below the Horizon**
 - **Sun Angular Radius Deg**
 - The density and start of aerial perspective, the haze that fades distant things
-- The Rayleigh and Mie scattering values, which describe how the air and the particles in it scatter light
+- The **Rayleigh** and **Mie** scattering values, which decide the colours of the air
+
+Rayleigh and Mie are the two ways in which air scatters light. Rayleigh scattering comes from the gas itself. It scatters blue more than red, which makes the sky blue at noon and red at sunset. Mie scattering comes from larger particles such as dust and mist. It makes the white glow around the sun. For a hazy day, raise the Mie value. For an Earth-like sky, leave both as they are.
 
 ## Let the weather change
 

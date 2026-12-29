@@ -4,7 +4,7 @@ description: "Drive a steering wheel's motor and a gamepad's rumble from a Bluep
 category: "game-dev"
 position: 33
 icon: "Vibrate"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-29"
 ---
 
 # Force feedback from Blueprints
@@ -15,7 +15,7 @@ lastUpdated: "2026-12-26"
 
 A **direct-drive wheel** is one whose rim sits on the motor shaft, without gears or belts in between.
 
-The wheel effects do different things, so you choose by what the player should feel:
+Think of driving a real car. In a corner the wheel pulls back toward the middle. On gravel it shakes. When you hit a wall, it kicks. Each of these is one effect, and a good setup uses several at once. You choose by what the player should feel:
 
 | Effect | What the player feels |
 |---|---|

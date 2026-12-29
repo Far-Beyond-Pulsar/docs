@@ -4,12 +4,21 @@ description: "Health, score, death and respawn, and overlap events"
 category: "game-dev"
 position: 21
 icon: "Gamepad2"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-29"
 ---
 
 # Gameplay with Blueprints
 
 Many games need the same rules, such as health, score, players and respawning. Pulsar provides these as ready-made components and nodes, so you do not have to build them yourself. This guide gives a class health and a score, and respawns the player when it dies. Read [Blueprint basics](./blueprint-basics) first.
+
+Picture a player who walks onto spikes. This is what should happen:
+
+1. The spikes notice that the player touches them.
+2. They take away some of the player's health.
+3. When the health reaches 0, the player dies.
+4. The player appears again at the start.
+
+Each line is one piece of the engine: an overlap event, damage, the **On Died** event and the **Respawn Player** node. The numbered steps below build the last two, and "Triggers" explains the first.
 
 A **class** is a Blueprint that describes a kind of object. A **component** is a part you add to it that gives it data and abilities. A **node** is a step in the class's graph.
 
@@ -64,7 +73,9 @@ This page checks the graph up to a successful compile. Dying and respawning in a
 
 ## Triggers
 
-A **trigger** is an area or object that reacts when something enters or leaves it. To find the overlap events, search `overlap`. They are in the group **Events/Physics**, for example **On BeginOverlap** and **On EndOverlap**. The same search finds the **Overlap Box** and **Overlap Sphere** queries.
+The spikes need to know that the player is there. A **trigger** is an area or object that reacts when something enters or leaves it. To find the overlap events, search `overlap`. They are in the group **Events/Physics**, for example **On BeginOverlap** and **On EndOverlap**. The same search finds the **Overlap Box** and **Overlap Sphere** queries.
+
+For the spikes, connect **On BeginOverlap** to the node **apply_damage**. Its **target** is the object that entered, which the event gives you as **other**, and its **amount** is how much health the spikes take. The HealthComponent of the player hears the damage and does the rest.
 
 Overlap events come from physics. The objects therefore need a physics collider, which is the shape that physics uses for an object. The PhysicsComponent has a **Generate Overlap Events** setting. A working trigger volume was not built for this page.
 
@@ -72,7 +83,7 @@ Overlap events come from physics. The objects therefore need a physics collider,
 
 ## Score
 
-The **Add Points** node of ScoreComponent raises the score. A negative number lowers it.
+The **Add Points** node of ScoreComponent raises the score. A negative number lowers it. A coin, for example, is a trigger whose **On BeginOverlap** leads to Add Points with the value 1.
 
 ![Add Points](/docs/assets/blueprint-gameplay/09-add-points.png)
 
