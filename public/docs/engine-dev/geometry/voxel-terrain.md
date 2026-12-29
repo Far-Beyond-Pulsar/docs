@@ -15,7 +15,7 @@ The first menu of the level toolbar has two tool modes for voxels. **Terrain** c
 
 1. Choose **Terrain** and click one of the eight ready-made worlds. The editor adds the ground with its sky, sun, haze, plants, wind and look, and moves the camera over it. One undo takes all of it back.
 2. If the panel shows **Add Ground Textures**, click it to download the textures of the ready-made worlds. Until then the ground has plain colours.
-3. To put a second planet in the sky of the first, use **Add a Planet**. It has its own ground, gravity and air. **Add Asteroids** adds a field of 500 rocks that can be dug.
+3. To put a second planet in the sky of the first, use **Add a Planet**. It has its own ground, gravity and air. **Add Asteroids** adds a field of 500 rocks that can be dug. Its rocks are made of blocks. To round them, select the field and set **Blocks or smooth** to `Smooth`.
 
 The ready-made Earth has an ocean, if the project has the plugin for water. An Earth that you add as a second planet has only its ground, gravity and air.
 
@@ -41,7 +41,7 @@ A level has one sky, sun and wind. A new world from step 1 therefore replaces th
 | Editing | Whether the ground can be dug |
 | Falling | Whether loose pieces fall, how large they may be and how long they stay |
 
-The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same edits. Smooth ground is drawn and walked on as a rounded surface.
+The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same edits. Smooth ground is drawn and walked on as a rounded surface. A piece that breaks off smooth ground is smooth too.
 
 ### The layers of the ground
 
@@ -187,6 +187,7 @@ The design is written down beside the code. Start with [the renderer's README](h
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
 - A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
 - A wood in the distance shows its grown trees only, so it has slightly more leaves up close, where the young trees are drawn too.
-- Smooth worlds have no block shapes, and asteroids are always made of blocks.
+- Smooth worlds have no block shapes, such as slabs and stairs.
+- The first time something comes near a very large asteroid, physics has to prepare its surface. For a smooth one that is 256 voxels across, this can take a few tenths of a second. Smaller asteroids take much less, because the cost follows the area of the surface.
 - A level has one sun direction, so the sun is overhead at only one place of a planet.
 - The Forward pipeline does not draw voxel terrain.
