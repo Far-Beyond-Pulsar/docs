@@ -186,6 +186,19 @@ A game that asks about the clouds reads the same map, through `helio_pass_sky::w
 
 While the weather is simulated, `rain_at` and `pulsar_air::clouds::rain` answer with the rain of the simulation, in proportion to the cloud over the place. The settings `rain_mm_per_hour` and `rain_cloud_cover` are not read. Clouds that a game thinned rain less, as before.
 
+### Showers and storms
+
+A cell of the simulation is some 200 km wide on Earth, and a shower is not. While a game is played, the sky plugin therefore divides the rain of a wide country in two:
+
+- **Rain from sheets of cloud** falls under all the clouds of the country, more where they are thick. Fronts far from the equator bring almost only this.
+- **Showers** fall from storms. A storm is a tower of cloud 24 km wide with a shower of 18 km under it. It brings 20 mm an hour in its middle on average, and twice as much in the middle of its life. In the tropics 57 % of the rain comes from storms, where radar in orbit sees 60 %.
+
+A storm lives for 40 minutes, and the wind carries it along with the clouds. It grows, rains and thins out again, so a player sees it come over the plain, stands in it for a quarter of an hour and has the sun back. The country as a whole gets as much rain as the simulation has for it: most places are dry, and a few get a lot. Where a storm lifts enough warm and damp air it also has [lightning](#thunderstorms).
+
+You do not place storms, and there is no list of them. Which there are follows from the weather, its seed, its clock and how far the wind has carried the clouds, so every player of a game has the same ones. A game that takes the cloud of a storm also ends its shower. In the editor, before you press Play, no time goes by and all of the rain falls under all the clouds.
+
+The camera sees the towers of storms up to 120 km away. A tower ends at the top of the cloud layer, so raise **Cloud Top** if you want storms that stand high over the other clouds.
+
 ## The weather at a place
 
 Game code and plugins ask `pulsar_air::weather` for the weather near the ground of any place. It works on a server too, and it does not depend on what the camera sees.
@@ -283,6 +296,38 @@ The engine does not simulate each puddle. It keeps three amounts for the country
 
 Two passes draw it (`Geometry: Wet Ground Mask` and `Geometry: Wet Ground`). They change the colour, the roughness and the direction of the surfaces before the light is computed, so every light and every reflection takes part. In dry weather neither pass runs.
 
+## Thunderstorms
+
+Where the simulated weather lifts much warm and damp air, there is lightning. You do not place anything, and there is no setting for it. A planet like Earth has some 27 flashes a second, most of them over land in the afternoon. Satellites count about 46 on the real Earth.
+
+A flash belongs to a storm, and [Showers and storms](#showers-and-storms) explains where those are. A storm has three flashes a minute on average, more in the middle of its life. A country with little lightning has few storms that thunder, and not many weak ones.
+
+A flash shows in four ways:
+
+- **It lights the clouds from inside.** The glow flickers, because a flash is several strokes along one path.
+- **One flash in four strikes the ground**, and you see its bolt under the clouds. The others stay in the clouds.
+- **It lights the ground**, with shadows, as a point light does. Two flashes at most do so at the same time. Up to eight show in the clouds, from as far as 120 km away.
+- **It thunders**, if the audio plugin is on. The thunder arrives three seconds later for each kilometre, from the side where the lightning was. A bolt near you cracks, and one far away rumbles. Beyond 22 km you see lightning and hear nothing. The project setting **Thunder** of the audio says how loud it is.
+
+The engine keeps no list of flashes. Which there are follows from the weather, its seed and its clock, so every player of a game sees the same ones, and a server knows them too.
+
+### React to a strike
+
+The sky's `AtmosphereComponent` raises the event `AtmosphereComponent.lightning_struck` when lightning strikes less than 5 km from a player. Use it to set a tree on fire, to hurt who stands there or to put out the lights of a town. These are its values:
+
+| Value | What it says |
+|---|---|
+| `x`, `y`, `z` | Where it struck, in metres in the world. A house or a hill in the way of the bolt is what it strikes. |
+| `strength` | How strong the flash is, where 1 is a usual one |
+
+In a game with several players every machine raises the event, each for its own copy of the world. Let the server alone decide what a strike does, such as how much it hurts.
+
+[Component events](/docs/engine-dev/scene-data/component-events) explains how a script or Rust code listens to an event.
+
+### Ask for the flashes from Rust
+
+Rust code can ask for all flashes, and not only for those that strike the ground. `pulsar_air::lightning::around` gives those round a place that began within a range of seconds before now. The audio plugin finds its thunder in this way: that of a flash arrives after its distance divided by `Flash::THUNDER`, which is 340 m/s. A plugin with a weather of its own offers its flashes with a `LightningRegistration`. Only one plugin of a project can do so at a time, so turn the sky's weather off or replace it.
+
 ## The fog follows the weather
 
 A sandstorm seen from space is a brown cloud. From inside, it is a wall that ends the view after some hundred metres. The clouds show the first, and the level's global fog (`GlobalFogComponent`) shows the second.
@@ -338,7 +383,7 @@ From high above, the weather of one place says nothing about the rest of the pla
 
 ## In the editor, in saved games and with several players
 
-- **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula.
+- **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula. When you press Play, the game starts under the clouds that the editor showed, and goes on from there once its own weather is ready.
 - **A saved game** keeps the weather (`weather_kept` on the component), which adds about 440 KB to the file, or 550 KB over a planet with soil. A loaded game goes on with the same storms. See [Save games](/docs/engine-dev/gameplay/save-games).
 - **With several players**, every machine computes the weather from the same seed. The server tells its time every 10 seconds, and all of the weather once in each day of the weather, about 330 KB in parts, or 410 KB over a planet with soil. A player who joins late receives all of it at once. A server without a GPU computes the weather too, because rain and cloud cover are part of the game.
 
@@ -366,6 +411,10 @@ From high above, the weather of one place says nothing about the rest of the pla
 - The weather knows only land that is as large as its cells. A valley is as windy as the ridge above it, and a small island hardly counts.
 - Every water has its waves from the wind where the game is seen from. No swell arrives from a storm beyond the horizon.
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
+- Lightning comes only from the simulated weather. The rain that you set with `rain_mm_per_hour` has none.
+- The view of a second player on the same machine shows the lightning that is near the first one's camera.
+- Every substance that rains makes lightning in the same way as water, and all of it has the same colour. Ash and dust make none.
+- A storm is round and does not split, and none grows out of another. Cold air that flows out from under it does not reach the wind.
 - Falling dust and hail are not drawn, and drops run down no window.
 - Mirrors and the light that bounces between surfaces still see wet ground as dry. Decals stay dry on a wet wall.
 - Feet and wheels make no splash in a puddle, and its ice does not break under them.
