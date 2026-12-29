@@ -288,7 +288,7 @@ The tables below are a map of the frame and not the registry. The render graph e
 | foliage | `foliage_place` | Foliage: Place Blades | Before `GBuffer`, 0 |
 | foliage | `foliage_boxes` | Foliage: Expand Boxes | Before `GBuffer`, 5. Takes what placement made. |
 | foliage | `foliage_gbuffer` | Foliage: Draw to GBuffer | `GBuffer` drawer 20. Takes what placement made. |
-| particles | `corona` | Particles | `Transparent` drawer 60 |
+| particles | `corona` | Particles | `Transparent` drawer 60. Also draws the rain and the snow of the weather. |
 | particles | `corona_feedback` | Feedback: Particle Textures | `Feedback` 60 |
 | voxel | `voxel_chunks` | Voxel: Chunk Terrain | `GBuffer` drawer 40, once per frame: residency, generation, G-buffer, the cut that ray streams walk and the sun pages |
 | voxel | `voxel_capture` | Voxel: Terrain in Views | `GBuffer` drawer 41, secondary views only; draws from the chunk node's world |
@@ -376,6 +376,7 @@ Some shared services are not nodes. They are added automatically by the first pa
 | `HistoryReprojection` and `HistoryPixels` (`helio-pass-history`, spine) | The frame's pixel history (`helio_frame_api::history`) | By the first reader where it asks (`history::request`): TSR asks for the reprojection and the denoiser for where a pixel was |
 | `AirLight` (`helio-pass-air-light`, spine) and `GIAir` (gi) | The light that fog and smoke scatter from all sides (`helio_frame_api::air_light`) | By the first medium in a graph (`air_light::request`). They run only while one of the media that asked has a row, and GI's source runs only where GI updates its probes. |
 | `Wind` (`helio-pass-wind`, feature `helio.wind`) | The frame's wind with its travelling gusts (`helio_frame_api::wind`) | By the first reader where it asks (`wind::request`). It runs only while the level has a wind; see [Wind and gusts](/docs/engine-dev/rendering/wind). |
+| `ShelterRays` and `ShelterMap` (`helio-pass-shelter`, feature `helio.shelter`) | What lies open to the sky within 32 m of the camera (`helio_frame_api::shelter`) | By the first reader where it asks (`shelter::request`). They run only while a reader needs the map, which is while it rains or snows, and only where the scene answers rays; see [Rain and snow that you see](/docs/engine-dev/rendering/weather#rain-and-snow-that-you-see). |
 | `FrameSampling` (`helio-spine` `sampling`) | The frame's sampling masks (`helio_frame_api::sampling`: spatiotemporal blue noise, used with `//!use frame_sampling`; the frame's hash is `//!use frame_hash`, a snippet with no pass) | By the first reader where it asks (`sampling::request`). A reader in a graph without the spine fails to build. |
 | `Denoise` (`helio-pass-denoise`, feature `helio.denoise`) | The frame's denoiser (`helio_frame_api::denoise`) | After a producer's passes, by `denoise::filter`; without a producer nothing is scheduled |
 

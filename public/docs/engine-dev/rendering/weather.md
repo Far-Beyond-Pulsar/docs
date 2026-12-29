@@ -231,6 +231,27 @@ The values go smoothly from one cell of the simulation to the next. The clouds d
 
 The level's wind follows the weather as well, unless the `WindComponent` says otherwise. The sea follows that wind: a storm builds up its waves over hours, and a swell stays when it has passed. [Waves and the wind](/docs/engine-dev/rendering/waves) explains how.
 
+## Rain and snow that you see
+
+While it rains or snows where the camera is, the particles plugin draws what falls. You do not place anything. The rain begins when the cloud that brings it is overhead, and it is as heavy as `pulsar_air::weather` says for that place. Without the simulation, the rain that `rain_mm_per_hour` gives to the clouds of the sky falls in the same way. It is always rain and never snow, and it has no haze.
+
+- **Drops and flakes have their real sizes and speeds.** Heavy rain has larger drops, and larger drops fall faster, up to about 9 m/s on Earth. A flake sinks at about 1 m/s and sways. On a planet with less gravity everything falls more slowly.
+- **The wind carries them**, with its gusts, so rain comes in at a slant and in sheets.
+- **They take the light of the place** like any other particle: the sky, the sun and the lamps. You see rain best round a street lamp.
+- **They end where something is in the way.** No rain falls under a roof, a bridge or a tree, and none below the surface of the sea. Where a drop lands, on the ground, on a roof or on water, there is a small splash.
+
+A real cubic metre of heavy rain holds more than a thousand drops, which is more than anyone can draw. Each drop on the screen therefore stands for several. Near the camera they together hide as much of what is behind them as the real rain does, and light rain has fewer and fainter ones. Drops are drawn up to 31 m from the camera. Farther away the rain is the haze that [The fog follows the weather](#the-fog-follows-the-weather) describes.
+
+The project setting **Rain and Snow** of the particles says how many drops, and how many flakes, there are at most. With fewer, each stands for more of the rain. **Off** draws none, and leaves the haze. Nothing is computed for the rain in dry weather.
+
+### What lies open to the sky
+
+To know where rain can fall, the renderer keeps a map of the 64 by 64 metres round the camera. For each square of 25 cm the map has the height of the first thing that something falling straight down meets. The renderer finds it with rays through the scene, so everything that rays meet counts: meshes, terrain and trees, whatever plugin draws them. Each frame asks for a sixteenth of the map, so a door that opens in a roof lets the rain in about a third of a second later. When rain begins, and when the camera is put somewhere else, there is no map of the place yet. For that first quarter of a second nothing falls round the camera, so it never rains in a house.
+
+The haze of the rain and of the snow reads the same map, so a house is clear inside while it pours outside. Your own pass can read it as well. Call `helio_frame_api::shelter::request` while the graph is built, declare the inputs `shelter::FRAME` and `shelter::MAP`, and call `shelter_open` or `shelter_over` in the shader. `shelter::request_while` does the same for a pass that needs the map only in some frames.
+
+Reflections and other rays that cross the fog do not read the map, so a mirror under a roof can show some haze.
+
 ## The fog follows the weather
 
 A sandstorm seen from space is a brown cloud. From inside, it is a wall that ends the view after some hundred metres. The clouds show the first, and the level's global fog (`GlobalFogComponent`) shows the second.
@@ -304,14 +325,17 @@ From high above, the weather of one place says nothing about the rest of the pla
 - The high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons. The latitude where the sun is overhead is a setting of the climate, and the level's sun does not change it.
 - The level has one wind at a time, that of the weather where the game is seen from. The plants on the other side of a planet move in it too.
-- The haze shows also under a roof, as every global fog does.
+- On a graphics card without ray queries nothing answers the rays that look for roofs. It then rains indoors.
+- Rays go through glass, so rain does too. A glass roof keeps nothing out.
+- Whether rain reaches a place is judged straight up from it. Rain that comes in at a slant does not enter through an open door.
+- The haze of the rain shows also under a roof that is more than 32 m from the camera, and your own fog and mist show under every roof.
 - Farther than 32 km from the player, only the clouds show a storm.
 - The damp air's haze and the wind are those of the place that the game is seen from.
 - Mist comes only from cold nights. Warm air over a cold sea makes none.
 - The weather knows only land that is as large as its cells. A valley is as windy as the ridge above it, and a small island hardly counts.
 - Every water has its waves from the wind where the game is seen from. No swell arrives from a storm beyond the horizon.
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
-- The sky does not draw raindrops.
+- Falling dust and hail are not drawn, and drops run down no window.
 
 ## Related pages
 
