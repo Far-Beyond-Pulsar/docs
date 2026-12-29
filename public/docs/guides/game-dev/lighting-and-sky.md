@@ -85,6 +85,14 @@ The clouds of a new sky follow a pattern that drifts with the wind. No storm pas
 
 To change how the weather looks, use the other settings of **Weather**. **Cloud Storminess** decides how many storms there are, and **Cloud Synoptic Km** decides how large they are. In **Clouds**, **Cloud Coverage** decides how cloudy the sky is on average.
 
+If your world is not Earth, tell the weather which planet it is:
+
+1. Select the object that has the sky and add a **Climate** component to it.
+2. Set **Kind** to the planet that is most like yours, such as **Desert** for a planet like Mars or **GasGiant** for one like Jupiter. The other settings fill with the numbers of that planet.
+3. Change any number. **Kind** becomes **Custom**, and the weather begins again with your planet.
+
+The clouds keep the height and the colour that you set in **Clouds**, so choose those to match.
+
 It also rains where the simulation says. The sky does not draw raindrops, but the water is real: a container can collect it. See [Fluids](./fluids).
 
 A saved game keeps its weather, and all players of a multiplayer game see the same clouds.

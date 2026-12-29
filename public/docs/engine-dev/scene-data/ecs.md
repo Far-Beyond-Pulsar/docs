@@ -2,6 +2,7 @@
 title: "ECS (pulsar_scenedb)"
 description: "SceneDB's World: entities, writes, queries, change journals and the schedule."
 order: 2
+lastUpdated: "2026-12-29"
 ---
 
 Pulsar stores its scene in an *entity component system* (ECS). In an ECS, an *entity* is just an identifier, a *component* is a piece of data attached to an entity, and *systems* are functions that process components. The engine's ECS is the `World` type provided by SceneDB (the `pulsar_scenedb` crate, in the SceneDB repository). The `World` is an archetype store with dense `u32` component ids, and it also owns the scene's change journals, object subscriptions and GPU mirror. An older crate called `pulsar_ecs` no longer exists.
@@ -11,6 +12,14 @@ Pulsar stores its scene in an *entity component system* (ECS). In an ECS, an *en
 *The archetypes of a live World in the SceneDB Inspector.*
 
 This page describes the `World` itself. The [Scene data](/docs/engine-dev/scene-data/scene-data) page describes how Pulsar arranges scene objects and components inside it, and SceneDB's README documents the full API.
+
+## Why not a list of objects
+
+The usual way to write a game object is a class: a `Tree` has a position, a mesh and a health value, and the level is a list of such objects. Now ask "which objects are burning?". The program walks over every object of the level, wherever it lies in memory, and looks.
+
+An ECS stores the same data the other way round, like tables. Each table holds the objects that have exactly the same set of components, for example all that have `Transform`, `Mesh` and `Burning`. Such a set is an **archetype**, and the picture above shows a list of them. The question "which objects are burning?" is now answered by picking the tables that have a column `Burning`, and the values lie next to each other in memory. If nothing burns, there is no such table and the answer costs nothing.
+
+Setting fire to a tree means moving its row into another table. This is the price: reading many is very cheap, and adding or removing a component costs more than changing a value.
 
 ## Entities
 

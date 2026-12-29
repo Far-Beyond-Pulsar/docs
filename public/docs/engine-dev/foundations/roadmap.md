@@ -2,13 +2,14 @@
 title: "What Pulsar is for"
 description: "This page explains what the Pulsar engine aims to be, who it serves today, and the principles that shape its design."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 Before reading about how any particular part of Pulsar works, it helps to know what the engine is trying to achieve. Many design decisions that might otherwise look unusual follow directly from a small set of principles. This page states the aim, names the people the engine serves today, and walks through those principles. The structure of the engine is described separately on the [architecture page](/docs/engine-dev/architecture), and current work is tracked on the [Pulsar Tracker board](https://github.com/orgs/Far-Beyond-Pulsar/projects/1).
 
 ## The aim
 
-Pulsar aims to be a game engine that people choose over Unity and the other established engines. That is a long-term ambition rather than a claim about the engine today. The way to reach it is through the things Pulsar does differently, not through copying every feature that other engines already have.
+Pulsar aims to be a game engine that people choose over the established ones. That is a long-term ambition rather than a claim about the engine today. The way to reach it is through the things Pulsar does differently, not through copying every feature that other engines already have.
 
 In the near term, the engine is meant for three groups of people. The first group is technical artists and small studios who want their tools written in Rust. The second is people who build editors for one particular field, such as an effect graph, a dialogue tree or a simulation. The third is people who teach or research how real-time engines work.
 

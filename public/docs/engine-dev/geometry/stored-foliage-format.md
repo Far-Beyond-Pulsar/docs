@@ -2,11 +2,14 @@
 title: "Stored foliage file format"
 description: "The binary layout of a .foliage file, the plant record forms, versions and limits."
 order: 56
+lastUpdated: "2026-12-29"
 ---
 
 The plants of a [foliage volume](/docs/engine-dev/geometry/foliage-volumes) that are kept one by one are stored in a binary `.foliage` file beside the level, or anywhere in the project. The format is defined in `helio_foliage_api::stored` and `stored_record`. A file is used instead of level data because records are packed to 16 bytes and the GPU can read them directly, without expanding them into wide rows. Shaders decode them with `STORED_SNIPPET`, and the cull, the impostor vertex shader, the shadow caster cull and the proxy rule all share that one decoder.
 
 The asset loader (kind `pulsar.foliage.stored`) decodes the file on a worker, and the component binds the result into GPU columns (`foliage_stored_instances`, `foliage_stored_cells`, `foliage_stored_types`). The frame thread only takes the finished result, so loading trees never costs a frame. The columns are interned by content, so two volumes of one file share memory.
+
+The size of the file follows from one decision. An ordinary transform needs a position, a rotation and a scale, which are 40 bytes or more. A tree does not need all of that. It stands upright or leans a little, one number is enough for its size, and its position is known well enough as a place within its cell. That fits into 16 bytes, so four million trees take 64 MB. The sections below say how the bytes are used.
 
 ## Layout
 

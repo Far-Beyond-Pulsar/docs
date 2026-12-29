@@ -2,9 +2,18 @@
 title: "Filesystem"
 description: "This page explains the virtual filesystem through which the engine, editor and plugins read and write every file."
 order: 5
+lastUpdated: "2026-12-29"
 ---
 
 A Pulsar project does not have to live on your own disk. It can be a local folder, a project on a remote server, or a project shared by a collaborator over a peer-to-peer connection. To make all of these behave the same way, every file that the engine, the editor and the plugins read or write goes through one module, `engine_fs::virtual_fs`, often called the VFS (virtual filesystem). This page explains how the VFS works, how plugins contribute folders to it, and why direct use of Rust's `std::fs` is banned.
+
+For example, a plugin reads `textures/brick.png`. In your project this is a file on your disk. For a colleague who joined your session it comes over the network. In the finished game it is a piece in the middle of a 2 GB pak file. In a project that got the texture from a package, it is under `plugins/acme.bricks/` and may not be changed. The line of code is the same in all four cases:
+
+```rust
+let bytes = engine_fs::virtual_fs::read_file("textures/brick.png")?;
+```
+
+With `std::fs::read` it would work on your computer and fail in the other three, and you would find out only when somebody else tries. This is the reason for the ban.
 
 ## How the virtual filesystem works
 
@@ -22,6 +31,7 @@ pub trait FsProvider: Send + Sync + 'static {
     fn read_file_prefix(&self, path: &Path, len: usize) -> Result<Vec<u8>>;
     fn write_file(&self, path: &Path, content: &[u8]) -> Result<()>;
     fn write_file_atomically(&self, path: &Path, content: &[u8]) -> Result<()>;
+    fn change_files(&self, write: &[(PathBuf, &[u8])], delete: &[PathBuf]) -> Result<()>;
     fn create_file(&self, path: &Path, content: &[u8]) -> Result<()>;
     fn create_executable_file(&self, path: &Path, content: &[u8]) -> Result<()>;
     fn append_file(&self, path: &Path, content: &[u8]) -> Result<()>;
@@ -44,13 +54,17 @@ pub trait FsProvider: Send + Sync + 'static {
 
 Some of the newer operations have default implementations built on the core ones, so that a provider does not have to write them. By default `append_file` reads and rewrites the whole file, `open_read` reads the file into memory, and `open_write_stream` returns `None`, in which case `virtual_fs::open_write` buffers the data and writes it when `finish` is called. The local provider performs each of these operations in place.
 
-Three providers exist:
+These providers store or fetch the files:
 
 | Provider | Module | Used for |
 |---|---|---|
 | `LocalFsProvider` | `engine_fs::providers::local` | The local disk, with an optional sandbox root |
 | `RemoteFsProvider` | `engine_fs::providers::remote` | The `pulsar-studio` HTTP API |
 | `P2pFsProvider` | `engine_fs::providers::p2p` | Peer-to-peer multiplayer sessions |
+| `PackagedFsProvider` | `engine_fs::providers::packaged` | A web game's content, fetched before the start and held in memory |
+| `ContentFsProvider` | `pulsar_content` | The pak files of a finished game |
+
+One more, `MountedFs`, is the layer that puts the mounts on top of whichever of these is active.
 
 A provider created with `LocalFsProvider::with_root(path)` canonicalizes every path (reduces it to one standard form) and rejects any path that tries to escape the root.
 
@@ -62,6 +76,7 @@ Most code does not call a provider directly. It calls the free functions in `vir
 engine_fs::virtual_fs::set_provider(provider);   // swap the backend; mounts stay
 engine_fs::virtual_fs::read_file(path) / read_to_string(path) / read_file_prefix(path, n)
 engine_fs::virtual_fs::write_file(path, bytes) / write_file_atomically / create_file / append_file
+engine_fs::virtual_fs::change_files(write, delete)  // many files, each whole or not at all
 engine_fs::virtual_fs::open_read(path)            // Box<dyn Read + Seek>
 engine_fs::virtual_fs::open_write(path)           // FsWriter: write, then finish()
 engine_fs::virtual_fs::copy(from, to) / rename(from, to) / delete_path(path)
@@ -70,6 +85,8 @@ engine_fs::virtual_fs::exists(path) / metadata(path) / is_file / is_dir / canoni
 engine_fs::virtual_fs::find_by_extension(root, ext)
 engine_fs::virtual_fs::provider()                 // the active provider, mounts composed
 ```
+
+`change_files` replaces and removes many files with few flushes on a local NTFS disk. Each file is whole or as it was; the set as a whole can be half done. On Windows, anywhere but on such a disk, a removed file can come back after a loss of power.
 
 Each free function takes its own copy of the active layer out of the lock that guards it before calling into it. This means that a provider whose events call back into the VFS, such as the file index refreshing a path, cannot deadlock.
 

@@ -2,11 +2,14 @@
 title: "Add a Component"
 description: "How to create a component class, register it from its plugin and give it a lifecycle, script methods and events."
 order: 2
+lastUpdated: "2026-12-29"
 ---
 
 A *component* is a piece of data, and optionally behaviour, that can be attached to an object in a level: a light, a fog volume or a physics body, for example. In Pulsar a component class is a typed value stored in SceneDB's `World` and registered by its plugin's root crate. It may have a lifecycle (`construct`, `begin_play`, `tick` and `end_play`) and methods that scripts can call. This page walks through creating one.
 
 For background, read [Component lifecycle](/docs/engine-dev/scene-data/component-lifecycle), [The ECS](/docs/engine-dev/scene-data/ecs) and the "Component classes" section of the [Plugin System](/docs/engine-dev/foundations/plugin-system). Good worked examples are `plugins/vendor/fog` (data only), `plugins/vendor/physics_plugin` (with a lifecycle) and `plugins/installed/tests/fixtures/lifecycle_plugin` (the smallest lifecycle). To create the plugin that holds your component, see [Add a Plugin](/docs/engine-dev/how-to/add-plugin).
+
+As the example for this page, think of a lamp that flickers. It has data: how fast it flickers and whether it is on. It has behaviour: in every frame it changes its brightness. And a script should be able to say "stop flickering". Step 1 gives it the data, step 2 makes it appear in the Add Component list, step 3 adds the behaviour and step 5 the method for the script. If your component is only data that another part of the engine reads, step 2 is the last one you need.
 
 ## 1. Define the class
 

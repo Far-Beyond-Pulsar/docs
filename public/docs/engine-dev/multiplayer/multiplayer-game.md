@@ -2,6 +2,7 @@
 title: "Multiplayer in a game"
 description: "How a networked Pulsar game works, from replication and prediction to dedicated servers, zones, browsers and voice chat."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 This page explains how a networked game built with Pulsar works: who decides what happens, what information is sent, how players join, how a dedicated server runs and what has been measured. Read it if you are making a multiplayer game or working on the networking code. Measurements at large scale are in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). Several people working together in one *editor* session is a different feature, described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
@@ -16,6 +17,19 @@ In Pulsar, the server is **authoritative**: its copy of the game is the true one
 A listen server is simply a dedicated server with a local player and a renderer added, so every rule is written only once.
 
 Unless a section says otherwise, everything on this page is built. The main things that are not built are the editor's play panel (only its number of instances does anything), join codes and a relay server for games, host migration, and prediction of anything other than the player's own character. See [Not built](#not-built) for the full list.
+
+## One shot, seen from three machines
+
+Ana and Ben play on a dedicated server. A message needs 50 ms from each of them to the server. Ana sees Ben and presses fire. What happens?
+
+1. **On Ana's machine**, her own character reacts at once. Waiting for the server would make the game feel slow, so her machine **predicts** what her own input will do. It sends the input, not the result.
+2. **After 50 ms the server** has the input. In its next tick it runs the same step for its copy of Ana. This copy is the true one. The server decides whether she may fire and whether she hits, and it lowers Ben's health.
+3. **Ben's health is a replicated field.** The server sends the change to every player who should know of it. Nobody sends it to a player on the other side of the map, for whom it is of no interest.
+4. **After another 50 ms Ana sees it.** If the server's Ana stood somewhere else than she thought, her machine moves her there, softly where it can.
+
+Two things follow for your own game. A rule such as "a shot costs one bullet" runs on the server, because a player can change the program on their own computer. And a player never says "I hit Ben". They say "I pressed fire", and the server finds out the rest.
+
+The sections below take these parts one by one: roles, what replicates, the server's tick, interest, prediction and joining. The dedicated server, worlds on several servers and voice come after that.
 
 ## Where the code is
 
@@ -73,7 +87,7 @@ The server advances the game in fixed steps called **ticks**. Each tick does the
 4. For each player, in parallel, choose what is of interest, apply the byte budget and build a datagram.
 5. Send.
 
-A client sends its inputs (repeating them until the server acknowledges them), predicts the movement of its own character, corrects that prediction against the server's state and shows everyone else about two ticks in the past (`TickInterp`). The network thread does no simulation and never locks the world for writing.
+A client sends its inputs (repeating them until the server acknowledges them), predicts the movement of its own character, corrects that prediction against the server's state and shows everyone else three of the server's updates in the past (`TickInterp`), which is 100 ms at the usual 30 updates per second. The network thread does no simulation and never locks the world for writing.
 
 ### Prediction
 

@@ -2,6 +2,7 @@
 title: "One asset system: handles, processing and GPU residency"
 description: "How components refer to assets by handle, and how SceneDB loads, shares and releases them."
 order: 4
+lastUpdated: "2026-12-29"
 ---
 
 An *asset* is a file the project uses, such as an image, a material or a mesh. In Pulsar, a component that needs an asset does not load it itself. It names the asset and holds only its handle, and the database does the rest: it loads the file, runs the processor supplied by the code that owns that kind of asset, shares the result both in main memory and on the GPU, and releases it once nothing uses it. This page explains how that works, because every component that touches a file depends on it.
@@ -11,6 +12,19 @@ An *asset* is a file the project uses, such as an image, a material or a mesh. I
 *Native assets made from one imported model, in the Files drawer.*
 
 The system is SceneDB's asset layer, the module `pulsar_scenedb::assets`. It provides reference counts for each world, loading on worker threads, quality tiers, priorities, memory budgets, reloading, a budget for the payload cache, `Residency<T>` for CPU-side forms of an asset and `derive_cached` for results cached on disk.
+
+## Two crates and one picture
+
+Two crates in a level use the same texture, `wood.png`. Follow the texture through its life.
+
+1. Each crate's component stores an `AssetId`, which stands for "the image at this path". It does not open the file.
+2. The database sees an id that it has no data for, and loads the file on a worker thread. It does this once, although two components ask.
+3. The code that owns images gets the bytes, turns them into the form that the graphics card reads, and hands them back.
+4. Both crates now show the same copy in video memory.
+5. You delete one crate. The texture stays, because one user is left. You delete the other one, and the texture is released.
+6. You save a new `wood.png` in a paint program. The database loads it again, and everything that uses it shows the new picture.
+
+The author of the crate component wrote no code for any of this. That is the reason for the first rule below.
 
 ## The rules
 

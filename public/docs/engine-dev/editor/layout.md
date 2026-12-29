@@ -2,6 +2,7 @@
 title: "Layout persistence"
 description: "How the editor remembers your panels, tabs and windows from one session to the next."
 order: 2
+lastUpdated: "2026-12-29"
 ---
 
 When you arrange the editor, you expect it to look the same the next time you open the project. The layout system remembers the dock tree (the arrangement of panels docked to the sides and centre), the tabs, the zoom state, the drawers, the window's size and position, pop-out windows, and every window of the project.
@@ -11,6 +12,8 @@ When you arrange the editor, you expect it to look the same the next time you op
 *One arrangement of docked panels and tabs, which the layout file records.*
 
 This page explains the file the layout is saved in, when it is written, how it is restored safely, how to make a new panel restorable and what is deliberately not remembered. The code is in `crates/editor/ui_core/src/app/layout/` and `app/chrome.rs`. The parts that belong to the dock itself (the restore key and ephemeral flag on `PanelState`, `DockAreaState.zoomed`, and the pop-out registry and events) live in the `ui` crate, the submodule `crates/ui/wgpui-component`.
+
+Restoring a layout has some traps. You close the editor with the tab `Hero.class` open. Then you delete the class in the file manager of the system, and a plugin that owned another tab is turned off. When you start the editor again, a layout that is restored literally would show an error in one place and an empty hole in the other. So the engine reads the file as a wish and not as an order: it restores what still makes sense and leaves out the rest without losing the other panels.
 
 ## The layout file
 

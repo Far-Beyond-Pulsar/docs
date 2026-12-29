@@ -2,6 +2,7 @@
 title: "Editor tasks"
 description: "This page explains how the editor runs background work as tasks, threads and services, and what to use before you spawn anything yourself."
 order: 7
+lastUpdated: "2026-12-29"
 ---
 
 An editor constantly does work that takes longer than a single moment: loading levels, building projects, importing assets, watching files. When one of these goes wrong, someone needs to be able to find out what happened. Pulsar therefore runs everything that is more than one callback of GPUI (the user interface framework) as a **task** in the `editor_task_queue` crate. A task can be listed, logged, audited, cancelled and diagnosed when it stalls.
@@ -13,6 +14,23 @@ An editor constantly does work that takes longer than a single moment: loading l
 This is also how you find out why a tab did not load or why a viewport stayed blank. Open the Tasks window from the status bar, find the task, and read its log.
 
 The task system is for editor work only. Game and runtime work never goes here, because `pulsar_game` has its own scheduling.
+
+## A thread that nobody can see
+
+Suppose you generate preview pictures and start a thread for it with `std::thread::spawn`. It works. Two months later a user writes "the editor uses one core at 100% and I do not know why". You cannot answer. The thread has no name, no log and no button to stop it, and if it crashed, nobody noticed.
+
+The same work as a task:
+
+```rust
+global().submit(TaskDescription::new("Preview of oak.mesh", category, Short), |ctx| {
+    ctx.info("Drawing 128 by 128 pixels");
+    // the same work
+});
+```
+
+Now the user opens the Tasks window and sees "Preview of oak.mesh, running for 40 minutes". They can read what it logged and cancel it. If it panics, it is in the list as failed, with the message. If it stops making progress, the engine notices by itself and says so.
+
+This is why the rules below leave so little freedom. The list is useful only if everything is on it.
 
 ## The rules
 

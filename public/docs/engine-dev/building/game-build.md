@@ -2,9 +2,10 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
+lastUpdated: "2026-12-29"
 ---
 
-A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [`docs/rust-game-code.md`](/docs/guides/rust-game-code) instead.
+A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [Rust game code](/docs/guides/rust-game-code) instead.
 
 ## The pipeline at a glance
 
@@ -31,6 +32,28 @@ To *sync* a project is to generate the Cargo workspace it needs. To *cook* conte
 | Decide whether Cargo runs | `pulsar_project::native`, driven by `ui_build/src/runner/reuse.rs` |
 | Cook and pack the content | `pulsar_package` and `pulsar_content::pak` |
 | Order the steps | Three callers, each with its own order: Build & Run (`ui_build/src/runner`), Play (`pie.rs` in `ui_level_editor`) and `pulsar package` (`pulsar_package`) |
+
+### What you wrote and what is built
+
+A small project has these files that you made:
+
+```
+Pulsar.toml            the project's name and its plugins
+src/door.rs            a class Door, in Rust
+scenes/main.level      a level with three doors
+blueprints/Lamp/       a Blueprint
+```
+
+A Rust program needs a `main` function, a `Cargo.toml` and a list of its dependencies. You wrote none of these. When you press Build:
+
+1. The engine writes the missing part into `.pulsar/build/`: a crate `game` with a `main` that starts the engine, and a manifest that names your crate, the engine and the plugins that you turned on.
+2. It compiles the Blueprint `Lamp` to a script module. This is data and not Rust code.
+3. It runs Cargo. Your `Door` is compiled, and everything is linked into one program.
+4. It packs `main.level`, the module of the lamp and all assets into the folder `Content/` beside the program.
+
+Next you move a door in the level and press Build again. Step 3 has nothing to do, because no Rust code changed, and the build takes a few seconds. If you change `src/door.rs`, step 3 runs again, but only for your crate.
+
+The sections below follow the same order. If you want to know why a build was slow, read [When Cargo does not run](#when-cargo-does-not-run) first.
 
 ## The project's folder
 

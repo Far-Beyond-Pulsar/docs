@@ -2,11 +2,25 @@
 title: "Cooking a Clade plant"
 description: "How the cook builds and accepts detail levels, how thinning and per-plant tuning work, and how plants without a source are derived."
 order: 52
+lastUpdated: "2026-12-29"
 ---
 
 Cooking is the offline preparation of a [Clade](/docs/engine-dev/geometry/clade) plant. It runs on the preparation thread through the asset preparer registered as `meshes.clade` (`meshes_component::clade_prepare`), in the editor and when packaging. A game never cooks. A job reads the source, cooks it, saves the `.clade` with a report beside it, then builds the composed `.cladevg`. It can be cancelled between phases. The file formats are described in [Clade file formats](/docs/engine-dev/geometry/clade-file-formats).
 
 The cook is deterministic: the same input gives the same bytes.
+
+## What the cook does to a beech
+
+The source of a beech lists a trunk, a few kinds of branch and twig, and where each copy goes. Drawn in full, that is tens of millions of triangles. The cook prepares everything that the renderer may want to draw instead, and checks each piece of it. It has four jobs:
+
+1. **Make simpler versions of each part.** A leaf also gets outlines of six triangles or fewer, down to two. A branch gets tubes with fewer sides along the same curve. These are the **levels**.
+2. **Make simpler versions of the whole plant.** From far away even two triangles for each leaf are too many. The cook gathers neighbouring leaves into one, and in the end builds one small mesh of the whole beech, the **proxy**.
+3. **Decide how leaves are thinned.** Between those two, the renderer leaves out some leaves and enlarges the rest. The cook measures how far it can go with this beech before the crown looks different.
+4. **Judge the result.** The cook draws the full plant and the simplified one side by side from 48 cameras and compares the pictures. This is the **gate**.
+
+The test in step 4 needs a measure of "looks the same". Two pictures of leaves are never equal pixel by pixel, even if you only move the tree a little. So the cook compares the full plant with itself, moved by a quarter of a pixel. A simplified plant passes if it differs by no more than that.
+
+The sections below follow these four jobs in order. After them come plants whose source is missing or drawn by hand, and the ideas that did not work.
 
 ## Levels for each piece
 

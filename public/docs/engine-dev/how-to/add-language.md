@@ -2,6 +2,7 @@
 title: "Add a Language"
 description: "How to add a scripting language, and optionally its language server, as a plugin."
 order: 3
+lastUpdated: "2026-12-29"
 ---
 
 Pulsar can run classes written in more than one scripting language. Each language is added as a single plugin whose root registers one `Language`. Its *front end* compiles a class's source code into a script `Module` (the bytecode the virtual machine runs) using `ModuleBuilder`. A language may also come with a *language server*, a separate program that gives the editor completions and diagnostics.
@@ -11,6 +12,8 @@ Pulsar can run classes written in more than one scripting language. Each languag
 *Where a user picks how a class is compiled.*
 
 The [Script Languages](/docs/engine-dev/gameplay/script-languages) page describes the contract, the builder and what the virtual machine can express. The mechanics of plugins are on [Add a Plugin](/docs/engine-dev/how-to/add-plugin). The two shipped examples are `plugins/vendor/typescript` (a compiler and a server) and `plugins/vendor/rust` (a server only).
+
+What do you have to write? Suppose the language is called Foo, and somebody writes `door.open = true`. Your compiler reads this text and produces a few instructions for the virtual machine: put `true` into a register, then set the field `open` of the object `door`. The engine does everything after that: it loads the module, calls its functions and packs it into the finished game. The work is in reading the text and in good error messages.
 
 ## Step 1: decide what the language is
 

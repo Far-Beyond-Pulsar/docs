@@ -2,11 +2,16 @@
 title: "Graph canvas (Graphy render + interaction)"
 description: "The shared node-graph canvas that every graph editor in Pulsar draws and edits through."
 order: 7
+lastUpdated: "2026-12-29"
 ---
 
 Several of Pulsar's editors show a graph: boxes called nodes, with connection points called pins, joined by wires. Rather than each editor drawing its own graph, they all use one shared **graph canvas**. This canvas lives in the **Graphy** submodule at `crates/third-party/graphy`. The Blueprint (visual scripting), Animation Graph and material editors are built on it. None of them owns a renderer, layout engine, hit testing, spatial index or input handling of its own.
 
 This page explains how the canvas is divided into crates, the rules that keep it consistent, how an editor adapts it to its own domain, and how each of the three editors uses it. Read it before changing any graph editor.
+
+For example, you drag a wire from the output "Speed" of one node to an input of another. The canvas knows where the pins are, draws the wire, finds the pin under the pointer and lights it up. But may a number be connected to this input? This depends on the kind of graph. In a Blueprint the answer comes from the types of a script, in a material from what a shader can compute. So the canvas asks. The object that answers is called the **profile**, and each editor brings its own. When you let go, the canvas changes the graph and tells the editor "one wire was added". The editor puts this on its undo stack.
+
+This is the division of the work: the canvas knows boxes, pins and wires, and the editor knows what they mean.
 
 ## The crates
 

@@ -2,11 +2,22 @@
 title: "UI compositor thread"
 description: "How wgpui presents windows from a separate thread, so that neither the UI nor the 3D viewport waits for the other or for the display."
 order: 51
+lastUpdated: "2026-12-29"
 ---
 
 Without a compositor, one thread builds the UI, encodes it, submits it, presents it and hands the viewport its frame. The UI thread then waits for the display on every frame, and a busy UI thread delays the picture of the 3D viewport. The **compositor thread** takes presentation away from the UI thread.
 
 It is **on by default on Windows**, the only platform that has it. To turn it off, use the editor setting `editor.ui.compositor_thread` (a change needs a restart), or set `WGPUI_COMPOSITOR_THREAD=0` for one run. The editor's part is `crates/core/engine/src/compositor.rs`; the framework's part is in `crates/ui/wgpui/src/platform/cross/`.
+
+## A slow panel and a smooth viewport
+
+You fly the camera through a level, and at the same moment a big panel builds its content, which takes 80 ms. Everything in the editor that shows something shares one window, and the window can only show a new picture when somebody hands it one.
+
+**With one thread**, this is the UI thread, and it is busy. For 80 ms the viewport draws new frames that nobody shows. You see the camera stop, although the 3D renderer was never slow.
+
+**With the compositor thread**, the UI thread hands over its last finished picture of the panels and goes on working. The compositor keeps that picture. Each time the viewport has a new frame, it puts the frame and the picture of the panels together and shows the result. The camera moves smoothly beside a panel that is 80 ms late.
+
+Two kinds of picture go in, and one comes out. Everything below follows from this: who owns the window's surface, what may be handed over, and what happens when one of the sides is slow or fails.
 
 ## Design
 

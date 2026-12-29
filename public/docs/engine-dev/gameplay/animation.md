@@ -2,6 +2,7 @@
 title: "Animation"
 description: "This page explains how animation assets are stored and checked, how they run, and how the animation editors work."
 order: 7
+lastUpdated: "2026-12-29"
 ---
 
 This page describes the engine's skeletal animation system. It explains how animation assets are stored, linked and checked; how they run (compiled graphs, state machines, Montages, inverse kinematics, retargeting and Pose Search); how notifies, events, root motion and physics ownership behave; and what the animation editors offer. Read it before you work on anything that poses a character.
@@ -9,6 +10,18 @@ This page describes the engine's skeletal animation system. It explains how anim
 All of this lives in one plugin, `pulsar.skm_editor`, located in `plugins/vendor/skm_editor`. It has three crates. `skeletal_assets` holds the file formats and the runtime, `component` holds `AnimationComponent` and the frame's animation phase, and `editor` holds the editors. The mesh that gets posed is the `SkeletalMeshComponent` of the meshes plugin, so an object with an animation has both components. The plugin's own `docs/` folder contains the first plan and audit.
 
 A few terms appear throughout. A **skeleton** is the tree of bones a character is built on. A **sequence** (`.animseq`) is one recorded or authored motion. A **blend space** mixes several sequences according to one or two input values. A **Montage** is a timeline of clips and sections that gameplay can start and interrupt. An **animation graph** decides which of these contributes to the pose at any moment.
+
+## A walking character
+
+Suppose you have a character model and two recordings, a walk and a run. On screen the character should stand, walk and run as the player moves the stick, and wave when they press a key. Each part of the system takes one piece of this.
+
+1. **The recordings** are two sequences. Each says, for every bone, how it is turned at each moment.
+2. **Between walk and run** there is a jog that nobody recorded. A blend space with the input `Speed` holds the walk at 1.5 m/s and the run at 5 m/s. At 3 m/s it plays both at once, in step, and mixes the bones.
+3. **When to stand and when to move** is decided by the animation graph. It holds a state machine with the states Idle and Move and a rule between them: `Speed` is above 0.1.
+4. **The wave** can come at any time, while standing or walking. It is a Montage. The script plays it, and the graph has a place where it may take over the arm while the legs go on walking.
+5. **The feet** should stand on the stairs and not in them. Inverse kinematics comes last: it takes the pose so far and bends the knee until the foot is on the step.
+
+The result of all five is a **pose**: one position and rotation for each bone, for this frame. The renderer needs nothing else. This is why the runtime can be tested without a window. Give it a graph, set `Speed`, advance the time and compare the bones.
 
 ## Decisions that shape the system
 

@@ -2,10 +2,12 @@
 title: "Baked lighting"
 description: "How a scene's bounced light, reflections and visibility are computed in advance, what a scene needs for it, how to run a bake and what it cannot do."
 order: 53
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-29"
 ---
 
 To **bake** is to compute something about a scene once, before it is shown, so that a frame only reads the result. The baked lighting plugin (`pulsar.bake`) bakes three things: the light that bounces between surfaces, reflections, and which parts of a scene can see each other. This page explains what each of them does, how to run a bake from code and where the limits are.
+
+Take a room with one window. Sunlight falls on a patch of the floor, bounces to the ceiling and from there into the corners. To compute this well takes minutes. If neither the room nor the sun moves, the answer is the same in every frame, so it is enough to compute it once and store how bright each spot of the walls is. That is a bake. The price is that the stored light does not know about later changes: open a second window, and the corners stay as dark as before until you bake again.
 
 For bounced light that is computed while the game runs, read [Bounced light and traced reflections](/docs/engine-dev/rendering/bounced-light).
 
@@ -38,6 +40,8 @@ let config = BakeConfig::fast("my_scene")
 let scene = helio_bake_host::bake_scene_from_world(&world);
 helio_bake_host::bake(&mut renderer, scene, config)?;
 ```
+
+The first lines say what to bake: the quick preset, a folder that keeps the results, and the visibility pass in addition. `bake_scene_from_world` then collects the meshes and lights of the level, and `bake` computes the result and gives it to the renderer.
 
 `bake` waits until the bake is finished. To install a result yourself, call `helio_bake::run_bake_blocking` and pass what it returns to `Renderer::set_feature` as `BakedLighting::new(...)`. The render graph is then built again with the nodes of the bake.
 
