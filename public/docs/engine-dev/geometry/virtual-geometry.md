@@ -118,7 +118,19 @@ A simplified piece of a character can look right in the pose it was modelled in 
 
 A leaf of a distant tree is smaller than a pixel. Simplified as triangles, a crown keeps a triangle or two for each leaf until leaves go missing. The coarse levels of loose pieces are therefore made of **cells** instead (`vg/build/src/cells.rs`).
 
-A cell stands for the surface inside one cube of space. It is a single vertex: the mean place of that surface, the normal and texture coordinates of one leaf in it, picked at random by area, and the share of the cube's face that the surface covers. It is drawn as a square as large as the cube that always faces the view. Each pixel of the square is kept or left out so that the kept share matches the cover. The builder then thins the cells until, seen from six directions, they hide as much as the original surface does.
+A cell stands for the surface inside one cube of space. It is a single vertex: the mean place of that surface, the normal and texture coordinates of one leaf in it, picked at random by area, and the share of the cube's face that the surface covers. It is drawn as a rectangle that always faces the view. Each pixel of the rectangle is kept or left out so that the kept share matches the cover. The builder then thins the cells until, seen from six directions, they hide as much as the original surface does.
+
+The rectangle has the shape of the surface in the cube (`CellShape`). The builder measures the direction in which that surface is longest, its length in that direction and its width across it. A twig that passes through a cube therefore becomes a thin strip along the twig, and leaves spread over the whole cube become a square. The strip looks shorter when the twig points towards the eye. A strip that is too small to hide the cover of its cell is drawn wider, and then longer, until it is large enough (`vg_cell_footprint`).
+
+The direction takes the place of the tangent in the vertex of the cell. The length has fifteen steps and the width has seven, and both fit in unused bits beside the tangent, so the shape needs no extra memory. The table shows how much the picture of a tree differs from the picture of its full mesh. The difference is summed over all pixels and divided by the area of the tree.
+
+| Tree and height on screen | Squares | Shapes |
+|---|---|---|
+| Fir, 120 px | 0.172 | 0.160 |
+| Fir, 60 px | 0.199 | 0.176 |
+| Fir, 30 px | 0.250 | 0.210 |
+| Small broad tree, 60 px | 0.082 | 0.076 |
+| Island tree, 120 px | 0.067 | 0.055 |
 
 The kept share also depends on how far the leaf of the cell is turned to the eye (`vg_cell_seen`). A flat leaf that faces the eye shows its whole area, and a leaf seen on edge shows nothing. The average over all directions is one half. A cell therefore keeps up to twice its cover when its leaf faces the eye, and none of it when the leaf is on edge. A cell that is more than half full has less room to gain, so it also loses less. A full cell stays full from every side.
 
