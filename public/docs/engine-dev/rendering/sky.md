@@ -101,7 +101,7 @@ The next table shows how far a picture of the clouds is from the path traced one
 
 Each row of water is the mean of six skies, from a tenth to nine tenths of the view covered, and the brown row is one sky. The furthest from the path tracer is a nearly clear sky under a sun 9 degrees up, where the networks are 32% off and the approximation 62%.
 
-A network can only answer from what it is told about the cloud. That comes from the **light grid**: four squares of cells around the camera, each wider than the one before, from the clouds overhead out to the horizon. Each cell holds how dense its clouds are, how open the way is from them to the two brightest lights and how open the sky is above them. A sixteenth of the grid is made again in each frame, so its cost does not depend on how many clouds the view shows. The squares lie on the sphere of the planet, so the grid also works on a small planet and from orbit.
+A network can only answer from what it is told about the cloud. That comes from the **light grid**: four squares of cells around the camera, each wider than the one before, from the clouds overhead out to the horizon. Each cell holds how dense its clouds are, how open the way is from them to the two brightest lights and how open the sky is above them. 1/32 of the grid is made again in each frame, so its cost does not depend on how many clouds the view shows. The squares lie on the sphere of the planet, so the grid also works on a small planet and from orbit.
 
 Each network answers for four kinds of droplet at once, from soot to water. The `albedo` of a cloud layer is the share of light that its droplets keep at each turn, for red, green and blue. The colour of the cloud is read between those four answers, so a brown cloud costs the same as a white one. The deepest shade under a brown cloud comes out greyer than the path traced one. The default is 0.99, which is darker than real water droplets (about 0.9999).
 
@@ -165,7 +165,37 @@ A test compares the sky with one that follows single rays of light (`deep_air_gp
 
 A **mean free path** is how far light travels in air, on average, before it is scattered. Air that is several of them deep lets almost no light through unscattered.
 
-The table does not know the clouds. Under a closed deck of clouds the air keeps the light of a clear sky in its table.
+## Light under clouds
+
+A closed deck of clouds does not turn off the light under it. It lets a part through, and that part comes out from every direction and not only from the sun. An overcast day on Earth is grey for this reason, and the ground of Venus is lit although nobody there ever sees the sun.
+
+The volume of aerial perspective works this out for each step of air (`air_under_clouds` in `atmosphere_luts.wgsl`). It asks the shadow map of the clouds how deep the clouds are on the way to the sun, and then treats three kinds of light apart:
+
+- Sunlight that crosses the clouds without being turned is dimmed as the shadow map says.
+- Sunlight that the clouds turned on its way reaches the air from above (`cloud_lets_sun_through`).
+- Light that the air itself scattered many times comes through as light that is even over the sky does (`cloud_lets_through`).
+
+Both functions are in `sky_layers.wgsl`. They solve the diffusion of light through a slab, and they know how much light the droplets keep. A brown cloud therefore lets less through than a white one, and tints the light. `closed_clouds_gpu` compares them with single rays of light that are followed through clouds 2, 8 and 25 mean free paths deep. The share of the light that comes out is within 0.1 of the traced one in all 27 cases.
+
+Under a thin cloud and a high sun, the air is about as bright as under a clear sky. This is correct: light that comes from every direction passes through more air than light that comes straight down.
+
+## The skies of the planets
+
+The property **Sky of** (`kind`) of the atmosphere component writes the numbers of a whole planet's sky into the component. The choices are Earth, Mars, Venus, Titan, Jupiter, Saturn, Neptune and Custom. The numbers then stand in the inspector, where you can change them. When you change one, the property returns to Custom. A script does the same with the method `begin_from`.
+
+| Sky | What it looks like |
+|---|---|
+| Earth | The defaults in the next section |
+| Mars | Thin air with red dust, which is blue round the low sun |
+| Venus | A closed deck of acid 48 to 68 km up, over air so deep that the ground is orange |
+| Titan | Orange haze over a few heaps of methane cloud |
+| Jupiter | Three decks: ammonia, brown hydrosulphide and water, drawn out into belts |
+| Saturn | The decks of Jupiter, deeper down under a golden haze |
+| Neptune | Blue air over a closed deck, with white clouds high in it |
+
+The air of each planet comes from its gas, at the pressure and temperature of the lowest level that is drawn. Jupiter, Saturn and Neptune have no ground. The lowest level of their sky is a depth below the deepest clouds, where it is dark.
+
+Choosing a sky keeps the night sky, the rain, the way the weather runs and the place of the planet. It also keeps the radius of a planet that is an object of the level (`PlanetAtOwner`), and whether an Earth has clouds. `planets.rs` in the feature crate of the sky plugin holds the numbers.
 
 ## Atmosphere defaults
 
