@@ -2,6 +2,7 @@
 title: "Script languages"
 description: "This page explains how a text or visual language becomes a scripting language of the engine, including its language server."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 The engine lets game developers write behavior in more than one language. This page explains how a language, whether textual or visual, becomes a scripting language of the engine. It covers the registration a language plugin makes, the contract its compiler implements, language servers in the editor, what the engine's virtual machine can express, and the builder that helps a compiler produce modules. Read it before adding a language or changing how languages work.
@@ -11,6 +12,16 @@ The engine lets game developers write behavior in more than one language. This p
 *The compile mode of a Blueprint class, in the menu behind the gear button.*
 
 The plugin mechanism itself is described on the [plugin system page](/docs/engine-dev/foundations/plugin-system), and the step-by-step instructions for adding a language are in [adding a language](/docs/engine-dev/how-to/add-language) (the `/add-language` skill).
+
+## What happens to a script
+
+It helps to follow the `class.ts` of one class, a door written in TypeScript, from the keyboard to the game.
+
+- **While you type**, the editor sends the text to a language server, a program that knows TypeScript. It returns the list of completions and underlines a misspelt name. At the same time, the language's own compiler checks the text, because only it knows which engine functions exist.
+- **When you press Play**, the compiler turns the class into a module. This is a list of small instructions, for example "load the variable `open`" or "call the engine function that moves an object", together with the events that the class listens to.
+- **In the game**, the virtual machine runs the module. It does not know that the module came from TypeScript. A Blueprint with the same logic gives a module of the same kind.
+
+So the engine asks a language for one thing only: turn source code into a module. The language server is an extra for comfort in the editor, and a language without a compiler (such as Rust here) can have one as well.
 
 ## A language is one plugin
 

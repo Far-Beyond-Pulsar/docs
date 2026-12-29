@@ -2,9 +2,22 @@
 title: "Level loading: what blocks, and the rule"
 description: "How a level loads without freezing the editor or the game, and the rule every new load must follow."
 order: 5
+lastUpdated: "2026-12-29"
 ---
 
 Opening a level means reading files, parsing them, creating thousands of objects and fetching textures and meshes. If any of that happened on the thread that draws the screen, the program would freeze. This page explains how Pulsar loads levels and assets without stalling, what it costs and what is still unfinished. Read it before you add any new kind of load.
+
+## What happens when you open a level
+
+A level has 5,000 objects that use 300 meshes and 400 textures. Reading all of it takes some seconds. Here is what each thread does meanwhile.
+
+1. You double-click the level. The UI thread starts a job and shows a progress bar. It is free again after a fraction of a millisecond.
+2. **A worker thread** reads the file, checks it and turns the text into 5,000 prepared objects. This takes the most time, and nobody waits for it.
+3. **The thread that draws** receives the prepared objects and puts them into the world. This is only copying in memory. The objects are there now, most of them without a mesh.
+4. **Loader threads** read the meshes and textures. What is close to the camera comes first.
+5. In each frame, the drawing thread takes a few finished ones and connects them to their objects. It stops after 2 ms, even if more are waiting. The level fills up in front of you, and the picture never stops.
+
+Whenever you add something that loads, ask for each part of the work: which of these five steps does it belong to? The most common mistake is to do a little of step 2 in step 3, for example to read one small file for each object. With ten objects nobody notices. With 5,000 the editor hangs.
 
 ## The rule
 

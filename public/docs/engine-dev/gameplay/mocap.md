@@ -2,6 +2,7 @@
 title: "Motion capture (pulsar.mocap)"
 description: "This page explains how the motion capture plugin records performances from cameras and devices, how cameras are calibrated, and how a take becomes an animation."
 order: 8
+lastUpdated: "2026-12-29"
 ---
 
 Motion capture records how a person moves so that a character can move the same way. This page describes the engine's motion capture plugin: how it captures from cameras and devices, the file format it records into, how several cameras are calibrated and fused into one body, and how a recording (a **take**) becomes an animation.
@@ -9,6 +10,19 @@ Motion capture records how a person moves so that a character can move the same 
 The plugin is `pulsar.mocap`, a project plugin at `plugins/vendor/mocap`. It lives in its own repository (`Plugin_Mocap`) and is included in the engine as a submodule. It provides camera and device capture, a streaming take file format (`.mocap`) and an editor for it.
 
 The goal is a performance capture session that an animator can trust: low latency live preview, no samples dropped on disk, calibration done once, retargeting to the project's skeletons, and clean up and baking to `.animseq`. It is not meant to be a demo. The following is built: the file format, the recorder, the editor, body tracking from cameras, calibrating several cameras and triangulating what they see, fusing sources into one body, and turning a take into an animation. The following is **not built**: hands and face, IMU suits (suits built from motion sensors), several people at once, clean-up tools (foot locking and outlier rejection), a take browser, timecode synchronization and streaming to a character in a level.
+
+## From a jump in a room to a jump in a game
+
+Two webcams stand in a room, and somebody jumps. This is the way of that jump into a game, with the section for each step.
+
+1. **Each camera finds the body in its picture.** A neural network marks 17 points: shoulders, elbows, knees and so on. The result is flat, in pixels ([Body tracking from cameras](#body-tracking-from-cameras)).
+2. **Where are the cameras?** Two flat points give a point in space only if you know where both cameras stand. You find this out once, before the first take, by moving in front of both or by waving a small light ([Calibrating several cameras](#calibrating-several-cameras)).
+3. **When did each picture happen?** The cameras are not in step. If one is 50 ms late, a hand that moves fast is in two places. The plugin compares how both sources move and shifts one until they match ([One clock](#one-clock)).
+4. **One body.** For each moment the solver looks for the body that fits what all cameras saw and whose bones keep their length. An elbow that nobody saw is filled in from the shoulder and the wrist ([One body](#one-body)).
+5. **The take is written while it happens**, block by block. If the computer crashes in the middle, you lose the last block and not the session ([The `.mocap` file format](#the-mocap-file-format)).
+6. **The take becomes an animation** on your project's skeleton ([From a take to an animation](#from-a-take-to-an-animation)).
+
+The page describes the file format first, because every other part writes or reads it. If you want to know how the measuring works, start with step 1.
 
 ## How the plugin is organized
 

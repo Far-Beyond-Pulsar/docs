@@ -2,6 +2,7 @@
 title: "Saved games"
 description: "This page explains how games are saved and loaded, what a server keeps, and how the saving system works."
 order: 5
+lastUpdated: "2026-12-29"
 ---
 
 This page explains the engine's saved game system: how a script saves and loads a game, how levels the player has left are remembered, how multiplayer players and dedicated servers keep their state, how a save is stored, and what is not saved. Read it if your game needs saving, or if you are changing the code that does it.
@@ -19,6 +20,8 @@ The code is in these places:
 | `crates/core/pulsar_class/src/save_rule.rs` | What is kept |
 
 A plugin takes no part in saving. Components are saved through reflection and serde, just as in a level file. A plugin that keeps state outside components first brings its components up to date (see "State that is not in a component").
+
+As an example, a player opens a chest, takes the key, walks into the cave (another level) and saves there. The save holds that the chest is open and the key is gone, although the first level is not loaded any more, and where the player stands in the cave. It does not hold the 3,000 trees of the first level, because nothing about them changed. If you move one of these trees in the editor next month and publish an update, the player who loads the old save sees the tree at its new place.
 
 ## Using saved games
 

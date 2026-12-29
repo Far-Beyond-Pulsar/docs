@@ -2,6 +2,7 @@
 title: "Component events"
 description: "How components raise events that scripts and Rust can hear, and how the Blueprint editor finds them."
 order: 8
+lastUpdated: "2026-12-29"
 ---
 
 A component often needs to announce that something has happened: a block was broken, an animation reached a particular frame, or a button was pressed. It does this by raising an *event*, which scripts and Rust code can listen for. This page explains the three places events come from and how the Blueprint editor learns which events a given component has.
@@ -13,6 +14,16 @@ A component often needs to announce that something has happened: a block was bro
 | The component's own values | `#[bp_event_source]` | A mode that changes the data the event carries. |
 
 The editor and the compiler both ask a single function, `component_events` (in `engine_backend/src/scene/asset_event_sources.rs`). Neither of them names any particular plugin, class or property.
+
+## Three doors that announce themselves
+
+You want a sound when something happens, and you are looking for the event node to connect it to. Where the editor finds that node depends on who knows about the event.
+
+- **The programmer knows it.** Every terrain can lose a block, so the author of the terrain component wrote down `block_broken` in the code. All terrains have this event.
+- **The asset knows it.** An animator put a marker named `footstep` into a walk animation. The programmer of the animation component could not know this name. The event exists only for objects that use this animation, and the editor has to look into the file to find it.
+- **The settings know it.** An interactive object has a mode, "press" or "hold". Only in the mode "hold" does an event make sense that says how long the key was held.
+
+In all three cases you see a normal event node in the Blueprint editor. The rest of the page shows how a component author offers each kind.
 
 ## Events declared in code
 

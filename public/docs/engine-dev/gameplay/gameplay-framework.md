@@ -2,11 +2,25 @@
 title: "Gameplay framework: a whole game in Blueprints"
 description: "This page explains the components, events and nodes that let a project built only with Blueprints become a complete game."
 order: 4
+lastUpdated: "2026-12-29"
 ---
 
 A game needs more than objects that move: it needs health, score, a way to win or lose, and a way for the player to use things. This page describes the components, events and nodes that let a project that contains only Blueprints (the engine's visual scripting) provide all of these, and it lists what is still missing.
 
 Related pages cover the neighboring topics: [roles and traits](/docs/engine-dev/gameplay/traits), [running a game and switching levels](/docs/engine-dev/gameplay/gameplay), [saved games](/docs/engine-dev/gameplay/save-games) and [multiplayer games](/docs/engine-dev/multiplayer/multiplayer-game).
+
+## A coin and a pit
+
+Think of the smallest real game: collect ten coins, do not fall into the pit. In Blueprints alone it needs four things.
+
+| The game needs | What gives it |
+|---|---|
+| Touching a coin adds a point | The coin hears `On BeginOverlap` and calls `add_points` on the `ScoreComponent` of the Game State |
+| The pit kills | A trigger in the pit applies damage, and the player's `HealthComponent` raises `On Died` |
+| The player gets another try | The Game Mode hears `On Died`, waits a second and calls `Respawn Player` |
+| Ten coins win | The Game Mode sees the score and calls `End Match` |
+
+Notice who decides. The coin does not know how many are needed, and the player does not know that death means another try. Things report what happened to them, and the Game Mode holds the rules. If you want three lives next week, you change one Blueprint.
 
 ## The design
 
@@ -36,7 +50,7 @@ The tests are `plugins/installed/tests/game_loop.rs` (a packaged, headless game 
 
 ### Score
 
-A Blueprint variable cannot be read from another object, but a component's value can. `ScoreComponent` therefore holds `score`, with `add_points` and `reset_score`, and can be read by going from `Get Game State` to the component to `score`. Put it on the Game State for a team score, or on a controller or character for a personal one. `On ScoreChanged` (with entity, score and delta) is raised on the object's channel and globally, for HUDs and win conditions.
+The score belongs to no single coin or player, and many objects read it. A component's value can be read from any object without knowing its class. `ScoreComponent` therefore holds `score`, with `add_points` and `reset_score`, and can be read by going from `Get Game State` to the component to `score`. Put it on the Game State for a team score, or on a controller or character for a personal one. `On ScoreChanged` (with entity, score and delta) is raised on the object's channel and globally, for HUDs and win conditions.
 
 ### Finding objects
 

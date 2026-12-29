@@ -2,9 +2,12 @@
 title: "Level streaming: ordinary objects by distance"
 description: "How a level can keep only the objects near the viewer in the world, which objects may stream and what it costs."
 order: 52
+lastUpdated: "2026-12-29"
 ---
 
 By default a level holds every object in the world from load to end. With **level streaming**, objects far from the viewer wait in cells, and the game brings them in and takes them out while it runs. Terrain (`pulsar.voxel`), foliage and textures stream through their own systems and are not affected.
+
+For example, a town is 4 km wide. With cells of 64 m and a range of 256 m, a player holds the houses of the nearest streets, and a lamp at the other end of town exists only in the file. As the player walks, the cells in front of them come in and those behind go out. What was changed in a cell is kept: a door that was opened is still open when its cell comes back.
 
 ## Turning it on
 

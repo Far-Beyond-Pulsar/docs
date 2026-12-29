@@ -2,9 +2,12 @@
 title: "Load-testing a multiplayer server"
 description: "How to put many headless players on a server with net_bots, what the results mean and the figures measured so far."
 order: 52
+lastUpdated: "2026-12-29"
 ---
 
 The tool `tools/net_bots` connects headless players to a headless server and reports how long the server's ticks take, how much it sends and how much memory it holds. It needs no GPU or window and links no renderer, like a dedicated server. Use it to check that a change to replication still converges and does not make the server slower. How replication works is described in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game).
+
+Why simulate players at all? With two people on two computers everything works. The questions that decide whether a server survives its first evening need a crowd: does a tick still fit into its time with 250 players? What does a player with a bad connection see? What happens if somebody sends 50,000 false requests a second? The tool gives you that crowd on one computer. Each of its **bots** is a real client without a window. It joins, moves, and compares what it was told with what is true.
 
 ## Commands
 

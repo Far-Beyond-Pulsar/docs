@@ -2,6 +2,7 @@
 title: "Physics and shared access to the scene"
 description: "How the physics step exchanges data with SceneDB, what it costs and what is needed to write without the scene-wide lock."
 order: 53
+lastUpdated: "2026-12-29"
 ---
 
 The physics plugin (`plugins/vendor/physics_plugin`, repository `Plugin_Physics`) simulates on its own thread and exchanges typed messages with the game thread. This page explains that exchange and the rules that limit how far it can be made parallel. SceneDB's shared access types (`SharedWorld`, `SharedView`, `SharedSlot`, `write_many`, coalesced change cursors) are documented in `crates/external/scenedb/docs/SHARED_ACCESS.md`.
@@ -9,6 +10,16 @@ The physics plugin (`plugins/vendor/physics_plugin`, repository `Plugin_Physics`
 ![A simulated cube resting on the ground during Play in Editor](/docs/assets/physics/06-play-cube-landed.png)
 
 *Physics running in Play in Editor: the cube has fallen and come to rest.*
+
+## One crate falls
+
+A script gives a crate a push at the start of a frame. The crate has a place in the scene (`Transform`, which everyone reads) and a place inside the physics engine (which only the physics thread knows). The page is about keeping these two in step without either side waiting.
+
+1. The game thread notes that somebody other than physics changed the crate, and puts a message "push crate 7" into the physics thread's inbox.
+2. The physics thread works through its inbox, advances the simulation by a fixed step and puts "crate 7 is now here" into its outbox.
+3. In a later frame the game thread takes this message and writes the new place into the scene. The renderer draws it.
+
+In step 3 there is a trap. The game thread has just changed the crate's `Transform`. In the next frame, does step 1 see "somebody changed the crate" and send it back to physics? It must not, or every crate would be pushed around by its own shadow. For this reason physics remembers the last value that it wrote and ignores a change that equals it.
 
 ## Data flow
 

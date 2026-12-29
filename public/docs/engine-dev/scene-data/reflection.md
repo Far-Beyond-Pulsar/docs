@@ -2,11 +2,18 @@
 title: "Reflection system"
 description: "How types describe themselves at run time, so the editor, scripts and files can use them."
 order: 3
+lastUpdated: "2026-12-29"
 ---
 
 *Reflection* means that a program can ask a value about its own type while it is running: what it is called, which fields it has and which methods it offers. Pulsar relies on this so that the properties panel, scripts and level files can work with a component they were never specifically written for. This page describes the reflection system.
 
 Pulsar has two kinds of types. **Compile-time types** are known when the program is linked, and are collected with the `inventory` crate (which gathers registrations from every linked crate). **Dynamic types** are assembled while the program runs.
+
+## The properties panel does not know your component
+
+You write a component `Windmill` with a field `speed: f32`. You start the editor, select a windmill, and the properties panel shows a field "speed" with a number in it. Nobody told the panel about windmills.
+
+This works because `#[derive(...)]` writes a description of the type into the program: it is called `Windmill`, it has one field, the field is called `speed`, it is an `f32`, and this is how to read and write it. The panel goes through that list and draws a number field for each `f32`. Saving a level goes through the same list and writes `"speed": 3.0`. A Blueprint that sets the speed uses it as well. You wrote the field once.
 
 ## Compile-time types
 
@@ -139,16 +146,17 @@ Component lifecycles (`begin_play`, `tick`, events and `end_play`) are tables (`
 
 The `pulsar_reflection` crate still defines `ComponentRuntimeBehavior`, `RuntimeBehaviorRegistration` and `apply_runtime_behavior_for_class`, which were part of an older JSON `sync_component` dispatch. Pulsar registers no behaviour and calls no dispatch (Pulsar-Native#1035, Phase 4), and the `scene_inventory` architecture check fails if a call returns. These items remain only because `pulsar_reflection` lives in a separate repository.
 
-## Custom property editors with TypeRenderer
+## Custom property editors
 
-A custom editor widget for a type can be registered through the `TypeRenderer` trait.
+The properties panel picks the widget for a field from the field's type. A type names its own with the `editor` argument of `#[pulsar_type(...)]`:
 
 ```rust
-pub trait TypeRenderer: Send + Sync {
-    fn can_render(&self, type_info: &RuntimeTypeInfo) -> bool;
-    fn render(&self, ui_context: &mut dyn Any, value: &mut dyn Any,
-              type_info: &RuntimeTypeInfo) -> RenderResult;
-}
+#[pulsar_type(
+    serialize_json_with = serialize_mesh_asset_path_json,
+    deserialize_json_with = deserialize_mesh_asset_path_json,
+    editor = mesh_asset_editor
+)]
+type RegisteredMeshAssetPath = MeshAssetPath;
 ```
 
-A renderer is registered with `inventory::submit!(TypeRendererRegistration::new(...))`. The editor's property panel uses these to draw widgets suited to a particular type, such as a colour picker for colour types or a slider for numbers with a range.
+`mesh_asset_editor` is a function that receives `PropertyEditorArgs` and returns a `BoundPropertyEditor`. The attribute registers it as a `UiPropertyEditorHint`, and `property_editor_registry` in `ui_common` looks it up by the type of the field. A type without an editor of its own gets one from its type information, for example a drop-down list for an enum. `ui_common::asset_path_editor` is a finished editor for a path to an asset, and `register_reflected_list_editor!` registers one for a list of your own items.

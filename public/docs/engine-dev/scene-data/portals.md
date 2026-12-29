@@ -2,11 +2,26 @@
 title: "Portals as coordinate spaces"
 description: "How portals draw their destination into the main frame, how the camera crosses them and what they cost."
 order: 51
+lastUpdated: "2026-12-29"
 ---
 
 A portal is a **rigid map between two coordinate spaces**. It is never a second camera view. Whatever a chain of portals shows is drawn into the main frame's G-buffer at its true depth. Portals share the coordinate-space table with rigid frames and sublevels; see [Object groups, rigid frames and sublevels](/docs/engine-dev/scene-data/frames).
 
 Portals author only a `PortalComponent`. Both ends of a link must be present in the scene.
+
+## A door in Rome that opens into a cellar
+
+You place one portal on a wall in the street, and one in a cellar that stands 300 m away in the same level. You give both the same Link ID. Through the wall you now see the cellar, and you can look around the corner of the opening as with a real door.
+
+The usual way to draw this is with a second camera. Put it in the cellar at the right place, draw what it sees into a picture and stick the picture onto the wall. It works, and it is expensive: the scene is drawn, lit and filtered twice. A portal seen through a portal needs a third picture. Fog, reflections and shadows end at the edge of the picture.
+
+Pulsar moves the cellar instead. The two openings define a movement: "turn by 90 degrees, then shift by 300 m". The renderer draws the objects of the cellar once more, moved in this way, straight into the picture of the main camera, and only inside the opening. For the renderer the cellar now stands behind the wall. It has real depth there, and everything that works on the main picture works on it without knowing about portals.
+
+Three words appear all the time below.
+
+- An **opening** is the visible area of one portal.
+- A **route** is a way through one or more openings, such as street, cellar, and through a second portal in the cellar on to the beach.
+- A **chain** is a route that the camera can see in this frame, together with the movement that belongs to it.
 
 ## Where portals work
 
