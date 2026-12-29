@@ -174,11 +174,15 @@ A cell is wide, and the clouds in it are not the same all over. From space, a re
 
 A pattern of patches and bands is laid on the air, and the air carries it. Each cell knows where its air was when the pattern was laid (`weather_sim::Pattern`), and the shader reads the noise at that place instead of at the cell. A storm therefore winds the pattern up, and a jet stretches it. On Earth the pattern goes from about 1,500 km down to about 50 km.
 
+The pattern is as strong as real clouds are at these sizes. Satellites and aircraft find that clouds and winds have no favourite size: the larger the area, the more it differs from the next one, by the same law from a few kilometres to more than a thousand. The variance falls with the wave number as `k^(-5/3)`. The renderer takes the strength of the pattern from that law, from the size of the mesoscale (`cloud_mesoscale_km`) up to the size of a storm. Areas a few hundred kilometres wide are therefore nearly clear or nearly closed, with broken clouds between them. The pattern takes from one place what it gives to another, so a cell keeps the amount of cloud that the simulation gave it.
+
+A sky without the simulation uses the same pattern, wound up by the storms of its formula. A sky with `cloud_storminess` and `cloud_circulation` of 0 has none.
+
 After some days the wind would stir any pattern into nothing. For this reason there are two, and each is laid again when it is old, at a moment when only the other one is visible. A pattern lasts as long as a storm of the planet does, from 1 to 15 days.
 
 The clouds that players see from the ground have shapes smaller than that. Those shapes still come from noise in the cloud shader, and the wind of the level still carries them.
 
-A cell that the simulation fills with cloud keeps some gaps in the picture, and a cell without cloud can have a few, because no area of that size is ever fully closed or fully clear. The mean over the planet stays what `cloud_coverage` asks for.
+A cell that the simulation fills with cloud keeps some gaps in the picture, and a cell without cloud can have a few, because no area of that size is ever fully closed or fully clear. The mean over the planet stays what `cloud_coverage` asks for. Only a deck whose own coverage is above 0.93 has fewer gaps than that, and at 1.0 it has none, as on Venus.
 
 ### The game sees the same clouds
 
