@@ -29,7 +29,7 @@ Later somebody raises the version number and starts a release. Now the engine is
 | `release.yml` | A push to `main` with a version bump | The full release gate, then `package-engine.yml`, signing and publishing. The release stays a draft without the Windows x64 editor. |
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
 | `pr-release-guard.yml` | Pull requests | Blocks commits marked `[FORCE-RELEASE]` |
-| `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS x86_64 and arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
+| `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
 | `comment-guard.yml` | Each new or edited issue, comment, discussion or review, every 15 minutes, and manually | Hides comments from outsiders that contain a command which downloads and runs code, and warns the owners. It uses the organisation's own action, `Far-Beyond-Pulsar/comment-guard` |
 | `welcome.yml` | A first issue or pull request | Greets a new contributor |
 
@@ -96,11 +96,25 @@ The layouts are chosen so that Hubs released before the packages existed can sti
 
 An old Hub accepts any asset whose name contains its operating system and architecture words when nothing else matches. No other asset may therefore carry both words, and so the relay is named `pulsar-relay-{win-x64,gnu-x64,gnu-arm64,darwin-arm64}`.
 
-The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere and checks that the editor loads. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash. A release requires the Windows x64 build. Linux i686 and armv7 are experimental in the build matrix. The editor is not released for 32-bit Windows, although games can still be built for it.
+The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere and checks that the editor loads. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A release requires the Windows x64 build.
+
+The editor is released for Windows and Linux on x86_64 and arm64, and for macOS on arm64. There is no editor for 32-bit Windows, 32-bit Linux or Intel Macs, although you can still select those platforms when you build a game.
+
+A release build also fails when the dialog helper (`pulsar_dialog_embed`) cannot be built, so a package never ships without it. To build without the helper, set `PULSAR_SKIP_DIALOG_HELPER=1`.
+
+### Linux packages are built in a container
+
+A Linux program needs at least the version of glibc, the C library of the system, that it was built against. A package built directly on a new Ubuntu would therefore not start on older distributions. The script `scripts/in-linux-container` runs a command in a container with glibc 2.28, which `scripts/linux.Dockerfile` describes, and both the editor and the relay are built through it. You need Podman or Docker to run it.
+
+The package carries ONNX Runtime and OpenSSL 3, because not every distribution has them in the version the editor needs. The `README.txt` in the package lists what the system must still provide.
+
+### Nightly builds
+
+The [Nightly repository](https://github.com/Far-Beyond-Pulsar/Nightly) calls `package-engine.yml` from `main` every night, so a nightly holds the same files as a release. A platform whose build fails is left out of that night's release, and the others are still published. On Windows, `package-engine.yml` also uploads the debug symbols of the package (`symbols-engine-<platform>`), and the nightly adds them to its archive so that crash reports have function names in them.
 
 ## Shared library releases
 
-The shared UI, reflection, profiling, SceneDB and renderer libraries (see "Shared libraries" in [Plugin system](/docs/engine-dev/foundations/plugin-system)) are released from the repository that owns each one. Each repository's `sdk-release.yml` is a short caller of one reusable workflow in this repository, `.github/workflows/library-release.yml`. When the version of its `*_dylib` crate is bumped, it builds five platforms (Linux x86_64, Windows x86_64 and arm64, and macOS x86_64 and arm64; wgpu's DirectX 12 shader compiler has no 32-bit Windows build). It publishes the following under the tag `shared-v<version>`, a series of its own so that the repository's other releases never count as it:
+The shared UI, reflection, profiling, SceneDB and renderer libraries (see "Shared libraries" in [Plugin system](/docs/engine-dev/foundations/plugin-system)) are released from the repository that owns each one. Each repository's `sdk-release.yml` is a short caller of one reusable workflow in this repository, `.github/workflows/library-release.yml`. When the version of its `*_dylib` crate is bumped, it builds four platforms (Linux x86_64, Windows x86_64 and arm64, and macOS arm64; wgpu's DirectX 12 shader compiler has no 32-bit Windows build). It publishes the following under the tag `shared-v<version>`, a series of its own so that the repository's other releases never count as it:
 
 - the library, and on Windows its import library;
 - `<package>-<platform>-sdk.tar.gz`, a Cargo SDK with the crates inside the library already compiled ([Cargo-SDK](https://github.com/Far-Beyond-Pulsar/Cargo-SDK), `cargo sdk`);
@@ -120,7 +134,7 @@ Cargo derives the hash in a crate's file name from its source, features, depende
 
 Measured on Windows x86_64 with one plugin and an empty target directory, a build took 640 seconds without an SDK and 222 with one (see `docs/benchmarks.md` in Cargo-SDK). The SDK for one platform is about 1 GB compressed. A release asset is limited to 2 GiB, and the workflow fails above that limit.
 
-The shared library mechanism has been verified on Windows x86_64 only. The Cargo configuration for the other five platforms (`prefer-dynamic` and rpath) and the export of native libraries are untested until their CI runners pass.
+The shared library mechanism has been verified on Windows x86_64 only. The Cargo configuration for the other platforms (`prefer-dynamic` and rpath) and the export of native libraries are untested until their CI runners pass.
 
 ## Related pages
 
