@@ -107,6 +107,8 @@ It also rains where the simulation says. The sky does not draw raindrops, but th
 
 If the level has a wind (**Create > Wind**), it follows the weather too, so a storm also moves the plants.
 
+The weather knows the time of day from the level's sun. When your game turns the sun's light in a circle, the afternoons bring storms over land, and calm and clear nights leave mist in the valleys until the sun has warmed them. To see it in the editor, turn the light until the sun is just under the horizon. You can turn the light off at night, and the weather still knows the hour.
+
 If the level has a global fog, it follows the weather as well. To add one, open the **World** tab, find the environment settings and click **+ Global Fog**. A dust storm, snow or heavy rain then takes away the view, and the haze is thicker where the air is damp. To make a storm harder to see through than a real one, raise **Weather Haze** in the fog's **Weather** settings. To give the dust another colour, change **Dust Color** there.
 
 A saved game keeps its weather, and all players of a multiplayer game see the same clouds.

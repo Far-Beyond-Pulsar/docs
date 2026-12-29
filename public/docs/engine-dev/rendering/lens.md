@@ -86,6 +86,16 @@ flowchart LR
 
 The lens works on scene-linear radiance, which means it runs before anything is metered, bloomed or tone mapped. The lens plugin places the pass in the frame. The pass reads the anti-aliasing output (the frame's scene colour) and the scene depth, writes `lens_color`, and publishes `lens_resolved` (a `ResolvedLens` of 88 bytes) for the flare pass. There is no separate depth of field pass.
 
+## What it costs
+
+The cost of a lens follows how much of the picture it blurs.
+
+- **A sharp part of the picture** costs little. The pass divides the picture into tiles, and a tile where no point spreads wider than one pixel skips the blur and keeps its pixels as they are.
+- **A blurred tile** works out the shape of the aperture once for all its pixels, or once at each corner when the shape changes across the picture. When an element is limited to a region, each pixel works it out for itself.
+- **Without a lens**, the pass hands its input on without a copy and gives its textures back after some frames.
+
+The profiler times the parts as `Lens: focus`, `Lens: defocus`, `Lens: composite` and `Lens: filters`.
+
 ## Prescription bank
 
 A prescription is the description of a real lens design. `PrescriptionBank::new(&device, &[&LensBake])` uploads baked lenses as one storage buffer under the registry key `lens_prescriptions`, and an element names a layer in that buffer with `params[0]`.

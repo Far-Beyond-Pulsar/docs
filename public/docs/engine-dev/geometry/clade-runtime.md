@@ -135,7 +135,7 @@ All `clade.*` settings are in project settings, group Clade (`component/src/clad
 | `dotted_leaf_edges` | off | Cuts leaves against a hashed threshold instead of the material's fixed one. |
 | `force_level` | 0 | Draw every piece at one level (1 finest, 8 coarsest). For debugging. |
 
-The narrower cull modes emit more clusters. If that would change the picture (a bin overflows, or the overdraw valve acts), the renderer switches back to `full` and says so in the Problems panel.
+The narrower cull modes emit more clusters. If that would change the picture (a bin or the job queue overflows), the renderer switches back to `full` and says so in the Problems panel.
 
 ## Debugging
 

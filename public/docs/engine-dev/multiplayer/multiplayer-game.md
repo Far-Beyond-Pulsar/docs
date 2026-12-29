@@ -371,7 +371,7 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 **Content.** Textures, materials, sounds, render pipelines and the files of `client_only` plugins are left out (`pulsar_package::client_only`), and nothing is prepared for drawing. Meshes are included whole, because physics makes colliders from them.
 
-The test `plugins/installed/tests/server_build.rs` guards this; its ignored test builds a project's server and runs 1,000 ticks.
+The test `crates/core/pulsar_project/tests/integration/server_build.rs` guards this: it reads what a project's server is built from and compiles it. The ignored test in `plugins/installed/tests/integration/server_build.rs` also builds that server and runs 1,000 ticks.
 
 Not built: a server in the editor's build configurations and play panel, building a server for a different platform from the one doing the build, meshes reduced to what collision needs and a slower tick when nobody is connected.
 

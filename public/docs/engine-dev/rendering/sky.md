@@ -63,6 +63,24 @@ The panorama, stars and shooting stars fade according to the brightness of the d
 
 On a planet (`PlanetAtOwner`), a light's elevation is measured from the camera's own horizon, where "up" is away from the planet's centre, so a round planet has a night side and sunrises. A flat ground level (`GroundAtOrigin`) has world +Y as up wherever the camera is. Above the air, the stars and panorama appear regardless of the sun, fading in from 15% to 45% of the way up.
 
+## Clouds from the ground to orbit
+
+One density function in `clouds_common.wgsl` says where cloud is. The march, the light grid, the shadow maps and the rays all read it, so they agree on every cloud. It asks for the cover of the sky at four scales: the weather of the planet, cells of tens of kilometres, groups of clouds, and the billows of one cloud. Below the scale of the planet, each is a noise volume that repeats.
+
+A pixel seen from far away holds many clouds. If the density in it were an average, the same water would be spread evenly over the pixel and would hide too much or too little of the ground. The function therefore works out two things from the noise that the pixel is too wide to show: what share of the pixel is cloudy (`cloud_cloudy_part`), and how dense the cloud is there. It then returns the density that hides as much as those clouds do with clear sky between them (`cloud_gathered`). `cloud_far_gpu.rs` compares pixels of 3, 12 and 50 km with the same clouds seen close, for six kinds of cloud and five covers. The largest difference is 9% of the sky.
+
+A noise volume that repeats would show the same clouds again and again on flat ground, and rings on a planet, because a sphere cuts the repeats in circles. Two things prevent this, and neither needs another texture read. The volumes are turned, so that no repeat lies along the ground. The surface along which they are read also rises and falls in long waves (`cloud_wave`), so that a place one repeat away reads another height of the volume. `cloud_copies_gpu.rs` measures both on a map from above. `helio_pass_sky::weather::over` computes the same cover on the CPU for the game, and `cloud_weather_gpu.rs` holds the two together, so change them together.
+
+## Several decks of clouds
+
+The air of a planet can hold several substances that condense at different heights. Earth often has thin sheets high above its cumulus. A gas giant has ammonia over ammonium hydrosulphide over water. The sky component therefore has its cloud layer and, under **More Cloud Decks**, up to three more decks. Each deck has its own bottom and top, cover, form, density, size of billows and colour. All of them follow the wind of the layer. When the weather is simulated, each deck is cloudy where its own substance is ([Several substances](/docs/engine-dev/rendering/weather#several-substances)).
+
+Every shader that reads clouds treats a deck as a layer of its own (`cloud_deck_params`), and goes through the decks one after the other. Each deck adds a march of its own in the pixels that see it.
+
+Decks shade each other. The light grid shares its 32 levels among the decks, and the way from a cell to a light goes through every deck in between. With more than one deck, the networks light the clouds whatever the **Cloud Lighting** setting says, because the approximation knows nothing of the other decks. A deck is also lit from below by the decks under it, which return more light than the ground they hide. `cloud_trace_gpu.rs` compares six skies of one to three decks with path traced ones, from the ground and from above. They are 10% to 22% off. The furthest is a pair of decks that overlap: the light of the nearer one is counted in full before that of the other, although what gets through both is exact.
+
+The rain, the water that a game takes from the clouds and what `cloud_cover` answers are those of the cloud layer alone. The `cover` in the simulated weather of a place (`pulsar_air::weather`) counts the clouds of every deck over it.
+
 ## Light inside the clouds
 
 A cloud is bright because light turns many times inside it before it reaches the eye. This is called **multiple scattering**, and most of the brightness of a thick cloud comes from it. Following every turn is too slow for a frame, so the cloud march (`cloud_trace.wgsl`) takes that light from a cheaper source. The project setting **Cloud Lighting** (`cloud_lighting` in the `sky` group) chooses which one.
@@ -118,6 +136,36 @@ At the engine's exposure, the authored moon (0.025, against 2 for the sun) scatt
 | `cloud_moon_boost` | Stops (EV) by which a celestial body (a light whose emitter disk is enabled, `sky_is_celestial`) lights the clouds more brightly in the dark than it is authored, imitating an eye adapted to the night. A value of 0 leaves it as authored. Default 5. |
 
 The moon's phase is expressed by the authored intensity of its light (the disk is already shaded according to the direction of the other lights). Its elevation and the air in front of it are accounted for through the transmittance table, in the same way as for the sun, so a low moon is dimmer and warmer. Stars behind thin cloud show through according to the cloud's transmittance, because the composite multiplies the sky by `1 - opacity`. Zeroed rows, from a host that sets neither setting, leave the clouds as they were before.
+
+## Light in deep air
+
+The sky is blue because the air scatters sunlight, and most of that light is scattered more than once before it reaches the eye. On Earth the second and later times are a small part of the sky at noon. In the evening they are most of the light on the ground. On Venus, or inside Jupiter, no sunlight reaches the bottom of the air without being scattered, so all of the light there is of this kind.
+
+The engine works out this light once for each atmosphere and keeps it in a small table, by height and by the height of the sun (`ATMOSPHERE_MULTI_SCATTERING`). Three steps build it, only when the air of an atmosphere changes:
+
+1. **`deep_light_kernel`** treats each column of air as a chain of resistances. Light that has been scattered many times flows from bright air to dim air, as heat flows through a wall, and one pass up the column and one down solve that exactly. This is right where the air is thick.
+2. **`multi_scattering_kernel`** then looks around from every height in 64 directions and gathers the light of the sun and of the table so far. This corrects the places where the air is thin or ends.
+3. The same kernel runs a second time on its own result.
+
+The last row of the table is the light that the air throws on the planet's ground. The ground below the horizon, its light on the clouds, and the ground of planets seen from space all use it, through `sky_ground_light` in `frame_sky.wgsl`.
+
+Haze needs one more idea, because it scatters light mostly forwards. A share of `mie_anisotropy` of what haze scatters counts as if it had met nothing and gone straight on (`sky_sun_onwards_lut`). When that light is scattered towards the eye, it makes the wide glow round the sun in thick haze.
+
+A test compares the sky with one that follows single rays of light (`deep_air_gpu` in the sky plugin). The table gives the share of the traced light that the sky shows, over the sky and over the ground.
+
+| Air | Sky | Ground |
+|---|---|---|
+| Earth, sun at 50 degrees | 0.98 to 1.00 | 0.99 to 1.00 |
+| Earth, sun at 4 degrees | 0.96 to 0.97 | 1.00 to 1.03 |
+| Mars | 1.01 to 1.08 | 1.00 |
+| Titan's haze | 0.92 to 0.99 | 0.98 to 1.00 |
+| Saturn's haze, 100 km above its lowest air | 0.90 to 0.92 | 1.04 to 1.16 |
+| Air 4 to 11 mean free paths deep | 0.94 to 1.03 | 0.96 to 1.04 |
+| Air 7 to 40 mean free paths deep | 0.97 to 1.15 | 0.96 to 1.07 |
+
+A **mean free path** is how far light travels in air, on average, before it is scattered. Air that is several of them deep lets almost no light through unscattered.
+
+The table does not know the clouds. Under a closed deck of clouds the air keeps the light of a clear sky in its table.
 
 ## Atmosphere defaults
 

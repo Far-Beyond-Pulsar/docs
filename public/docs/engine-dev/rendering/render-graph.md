@@ -39,7 +39,7 @@ To try this, open World Settings, find the pipeline of your level and open it in
 
 A level chooses its render pipeline in World Settings, in the first section, by picking an **asset**. The editor's shared asset picker lists the project's `.rendergraph` files and, beside them, the ones that plugins provide in their folders. The shipped pipelines are files of the `pulsar.default_pipelines` plugin, such as `plugins/Default Pipelines/default/Deferred.rendergraph`, with that plugin named as their origin. In code, a pipeline is anything that implements Helio's `IntoGraph` trait.
 
-**Pipelines are not implicit.** There is no engine default. A new level has no pipeline, and `None` is a valid choice. A plugin either hardcodes the pipeline it needs or leaves the choice to the level. A renderer that has no usable pipeline (none assigned, the id not registered, or the graph does not compile) draws Helio's status screen with the reason. It does not substitute another pipeline.
+**Pipelines are not implicit.** There is no engine default. A new level has no pipeline, and `None` is a valid choice. A plugin either hardcodes the pipeline it needs or leaves the choice to the level. A renderer that has no usable pipeline (none assigned, the id not registered, or the graph does not compile) draws Helio's status screen with the reason. It does not substitute another pipeline. A renderer is often ready before its level has been read. Until the host says what the level asks for (`PipelineState::Awaited`), it runs nothing and reports no error.
 
 ## Wiring
 
