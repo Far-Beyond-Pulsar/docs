@@ -267,6 +267,16 @@ Rain wets what it reaches: rock, roads, roofs, terrain and meshes. You do not ad
 - **Melting snow fills puddles too**, where the weather has snow on the ground. Such puddles freeze again at night. When you arrive in frost, the puddles that yesterday's thaw left are already ice.
 - **What is under a roof stays dry**, up to 256 m from the camera. Farther away, everything counts as open.
 
+Characters and vehicles notice the water too, in the same puddles that you see. The table shows how much grip a tire keeps there, compared with the same road when it is dry.
+
+| Ground | Grip that is left |
+|---|---|
+| Wet | 70% |
+| In a puddle | 60% |
+| On ice | 12% |
+
+A character walks as usual on wet ground, but it slides on ice. It can only speed up, turn and stop slowly there, so it needs about 8 m to stop from a speed of 4 m/s. To change how much a character slides, set `slides_on_ice` (**Slides On Ice**) of its `CharacterControllerComponent`. With 0 it walks on ice as on any other ground. For a tire with its own values, add surfaces with the names `water` and `ice` to the wheel file.
+
 Snow, mud and sand that lie on the ground are drawn over it and get wet in their own way, as [Loose ground](/docs/engine-dev/gameplay/loose-ground) describes.
 
 The engine does not simulate each puddle. It keeps three amounts for the country round the camera: the film, up to 0.4 mm, the water in the hollows, up to 8 mm, and how much of that water is ice. Where the hollows are comes from a pattern that depends only on the place, so a puddle is in the same place for every player and after a saved game is loaded. When the camera goes to a place more than 5 km away, the amounts begin again with what an hour of the weather there would leave.
@@ -358,7 +368,8 @@ From high above, the weather of one place says nothing about the rest of the pla
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
 - Falling dust and hail are not drawn, and drops run down no window.
 - Mirrors and the light that bounces between surfaces still see wet ground as dry. Decals stay dry on a wet wall.
-- A puddle is only something that you see. Characters and wheels do not notice it, and they do not slip on its ice.
+- Feet and wheels make no splash in a puddle, and its ice does not break under them.
+- A tire that drives fast through a puddle does not float on the water. It only has less grip, at every speed.
 
 ## Related pages
 

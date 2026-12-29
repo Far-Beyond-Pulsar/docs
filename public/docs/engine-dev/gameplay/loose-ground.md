@@ -55,6 +55,8 @@ A character walks on the solid ground under the layer, and the engine asks how d
 
 A wheel feels two things. It has less grip than on a road, and it must press down what lies ahead of it. The second force grows with the depth, and in a rut that another vehicle left there is almost none. A small car with driven front wheels gets stuck in 15 cm of fresh snow. A tire can be made for the winter: give its wheel file a surface named `snow`, `mud` or `sand`, and the grip in that entry is used.
 
+The footsteps of a character sound like the layer that it walks on. On a frozen puddle they sound like ice.
+
 ## Saved games
 
 A saved game contains the marks, and so does a server that keeps its world. Only the places where something changed since the last save are written again. If a later version of the level has another substance or depth there, the old marks are left out.
@@ -76,7 +78,7 @@ Close to the camera, up to about 35 m, the layer is drawn as a surface of its ow
 The plugin shares two contracts with others, both in the crate `pulsar_treads`. No plugin has to name another.
 
 - **Treads.** A **tread** is one thing that presses the ground: a foot, a wheel or a body, with its place, its size and its load. To leave marks, call `pulsar_treads::press` with your treads. To hear of them, for footstep sounds for example, read them with `pulsar_treads::of`.
-- **Soft ground.** To learn how deep something sinks, ask `pulsar_treads::soft::SoftGrounds`. You give a place and a pressure in pascals, and you get the depth, the sinking, the wetness, the grip and the name of the surface. The answer is `None` where nothing is known yet, so keep what you were told last. If your own plugin has soft ground, register it with a `SoftGroundRegistration`.
+- **Soft ground.** To learn how deep something sinks, ask `pulsar_treads::soft::SoftGrounds`. You give a `Foot`, which is a place, the direction the ground faces and a pressure in pascals, and a function that says whether the sky is open above it. You get the depth, the sinking, the wetness, the grip and the name of the surface. The answer is `None` where nothing is known yet, so keep what you were told last. Wet ground, puddles and ice answer in the same way, with a sinking of 0. The function for the sky is only called where the ground is wet, so it can cast a ray. If your own plugin has soft ground, register it with a `SoftGroundRegistration`.
 
 ## Limits
 
