@@ -219,7 +219,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `save/tests/sublevels.rs` | Nested sublevels, two displays of one level, sublevels that arrive during play, hidden and shown again, an old file and a missing one |
 | `save/store.rs` | Damaged, truncated and newer files, slot names and the previous save |
 | `plugins/installed/tests/save_game.rs` | A packaged game whose Blueprint saves and loads with every plugin and a falling physics body, and one that leaves a level and returns to its sublevel, from a save too |
-| `plugins/installed/tests/loose_ground_saved.rs` | Footprints and tracks, which are not in a component either: saved and loaded |
+| `plugins/installed/tests/integration/loose_ground_saved.rs` | Footprints and tracks, which are not in a component either: saved and loaded |
 | `plugins/installed/tests/fluids_saved.rs` | A flood in progress whose state is not in a component: saved and loaded, in a level that was left and in a kept world |
 
 `cargo test -p pulsar_world_store --features postgres` with `PULSAR_TEST_POSTGRES` tests the stores themselves. `cargo test -p pulsar_game --release --lib what_following -- --ignored --nocapture` measures the cost, and `what_a_cut_costs` measures that of a kept world.
