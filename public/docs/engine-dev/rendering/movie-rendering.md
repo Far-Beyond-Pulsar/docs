@@ -42,6 +42,10 @@ A job is a JSON file (`pulsar_movie::MovieJob`). Only `driver`, `output` and `na
 | `settle_timeout_seconds` | 120 | How long one frame may wait for content before the render fails |
 | `min_free_mb` | 2048 | Room that stays free on the output's disk |
 | `overwrite` | false | Draw finished frames again |
+| `samples` | 1 | Moments each frame is drawn at and averaged, up to 1024 |
+| `shutter_angle` | 180 | How much of the frame the shutter is open, in degrees of 360 |
+| `exr` | false | Also write each frame as a scene-linear EXR |
+| `video` | false | Also encode the frames to `<name>.mp4` with your `ffmpeg` |
 
 The renderer's settings, including its upscaler preset and render scale, are the project's.
 
@@ -50,6 +54,12 @@ The renderer's settings, including its upscaler preset and render scale, are the
 Frame `n` is at `n` times the frame duration. No clock is read for anything that shows. The game ticks by exactly the time since the last frame, and the renderer's animation clock and temporal filters advance by the same step. Every frame from time 0 is simulated, also outside the range, so a part of a movie matches the whole.
 
 Particles that run on the GPU advance only while frames are drawn. When the process skips frames and then draws again, it draws `warmup_frames` frames first with the game standing still.
+
+## Motion blur and anti-aliasing
+
+With `samples` above 1, each frame is drawn at that many moments, spread over the part of the frame that the shutter is open, and each drawing is jittered by a fraction of a pixel. The game ticks to every moment, so things move between the samples. The `accumulate` node of the render graph (`helio_pass_postprocess::AccumulatePass`) keeps their mean in 32-bit linear HDR, before the tone map, so a bright thing that crosses a dark one adds its light and is not clipped first. Moments after a camera cut are left out of the frame they would have been mixed into.
+
+A level whose render pipeline has no **Sub-sample Accumulation** node cannot render with `samples` above 1 or with `exr`, and the process says so. A frame takes about `samples` times as long to render.
 
 ## When a frame is final
 
@@ -72,7 +82,9 @@ A plugin registers a driver with `pulsar_movie::MovieDriverRegistration`, and a 
 
 ## Output and resuming
 
-Frames are `<name>.000000.png`, `<name>.000001.png` and so on, in 8-bit sRGB. Each file is written under a `*.tmp` name and renamed, so a file with a frame's name is complete. A run that was stopped continues where it was: finished frames are skipped. `<name>.movie.json` in the folder records what the frames were made from. A job that would draw other pictures into the same folder is refused unless `overwrite` is set. A later change of the level or of an asset is not noticed, so set `overwrite` after one.
+Frames are `<name>.000000.png`, `<name>.000001.png` and so on, in 8-bit sRGB. Each file is written under a `*.tmp` name and renamed, so a file with a frame's name is complete. With `exr`, each frame also has `<name>.000000.exr`: 16-bit floats in scene-linear light, before exposure, tone map and grade, with an alpha of 1. With `video`, the frames are encoded to `<name>.mp4` at the end. The process runs the `ffmpeg` that is on your `PATH` and never downloads one; without one it fails before it renders anything.
+
+A run that was stopped continues where it was: finished frames are skipped. `<name>.movie.json` in the folder records what the frames were made from. A job that would draw other pictures into the same folder is refused unless `overwrite` is set. A later change of the level or of an asset is not noticed, so set `overwrite` after one.
 
 Before it starts, the process compares the largest size the frames can take with the free space, and it checks again before each frame. The files belong to you: nothing deletes them.
 
