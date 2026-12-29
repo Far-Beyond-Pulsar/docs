@@ -2,9 +2,23 @@
 title: "Crate layout"
 description: "This page is a map of the engine's crates and plugins, the layering rules between them, and how submodule versions are pinned."
 order: 2
+lastUpdated: "2026-12-29"
 ---
 
 Pulsar is written in Rust and is split into many *crates*, which are Rust's unit of compilation and packaging. This page explains how those crates are organised, which of them may depend on which, and what each one does. Use it as a map when you need to find where something lives, or decide where new code belongs.
+
+## How to find the right place
+
+You have an idea or a bug and more than a hundred crates in front of you. Four questions lead to the right one.
+
+1. **Is it about one kind of thing**, such as lights, water, vehicles or sound? Then it belongs to that plugin, in `plugins/vendor/`. This is the answer in most cases. A lamp that flickers wrongly is in `plugins/vendor/lights`, not in the renderer.
+2. **Is it about drawing, whatever the thing is?** The order of the passes, the camera, the way to the screen: this is Helio, in `crates/renderer/helio`.
+3. **Is it something that the user of the editor sees**, such as a panel or a window? Then look in `crates/editor/`. Each panel has a crate of its own whose name begins with `ui_`.
+4. **Would it also run in a finished game without an editor**, for example loading a level, running a script or saving? Then it is in `crates/core/`.
+
+An example: "when I save a game with 10,000 trees, the game stops for a moment". Saving happens in the finished game and has nothing to do with one kind, so the answer to question 4 applies: `crates/core/pulsar_game`, folder `save`.
+
+New code follows the same questions. If the answer to the first is yes and no plugin fits, you are looking at a new plugin.
 
 ## The top-level directories
 
@@ -55,6 +69,11 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `engine_state` | The typed resource system: `StateStore`, `ResourceHandle` and `EngineContext` (see [engine lifecycle](/docs/engine-dev/foundations/engine-lifecycle)) |
 | `window_manager` | Management of multiple windows and window definitions |
 | `editor_task_queue` | The editor's [task system](/docs/engine-dev/foundations/editor-tasks) |
+| `pulsar_findings` | What the [Problems panel](/docs/engine-dev/foundations/problems) lists besides code errors |
+| `pulsar_mcp` | The [MCP server](/docs/engine-dev/building/mcp): the registration of tools and the transport |
+| `pulsar_error` | The shared error type |
+| `pulsar_secrets` | A user's secrets, kept in the operating system's own store |
+| `pulsar_dialog_embed` | The dialog helper program that the engine carries inside itself |
 | `pulsar_settings` | The [settings](/docs/engine-dev/foundations/settings) store, wrapping `pulsar-config` |
 | `pulsar_events` | The event bus |
 | `pulsar_core` | Core types, mathematics and utilities |
@@ -69,6 +88,11 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `asset_import` | Import of source assets such as FBX and OBJ (see [Asset import](#asset-import)) |
 | `asset_export` | Writing native assets as standard files (see [Asset export](#asset-export)) |
 | `pulsar_download` | The single HTTPS downloader for things the engine installs on request, such as language servers and platform tools, checking each against a pinned size and SHA-256 hash |
+| `asset_preparation` | Making what an asset needs before it can be used, such as impostors (see [Preparing assets](/docs/engine-dev/rendering/asset-preparation)) |
+| `level_files` | A level as one file or as one file for each object (see [level files](/docs/engine-dev/scene-data/level-files)) |
+| `pulsar_content` | The content of a packaged game: pak files, the provider that serves them and the project settings that a game reads |
+| `pulsar_project` | Every file that the engine generates in a game project (see [Building a game](/docs/engine-dev/building/game-build)) |
+| `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
 
 `engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
@@ -139,6 +163,7 @@ A level has one wind and one set of clouds, and several plugins need them. The p
 |---|---|
 | `pulsar_game` | The game runtime |
 | `pulsar_world_store` | Where a dedicated server keeps its world |
+| `pulsar_pie_abi` | The contract between the editor and the game library that it loads for Play in Editor |
 | `pulsar_hot_code` | The replaced functions of a game whose code changed while it runs |
 | `pulsar_hot_reload` | The messages the editor and a running game exchange for hot reload |
 | `pulsar_game_link` | The connection between the editor and a game it started |
@@ -160,6 +185,7 @@ For [hot reload](/docs/engine-dev/building/hot-reload), `pulsar_hot_code` provid
 | `pulsar_script_module` | The script module format (JSON and binary), `Type`, the verifier and the errors |
 | `pulsar_script_vm` | The language-neutral script bytecode and virtual machine |
 | `pulsar_script_runtime` | Runs script classes on entities |
+| `pulsar_script_object_model` | The handles through which a script reaches objects and components (`ActorRef`, `ComponentRef`), checked at each use |
 | `pulsar_script_math` | Math types from the `glam` library (`Vec2`, `Vec3`, `Vec4`, `DVec3`, `Quat`, `Mat4`) as script value types with native functions |
 | `pulsar_script_codegen` | Export of scripts to Rust |
 | `pulsar_script_conformance` | Checks that interpreted and compiled scripts behave identically (`just conformance`) |
@@ -191,6 +217,9 @@ The routing goes through the `LanguageServerSpec` of the `Language` that owns th
 | `friends_engine` | The backend for multiplayer friends |
 | `pulsar-multiplayer-core` | The multiplayer protocol and state |
 | `pulsar-relay` | The client for the relay server |
+| `pulsar_studio_client` | The connection to the studio relay for sessions of several users |
+| `pulsar_net` | Networking that the editor's sessions and games share: encryption, TCP, and the UDP transport of a game |
+| `pulsar_state_sync` | Replication of what changes in every tick: compact values, differences, interpolation and prediction |
 | `pulsar_vr` | The rules of virtual reality: poses, hands, panels, the hand dock, pointers, a game's gamepad and seat |
 | `pulsar_vr_overlay` | What VR draws in the scene, and the Helio pass that draws it |
 | `pulsar_vr_runtime` | The headset support |
@@ -259,7 +288,8 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 | `ui_core` | The editor shell: tabs, plugin wiring, the status bar (with tool buttons from `ui_common::editor_tools`) and saving of the [layout](/docs/engine-dev/editor/layout) (`app/layout/`, `app/chrome.rs`) |
 | `ui_common` | Shared widgets, translation, styling, the generic asset picker, the typed asset-reference editor and the registration points for editor tools (`editor_tools`) |
 | `ui_types_common` | Data-only types shared between editor and runtime (asset kinds, window requests, drag payloads), with no dependency on GPUI |
-| `ui_entry` | Creation and setup of window entries |
+| `ui_shell` | What every Pulsar window uses, shared with the Hub: opening a window, the account menu and the theme picker |
+| `ui_auth` | Signing in |
 | `ui_loading_screen` | The splash screen and loading progress |
 
 ### Panels and windows
@@ -272,6 +302,12 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 | `ui_problems` | The [Problems panel](/docs/engine-dev/foundations/problems) |
 | `ui_settings` | The Project Settings and Editor Settings windows (see [settings](/docs/engine-dev/foundations/settings)) |
 | `ui_plugin_manager` | The plugin browser |
+| `ui_build` | Build configurations, the Build button and the Build Dashboard |
+| `ui_keybindings` | The keyboard shortcuts window (see [keybindings](/docs/engine-dev/editor/keybindings)) |
+| `ui_scene_inspector` | The SceneDB Inspector: what is in a live scene |
+| `ui_session_sync` | The review of file differences when somebody joins an editing session |
+| `ui_mcp` | The editor's side of the [MCP server](/docs/engine-dev/building/mcp) |
+| `ui_vram_map` | The map of video memory (see [video memory](/docs/engine-dev/memory/vram)) |
 | `ui_documentation` | The documentation viewer inside the editor |
 | `ui_type_debugger` | The inspector for runtime types |
 | `ui_vr` | VR in the editors: any panel as a VR panel, the desktop preview, the editor side of the headset and the toolbar controls |
@@ -390,6 +426,8 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | [`decals`](https://github.com/Far-Beyond-Pulsar/Plugin_Decals) | `pulsar.decals` | Projected decals |
 | [`particles`](https://github.com/Far-Beyond-Pulsar/Plugin_Particles) | `pulsar.particles` | GPU particles (Corona): effect files (`.particles`), their editor and the emitter component |
 | [`portals`](https://github.com/Far-Beyond-Pulsar/Plugin_Portals) | `pulsar.portals` | Portals, their pairing, projection and drawing |
+| [`cables`](https://github.com/Far-Beyond-Pulsar/Plugin_Cables) | `pulsar.cables` | Cables and their connectors |
+| [`neural_fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_NeuralFluids) | `pulsar.neural_fluids` | Volumes of smoke and other fluids that are solved on the GPU |
 | [`splines`](https://github.com/Far-Beyond-Pulsar/Plugin_Splines) | `pulsar.splines` | Authored curves and their editor lines |
 | `geometry` (no repository of its own yet) | `pulsar.geometry` | Level geometry: rooms, walls, stairs and openings built in the level editor |
 | [`view_icons`](https://github.com/Far-Beyond-Pulsar/Plugin_ViewIcons) | `pulsar.view_icons` | The editor viewport's icons, drawn for any plugin that registers an image |
@@ -402,7 +440,7 @@ The fluids simulation (`fluids_sim`) uses no engine types and works on whatever 
 | Path | Plugin | What it provides |
 |---|---|---|
 | [`physics_plugin`](https://github.com/Far-Beyond-Pulsar/Plugin_Physics) | `pulsar.physics` | Physics components and the Rapier simulation |
-| [`physics2d_plugin`](https://github.com/Far-Beyond-Pulsar/Plugin_Physics2D) | `pulsar.physics2d` | 2D rigid body and collider components and their Rapier 2D simulation, with no render pass (see [2D](/docs/engine-dev/gameplay/2d)) |
+| [`physics2d`](https://github.com/Far-Beyond-Pulsar/Plugin_Physics2D) | `pulsar.physics2d` | 2D rigid body and collider components and their Rapier 2D simulation, with no render pass (see [2D](/docs/engine-dev/gameplay/2d)) |
 | [`vehicles`](https://github.com/Far-Beyond-Pulsar/Plugin_Vehicles) | `pulsar.vehicles` | Vehicles built on the physics plugin's extension points, with wheel, engine and hull assets and editors |
 | [`character`](https://github.com/Far-Beyond-Pulsar/Plugin_Character) | `pulsar.character` | A character as one component over a skeletal mesh, animator, character controller and the player's input |
 | [`gameplay`](https://github.com/Far-Beyond-Pulsar/Plugin_Gameplay) | `pulsar.gameplay` | The four gameplay roles as scene defaults and a default player character |
@@ -411,7 +449,7 @@ The fluids simulation (`fluids_sim`) uses no engine types and works on whatever 
 | [`input_plugin`](https://github.com/Far-Beyond-Pulsar/Plugin_Input) | Input | Input actions and mappings, their editors and runtime |
 | [`mocap`](https://github.com/Far-Beyond-Pulsar/Plugin_Mocap) | `pulsar.mocap` | [Motion capture](/docs/engine-dev/gameplay/mocap): camera and sensor sources, body tracking, multi-camera calibration, the fused scene and the `.mocap` take editor |
 | [`sprites`](https://github.com/Far-Beyond-Pulsar/Plugin_Sprites) | `pulsar.sprites` | 2D sprites drawn over the scene |
-| [`light2d_plugin`](https://github.com/Far-Beyond-Pulsar/Plugin_Light2D) | `pulsar.light2d` | 2D light and occluder components, their rows, and the radiance cascades pass (`feature/radiance-cascades-2d`, which moved there from the sprites plugin) |
+| [`light2d`](https://github.com/Far-Beyond-Pulsar/Plugin_Light2D) | `pulsar.light2d` | 2D light and occluder components, their rows, and the radiance cascades pass (`feature/radiance-cascades-2d`, which moved there from the sprites plugin) |
 | `sprite_editor` (in this repository, not yet a submodule) | `pulsar.sprite_editor` | The `.sprite` file type, the pixel and sprite editor and `SpriteAnimatorComponent` (see [sprite editor](/docs/engine-dev/gameplay/sprite-editor)) |
 
 The physics plugin also contains the components of the first component model (`legacy`), the interface others use (`api`, `physics_api`: the simulated scene, collider shapes, and driving of bodies and character controllers) and the `.physasset` schema. In the sprites plugin, `api` (`sprites_api`) defines the picture a sprite shows, for plugins that play one. In the character plugin, `api` (`character_api`) is how other code makes a character walk, and the component includes its movement system.
@@ -441,6 +479,7 @@ The gameplay plugin mounts a read-only default player character class (`PlayerCh
 | [`matter_editor`](https://github.com/Far-Beyond-Pulsar/Plugin_Matter) | Matter | Texture painting in the Pulsar Image Format (`.pif`) |
 | [`asset_viewer`](https://github.com/Far-Beyond-Pulsar/Plugin_AssetViewer) | Asset viewer | Viewers for model files, meshes and images |
 | [`render_bps`](https://github.com/Far-Beyond-Pulsar/Plugin_RenderGraph) | Render graph editor | The [render graph](/docs/engine-dev/rendering/render-graph) editor (`.rendergraph`) on the Graphy canvas, with no Blueprint code |
+| [`terminal`](https://github.com/Far-Beyond-Pulsar/Plugin_Terminal) | Terminal | A terminal in the editor |
 | [`trait_editor`](https://github.com/Far-Beyond-Pulsar/Plugin_TraitEditor) | `pulsar.trait_editor` | The editor for trait definitions (`.trait.json`) |
 | `plant_species_plugin` (`plugins/vendor/plant_species`, repository `Plugin_PlantSpecies`) | `pulsar.plant_species` | Editor only: the species panel over the plant generator, saving Clade plant sources ([Clade: close-range plants built from repeated parts](/docs/engine-dev/geometry/clade), M1.C) |
 

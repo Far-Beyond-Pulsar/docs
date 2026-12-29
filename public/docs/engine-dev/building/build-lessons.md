@@ -2,11 +2,24 @@
 title: "Build lessons: why builds went wrong, and what not to do"
 description: "The causes behind real build failures, and the patterns to avoid before changing linking, features or CI."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 Building Pulsar is unusually demanding. The editor's plugins were moved out of the executable into separate DLLs (one per plugin); the user interface, reflection, profiling, SceneDB and Helio crates were placed in shared Rust dynamic libraries; and releases are built for every plugin on five platforms. This page records the problems that this work actually ran into, why each one happened and how it was diagnosed.
 
 Read it before you change how anything is linked, how Cargo features are chosen, or how a CI build is run. The mechanism itself is described in [Plugin system](/docs/engine-dev/foundations/plugin-system) and in [Continuous integration](/docs/engine-dev/building/ci). The sections are numbered because other notes refer to them by number.
+
+## The mistake behind most of these mistakes
+
+A small story shows the kind of problem that this page is about.
+
+The engine keeps a list of all component classes in a static variable. The editor reads the list. A plugin, which is a separate DLL, adds its class to the list. You start the editor, the plugin is loaded without an error, its log line says "class registered", and the class is not in the menu.
+
+Both sides are right. The code of the list was compiled into the editor, and it was compiled into the plugin as well, because both use the same crate. So there are two static variables with the same name, one in each file. The plugin wrote into its own, and the editor reads the other.
+
+The cure is to put the crate into a third file, a shared library that both load. Now there is one list. But this works only if the editor and the plugin agree exactly on that library, down to a hash that Cargo computes from the version, the features and the flags of every crate below it. Change one feature in one build command and the hash changes. The plugin then asks for a library that the editor does not have.
+
+Lesson 1 is the first half of this story and lesson 2 the second half. Most of the others are ways in which the hash changed when nobody expected it.
 
 ## 1. One copy of everything that is shared
 

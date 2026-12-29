@@ -2,9 +2,12 @@
 title: "What a build includes"
 description: "How a build chooses the levels, classes and assets it ships, and the planned reference graph that is not built yet."
 order: 51
+lastUpdated: "2026-12-29"
 ---
 
 A packaged game should ship exactly what its levels can reach, say why each item is there, and fail with a clear reason when a reachable item cannot be cooked. Today only part of that is true. This page describes the current selection rules and the design that would complete them. For the mechanics of cooking and packing, see [Building a game](/docs/engine-dev/building/game-build).
+
+For example, your project has 3 GB of assets, and the game uses 800 MB of them. If everything ships, players download 2.2 GB for nothing. If too little ships, a door is invisible in the finished game although it is there in the editor. To get this right, the cook has to follow references: the level names a door class, the class names a mesh, the mesh names a material and the material names two textures. A script that builds the name of a texture while the game runs, such as `"door_" + number`, breaks the chain, and no program can follow it.
 
 ## What ships today
 
