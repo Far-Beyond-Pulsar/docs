@@ -67,7 +67,7 @@ A mapping does nothing until it is active. It is active when an object with a **
 
 In a class graph, right-click and search for `horn`. There are five events: **On input::horn.started**, **.ongoing**, **.triggered**, **.completed** and **.canceled**. Each has the outputs `value`, `x`, `y`, `z`, `elapsed` and `triggered_for`. The [force feedback guide](./force-feedback) uses `.triggered`.
 
-For one press of a key, **.triggered** is the one you want. The others matter when a press takes time, such as a bow that is drawn: **.started** when the key goes down, **.ongoing** while it is held, **.completed** when it was held long enough and **.canceled** when the player let go too early.
+For one press of a key, **.triggered** is the one you want. The others matter when a press takes time, such as a bow that is drawn: **.started** when the key goes down, **.ongoing** while it is held, **.completed** when the action ends after it fired and **.canceled** when the key is let go before it fired.
 
 To test the horn, connect **On input::horn.triggered** to **print_string**, place the class in a level, press **Play in Editor**, click the view and press **H**.
 
