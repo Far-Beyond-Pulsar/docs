@@ -33,7 +33,7 @@ Most probes hang in open air or lie in the ground, where no surface reads them. 
 
 A probe inside a wall or the ground is left out when light is read. When a pixel reads the probes around it, it compares its distance to each probe with the distances that the probe measured. A probe behind the plane of the surface gives it nothing, however thin the wall between them is. This keeps light from leaking through walls.
 
-Fog and smoke read the probes too, so bounced light also shows in the air.
+Fog, smoke, particles and glass read the probes too, so bounced light also shows on them. They also take the light of glowing objects from the probes. A probe stores that light apart from the rest, because a surface that already gets it from a light sample must not count it twice.
 
 ### The radiance cache
 
@@ -119,7 +119,7 @@ All settings are on the page **Global Illumination** in the project settings, in
 
 The cost of GI follows what is on screen and what changes, not how many objects or lights the scene has.
 
-- **The probes** send at most 174,080 rays in a frame at 60 frames per second. A faster frame sends its share of them, and probes that no surface reads send a quarter. Their memory is about 24 MB.
+- **The probes** send at most 174,080 rays in a frame at 60 frames per second. A faster frame sends its share of them, and probes that no surface reads send a quarter. Their memory is about 26 MB.
 - **The cache** costs up to its ray limit while the view moves, and much less when the scene is at rest.
 - **The gather and the reflections** follow the render resolution and their quality.
 - **The rays from the lamps** are 256 per frame at most, however many lamps there are. Each cell and pixel that uses one adds a shadow ray.
