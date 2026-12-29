@@ -27,7 +27,11 @@ The last one ends in the **denoiser**, a step that averages noisy values over ti
 
 A **probe** is a point in the air that stores the light arriving from all directions and how far away the surroundings are. The probes stand in six cubic grids around the camera, each with 24 probes along a side and twice the spacing of the grid inside it. With the default spacing of 0.5 m, the grids reach from 6 m to 192 m from the camera.
 
-Each frame updates 2,720 probes with 64 rays each. The probes that have just come into the grids go first, and the others take turns. A probe inside a wall or the ground is left out. When a pixel reads the probes around it, it compares its distance to each probe with the distances that the probe measured. A probe behind the plane of the surface gives it nothing, however thin the wall between them is. This keeps light from leaking through walls.
+At 60 frames per second, each frame is the turn of up to 2,720 probes, and a probe that updates sends 64 rays. A faster frame takes a smaller share of the turns, so light settles in the same time at every frame rate. The probes that have just come into the grids go first and do not count towards that share.
+
+Most probes hang in open air or lie in the ground, where no surface reads them. Such a probe falls asleep and updates in only one of its next four turns. It still updates now and then, because fog and particles may read it and something may be built beside it. It wakes as soon as an update finds a surface near.
+
+A probe inside a wall or the ground is left out when light is read. When a pixel reads the probes around it, it compares its distance to each probe with the distances that the probe measured. A probe behind the plane of the surface gives it nothing, however thin the wall between them is. This keeps light from leaking through walls.
 
 Fog and smoke read the probes too, so bounced light also shows in the air.
 
@@ -102,7 +106,7 @@ All settings are on the page **Global Illumination** in the project settings, in
 | Global Illumination | `enabled` | on | Off, nothing is traced and surfaces take the ambient light alone |
 | GI Probe Spacing | `probe_spacing` | 0, which means 0.5 m | Distance between the finest probes. Use 1 m for open ground, where reach matters more than detail |
 | Radiance Cache Size | `radiance_cache_slots` | 0, which means 18 | Slots as a power of two, from 12 to 24. The default of 262,144 slots takes about 40 MiB |
-| Radiance Cache Rays | `radiance_cache_rays` | 0, which means 32,768 | The most rays per frame that light cells. More rays settle a moving view sooner |
+| Radiance Cache Rays | `radiance_cache_rays` | 0, which means 32,768 | The most rays that light cells in a frame at 60 frames per second. A faster frame has a smaller share. More rays settle a moving view sooner |
 | Radiance Cache Cell Angle | `radiance_cache_cell_angle` | 0, which means 40 at the default cache size | Size of a cell as seen from the camera, in thousandths of its distance. At 0, a cache with more slots has smaller cells |
 | GI Quality | `quality` | `pixels_16` | See [Choose a quality](#choose-a-quality) |
 | Pixel Hit Light Samples | `pixel_hit_samples` | 4 | Lights compared at the end of a pixel's ray before one of them gets the shadow ray |
@@ -115,7 +119,7 @@ All settings are on the page **Global Illumination** in the project settings, in
 
 The cost of GI follows what is on screen and what changes, not how many objects or lights the scene has.
 
-- **The probes** cost the same in every scene: 174,080 rays per frame. Their memory is about 24 MB.
+- **The probes** send at most 174,080 rays in a frame at 60 frames per second. A faster frame sends its share of them, and probes that no surface reads send a quarter. Their memory is about 24 MB.
 - **The cache** costs up to its ray limit while the view moves, and much less when the scene is at rest.
 - **The gather and the reflections** follow the render resolution and their quality.
 - **The rays from the lamps** are 256 per frame at most, however many lamps there are. Each cell and pixel that uses one adds a shadow ray.
@@ -132,7 +136,7 @@ Three debug views show one part each.
 | 37, **GI Near Field** | The shading of creases |
 | 39 | The cell of the cache at each surface, dark purple where a cell has no light yet |
 
-The renderer's statistics count the work. `rays.gi` counts the rays of the probes and the cache, with those that leave from the lamps for the cache. `radiance_cache.cells`, `.new`, `.lit` and `.evicted` follow the cache. If `.evicted` stays high while the camera stands still, the cache is too small for the scene.
+The renderer's statistics count the work. `gi.probes.asleep` counts the probes that slept through their turn. `rays.gi` counts the rays of the probes and the cache, with those that leave from the lamps for the cache. `radiance_cache.cells`, `.new`, `.lit` and `.evicted` follow the cache. If `.evicted` stays high while the camera stands still, the cache is too small for the scene.
 
 ## Where the code is
 
