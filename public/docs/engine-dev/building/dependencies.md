@@ -2,9 +2,12 @@
 title: "Dependencies and how to reduce them"
 description: "What makes the dependency tree large, which removals are safe, which cost a feature, and how to keep the count down."
 order: 52
+lastUpdated: "2026-12-29"
 ---
 
 The workspace depends on a large number of crates, which affects build time, disk use and supply-chain risk. This page records what an analysis of the tree found, so that a future cleanup does not have to repeat it. The numbers were measured on one commit in late 2026 on Windows (`x86_64-pc-windows-msvc`), and the lockfile has grown since (it now holds about 1,950 packages). Re-measure before acting on any figure.
+
+Two short examples show what "dependency" costs. To show an image, the engine uses a crate that reads PNG files. This crate brings 6 others, and they are compiled once. That is a good trade. For a single function that shortens a string, somebody adds a crate which brings a second version of a large library that the engine already has. Now both versions are compiled, by everybody, for each kind of build. The page lists cases of both kinds, and says which can be removed without losing anything.
 
 ## What the tree looked like
 

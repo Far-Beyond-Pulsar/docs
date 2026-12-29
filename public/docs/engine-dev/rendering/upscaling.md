@@ -2,9 +2,12 @@
 title: "Upscaling"
 description: "How Pulsar draws small frames and rebuilds the full picture, how the render resolution is chosen and how a plugin adds an upscaler."
 order: 8
+lastUpdated: "2026-12-29"
 ---
 
 **Upscaling** draws each frame with fewer pixels than the display has and rebuilds the full picture from the last frames. The part of the renderer that rebuilds the picture is the **upscaler**. This page explains what an upscaler reads, how the engine chooses one, how the render resolution is set and how a plugin adds an upscaler of its own. To choose a setting for a game, read [Upscaling and frame rate](/docs/guides/game-dev/upscaling) instead.
+
+For example, on a display of 1920 by 1080 the default setting draws about 1286 by 723 pixels, less than half of them. The missing pixels are not guessed. In the next frame the camera is moved by a fraction of a pixel, so the frame sees the places between the pixels of the last one. After a few frames the upscaler has seen enough of them to fill the whole picture. This works perfectly while nothing moves. Most of what follows is about what to do when something does.
 
 A few words are used throughout this page:
 
@@ -46,6 +49,7 @@ The render resolution does not belong to the upscaler. `helio_settings::upscale`
 | Automatic | 67 %, the same as Balanced |
 | Off | **Render Scale**, 75 % by default, stretched without an upscaler |
 | Dynamic | Between 50 % and 100 %, chosen while the game runs |
+| Ultra Performance | 33 % |
 | Performance | 50 % |
 | Balanced | 67 % |
 | Quality | 75 % |

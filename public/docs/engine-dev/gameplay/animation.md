@@ -2,6 +2,7 @@
 title: "Animation"
 description: "This page explains how animation assets are stored and checked, how they run, and how the animation editors work."
 order: 7
+lastUpdated: "2026-12-29"
 ---
 
 This page describes the engine's skeletal animation system. It explains how animation assets are stored, linked and checked; how they run (compiled graphs, state machines, Montages, inverse kinematics, retargeting and Pose Search); how notifies, events, root motion and physics ownership behave; and what the animation editors offer. Read it before you work on anything that poses a character.
@@ -9,6 +10,18 @@ This page describes the engine's skeletal animation system. It explains how anim
 All of this lives in one plugin, `pulsar.skm_editor`, located in `plugins/vendor/skm_editor`. It has three crates. `skeletal_assets` holds the file formats and the runtime, `component` holds `AnimationComponent` and the frame's animation phase, and `editor` holds the editors. The mesh that gets posed is the `SkeletalMeshComponent` of the meshes plugin, so an object with an animation has both components. The plugin's own `docs/` folder contains the first plan and audit.
 
 A few terms appear throughout. A **skeleton** is the tree of bones a character is built on. A **sequence** (`.animseq`) is one recorded or authored motion. A **blend space** mixes several sequences according to one or two input values. A **Montage** is a timeline of clips and sections that gameplay can start and interrupt. An **animation graph** decides which of these contributes to the pose at any moment.
+
+## A walking character
+
+Suppose you have a character model and two recordings, a walk and a run. On screen the character should stand, walk and run as the player moves the stick, and wave when they press a key. Each part of the system takes one piece of this.
+
+1. **The recordings** are two sequences. Each says, for every bone, how it is turned at each moment.
+2. **Between walk and run** there is a jog that nobody recorded. A blend space with the input `Speed` holds the walk at 1.5 m/s and the run at 5 m/s. At 3 m/s it plays both at once, in step, and mixes the bones.
+3. **When to stand and when to move** is decided by the animation graph. It holds a state machine with the states Idle and Move and a rule between them: `Speed` is above 0.1.
+4. **The wave** can come at any time, while standing or walking. It is a Montage. The script plays it, and the graph has a place where it may take over the arm while the legs go on walking.
+5. **The feet** should stand on the stairs and not in them. Inverse kinematics comes last: it takes the pose so far and bends the knee until the foot is on the step.
+
+The result of all five is a **pose**: one position and rotation for each bone, for this frame. The renderer needs nothing else. This is why the runtime can be tested without a window. Give it a graph, set `Speed`, advance the time and compare the bones.
 
 ## Decisions that shape the system
 
@@ -254,7 +267,7 @@ The skinned mesh component (`meshes_component::SkeletalMeshComponent`) is the on
 
 To keep large numbers of characters affordable, small and distant ones share poses (`component/src/share.rs`). Characters less than a twentieth of the view's height share a pose, and beyond 400 larger characters, the smallest of those do too. Their clocks still run as usual (state machines, Montages, notifies and Pose Searches); what is skipped is sampling the pose. Where frames are shorter than the 1/30 s of a clip that one pose stands for (1/15 s for characters under a fiftieth of the view's height), a character's clocks advance once per pose by the whole interval, each in its turn (`clocks_due`), so its notifies and state changes can arrive at most that late. Where a character stands is read only when its turn may have come (`asks_where_it_is`), and its speed is measured over all the time since the last reading. A character that plays a Montage, has root motion or shows its own pose moves every frame.
 
-`AnimInstance::look` describes what a pose is made of (which clips, the position in them in steps of 1/30 s, and how much of each, in quarters). Every character with the same answer shows the same `helio_component::skinning::SharedPose`. The first one to need a pose makes it with its own graph, and it is kept while shown and for about ten seconds after. Nothing is authored or baked, and any graph works. The size of a character comes from its meshes (`SkinnedMeshAccess::span`, written by the skin cache for every view; the largest value from the last tenth of a second counts, and a quarter of it for a character out of view).
+`AnimInstance::look` describes what a pose is made of (which clips, the position in them in steps of 1/30 s, and how much of each, in quarters). Every character with the same answer shows the same `helio_component::skinning::SharedPose`. The first one to need a pose makes it with its own graph, and it is kept while shown and for about ten seconds after. Nothing is authored or baked, and any graph works. The size of a character comes from its meshes (`SkinnedMeshAccess::span`, written by the skin cache for every view when the size changes by a twentieth, and every 40 to 72 milliseconds while it does not; the largest value from the last tenth of a second counts, and a quarter of it for a character out of view).
 
 Some characters never share: one whose bones are held by physics, one that nothing draws, and whatever a graph adds on top of its clips (IK and turned bones), which is indistinguishable at that size. A character with root motion samples its own pose to get the motion. `AnimationComponent::animated_pose` is the pose being shown in either case, while `bone_world_pose` is only the character's own. The mesh component is not written while a pose is shared; a `ShownShared` marker next to it says which pose it shows, the skin cache skins that pose once for each mesh, and the ray-traced scene has one bottom-level acceleration structure for it.
 

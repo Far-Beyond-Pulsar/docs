@@ -2,9 +2,12 @@
 title: "Level streaming: ordinary objects by distance"
 description: "How a level can keep only the objects near the viewer in the world, which objects may stream and what it costs."
 order: 52
+lastUpdated: "2026-12-29"
 ---
 
 By default a level holds every object in the world from load to end. With **level streaming**, objects far from the viewer wait in cells, and the game brings them in and takes them out while it runs. Terrain (`pulsar.voxel`), foliage and textures stream through their own systems and are not affected.
+
+For example, a town is 4 km wide. With cells of 64 m and a range of 256 m, a player holds the houses of the nearest streets, and a lamp at the other end of town exists only in the file. As the player walks, the cells in front of them come in and those behind go out. What was changed in a cell is kept: a door that was opened is still open when its cell comes back.
 
 ## Turning it on
 
@@ -41,6 +44,8 @@ Such a reach does not count as size. What is large is seen from afar and comes i
 Every other sound stays. One that plays once would play again each time it returns, and one that a script starts would lose its place. A looping sound starts from the beginning when it returns, also when a script had stopped it: set `enabled` to false to silence one for good. Music, sound effects and voice chat stay too.
 
 Water stays in the world. It has no far stand-in, so a lake would vanish in plain sight, and what floats on it would fall.
+
+A class whose reach is read from assets, such as a mesh and its skeleton, should also declare `reach_assets`, beside `streams` or `streams_metres`. It returns the paths of all of them in the project, or an empty list when the component has none. The reach must be that of the files as they are when it is asked for, not one that the plugin remembered for a while. The files of a split level [repeat each object's reach](/docs/engine-dev/scene-data/level-files#what-the-head-says-for-streaming), and with `reach_assets` they also say which versions of the assets it came from. Without it, nothing shows that the reach in the file is old once an asset has changed. No built-in class declares it yet, so the reach of a mesh is written without a version.
 
 A class that bodies stand on or run into declares `solid` in place of `streams`:
 
@@ -171,8 +176,10 @@ A plugin takes part with registrations:
 | Registration | What for |
 |---|---|
 | `StreamingSourceRegistration` | Lists places where content is wanted, every tick. |
-| `AreaReadyRegistration` | Holds a place back from `Ready` until the plugin's own data is there, such as a navmesh. |
+| `AreaReadyRegistration` | Holds a place back from `Ready` until the plugin's own data is there, such as a navmesh or a terrain's ground. Voxel terrain holds a place back until the ground within 4 m of it can be stood on. |
 | `CellEventsRegistration` | Is told which cells came and went, at most once a tick and once more when the level ends. |
+
+Once the objects of a place are in the world, every plugin with an `AreaReadyRegistration` is asked each time code asks about that place, also while another plugin is not ready. The answer must therefore be quick. A plugin may begin its part when it is asked, so the plugins prepare a place at the same time and not one after the other.
 
 A plugin that streams data of its own follows `sources::streaming_sources(world)`, which has every source of the last tick whether or not the level streams. Cell events are only for data that belongs to the objects of a cell. A listener reads the world and does not write it: a change made there would not be saved as play's.
 
@@ -203,8 +210,9 @@ While the level is split into cells, on the worker, the maker is shown every com
 - An object comes back with the same `StableId`.
 - An object destroyed by play is remembered and left out when its cell returns.
 - A unit whose objects were moved, renamed, hidden or changed in their components leaves with those changes written down and comes back with them. A save compares what was written down with the level, as it does the objects in the world, so a game saves the same with streaming on and off.
-- Such a unit stays in the world until the level ends if what is written down would not be all there is to know: something in it has a class that does not stream or got a parent or child from outside, it is no longer about where the level has it, or a script holds one of its objects.
-- In a multiplayer session and in a kept world (a server's persistent world), every changed unit stays.
+- Such a unit stays in the world until the level ends if what is written down would not be all there is to know: something in it has a class that does not stream or got a parent or child from outside, or it is no longer about where the level has it.
+- A unit stays while a script holds one of its objects or their components, whether or not play changed it. A script holds what its variables refer to, also inside lists, maps and tuples, and what the locals of a waiting call refer to. Every 5 seconds of game time the streaming looks again and takes out what no script holds any more. A script that keeps a list of many objects therefore keeps all of them in the world. References inside a native object are not seen.
+- In a multiplayer session and in a kept world (a server's persistent world), every changed unit stays until the level ends.
 - A unit in which play changed a component's own value (such as a light's colour) has changed too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
 - State that a component does not serialize is not compared, and is as in a new game when the object comes back. A save does not hold it either.
 - What a component fills in by itself while it loads is not a change by play. A mesh adds the material slots of its file when the level does not list them, for example. Its class says so with `ClassSpec::as_loaded`, which does the same to the value from the level file before the two are compared.
@@ -212,17 +220,20 @@ While the level is split into cells, on the worker, the maker is shown every com
 
 ## Layers
 
-A layer is a named set of objects that a script turns on and off, such as a burnt variant of a village. An object is in the layer that its **Layer** field in the Properties panel names, with everything under it. A layer that is off is out of the world wherever the viewer is, and what play changed in it comes back with it.
+A layer is a named set of objects that a script turns on and off, such as a burnt variant of a village. An object is in the layer that its **Layer** field in the Properties panel names, with everything under it. A layer that is off is out of the world wherever the viewer is, and what play changed in it comes back with it. It goes also when a script holds one of its objects; the script is then left with a reference to nothing.
 
 A layer is on when the level starts, unless **Layers Off at Start** in the World Settings lists it. The list has commas between the names. Scripts use:
 
 | Function | What it does |
 |---|---|
 | `streaming::set_layer(name, on)` | Turns the layer on or off. The next step of the level's streaming does it. |
-| `streaming::is_layer_on(name)` | Whether it was asked to be on. |
-| `streaming::is_layer_ready(name)` | Whether the streaming has done what was asked. |
+| `streaming::prepare_layer(name)` | Loads what is near of the layer and keeps it out of the world. |
+| `streaming::is_layer_on(name)` | Whether it was asked to be on. False for a layer that is only prepared. |
+| `streaming::is_layer_ready(name)` | Whether the streaming has done what was asked last: the layer is on and what is near of it is in the world, it is prepared and that is loaded, or it is off and out of the world. |
 
-Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off.
+Turning on a layer that is off waits for the disk. When it must be there at once, such as behind a door that is about to open, prepare it first and turn it on once it is ready. Saved games and the other players of a multiplayer session know that a layer is prepared, too.
+
+Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off, and so does a server that keeps its world.
 
 An object whose class [does not stream](#which-objects-may-stream) stays in the world also when its layer is off. In a multiplayer session a layer that the server turns on or off is so for every player, also for one who joins later. What a client's own script turns on or off is so only on that machine, until the server says something else of the same layer. In a world of several zones it is so in all of them: the servers tell each other, and what was set last holds, also for a server that was away.
 
@@ -245,6 +256,7 @@ What the server replicates is outside of streaming on both sides. An object that
 - The editor does not stream. It holds the whole level, or the [regions](/docs/engine-dev/scene-data/level-files#opening-part-of-a-level) of a split level that are open. Play in Editor streams it (see above).
 - Objects with a mesh-shaped collider or a trigger stay in the world. Use primitive shapes for scenery that should stream.
 - Ray casts and overlap queries find only the colliders that are in the world. A script or a character that looks further than the load range sees nothing there.
+- A script that looks up an object by id or name does not find it while its cell is out. The log names the object, once, and says what to do. Turn on **Always Loaded** for what scripts look up from far away. Nothing is logged for an object that does not exist, that play destroyed or whose layer is off.
 - Colliders of the 2D physics plugin are not declared for streaming.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
 - The whole level is still read, parsed and split when it loads, and read and parsed again for each save, so load time and the memory peak of both grow with the level. Only the memory held while playing does not.
@@ -266,6 +278,7 @@ What the server replicates is outside of streaming on both sides. An object that
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | What play changed, while it is out | `engine_backend::scene::level_streaming::changed`; for saves `pulsar_game::save::track` and `capture` |
+| What scripts hold | `LevelStreaming::ask_what_is_held`, `ScriptRuntime::each_entity_held` |
 | Layers | `engine_backend::scene::level_streaming::layers` |
 | Far stand-ins | `engine_backend::scene::level_streaming::stand_ins`; for meshes `meshes_component::stand_ins` and `helio_pass_impostor::StandIns` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |

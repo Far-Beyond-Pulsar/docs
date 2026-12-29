@@ -2,9 +2,27 @@
 title: "GPUI Patterns for Pulsar Engine"
 description: "The GPUI-ce user interface idioms that come up constantly in this codebase."
 order: 7
+lastUpdated: "2026-12-29"
 ---
 
 Pulsar's editor is built with GPUI-ce, the Pulsar fork of the GPUI user interface framework. This page collects the patterns you will meet constantly when reading or writing editor code. It starts with layout and styling, then covers interaction, state, asynchronous work, notifications and animation.
+
+Most of GPUI follows from one idea. A view is a struct with a `render` function that describes what the view looks like **now**. You never change a label on the screen. You change a field of the struct and say `cx.notify()`, and GPUI calls `render` again.
+
+```rust
+struct Counter { count: usize }
+
+impl Render for Counter {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div().id("counter").child(format!("{}", self.count)).on_click(cx.listener(|this, _, _, cx| {
+            this.count += 1;   // change the state
+            cx.notify();       // and ask to be drawn again
+        }))
+    }
+}
+```
+
+If a view shows an old value, the missing `cx.notify()` is the first thing to look for. The sections below are the vocabulary: how to arrange, colour and connect the pieces.
 
 ## Rendering
 

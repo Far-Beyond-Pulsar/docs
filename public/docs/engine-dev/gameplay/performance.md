@@ -2,13 +2,18 @@
 title: "Performance of a built game"
 description: "Where a packaged game spends its frame, how to measure it, what was fixed and why, and what is still open."
 order: 50
+lastUpdated: "2026-12-29"
 ---
 
 This page collects what was measured in packaged games in November and December 2026, what was changed because of it and what remains open. The figures come from one machine (an RTX 4090 with a 165 Hz or 144 Hz display) and the game has changed since, so measure again before relying on a number. Input latency and the raw input thread are described in [Gameplay](/docs/engine-dev/gameplay/gameplay), "Input latency"; how to use the profiler is in [Profiler](/docs/engine-dev/editor/profiler) and [MCP server](/docs/engine-dev/building/mcp).
 
+The page has two uses. If your game is slow, "How to measure" shows how to find out where the time goes, and the later sections show what the answer looked like in past cases. If you are about to optimise something in the engine, look here first whether somebody has measured it already.
+
+A short guide to reading the numbers: at 60 frames per second a frame may take 16.7 ms, at 144 it may take 6.9 ms. The CPU and the GPU work side by side, so the slower of the two sets the pace. Making the faster one faster changes nothing. A game with a good average can still stutter, and then the worst frame matters more than the mean.
+
 ## How to measure
 
-- Profiler MCP tools: `profile_start`, `profile_gpu`, `profile_top_scopes`, `profile_threads`, `profile_frame_times`, `profile_latency`, `profile_query_sql`. A recording of a busy remote game keeps only the last 1,000,000 events.
+- Profiler MCP tools: `profile_start`, `profile_gpu`, `profile_top_scopes`, `profile_threads`, `profile_frame_times`, `profile_latency`, `profile_query_sql`.
 - `PULSAR_FRAME_STATS=<seconds>` (`pulsar_game::frame_stats`) prints the frame rate, a whole frame and each CPU stage of it (mean and worst), the render graph's CPU and GPU pass times and, every fifth report, wgpu's allocations by name. A second line, `TICK_STATS`, gives the same for the simulation's tick: a tick can stall while the frames stay on time.
 - `HELIO_FINISH_BREAKDOWN=1` splits the cost of `CommandEncoder::finish` by pass.
 - `RUST_LOG=pulsar_game::latency=debug` shows the input latency probe.

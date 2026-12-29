@@ -2,6 +2,7 @@
 title: "Multiplayer in a game"
 description: "How a networked Pulsar game works, from replication and prediction to dedicated servers, zones, browsers and voice chat."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 This page explains how a networked game built with Pulsar works: who decides what happens, what information is sent, how players join, how a dedicated server runs and what has been measured. Read it if you are making a multiplayer game or working on the networking code. Measurements at large scale are in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). Several people working together in one *editor* session is a different feature, described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
@@ -16,6 +17,19 @@ In Pulsar, the server is **authoritative**: its copy of the game is the true one
 A listen server is simply a dedicated server with a local player and a renderer added, so every rule is written only once.
 
 Unless a section says otherwise, everything on this page is built. The main things that are not built are the editor's play panel (only its number of instances does anything), join codes and a relay server for games, host migration, and prediction of anything other than the player's own character. See [Not built](#not-built) for the full list.
+
+## One shot, seen from three machines
+
+Ana and Ben play on a dedicated server. A message needs 50 ms from each of them to the server. Ana sees Ben and presses fire. What happens?
+
+1. **On Ana's machine**, her own character reacts at once. Waiting for the server would make the game feel slow, so her machine **predicts** what her own input will do. It sends the input, not the result.
+2. **After 50 ms the server** has the input. In its next tick it runs the same step for its copy of Ana. This copy is the true one. The server decides whether she may fire and whether she hits, and it lowers Ben's health.
+3. **Ben's health is a replicated field.** The server sends the change to every player who should know of it. Nobody sends it to a player on the other side of the map, for whom it is of no interest.
+4. **After another 50 ms Ana sees it.** If the server's Ana stood somewhere else than she thought, her machine moves her there, softly where it can.
+
+Two things follow for your own game. A rule such as "a shot costs one bullet" runs on the server, because a player can change the program on their own computer. And a player never says "I hit Ben". They say "I pressed fire", and the server finds out the rest.
+
+The sections below take these parts one by one: roles, what replicates, the server's tick, interest, prediction and joining. The dedicated server, worlds on several servers and voice come after that.
 
 ## Where the code is
 
@@ -73,7 +87,7 @@ The server advances the game in fixed steps called **ticks**. Each tick does the
 4. For each player, in parallel, choose what is of interest, apply the byte budget and build a datagram.
 5. Send.
 
-A client sends its inputs (repeating them until the server acknowledges them), predicts the movement of its own character, corrects that prediction against the server's state and shows everyone else about two ticks in the past (`TickInterp`). The network thread does no simulation and never locks the world for writing.
+A client sends its inputs (repeating them until the server acknowledges them), predicts the movement of its own character, corrects that prediction against the server's state and shows everyone else three of the server's updates in the past (`TickInterp`), which is 100 ms at the usual 30 updates per second. The network thread does no simulation and never locks the world for writing.
 
 ### Prediction
 
@@ -82,6 +96,17 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 ## Interest: what each player is told about
 
 The server does not send every object to every player. A player is told about whole cells of a grid around its camera, set by an entry radius, an exit margin and a maximum number of objects. Near objects are sent more often than far ones, and within a byte budget the most overdue are sent first, as described in [Replication for many players](#replication-for-many-players). An object can be visible to everyone or to its owner only. A separate maximum viewing distance per class is not built.
+
+An object that only the players near it are told of is seen up to a distance from the origin of the world. The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
+
+| Cell size | Reach along each axis |
+|---|---|
+| 50 m (the default) | 107 million km, about 0.7 of the distance from the Earth to the Sun |
+| 100 m | 215 million km |
+| 1,000 m | 2.1 billion km |
+| 4,096 m or more | 8.8 billion km, which is the most |
+
+An object further out leaves what players see, and is sent again when it is back within reach. The same happens while its scale is above 524,288 along any axis, so a planet should not be a small sphere scaled up to its size. A player keeps their own character on their own machine, so that they can bring it back. An object whose position, rotation or scale is not a finite number stays where players last had it. The log names the first objects to which this happens and says which value was wrong. After that it only names one now and then, with the count so far.
 
 ## Starting a session, and what replicates
 
@@ -289,7 +314,7 @@ A player who leaves and comes back finds their character, with what it was carry
 
 ## A server that keeps its world
 
-A server can write its world to storage as it is played, so that the next server continues where the last one left off: the level, every object, the scripts and every player with what they own. Enable this with `--world FILE` or `--world postgres://user@host/database#name` (or the `PULSAR_WORLD` variable, because an address may contain a password). The `--level` option is for starting a new world. The internal design is described in [Saved games](/docs/engine-dev/gameplay/save-games) under "A server that keeps its world".
+A server can write its world to storage as it is played, so that the next server continues where the last one left off: the level, every object, the scripts, which layers of the level are on, and every player with what they own. Enable this with `--world FILE` or `--world postgres://user@host/database#name` (or the `PULSAR_WORLD` variable, because an address may contain a password). The `--level` option is for starting a new world. The internal design is described in [Saved games](/docs/engine-dev/gameplay/save-games) under "A server that keeps its world".
 
 - **A crash loses at most the seconds since the last save**, set by the `project.multiplayer` setting `keep_world_every_s` (5 seconds). A clean stop loses nothing.
 - **What belongs together stays together.** A save is the world at the end of one tick, written in one transaction. A trade that happened in one tick is there for both players after a crash, or for neither.
@@ -387,6 +412,7 @@ All three processes also need the same secret of at least 16 characters, given w
 - An object that a save rule leaves out of saves does not move to another zone and has no copies.
 - A plain function called on a copy acts only on the copy, and is overwritten by the next update. Use an event that runs on the server instead.
 - A trade between players in two zones is not a single step. Move one player first, or make it two trades that can each be undone.
+- When a zone's server comes back without a player's character, for example with an empty store, the player is told so. They control nothing until the game gives them another character.
 - The game mode and game state that players see are those of the zone containing the level's start point, where new players begin. The other servers run their own, which players do not see.
 - Such a world stays in its level: **Open Level** is refused. A sublevel that is shown must not contain objects that a zone decides.
 - The zones in the zones file are fixed. A store knows which ground it was made for and refuses a different map. For zones that change with the load, see the next section.

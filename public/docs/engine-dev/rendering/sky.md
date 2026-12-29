@@ -2,11 +2,24 @@
 title: "Sky texture layer"
 description: "How the atmosphere component draws the sky, including picture backgrounds, night clouds, stars, shooting stars and multiple planets."
 order: 4
+lastUpdated: "2026-12-29"
 ---
 
 The sky in Pulsar is drawn by the `AtmosphereComponent`, which lives in `plugins/vendor/sky`. It draws the atmosphere, clouds, procedural stars, shooting stars and the disks of directional lights that have them, such as the moon. The **sky texture** is one more layer in this stack: an equirectangular panorama (a picture that wraps all the way around the viewer) drawn *behind* all of the other layers.
 
-This page explains how the layers combine, how to control them, and what the sky does at night, over distance and with several planets.
+This page explains how the layers combine, how to control them, and what the sky does at night, over distance and with several planets. To add a sky to a level for the first time, read the guide [Lighting and sky](/docs/guides/game-dev/lighting-and-sky).
+
+## Give a night sky a Milky Way
+
+One task shows how the layers work together. You have a level with a sky and want the Milky Way in it at night.
+
+1. Import a panorama of the night sky, for example an `.exr` file.
+2. In the sky's settings, set `sky_texture_file` to it and turn on `sky_texture_enabled`.
+3. Turn the sun below the horizon. The Milky Way appears as the light fades. At noon it is still there, but the bright air in front of it hides it, as in reality.
+4. Turn on `night_sky_enabled` if you also want the engine's own stars. They are added to the picture and do not replace it. If the picture has stars already, leave them off, or you see two sets.
+5. Turn `sky_yaw_deg` to move the whole night sky to where you want it.
+
+You did not have to tell the sky when it is night. Each layer adds its light, and the air decides what gets through. That is the idea behind the next section.
 
 ## How the layers combine
 
@@ -83,6 +96,8 @@ Clouds hold water that a game can take, add to and rain out. The settings below 
 | `changed_clouds_minutes` | Minutes until the clouds are again as if the game had not changed them. A value of 0 leaves them changed. Default 20. |
 | `rain_mm_per_hour` | Rain under clouds without gaps, in millimetres an hour. A shower has 10 and a downpour 50. Default 0, which means that it never rains. |
 | `rain_cloud_cover` | How much of the sky the clouds over a place must hide before it rains there. 0 is none of it and 1 is all of it. Default 0.7. |
+
+The two rain settings describe rain that depends only on the cover. When the weather is simulated, the rain comes from the simulation instead. See [Simulated weather](/docs/engine-dev/rendering/weather).
 
 Scripts call `cloud_cover`, `cloud_litres`, `rain_at`, `thin_clouds` and `seed_clouds`. Another plugin calls `pulsar_air::clouds`, which does not name the sky. A change reaches at least 200 m around its place, because the weather has no finer detail. Rain is an amount of water that falls. The sky does not draw raindrops. See [fluids](/docs/engine-dev/gameplay/fluids) for how a pond collects it.
 
@@ -180,4 +195,5 @@ The file index lists these as texture assets, so you can pick one in the Sky Tex
 ## Related pages
 
 - [Render pipelines and render graphs](/docs/engine-dev/rendering/render-graph)
+- [Simulated weather](/docs/engine-dev/rendering/weather)
 - [Camera lens](/docs/engine-dev/rendering/lens)

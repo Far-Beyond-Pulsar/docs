@@ -2,6 +2,7 @@
 title: "VR editor"
 description: "Editing a level from inside it in a VR headset, with real editor panels placed in the scene."
 order: 9
+lastUpdated: "2026-12-29"
 ---
 
 Pulsar lets you edit a level from inside it. You put on a headset, stand in your scene and use real editor panels that float in the world. Two forms exist: the editor in a headset, using **OpenXR** (the open standard for VR hardware) with Vulkan and hand controllers, and a desktop preview that needs no headset.
@@ -9,6 +10,8 @@ Pulsar lets you edit a level from inside it. You put on a headset, stand in your
 VR is treated as a core concept of the engine and editor rather than as a plugin, so that every editor and plugin can build on it. It lives in crates of its own, and existing core code gained only small connections to them.
 
 This page explains the interaction design, the settings, how panels are turned into textures, the code, how to add your own content to VR, and how to use both the desktop preview and the headset.
+
+On a screen, a corridor that is 1.80 m wide looks fine. When you stand in it, you notice at once that it is too narrow, that the lamp shines into your eyes and that the door handle is at the height of your knees. With the editor around you, you correct this on the spot: you point at the lamp, hold the grip, move it up and look again.
 
 ## Interaction design
 

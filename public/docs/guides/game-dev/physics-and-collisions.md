@@ -4,14 +4,20 @@ description: "Make objects fall, collide and rest, and give surfaces friction an
 category: "game-dev"
 position: 30
 icon: "Box"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-29"
 ---
 
 # Physics and collisions
 
 Physics makes objects fall, hit each other and come to rest. This guide drops a 1 m cube onto a floor, then shows how to set friction and bounce.
 
-You add physics to an object with two components. A **ColliderComponent** gives the object a solid shape. A **RigidBodyComponent** makes it move under gravity and contacts. An object with a collider and no body stands still, and other objects collide with it. A floor is such an object.
+A new object has no physics. You can see it, but it hangs in the air and everything passes through it. You add physics to an object with two components. A **ColliderComponent** gives the object a solid shape. A **RigidBodyComponent** makes it move under gravity and contacts. An object with a collider and no body stands still, and other objects collide with it. A floor is such an object.
+
+| Object | Collider | Rigid body |
+|---|---|---|
+| A floor or a wall | yes | no |
+| A crate that falls and can be pushed | yes | yes |
+| A decoration that nothing touches | no | no |
 
 **Before you start:** you need a level with a floor, which is an object that has a ColliderComponent. The pictures use a ground object named `Asphalt`. It is a cube at Position Y −0.5 with scale 2 × 0.005 × 2 and a box collider of half extents 200, 0.5, 200. The **half extents** of a box are half of its width, height and depth.
 
@@ -23,7 +29,7 @@ Open **Create > Cube** in the Level Editor.
 
 ## 2. Make it 1 m
 
-The built-in cube mesh is 200 m at scale 1, which is far larger than you want here. Set **Scale** to 0.005 on X, Y and Z, and set **Position Y** to 4. The cube is then 1 m wide and starts above the floor.
+The built-in cube mesh is 200 m at scale 1, so a scale of 0.005 makes it 1 m wide. Check that **Scale** is 0.005 on X, Y and Z, and set it if it is not. Editors up to version 0.3.3 create the cube at scale 1. Then set **Position Y** to 4, so that the cube starts above the floor.
 
 ![The cube scaled to one metre](/docs/assets/physics/02-cube-scaled.png)
 
@@ -51,11 +57,13 @@ Press **Play in Editor**. The cube falls and rests with its centre at Y 0.5.
 
 ![The cube resting on the floor](/docs/assets/physics/06-play-cube-landed.png)
 
+Y 0.5 is half the height of the cube, so its underside is exactly on the floor. If the cube falls through the floor instead, the floor has no collider. If the cube does not fall, it has no rigid body.
+
 ## 6. Friction and bounce
 
 How a surface slides and bounces is stored in a **physics material**, a `.physmat` file. The **Physics Material** setting of a collider names that file.
 
-Double-click a `.physmat` file in the Files panel to open its editor. Start from a preset, then set **Friction** (how much the surface resists sliding), **Restitution** (bounce) and **Density** (mass for a given volume). Watch the Bounce and Slope previews, then press **Save**.
+Double-click a `.physmat` file in the Files panel to open its editor. Start from a preset, then set **Friction** (how much the surface resists sliding), **Restitution** (bounce) and **Density** (mass for a given volume). Rubber, for example, has high friction and high restitution, so it grips a slope and jumps back when it lands. Ice has almost no friction. Watch the Bounce and Slope previews, then press **Save**. To use the material, select the cube and choose the file under **Physics Material** of its collider.
 
 ![The physics material editor with asphalt](/docs/assets/physics/07-physics-material.png)
 

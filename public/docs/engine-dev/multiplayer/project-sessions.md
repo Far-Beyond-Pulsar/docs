@@ -2,6 +2,7 @@
 title: "Project editing sessions"
 description: "How several people work in one project in the editor: joining, file sync, trust, settings and what each editor shares."
 order: 50
+lastUpdated: "2026-12-29"
 ---
 
 An editing session lets several people work in one project at once, in the editor. It is not the multiplayer of a running game, which is described in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game). Joining a session is all a person has to do: there is no "share this level" step and no sharing panel. Every participant can open any file of the project in any editor, sees who is working on what, and receives missing or different files automatically. The live editing inside documents is described in [Live shared editing](/docs/engine-dev/multiplayer/shared-editing).
@@ -12,13 +13,17 @@ An editing session lets several people work in one project at once, in the edito
 
 The person who hosts holds the **authoritative copy** of the project and is called the authority. Everyone else is a participant. A participant's own local copy of the project is the cache: synchronising changes their own files. A guest without a copy starts with an empty folder.
 
-## Where the code is
+## Ben joins Ana's project
 
-One session exists per process. It lives in `crates/editor/project_session`: `Session::host` and `Session::join` run a network thread and, as the "Project file sync" service, the file-sync replica from `engine_fs::sync`. The transport is `pulsar_net`, either directly over TCP or inside the relay's `CollabFrame`s. Both are encrypted and the host checks the join password. There are channels for control (people and levels), file sync, shared fields and levels. Direct connections reconnect by themselves, and the relay window rejoins its relay session with backoff, after which both ends repeat the handshake.
+Ana hosts. Ben has worked on the same project last week and has an old copy. He enters her address and she lets him in. Before he can touch anything, the two copies must become the same.
 
-The Multiplayer window (`ui_multiplayer`) is the entry point. The same actions are available over MCP: `session_status`, `session_host`, `session_join`, `session_leave`, `session_sync_mode` and `session_resolve`.
+1. Both sides make a list of all files with a hash for each. A **hash** is a short number computed from the content, so two files with the same hash are the same file.
+2. The lists are compared. 4,000 files are equal and need nothing. 12 changed only at Ana's, so Ben gets them. One sound changed on both sides, and no program can know which is right. This is a **conflict**.
+3. Ben sees a list with that one sound at the top, listens to both and picks one. Nothing on his disk has changed until he confirms.
+4. The 12 files are downloaded and checked, and what they replace goes to the trash folder of the project, where he can get it back.
+5. Now Ben may edit. He opens the track, and from here on every change travels as it is made.
 
-The editor shell (`ui_core::app::session`) starts the shared-field system, announces the files of open tabs, draws the File Explorer badges, rebuilds a tab whose file someone else saved (with a notification if the tab has unsaved changes), and opens the sync review when a participant's copy needs one.
+If the connection fails in step 4, Ben can look around but not edit. Otherwise he would work on a mixture of two versions.
 
 ## Trust and safety
 
@@ -169,6 +174,14 @@ Reproduce with `cargo test -p engine_fs --release --test integration sync_sessio
 | Editor Settings, Multi user | Personal settings such as the display name | With the editor |
 
 A setting appears only once what it controls exists.
+
+## Where the code is
+
+One session exists per process. It lives in `crates/editor/project_session`: `Session::host` and `Session::join` run a network thread and, as the "Project file sync" service, the file-sync replica from `engine_fs::sync`. The transport is `pulsar_net`, either directly over TCP or inside the relay's `CollabFrame`s. Both are encrypted and the host checks the join password. There are channels for control (people and levels), file sync, shared fields and levels. Direct connections reconnect by themselves, and the relay window rejoins its relay session with backoff, after which both ends repeat the handshake.
+
+The Multiplayer window (`ui_multiplayer`) is the entry point. The same actions are available over MCP: `session_status`, `session_host`, `session_join`, `session_leave`, `session_sync_mode` and `session_resolve`.
+
+The editor shell (`ui_core::app::session`) starts the shared-field system, announces the files of open tabs, draws the File Explorer badges, rebuilds a tab whose file someone else saved (with a notification if the tab has unsaved changes), and opens the sync review when a participant's copy needs one.
 
 ## Known limits
 

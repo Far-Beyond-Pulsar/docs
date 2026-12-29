@@ -3,9 +3,12 @@ title: Project Files
 description: Understand the files Pulsar creates and the files you edit yourself.
 order: 2
 icon: Folder
+lastUpdated: "2026-12-29"
 ---
 
 Every Pulsar project has a `Pulsar.toml` file. In it you define your game's name, version and enabled plugins, along with any Rust dependencies your game needs. This page shows which files you edit yourself and which files Pulsar creates.
+
+The rule to remember is this: what you make is in `Pulsar.toml`, `assets/`, `scene/`, `src/` and `scripts/`. Everything under `.pulsar/`, and the `Cargo` files, the engine writes again whenever it needs to. An edit there is lost.
 
 A few words come from Rust, the language of the engine. A **crate** is a Rust package of code. A **dependency** is a crate that your code uses. **Cargo** is the Rust tool that builds crates, and a Cargo **workspace** is a group of crates that are built together.
 
@@ -28,6 +31,8 @@ The table lists the main files and folders in a project.
 | File or folder | What it is for |
 | --- | --- |
 | `Pulsar.toml` | Your project settings and plugin choices. |
+| `assets/` | Your models, textures, sounds, materials and Blueprint classes. |
+| `scene/` | Your levels. The starting level is `default.level`. |
 | `src/` | Rust code you write for your game. |
 | `scripts/` | Additional gameplay crates you maintain. |
 | `Cargo.toml` | The Cargo workspace generated for your project. |

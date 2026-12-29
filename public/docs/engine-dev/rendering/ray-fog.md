@@ -2,13 +2,26 @@
 title: "Ray fog"
 description: "A fog that is seen only where light crosses it, used for shafts under foliage and light beams, with its components, settings and limits."
 order: 52
+lastUpdated: "2026-12-29"
 ---
+
+Stand in a forest on a sunny morning. Between the leaves the sun comes through in bright beams, and between the beams the air is clear. Ordinary fog cannot give you that picture cheaply: if it is dense enough for bright beams, it also covers the whole forest in grey.
 
 **Ray fog** is a medium that is only seen where light crosses it. It adds scattered light and nothing else: it does not dim or tint what is behind it and adds no ambient or sky glow. It therefore cannot wash out a picture or impair vision. It is used for sun shafts under a tree canopy and for visible beams from point and spot lights inside a volume.
 
 It is deliberately not physically consistent, since a medium that scatters also absorbs in reality. The ordinary volumetric fog is the physical one, and both can be on together.
 
 Ray fog is **off by default**. It has been verified on a small probe scene only; it has not been looked at or timed in a forest level.
+
+## Which fog to use
+
+| You want | Use |
+|---|---|
+| Mist that hides what is far away, smoke, a foggy valley | Volumetric fog |
+| Beams of sun through leaves or a window, a visible cone under a street lamp, in otherwise clear air | Ray fog |
+| Both, such as a misty forest with beams | Both together |
+
+To see it, turn on **Ray Fog** in the project settings (`ray_fog.enabled`), add a **RayFogComponent** to an object and look towards the sun through something with gaps in it. The graphics card has to know which points in the air the sun reaches, so an object without a shadow gives no beams.
 
 ## Components
 
@@ -20,7 +33,9 @@ Ray fog belongs to the fog plugin (`pulsar.fog`) as a second feature, `helio.ray
 
 ## How it works
 
-For each pixel the march integrates, from the camera to the first surface or the maximum distance, the density times the sum over lights of intensity, visibility, phase function and falloff. There is no transmittance term. The graph node `ray_fog` runs after the froxel fog:
+The idea is to walk along the line of sight and ask at each step whether light reaches that place. Take one pixel that shows a tree trunk 40 m away. The shader stops at 16 places between the camera and the trunk. At each place it checks whether the sun is visible from there. If 5 of the 16 places are in the sun, the pixel gets the light of those 5. A neighbouring pixel may have 9 places in the sun and is brighter, and the edge between the two is the edge of a beam. This walk is called a **march**.
+
+In full, the march integrates for each pixel, from the camera to the first surface or the maximum distance, the density times the sum over lights of intensity, visibility, phase function and falloff. (The **phase function** says how much light turns towards the eye at a given angle.) There is no transmittance term, so the fog never darkens what is behind it. The graph node `ray_fog` runs after the froxel fog:
 
 1. A noise pass, once.
 2. A resolve pass that picks the view's volumes.

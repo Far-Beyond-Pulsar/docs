@@ -2,9 +2,20 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
+lastUpdated: "2026-12-29"
 ---
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
+
+## What happens to a pull request
+
+You open a draft pull request. Almost nothing runs, because a draft is not finished and machines cost money. The workflows themselves are checked, and that is all.
+
+You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. While the engine's version is below 1.0.0, most tests do not run here (see [Tests below version 1.0.0](#tests-below-version-100)), so run the tests of what you changed on your own computer.
+
+It is merged. The same checks run once more on `main`, and every night.
+
+Later somebody raises the version number and starts a release. Now the engine is built for five platforms, packaged, and each package is started once to see whether the editor opens. The Hub offers the release to users.
 
 ## The workflows
 

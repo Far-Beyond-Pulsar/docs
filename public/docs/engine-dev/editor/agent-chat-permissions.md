@@ -2,6 +2,7 @@
 title: "Agent chat tool permissions"
 description: "The rules that decide what the agent chat may do without asking you first."
 order: 14
+lastUpdated: "2026-12-29"
 ---
 
 The agent chat is the AI assistant built into the editor. It has no general access to your filesystem and no shell. Everything it can do is a tool call, where a tool is one named operation such as listing files or committing to git. Changes to files always end in an inline review, which is described in [Code editor AI integration](/docs/engine-dev/editor/code-editor-ai).
@@ -18,7 +19,7 @@ Some tools only forward a call to a plugin tool. These router tools are `call_pl
 
 Running without approval is not the same as changing nothing. Plan mode and subagents (described below) use a separate and stricter mark, `policy::is_read_only`.
 
-A few tools are listed in `policy::always_asks`, currently `git_commit`. These ask on every call and in every mode. An allow rule for such a tool is ignored, even if it was written by hand or saved earlier. A deny rule still wins.
+Two tools are listed in `policy::always_asks`: `git_commit`, and `packages_apply`, which adds packages to the project or takes them out. These ask on every call and in every mode. An allow rule for such a tool is ignored, even if it was written by hand or saved earlier. A deny rule still wins.
 
 ## How built-in tools are classified
 

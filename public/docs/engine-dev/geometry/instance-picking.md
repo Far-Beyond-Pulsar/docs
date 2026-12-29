@@ -2,11 +2,14 @@
 title: "Picking and sub-objects"
 description: "How the editor picks objects by shape, and how one plant among millions can be selected, moved and deleted without ever becoming an object."
 order: 55
+lastUpdated: "2026-12-29"
 ---
 
 Clicking in the viewport selects what is under the pointer. Meshes, sprites, lights and physics objects are one object each. A foliage layer, however, is one object that holds millions of plants. This page describes the **pick contract** that serves both: each kind of component states its own shape, and a component with many parts can answer for them from its own data.
 
 The contract names no kind. Core and editor code speak only of shapes, handles, sub-objects and edits; words such as plant or cell appear only in plugins. The layer gate (`just arch`) enforces this.
+
+Suppose you click a birch in a forest. The birch is record number 1,204,331 in a file, not an object. The editor does not know this. It asks every kind of component the same question: does this ray hit you, and where? The foliage answers "yes, at 31 m, and it is my part number 1,204,331". A crate answers "yes, at 40 m". The nearer one wins. The editor now shows a gizmo on the birch, and when you drag it, it tells the foliage to move part 1,204,331. No object was made for the tree at any point.
 
 ## The contract
 

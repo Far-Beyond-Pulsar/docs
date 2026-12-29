@@ -4,7 +4,7 @@ description: "Make a sound graph and play it from an object"
 category: "game-dev"
 position: 23
 icon: "Volume2"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-29"
 ---
 
 # Audio
@@ -73,8 +73,13 @@ The property shows the name of your graph.
 
 Save the level.
 
+## 5. Hear it
+
+A level that you are editing is silent. Press **Play in Editor** to hear its sounds.
+
+One recording that repeats still sounds like a machine. To make footsteps sound like walking, add a second and a third step recording and connect each of them to **Random**. The shares then divide between them, and **Vary** makes even the same recording a little different each time.
+
 ## Known limits
 
 - Nothing was listened to while writing this page, so what you should hear is not verified, including the editor's preview button.
-- The audio plugin's notes say that a level that is not being played is silent: play the game to hear an audio source.
 - The mixer, music and the Blueprint play and stop nodes are not covered here.

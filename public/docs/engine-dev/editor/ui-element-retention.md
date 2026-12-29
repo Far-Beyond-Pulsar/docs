@@ -2,9 +2,14 @@
 title: "Writing elements that survive retention"
 description: "The hidden state and side effects in GPUI elements and canvases that make skipping them show stale content, and how to avoid them."
 order: 53
+lastUpdated: "2026-12-29"
 ---
 
 The [retained node tree plan](/docs/engine-dev/editor/ui-retained-rendering) requires custom elements to say what they depend on, so that the framework can skip the ones whose inputs did not change. Even today, layers and cached views skip work, so the same hazards apply to any custom `Element` or `canvas` you write. A code survey found 71 `Element` implementations and 149 `canvas` calls (84 production calls outside `wgpui`). The list reflects the code when it was surveyed; some files have changed since.
+
+To see what a hazard is, take a small colour preview. When it is drawn, it remembers where it is on the screen, so that a click can find it later. This works as long as it is drawn in every frame. Now the framework learns to skip things that did not change. The panel is scrolled by 50 pixels. The preview itself did not change, so it is not drawn again, and only its old picture is moved. It looks right, but it still remembers the old place, so a click on it misses by 50 pixels.
+
+Nothing in the code of the preview is wrong by itself. It relied on being called in every frame. Each of the hazards below is another way of relying on this.
 
 ## The hazards
 

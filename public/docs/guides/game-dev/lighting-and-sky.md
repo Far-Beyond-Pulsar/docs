@@ -4,11 +4,21 @@ description: "Light a level with a directional light and add a sky"
 category: "game-dev"
 position: 5
 icon: "Sun"
+lastUpdated: "2026-12-29"
 ---
 
 # Lighting and sky
 
 A level needs light before you can see what is in it. A level with no light and no sky renders black. This guide adds a light that acts as a sun, and then a sky.
+
+There are two ways to get a sun, and you need only one of them:
+
+| You want | Use |
+|---|---|
+| An indoor level, or full control over one light | A **Directional Light** of your own |
+| An outdoor level with a sky, clouds and a horizon | A **Sky**, which brings its own sun and moon |
+
+Read both parts once, then keep the one that fits your level.
 
 The **Create** menu offers **Point Light**, **Spot Light**, **Directional Light** and **Rect Light**. A **directional light** is a sun: it lights the whole level from one direction. A **sky** adds an atmosphere around the level, and you create it with **Sky**.
 
@@ -50,7 +60,7 @@ Click **Create Sky**. The settings for the atmosphere appear.
 
 ![The sky's settings](/docs/assets/lighting-and-sky/02-create-sky-button.png)
 
-The new Sky object has its own sun light (intensity 2) and moon light. If you also keep your own directional light, both lights light the level, so the scene can become brighter than you expect.
+The new Sky object has its own sun light (intensity 2) and moon light. If you also keep your own directional light, both lights light the level. The scene is then too bright and every object has two shadows. Delete your own light, or turn off its **Enabled**.
 
 The sky settings include these:
 
@@ -60,7 +70,9 @@ The sky settings include these:
 - **Below the Horizon**
 - **Sun Angular Radius Deg**
 - The density and start of aerial perspective, the haze that fades distant things
-- The Rayleigh and Mie scattering values, which describe how the air and the particles in it scatter light
+- The **Rayleigh** and **Mie** scattering values, which decide the colours of the air
+
+Rayleigh and Mie are the two ways in which air scatters light. Rayleigh scattering comes from the gas itself. It scatters blue more than red, which makes the sky blue at noon and red at sunset. Mie scattering comes from larger particles such as dust and mist. It makes the white glow around the sun. For a hazy day, raise the Mie value. For an Earth-like sky, leave both as they are.
 
 ## Make thick clouds brighter
 
@@ -71,3 +83,28 @@ Real clouds are bright because light bounces many times inside them. By default 
 3. Change the setting from **Approximate** to **Path Traced Fit**.
 
 The clouds in every level of the project become brighter. This setting affects only clouds, so turn them on in the sky's settings first.
+
+## Let the weather change
+
+The clouds of a new sky follow a pattern that drifts with the wind. No storm passes through it, and no rain empties the clouds. If your game needs weather that changes, the engine can compute the weather of the whole planet, and the clouds follow it.
+
+1. In the sky's settings, open **Clouds** and turn on **Clouds Enabled**.
+2. Open **Weather** and set **Simulated Weather Speed** to `100`. This makes the weather 100 times as fast as on Earth, so a storm passes in about half an hour. A value of `1` is real time, where a storm takes days.
+3. Wait about three seconds. The clouds in the viewport change to those that the game begins with.
+4. Play the level. The clouds now move, grow and thin out.
+
+To change how the weather looks, use the other settings of **Weather**. **Cloud Storminess** decides how many storms there are, and **Cloud Synoptic Km** decides how large they are. In **Clouds**, **Cloud Coverage** decides how cloudy the sky is on average.
+
+If your world is not Earth, tell the weather which planet it is:
+
+1. Select the object that has the sky and add a **Climate** component to it.
+2. Set **Kind** to the planet that is most like yours, such as **Desert** for a planet like Mars or **GasGiant** for one like Jupiter. The other settings fill with the numbers of that planet.
+3. Change any number. **Kind** becomes **Custom**, and the weather begins again with your planet.
+
+The clouds keep the height and the colour that you set in **Clouds**, so choose those to match.
+
+It also rains where the simulation says. The sky does not draw raindrops, but the water is real: a container can collect it. See [Fluids](./fluids).
+
+If the level has a wind (**Create > Wind**), it follows the weather too, so a storm also moves the plants.
+
+A saved game keeps its weather, and all players of a multiplayer game see the same clouds.

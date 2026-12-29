@@ -2,9 +2,41 @@
 title: "The render regression suite"
 description: "How stored pictures and numbers are used to catch rendering faults on the day they are introduced."
 order: 3
+lastUpdated: "2026-12-29"
 ---
 
 A change to the renderer can break a picture in ways that no unit test notices. The **render regression suite** guards against this. It is a fixed set of rendering cases, each with stored reference images and numbers, and it runs in the gate of every rendering phase (see section 7 of Helio's `docs/architecture/rendering.md`), so that a fault shows up on the day it is introduced. The tool that runs it is `tools/render_regress`, and the cases themselves belong to the plugins. This page explains where the pieces are, how to run the suite, how to read its report, and how to add and update cases.
+
+## One case, from picture to verdict
+
+The case `ray_fog_canopy_shafts` belongs to the fog plugin. It guards the beams of light under a tree canopy. In `regression/cases.toml` it reads like this, shortened:
+
+```toml
+[[case]]
+name = "ray_fog_canopy_shafts"
+exe = "ray_fog_probe"
+package = "fog-examples"
+env = { OUT = "{out}", CASE = "canopy", W = "640", H = "360", FRAMES = "30" }
+
+[[case.metric]]
+type = "image"
+id = "canopy_on"
+frames = "f.png"
+
+[[case.metric]]
+type = "log"
+id = "scatter_mean"
+prefix = "[stats] ray_fog_scatter_mean "
+```
+
+This is what happens when it runs:
+
+1. The tool starts the program `ray_fog_probe`, which draws a small canopy scene at 640 by 360 and writes the picture and some numbers.
+2. It compares the picture with a stored one, and the number `scatter_mean`, the average brightness of the fog, with a stored value of 0.08175.
+3. The number may differ by 0.0016, which is the case's **tolerance**. If it is 0.0820, the case passes. If somebody breaks the shadow lookup and every place in the air is lit, the number jumps, the picture turns into an even veil, and the case fails.
+4. The report shows both pictures and their difference, so that you can see what went wrong.
+
+If you changed the fog on purpose and the new picture is better, the old reference is what is wrong. You then store the new one, which is called **blessing** the case.
 
 ## Where things are
 
@@ -133,6 +165,8 @@ To add a case:
 3. Bless it and check the noise column. A case whose noise is a large share of the change a fault would cause is not useful.
 
 A standalone example captures frames through Helio's `helio_capture::SurfaceCapture` (controlled by `HELIO_CAPTURE` and the `_FRAME`, `_FRAMES`, `_EVERY` and `_TIMINGS` variables). It takes the reference path tracer's settings for a run through `helio_capture::reference_settings`; for example, `HELIO_REFERENCE_MAX_DEPTH=1` gives a direct-light reference for view 22 of a lighting model.
+
+A captured picture has only 8 bits per channel, which is too coarse to compare dark parts of a scene. The global illumination examples `indoor_cathedral_gi` and `interior_walk` can also write the path tracer's raw values. Set `HELIO_REFERENCE_DUMP` to a file prefix and show the path tracer with `HELIO_DEBUG_MODE=62` (all light) or `63` (indirect diffuse light). At the captured frame, the example writes `<prefix>_reference.f32` (all light), `<prefix>_diffuse.f32` (the indirect diffuse part) and `<prefix>_realtime.f32` (the real-time picture). Each file starts with the width and height as 32-bit integers, followed by four 32-bit floats per pixel. The path tracer's files hold sums, so divide the colour by the fourth value, which is the number of paths.
 
 The path tracer's image is raw colour, so a case that is measured against it must capture raw colour too. Set `HELIO_DEBUG_MODE=250`, a debug view number that no pass answers, which leaves the lit image without exposure or tone mapping.
 

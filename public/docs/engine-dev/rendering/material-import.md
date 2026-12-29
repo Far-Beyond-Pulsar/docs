@@ -2,9 +2,28 @@
 title: "Material graphs from imported models"
 description: "How material graphs store textures and coverage, and how materials are built when a model is imported."
 order: 6
+lastUpdated: "2026-12-29"
 ---
 
 When you import a model, the engine creates materials for it as **material graphs**: node graphs that are compiled into shader code and describe how a surface looks. This page explains how a material graph stores its textures, how it decides what parts of a surface are covered and which sides are visible, what the importer writes for each file format, and how glass, translucent leaves and other surface effects work.
+
+## One file from start to finish
+
+A model file and an engine describe surfaces in different words. The importer translates. To see what it has to decide, follow a file `tree.glb` with two materials, `bark` and `leaves`.
+
+The bark is the simple case. It has a colour image, a normal map and a roughness value of 0.9. The importer writes a graph `tree_bark.material` with one texture node for each image, and puts 0.9 into the roughness input. The bark is solid and one-sided, so there is nothing more to say.
+
+The leaves are flat pieces of geometry with a picture of leaves on them. Three things have to be right, and each of them has a section below:
+
+| Question | What the file says | What the importer writes |
+|---|---|---|
+| The picture has gaps between the leaves. Are they drawn? | `alphaMode: MASK`, cutoff 0.5 | A **cut-out**: where the picture's alpha is below 0.5, nothing is drawn ([Coverage](#coverage)) |
+| Is a leaf visible from below? | `doubleSided: true` | A two-sided material ([Sidedness](#sidedness-and-coverage-the-graph-does-not-state)) |
+| Does the sun shine through a leaf? | Nothing, because glTF cannot say it | Nothing. You set it yourself ([Thin surfaces](#thin-surfaces-that-let-light-through-foliage-translucency)) |
+
+If the first answer is wrong, each leaf is a solid rectangle. If the second is wrong, the crown of the tree looks empty from the ground. If the third is missing, leaves against the sun are black instead of glowing green.
+
+The `.mesh` keeps the file's own answers as well. You can therefore replace a material with a graph of your own that says nothing about sides or gaps, and the leaves stay right.
 
 ## Material graph textures
 
@@ -107,7 +126,9 @@ A graph is glass when its output sets `specular_transmission`, a value from 0 to
 
 None of these is a shader pin, so other graphs compile exactly as they did before.
 
-The importer writes these properties from the glTF extensions (`gltf_extras`, the companion's `add_coverage`), together with `blend` and the source's own opacity (alpha 1 for opaque glass). The transmission texture is imported as an image with the role `SourceImageRole::Transmission`. Volume absorption is not baked into the base colour.
+The importer writes these properties from the glTF extensions (`helio_asset_compat::gltf_materials`, the companion's `add_coverage`), together with `blend` and the source's own opacity (alpha 1 for opaque glass). The transmission texture is imported as an image with the role `SourceImageRole::Transmission`. Volume absorption is not baked into the base colour.
+
+Some programs load a glTF or GLB file directly, without importing it, such as the example `interior_walk`. They call `helio_asset_compat::load_scene_file`, which reads the same extensions and puts the glass on the material rows, so a window in such a scene is see-through as well. It reads the values only: a directly loaded file does not use `specular_transmission_texture`.
 
 The material row carries the glass data (`helio_mats::MaterialGlass`, `FLAG_SPECULAR_TRANSMISSION`, `class_params[1..3]`, and the index of refraction in `roughness_metallic[2]`), which WGSL reads as `material_glass`. The share for each texel comes from the graph (`material_graph_transmission`).
 

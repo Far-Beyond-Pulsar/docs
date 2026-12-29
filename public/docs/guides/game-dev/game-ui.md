@@ -4,7 +4,7 @@ description: "Design a widget, give it a parameter and show it on screen"
 category: "game-dev"
 position: 22
 icon: "LayoutDashboard"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-29"
 ---
 
 # Game UI and HUD widgets
@@ -78,7 +78,13 @@ Tick **Enabled**, which is off on a new component. The label appears in the view
 
 ## Changing it from a game
 
-The UI plugin's notes describe Blueprint nodes that set and read a widget's parameters, and `set_number` and `set_text` on WidgetComponent. Updating a label from a running game was not tested for this page.
+The widget does not look at your game by itself. Your Blueprint tells it when a value changed:
+
+1. Put the WidgetComponent and a **ScoreComponent** on the same class.
+2. Add the event that reports the change, which is **On ScoreChanged** for a score.
+3. Connect it to the node **Set Text** of the WidgetComponent. Its **name** is the parameter, here `score`, and its **value** is the new text.
+
+**Set Number** does the same for a number, such as how full a health bar is. The [racing tutorial](./racing-tutorial) builds a lap counter this way and shows the finished graph.
 
 ## Known limits
 

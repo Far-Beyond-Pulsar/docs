@@ -2,6 +2,7 @@
 title: "Scene data"
 description: "How a scene is stored in SceneDB, who writes it, who watches it and how it reaches the GPU."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 The *scene* is everything in an open level: the objects, their positions and names, and the components attached to them. In Pulsar, a database called SceneDB owns all of that state. This page explains how the scene is stored, who is allowed to write it, how other code watches for changes and how the data reaches the graphics card. Almost every engine feature reads or writes the scene, so these rules matter throughout the codebase.
@@ -10,9 +11,17 @@ The *scene* is everything in an open level: the objects, their positions and nam
 
 *What one object of a level is made of in SceneDB.*
 
-## The closure ledger
+## What happens when you make a lamp red
 
-To make sure nothing is forgotten, the project keeps a *closure ledger*: one closed row for each component class, GPU schema, buffer, render pass and lifecycle call site. The engine's rows are in `crates/core/scene_inventory/ledger.toml`, and each plugin's rows are in its own `plugins/vendor/<dir>/ledger.toml` (Pulsar-Native#1606). The command `cargo test -p scene_inventory` checks the ledgers against the linked registries and the source tree, and checks that every row is in its owner's ledger.
+You select a lamp, open the colour field and choose red. This is all that happens:
+
+1. The properties panel writes the colour into the lamp's component in the database. It does not send a message and does not tell anybody.
+2. The database notices that this field has a copy on the graphics card, and marks its row as changed.
+3. At the start of the next frame, all changed rows are uploaded together. This is one row now. If a script changed 500 lamps, it would be 500 rows in one upload.
+4. The renderer reads the rows as in every frame. The lamp is red.
+5. Whoever shows the colour, such as a second properties panel, had told the database that it wants to know about this lamp. It is told now and draws itself again.
+
+There is no copy of the lamp in the editor, none in the renderer and none in the game. This one fact explains most of the rules on this page. A second copy would have to be kept equal to the first, and sooner or later somebody forgets a case.
 
 ## Data flow
 
@@ -85,9 +94,9 @@ Bounding boxes for static meshes come from the mesh asset itself. Version 5 of t
 
 ## Assets
 
-A mesh asset is loaded synchronously inside the write that names it (by the boundary decoder, or by writing the `mesh_asset` property), so there is never a pending load that must be cancelled or that might arrive out of date. Components that use one asset share one allocation of GPU geometry. When a file is re-imported, the event `AssetUpdated(Mesh)` is published, and the level editor reloads every static mesh naming that file through the same kind of write.
+A mesh loads like every other asset. Writing the `mesh_asset` property stores the mesh's `AssetId` in the component and returns at once. SceneDB loads the file on its loader threads, and the component gets its mesh when the world's *pump*, its regular asset-loading step, applies the finished load. Components that use one asset share one allocation of GPU geometry. When a file is imported again, the event `AssetUpdated` names it. The world then loads the mesh again in the same way (`reload_updated_asset` in `engine_backend::scene`), and every component that shows it gets the new one.
 
-Assets named by an `AssetId` load through the world's *pump*, its regular asset-loading step. An asset that needs other assets (such as a material that needs textures) declares this with `register_composer`. SceneDB then counts, loads, shares and reloads those dependencies like any other asset, and composes the parent from them on a loader thread. Their GPU forms live in `gpu::shared_textures`. See [One asset system](/docs/engine-dev/scene-data/asset-system) for the model, and what is and is not built.
+An asset that needs other assets (such as a material that needs textures) declares this with `register_composer`. SceneDB then counts, loads, shares and reloads those dependencies like any other asset, and composes the parent from them on a loader thread. Their GPU forms live in `gpu::shared_textures`. See [One asset system](/docs/engine-dev/scene-data/asset-system) for the model, and what is and is not built.
 
 ## Architecture checks
 
@@ -97,6 +106,10 @@ The test file `crates/core/scene_inventory/tests/integration/architecture.rs` fa
 - A JSON record is decoded outside the listed boundary files.
 - Renderer code subscribes to an object.
 - A renderer file gains a `World::query` call that is not listed together with its reason (the reasons are picking, bake input, cursor-gated rebuilds and the voxel path).
+
+## The closure ledger
+
+To make sure nothing is forgotten, the project keeps a *closure ledger*: one closed row for each component class, GPU schema, buffer, render pass and lifecycle call site. The engine's rows are in `crates/core/scene_inventory/ledger.toml`, and each plugin's rows are in its own `plugins/vendor/<dir>/ledger.toml` (Pulsar-Native#1606). The command `cargo test -p scene_inventory` checks the ledgers against the linked registries and the source tree, and checks that every row is in its owner's ledger.
 
 ## A working rule
 

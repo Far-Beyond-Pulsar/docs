@@ -1,39 +1,59 @@
 ---
 title: "Save Games"
-description: "Save and load a game from Blueprints"
+description: "Make a save point, load the game again and offer a Continue button"
 category: "game-dev"
 position: 24
 icon: "Save"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-29"
 ---
 
 # Save games
 
-Saving lets a player close the game and continue later. The engine saves a game into named **slots**, and each slot is one separate save. Blueprints save with the **Save Game** nodes. This guide builds a graph that saves when the player interacts with an object.
+Saving lets a player close the game and continue later. In this guide you make a **save point**, an object such as a campfire that saves the game when the player uses it. Then you load the save again.
+
+You do not have to list what to save. The engine compares the level with how it was when it loaded, and saves everything that changed: objects that moved, objects that are gone, the values of their components and the variables of your Blueprints. A door that the player opened is still open after loading.
+
+Each save goes into a **slot**, which is a save with a name. A game with one save uses one slot, for example `campfire`. A game with three save files uses three. Saving to a slot replaces what was in it.
+
+Read [Blueprint basics](./blueprint-basics) first if you have not made a class yet.
+
+## Before you start
+
+A save point has two sides: the object that can be used, and the player who uses it. Each side needs a component.
+
+| Object | Component | What it does |
+|---|---|---|
+| The save point | **InteractableComponent** | Marks the object as something that can be used |
+| The player's character | **InteractorComponent** | Finds the nearest usable object in front of the player and uses it |
+
+The player also needs a key for it. Make an [input action](./input-actions), for example on the E key. In the character's graph, connect its event to the **interact** node of the InteractorComponent. The default character of the engine has neither the component nor the key, so you add both to a character class of your own.
 
 ## 1. Find the nodes
 
-In a class, right-click the graph and search for `save game`. The **Save Game** group holds the nodes, which include Save Game, Load Game, Delete Save, Does Save Exist, Get Save Slots, Forget Level and Forget All Levels.
+Create a Blueprint class named `SavePoint` and add an **InteractableComponent** to it. Then right-click the graph and search for `save game`. The **Save Game** group holds the nodes.
 
 ![The Save Game nodes](/docs/assets/save-games/01-save-game-nodes.png)
 
-An **event** is a node that starts a graph when something happens. To find the events around saving, such as **On GameSaved**, search for `gamesaved`.
+The table lists the ones you need most.
 
-![GameSaved events](/docs/assets/save-games/02-game-saved-events.png)
-
-To find the nodes of **SaveGameComponent**, search for `savegame`. That component has a **Saved** setting.
-
-![SaveGameComponent nodes](/docs/assets/save-games/03-savegame-component.png)
+| Node | What it does |
+|---|---|
+| Save Game | Saves to a slot |
+| Load Game | Ends the level and goes back to the saved one |
+| Does Save Exist | Says whether a slot holds a save |
+| Get Save Slots | Lists the slots in use, newest first |
+| Delete Save | Deletes a slot |
+| Forget All Levels | Makes every level start over, for a new game |
 
 ## 2. Add the nodes
 
-Add **On Interacted** and **Save Game**. Save Game has one input value, **slot**, which is the name of the save.
+An **event** is a node that starts a graph when something happens. **On Interacted** runs when a player uses this object. Add **On Interacted** and **Save Game**. Save Game has one input value, **slot**, which is the name of the save.
 
 ![On Interacted and Save Game](/docs/assets/save-games/04-save-node.png)
 
 ## 3. Wire and compile
 
-Drag from **Body** to **exec**, so that the save runs when the event happens. Type a slot name into the **slot** box, or connect a text value to it.
+Drag from **Body** to **exec**, so that the save runs when the event happens. Type `campfire` into the **slot** box, or connect a text value to it. A slot name has 1 to 64 letters, digits, spaces, `-` or `_`.
 
 ![Connected](/docs/assets/save-games/05-wired.png)
 
@@ -41,22 +61,47 @@ Set **Compile Mode: VM** in the gear menu and click **Compile**. To compile is t
 
 ![Compiled](/docs/assets/save-games/06-compiled.png)
 
-The pictured graph was compiled with the slot box empty, because the tool that captured these pages could not type into it. Fill in the box before you use the graph.
+The slot box in these pictures is empty. Fill in yours before you use the graph.
 
-**On Interacted** fires for an object that has an **InteractableComponent**, when a player with an **InteractorComponent** uses it. If nothing is saved, check that both components are there.
+## 4. Tell the player that it worked
+
+Saving takes a moment, so the Save Game node does not know yet whether it worked. An event tells you afterwards. Search for `gamesaved` and add **On GameSaved**.
+
+![GameSaved events](/docs/assets/save-games/02-game-saved-events.png)
+
+The event gives you the **slot** and an **error**. When the error text is empty, the save worked, and you can show a message such as "Game saved" with a [widget](./game-ui). **On GameLoaded** tells you the same about loading.
 
 ## Loading
 
-To load, use **Load Game** with the same slot name. **Does Save Exist** tells you first whether there is something to load, for example to decide whether to enable a Continue button.
+Loading is one node. In the class of your menu or your game, connect a button or a key to **Load Game**, and give it the same slot name, `campfire`. The current level ends and the saved one takes its place.
 
-## What the engine's design notes say
+A **Continue** button should only work when there is something to continue. Ask **Does Save Exist** with the slot name first, and use the answer to turn the button on or off.
 
-These points come from the engine's notes and were not tested for this page:
+For a **New Game** button, call **Forget All Levels** before **Load Level**. The engine remembers the levels that the player has left, so that a cleared room stays cleared when the player comes back. Without this node, the first level of the new game would be as the last game left it.
 
-- A slot name is 1 to 64 letters, digits, spaces, `-` or `_`.
-- Saves made while playing in the editor are stored in the `.pulsar/saves/` folder of the project.
-- The engine remembers the levels that the player has left. For a fresh game, call **Forget All Levels** before **Load Level**, so that nothing is remembered from before.
-- Script waits and timers are not saved.
-- A client in a multiplayer game cannot save.
+## Test it
 
-No save file was written or loaded while writing this page.
+1. Place a `SavePoint` in a level with something that can change, such as a box that the player can push.
+2. Press **Play in Editor**, push the box, use the save point and stop.
+3. Look in the folder `.pulsar/saves/` of your project. Saves that you make while playing in the editor are stored there, one file for each slot.
+4. Play again and load. The box is where you pushed it.
+
+If no file appears, check these causes first:
+
+- One of the two components is missing, on the save point or on the player.
+- The player is not close enough, or does not face the save point.
+- The slot name is empty.
+
+## Choosing what is saved
+
+Everything is saved unless you say otherwise. **SaveGameComponent** on an object has a **Saved** setting that decides it for that object. To find its nodes, search for `savegame`.
+
+![SaveGameComponent nodes](/docs/assets/save-games/03-savegame-component.png)
+
+The page [Saved games](/docs/engine-dev/gameplay/save-games) explains the rules in full, including what a server keeps in a multiplayer game.
+
+## Known limits
+
+- Waits and timers in a script are not saved. A door that was due to close in 5 seconds does not close after loading.
+- In a multiplayer game only the server saves. A client cannot.
+- The graph of this guide was compiled, but the steps under "Test it" were not played while writing this page.
