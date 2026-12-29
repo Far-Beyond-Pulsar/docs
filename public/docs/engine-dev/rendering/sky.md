@@ -70,19 +70,24 @@ A cloud is bright because light turns many times inside it before it reaches the
 | Choice | Value | Where the light comes from |
 |---|---|---|
 | **Approximate**, the default | `octaves` | A few scaled copies of the light that turned once. Thick clouds come out too dark, above all under a low sun. |
-| **Path Traced Fit** | `network` | Two small networks, one for the sun and one for the light of the sky and the ground. They were fitted to clouds that a path tracer lit through the plugin's own cloud density. |
+| **Path Traced Fit** | `network` | Three small networks: one for the sun, one for the light of the sky and one for the light of the ground. They were fitted to clouds that a path tracer lit through the plugin's own cloud density. |
 
-The next table shows how far a picture of the clouds is from the path traced one, as a share of its light. The clouds are seen from the ground and lit by the sun alone, in a sky that the networks were not fitted to.
+The next table shows how far a picture of the clouds is from the path traced one, as a share of its light. The clouds are seen from the ground and lit by the sun alone, in skies that the networks were not fitted to.
 
-| Sun above the horizon | Approximate | Path Traced Fit |
-|---|---|---|
-| 55 degrees | 65% | 18% |
-| 25 degrees | 82% | 19% |
-| 9 degrees | 94% | 23% |
+| Sun above the horizon | Droplets keep | Approximate | Path Traced Fit |
+|---|---|---|---|
+| 55 degrees | 0.9999 (water) | 61% | 14% |
+| 25 degrees | 0.9999 (water) | 79% | 14% |
+| 9 degrees | 0.9999 (water) | 86% | 19% |
+| 25 degrees | 0.96 (brown) | 72% | 14% |
 
-The networks are generated shader functions, `cloud_sun_network.wgsl` and `cloud_sky_network.wgsl`. What they are asked is computed in `cloud_light.wgsl`, which the march and the training share. If you change the density of the clouds, their phase function (which says how light turns at a droplet) or `cloud_light.wgsl`, the networks no longer match and you must fit them again. The README of the sky plugin gives the command. [Small networks in shaders](/docs/engine-dev/rendering/small-networks) explains the method.
+Each row of water is the mean of six skies, from a tenth to nine tenths of the view covered, and the brown row is one sky. The furthest from the path tracer is a nearly clear sky under a sun 9 degrees up, where the networks are 32% off and the approximation 62%.
 
-The `albedo` of a cloud layer is the share of light that a droplet keeps at each turn. Its default is 0.99, which is darker than real droplets (about 0.9999). The networks were fitted for values from 0.95 to 0.9999.
+A network can only answer from what it is told about the cloud. That comes from the **light grid**: four squares of cells around the camera, each wider than the one before, from the clouds overhead out to the horizon. Each cell holds how dense its clouds are, how open the way is from them to the two brightest lights and how open the sky is above them. A sixteenth of the grid is made again in each frame, so its cost does not depend on how many clouds the view shows. The squares lie on the sphere of the planet, so the grid also works on a small planet and from orbit.
+
+Each network answers for four kinds of droplet at once, from soot to water. The `albedo` of a cloud layer is the share of light that its droplets keep at each turn, for red, green and blue. The colour of the cloud is read between those four answers, so a brown cloud costs the same as a white one. The default is 0.99, which is darker than real water droplets (about 0.9999).
+
+The networks are generated shader functions, `cloud_sun_network.wgsl`, `cloud_sky_network.wgsl` and `cloud_ground_network.wgsl`. What they are asked is computed in `cloud_light.wgsl`, which the march and the training share. If you change the density of the clouds, their phase function (which says how light turns at a droplet), the light grid or `cloud_light.wgsl`, the networks no longer match and you must fit them again. The README of the sky plugin gives the command. [Small networks in shaders](/docs/engine-dev/rendering/small-networks) explains the method.
 
 ## Clouds in the wind, and the water in them
 

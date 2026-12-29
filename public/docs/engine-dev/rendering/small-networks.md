@@ -16,15 +16,18 @@ These networks exist:
 
 | Network | Plugin | Numbers | What it gives |
 |---|---|---|---|
-| `cloud_sun_network` | Sky | 185 | Light of a sun that turned more than once in a cloud |
-| `cloud_sky_network` | Sky | 82 | Light of the sky and the ground that reaches the eye from inside a cloud |
+| `cloud_sun_network` | Sky | 244 | Light of a sun that turned more than once in a cloud, for four kinds of droplet |
+| `cloud_sky_network` | Sky | 124 | Light of the sky that reaches the eye from inside a cloud, for the same droplets |
+| `cloud_ground_network` | Sky | 124 | The same for the light of the ground |
 | `neural_fluids_scattering` | Neural Fluids | 514 | Light that turned more than once in smoke |
 
 The smoke's network was trained before the shared crate existed, by a separate program. Its numbers were moved into the shared form unchanged.
 
 ## When to use one
 
-A network suits a smooth function of about four to twelve numbers. For fewer inputs, a texture is faster and exact at its texels. Where a formula or a few more samples give the answer, use those, because they need no training and cannot go out of date.
+A network suits a smooth function of about four to sixteen numbers. For fewer inputs, a texture is faster and exact at its texels. Where a formula or a few more samples give the answer, use those, because they need no training and cannot go out of date.
+
+A network can only be as good as what it is told. The networks of the clouds improved most when they were told how much light reaches the cloud around a point, not when they were given more numbers.
 
 ## Add a network to a plugin
 
