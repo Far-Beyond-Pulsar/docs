@@ -237,6 +237,7 @@ The core and editor crates, together called the *kernel*, know nothing about any
 
 ### Scene, files and assets
 
+- **`ViewModifierRegistration`** (`engine_backend::scene::view_modifier`) changes the view a game frame is drawn from, after the camera has been chosen (a pushed camera, the view target's, or the world's). `apply` reads the world and changes the pose and field of view only, so no `Transform` is written and gameplay still sees the chosen camera. The camera rigs plugin uses it for camera shake. It applies to the game windows, the headset and Play In Editor, not to the editor viewport.
 - **`SceneRowsRegistration { derivation: None }`** (`engine_backend::scene`) declares source rows that another kind's join reads, such as physics' water hitboxes.
 - **`FileProvider`** (`engine_fs`) lets the plugin provide files to every project at `plugins/<display name>/` (the engine's own are at `plugins/Pulsar/`, and the plugin ID still resolves as a legacy alias). The files can come from any source, and the plugin changes them at run time through the `PluginFolder` capability it is given. Nothing else writes there. See "Plugin folders" on the [filesystem page](/docs/engine-dev/foundations/filesystem).
 - **`AssetChangeKind`** (`engine_fs::watchers`) says which files changed on disk count as an asset update of which kind, such as the animation plugin's files or the materials' images.

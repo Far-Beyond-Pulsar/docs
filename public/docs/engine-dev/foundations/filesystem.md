@@ -247,6 +247,8 @@ For each file the index stores the project-relative path, name, extension, regis
 
 The index also maps stable asset IDs to paths. `record_asset_id` and `paths_for_asset_id` store IDs that plugins define, and `.pulsar/asset_ids.json` is the durable record of them. Runtime component crates resolve asset GUIDs (globally unique identifiers) through this mechanism. A single resolver for packaged games is tracked as Pulsar-Native#1601. A manifest entry for a file that the index does not list (such as one under `target/`, which the manifest skips) is not restored when the project opens, because `asset_ids.path` refers to `files.path`. A failed attempt to open the index is remembered for 30 seconds, so that callers on rendering paths do not rescan the project every frame.
 
+An ID finds a file only when one file claims it. When two do, the lookup returns nothing and the log names both. Files under `.pulsar/trash/` claim no ID: the sources a convert-in-place import replaced and the files a deletion or a session sync kept there often carry the ID of a file that is still in use. The index keeps their rows, so a file moved back out of the trash has its ID again.
+
 ### The watcher
 
 Opening the index starts the project's file watcher (`engine_fs::watchers`). It keeps the index current when files change outside the engine, and it publishes an `AssetUpdated` event for each changed file that a plugin names a kind for (`engine_fs::AssetChangeKind`): the animation plugin's animation files, and the materials plugin's images and materials.
