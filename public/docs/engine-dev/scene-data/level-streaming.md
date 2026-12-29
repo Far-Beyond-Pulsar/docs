@@ -228,7 +228,11 @@ A layer is on when the level starts, unless **Layers Off at Start** in the World
 
 Turning on a layer that is off waits for the disk. When it must be there at once, such as behind a door that is about to open, prepare it first and turn it on once it is ready. Saved games and the other players of a multiplayer session know that a layer is prepared, too.
 
-Turning a layer off keeps what play changed in it, and unloading it does not. Use `unload_layer` for a quest that starts over. It takes away every object of the layer that streams, also one that play moved or that a player carries, and brings back those that were destroyed once the layer is on again. This holds in saved games, in kept worlds and for every player. Two kinds of object stay as they are:
+Turning a layer off keeps what play changed in it, and unloading it does not. Use `unload_layer` for a quest that starts over. It takes away every object of the layer that streams, also one that play moved or that a player carries, and brings back those that were destroyed once the layer is on again. This holds in saved games, in kept worlds and for every player.
+
+A player who carries something of the layer loses it, so do not build an inventory out of the level's own objects. When a player should keep something, give them an object made in play in place of the level's: it is of no layer, and unloading does not touch it.
+
+Two kinds of object stay as they are:
 
 - An object that does not stream is not reset, because no layer takes it out. This is so for one with a script and for one that is Always Loaded.
 - An object under which play put something that the level does not have there stays, with what is under it.
