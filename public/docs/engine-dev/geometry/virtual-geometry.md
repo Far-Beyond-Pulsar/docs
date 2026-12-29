@@ -115,9 +115,42 @@ Every cluster can be tested alone with this rule, with no communication between 
 
 A simplified piece of a character can look right in the pose it was modelled in and wrong once a joint bends. The builder therefore measures the error of a skeletal mesh in that pose and in four sample poses, and stores the largest. A vertex that simplification moves takes its joints from the nearest point of its own connected piece of the original surface. The nearest point of any piece would be wrong where two pieces touch, for example where a head reaches into a neck.
 
+### Crowns far away
+
+A leaf of a distant tree is smaller than a pixel. Simplified as triangles, a crown keeps a triangle or two for each leaf until leaves go missing. The coarse levels of loose pieces are therefore made of **cells** instead (`vg/build/src/cells.rs`).
+
+A cell stands for the surface inside one cube of space. It is a single vertex: the mean place of that surface, the normal and texture coordinates of one leaf in it, picked at random by area, and the share of the cube's face that the surface covers. It is drawn as a square as large as the cube that always faces the view. Each pixel of the square is kept or left out so that the kept share matches the cover. The builder then thins the cells until, seen from six directions, they hide as much as the original surface does.
+
+The kept share also depends on how far the leaf of the cell is turned to the eye (`vg_cell_seen`). A flat leaf that faces the eye shows its whole area, and a leaf seen on edge shows nothing. The average over all directions is one half. A cell therefore keeps up to twice its cover when its leaf faces the eye, and none of it when the leaf is on edge. A cell that is more than half full has less room to gain, so it also loses less. A full cell stays full from every side.
+
+Without this rule, leaves on edge would count as much as leaves that face the eye, and the crown would be lit wrongly. The effect is largest when the sun stands behind the tree. The table shows the mean direct light on a fir that is 60 pixels tall, before shadows, as a share of the light on a surface that faces the sun. The sun is 46 degrees high.
+
+| Position of the sun | All triangles | Cells without the rule | Cells |
+|---|---|---|---|
+| Behind the eye | 0.50 | 0.44 | 0.50 |
+| At the side | 0.22 | 0.25 | 0.22 |
+| Behind the tree | 0.045 | 0.076 | 0.044 |
+
+Cells begin at the first level where they continue the loose pieces with half as many pieces as triangles would. From then on the cells of each level are √2 times larger than those of the level before. The builder decides for each cluster when it joins them:
+
+- **Loose leaves** join at once, because many of them share a cube.
+- **Twigs** join when that gives no more cells than they have triangles. A twig passes through many cubes alone, so it stays as triangles until it is hardly longer than a cell.
+- **Trunks and other connected surfaces** join only when they are also thinner than a cell. A wide trunk made of cells would lose its straight edge and break up into dots.
+
+While cells grow, the remaining triangles may not deviate by more than the size of the next cells. Otherwise they would become too coarse to join, and a tree of ten pixels would still carry all the triangles of its roots.
+
+The error of a level of cells is the size of a cell, so the rule above for drawing a cluster applies to cells unchanged. A mesh that is mostly one connected surface has no cells. Neither has a mesh with a skeleton.
+
+| Fir of 505,494 triangles, height on screen | Drawn with triangles only | Drawn with cells |
+|---|---|---|
+| 120 px | 32,549 | 17,810 |
+| 60 px | 15,270 | 4,433 |
+| 30 px | 4,094 | 1,351 |
+| 10 px | 1,911 | 127 |
+
 ## File format and layouts
 
-The cluster data is a `.vgeo` image. It is stored as an optional chunk inside the native `.mesh` file (`PMSH`, version 4 and later), after the untouched classic geometry. For geometry without a native `.mesh`, it is kept at `.pulsar/cache/vgeo/<content id>.v<FORMAT_VERSION>.vgeo`. It is keyed by the content id of the source geometry. Two constants decide when caches are rebuilt: `FORMAT_VERSION` (8) in `vg/format` and `COOK_REVISION` (22) in `vg/build`. Raise `COOK_REVISION` when the builder's output changes.
+The cluster data is a `.vgeo` image. It is stored as an optional chunk inside the native `.mesh` file (`PMSH`, version 4 and later), after the untouched classic geometry. For geometry without a native `.mesh`, it is kept at `.pulsar/cache/vgeo/<content id>.v<FORMAT_VERSION>.vgeo`. It is keyed by the content id of the source geometry. Two constants decide when caches are rebuilt: `FORMAT_VERSION` (10) in `vg/format` and `COOK_REVISION` (26) in `vg/build`. Raise `COOK_REVISION` when the builder's output changes.
 
 | Item | Layout |
 |---|---|
@@ -126,7 +159,7 @@ The cluster data is a `.vgeo` image. It is stored as an optional chunk inside th
 | Page (128 KiB on the GPU) | A 32-byte header, then cluster records, cluster bounds, positions, attributes and indices. |
 | Cluster record (`GpuCluster`, 64 bytes) | Own and parent error spheres, backface cone, own and parent error, triangle and vertex counts with the material slot, stream offsets, producing group, flags. |
 | Cluster bounds (`GpuClusterBounds`, 28 bytes) | The box of the cluster's own vertices and its longest edge. |
-| Attributes (16 bytes a vertex) | Normal and tangent (snorm8), UV0 and UV1 (f16). |
+| Attributes (16 bytes a vertex) | Normal and tangent (snorm8), UV0 and UV1 (f16). A cell stores its cover in the fourth byte of the normal. |
 | Positions | Quantised on an 18-bit lattice for the whole asset, so that neighbouring clusters decode to identical values. |
 
 On disk each page is **coded** without loss (`vg/codec`): triangles refer to shared edges, positions and attributes store what a prediction leaves, and zstd packs the result. Files take roughly 8 to 19 bytes for each source triangle, including every level; uncoded they took 42 to 68. Decoding one page takes about 0.6 ms on one core and happens on loading threads. Predictions use only integers and exactly rounded operations, so every platform decodes the same bytes.
