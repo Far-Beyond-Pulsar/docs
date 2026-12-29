@@ -344,7 +344,7 @@ From high above, the weather of one place says nothing about the rest of the pla
 - The high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons. The latitude where the sun is overhead is a setting of the climate, and the level's sun does not change it.
 - The level has one wind at a time, that of the weather where the game is seen from. The plants on the other side of a planet move in it too.
-- On a graphics card without ray queries nothing answers the rays that look for roofs. It then rains indoors, and the floor gets wet.
+- On a graphics card without ray queries only voxel terrain answers the rays that look for roofs. A house of blocks stays dry inside, but under a roof of meshes it rains and the floor gets wet.
 - Rays go through glass, so rain does too. A glass roof keeps nothing out.
 - Whether rain reaches a place is judged straight up from it. Rain that comes in at a slant does not enter through an open door.
 - The haze of the rain shows also under a roof that is more than 32 m from the camera, and your own fog and mist show under every roof.
