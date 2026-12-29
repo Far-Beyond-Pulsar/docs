@@ -30,7 +30,7 @@ GI keeps light in two places and gathers it in a third. Each part covers what th
 
 A **probe** is a point in the air that stores the light arriving from all directions and how far away the surroundings are. The probes stand in six cubic grids around the camera, each with 24 probes along a side and twice the spacing of the grid inside it. With the default spacing of 0.5 m, the grids reach from 6 m to 192 m from the camera.
 
-Each frame updates 2,720 probes with 64 rays each. The probes that have just come into the grids go first, and the others take turns. A probe inside a wall or the ground is left out. When a pixel reads the probes around it, it compares its distance to each probe with the distances that the probe measured. This keeps light from leaking through walls.
+Each frame updates 2,720 probes with 64 rays each. The probes that have just come into the grids go first, and the others take turns. A probe inside a wall or the ground is left out. When a pixel reads the probes around it, it compares its distance to each probe with the distances that the probe measured. A probe behind the plane of the surface gives it nothing, however thin the wall between them is. This keeps light from leaking through walls.
 
 Fog and smoke read the probes too, so bounced light also shows in the air.
 
@@ -45,7 +45,7 @@ A cell exists only where a ray that matters to the picture has met a surface. Th
 The probes cannot show detail that is finer than their spacing, such as the darkness under a table. At the qualities called **Pixels' rays**, the visible surfaces send rays of their own. The gather works in four steps:
 
 1. One pixel of each block sends a ray. Where a small bright place gives much of the light, such as a patch of sun on a wall, later rays are aimed at it more often.
-2. The cache gives the bounced light where the ray ends. A light sample with a shadow ray gives the direct light there.
+2. The cache gives the bounced light where the ray ends. A light sample with a shadow ray gives the direct light there. The hit throws that light back as its own material does, so a polished table does not light the walls around it evenly.
 3. The renderer's denoiser averages the result over up to 32 frames and over neighbouring pixels.
 4. A search in the depth buffer adds the shading of creases that are smaller than a block.
 

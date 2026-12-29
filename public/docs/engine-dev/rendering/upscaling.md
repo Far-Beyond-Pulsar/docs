@@ -46,6 +46,7 @@ The render resolution does not belong to the upscaler. `helio_settings::upscale`
 | Automatic | 67 %, the same as Balanced |
 | Off | **Render Scale**, 75 % by default, stretched without an upscaler |
 | Dynamic | Between 50 % and 100 %, chosen while the game runs |
+| Ultra Performance | 33 % |
 | Performance | 50 % |
 | Balanced | 67 % |
 | Quality | 75 % |
