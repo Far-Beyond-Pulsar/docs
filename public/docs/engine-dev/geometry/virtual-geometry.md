@@ -123,7 +123,7 @@ A cell stands for the surface inside one cube of space. It is a single vertex: t
 
 The kept share also depends on how far the leaf of the cell is turned to the eye (`vg_cell_seen`). A flat leaf that faces the eye shows its whole area, and a leaf seen on edge shows nothing. The average over all directions is one half. A cell therefore keeps up to twice its cover when its leaf faces the eye, and none of it when the leaf is on edge. A cell that is more than half full has less room to gain, so it also loses less. A full cell stays full from every side.
 
-Without this rule, leaves on edge would count as much as leaves that face the eye, and the crown would be lit wrongly. The effect is largest when the sun is low and stands behind the tree. The table shows the mean direct light on a fir that is 60 pixels tall, before shadows, as a share of the light on a surface that faces the sun.
+Without this rule, leaves on edge would count as much as leaves that face the eye, and the crown would be lit wrongly. The effect is largest when the sun stands behind the tree. The table shows the mean direct light on a fir that is 60 pixels tall, before shadows, as a share of the light on a surface that faces the sun. The sun is 46 degrees high.
 
 | Position of the sun | All triangles | Cells without the rule | Cells |
 |---|---|---|---|
