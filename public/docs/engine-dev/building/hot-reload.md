@@ -2,6 +2,7 @@
 title: "Hot reload of a game's Rust code"
 description: "How to change a game's Rust code while the game is running, and how patches are built."
 order: 4
+lastUpdated: "2026-12-29"
 ---
 
 **Hot reload** lets you change a game's Rust code while the game runs. A game started with Build & Run can be set up so that you save a file in `src/`, and about two seconds later the running game does the new thing, with every object where it was. This is a switch in the build configuration ("Hot reload"), off by default. A **Shipping** build never has it.
@@ -9,6 +10,14 @@ order: 4
 This page is the technical description. For how to use it, with screenshots, see [Hot reload of your game code](/docs/guides/game-dev/hot-reload).
 
 This page covers only games made by Build & Run. Play in Editor loads the game's library into the editor, which is a different mechanism described in [Building a game](/docs/engine-dev/building/game-build). Changing the engine's own code while the editor runs is a third mechanism, described in [Live edits of the engine](/docs/engine-dev/building/live-edit).
+
+## An example
+
+The game runs, and a door opens too slowly. In `src/door.rs` you change `speed: 1.0` to `speed: 3.0` inside the function `open`, and save. Two seconds later you press the key again, and the door is fast. The player still stands where they stood. Only the function was replaced.
+
+Now you add a field `locked: bool` to the door. This cannot be done in the same way. Each door in memory has the old shape, without room for the new field. So the engine saves the game, ends it, starts the new version and loads the save. You see a short black screen, and then the player stands at the same place, with doors that have the new field.
+
+The two cases are called a patch and a new start.
 
 ## What happens to an edit
 

@@ -2,13 +2,21 @@
 title: "Texture and buffer compression"
 description: "The rules for compressing textures and packing GPU buffers, what exists today and why neural texture compression is not built."
 order: 53
+lastUpdated: "2026-12-29"
 ---
+
+Video memory is the first thing that a large level runs out of. A single texture of 2048 by 2048 texels takes 16 MiB when each texel is stored as four plain bytes. A material often has three such textures, and a level has hundreds of materials. Stored in the block format **BC7**, the same texture takes 4 MiB, and the graphics card reads it just as fast, because it decodes the format in hardware.
+
+So why not compress everything? Because somebody has to undo it. The card decodes texture formats by itself. For any other data the shader has to do it, and then every shader that reads the data must know the trick. If one of them does not, it reads nonsense. Two examples show the two sides:
+
+- **A texture in BC7.** The shader asks for a colour and gets a colour. It does not know that the texture is compressed. This is safe.
+- **A mesh vertex with its normal packed into fewer bits.** The shader reads a number that is not a normal yet and has to unpack it. This is safe only if everyone who reads vertices uses the same unpack function.
 
 This page sets out what may be compressed in GPU data, who is allowed to do it, what is compressed today and what has been proposed but not built.
 
 ## The rules
 
-These are firm project rules.
+These are firm project rules. In one sentence each: whoever owns a buffer may pack it and must supply the function that unpacks it, and a texture may use any format as long as a shader cannot tell.
 
 For **buffers**:
 

@@ -2,9 +2,19 @@
 title: "Foliage lighting and shadows"
 description: "Sun shadows of stored plants, canopy sky occlusion, leaf transmission, tint and ground conforming."
 order: 58
+lastUpdated: "2026-12-29"
 ---
 
 Stored plants have no entity, so their lighting inputs are offered to other plugins through contracts. This page lists what is there and its limits. See also [Stored foliage rendering](/docs/engine-dev/geometry/stored-foliage-rendering) and [Impostor shadows](/docs/engine-dev/geometry/impostor-shadows).
+
+For a mesh object, the renderer finds out by itself what shades it and what it shades. A stored tree is only a line in a file that the GPU reads, so nothing finds it. Each effect of light therefore needs its own way to ask for the plants. Stand on a forest floor and look around, and you need all of these:
+
+| What you see | How the plants take part | Section |
+|---|---|---|
+| Patches of sun and shade on the ground | Each tree casts the shadow of its impostor | [Sun shadows](#sun-shadows-of-stored-plants) |
+| The floor is darker than the meadow outside, also where no shadow falls | Boxes that describe the crowns block part of the sky | [Canopy volumes](#canopy-volumes-and-sky-occlusion) |
+| The trees in the mirror of a pond | Rays meet three crossed cards for each tree | [Reflections and bounced light](#plants-in-reflections-and-bounced-light) |
+| Leaves against the sun glow | Leaves let light through | [Leaves and grass](#leaves-and-grass) |
 
 ## Sun shadows of stored plants
 
@@ -13,7 +23,7 @@ Two paths exist, and a plant must never be counted twice on the same surface.
 - **Shadow maps** (`StoredShadowSource`, offered through `ShadowCasterSource`). For each static sun face the drawer asks each source for plants. A compute pass lists the cells and plants the face's frustum reaches, expands them (one depth band, no thinning) into impostor rows, and they are drawn inside the face's own depth pass, marched along the light. Buffers hold one face at a time, so memory does not grow with the number of faces. Rows grow to what the busiest face needed, up to the budget; plants past it are dropped and counted. `revision()` tells the drawer when cached faces must be redrawn.
 - **Traced** (`stored_traced.wgsl`, through `TracedCasterSource`). On frames when the tracer's grid is rebuilt (the eye moved 512 m, or the sun, plants or atlases changed), it adds the plants of its window as placed casters. Nothing is done on other frames.
 
-`stored_sun_shadows` decides: when the sun's surfaces are traced, stored plants are not also drawn into the maps unless `stored_traced_in_maps` (on) asks for it. Rays shadow surfaces while fog, lens flare and transparency still read the maps, so putting plants into both gives fog shafts through forests without shading surfaces twice.
+Which of the two is used follows from the settings in the table below. When the sun's surfaces are traced, stored plants are not also drawn into the maps unless `stored_traced_in_maps` (on) asks for it. Rays shadow surfaces while fog, lens flare and transparency still read the maps, so putting plants into both gives fog shafts through forests without shading surfaces twice.
 
 | Key | Default | Meaning |
 |---|---|---|

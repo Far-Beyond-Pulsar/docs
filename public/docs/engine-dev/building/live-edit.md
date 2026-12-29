@@ -2,11 +2,14 @@
 title: "Live edits of the engine"
 description: "How to change the engine's own code while the editor is running."
 order: 5
+lastUpdated: "2026-12-29"
 ---
 
 **Live edits** let you change the engine's own code while the editor runs. The command `just live --project-path <project>` builds the editor, starts it and keeps watching the Rust source of every crate in your checkout: core, editor, plugins and Helio. When you save a file, the running editor does the new thing, with its project, camera and selection where they were. Only the edited crate is compiled, and only the functions that changed are replaced.
 
 This page covers hot reload of the editor and engine. This is a developer's tool (`tools/live_edit`). Nothing that patches code is inside the editor or a packaged game: the tool changes the editor's memory from outside, as a debugger does. Shader edits do not need it, because the editor reloads WGSL by itself. A game's own Rust code has a separate mechanism, [hot reload](/docs/engine-dev/building/hot-reload).
+
+For example, you look for the right width of a panel. Without live edits you change a number, build for two minutes, start the editor, open the project, open the panel, look, and change the number again. With live edits you save the file and look.
 
 ## What happens to an edit
 

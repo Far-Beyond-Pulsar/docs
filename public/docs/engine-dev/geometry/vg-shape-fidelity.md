@@ -2,11 +2,22 @@
 title: "VG shape fidelity"
 description: "Measurements of how closely a simplified virtual-geometry mesh matches the original."
 order: 2
+lastUpdated: "2026-12-29"
 ---
 
 **Virtual geometry** (VG) draws a mesh as many small clusters of triangles and picks, for each part of the screen, a level of detail simple enough to be cheap but close enough that you cannot tell. This works only if the simplified versions really do look like the original. This page records how that is measured, what the measurements show, how the builder handles meshes that are hard to simplify, and which ideas were tried and rejected.
 
 A few terms are used throughout. **Cooking** is preparing a mesh for virtual geometry. The result is a **DAG** of clusters (a directed graph of coarser and finer groups), and a **cut** through it is the set of clusters drawn for one view. **Error** is how far a simplified surface differs from the original, usually expressed in pixels on screen.
+
+## What can go wrong when a mesh is simplified
+
+Three examples show why this needs measuring and why no single number is enough.
+
+- **A fern.** Its fronds are thin. Remove a triangle and a frond is gone. From far away the fern then covers less of the screen than it should and fades out as you walk away. What to measure: the **covered area**.
+- **A rock from a photo scan.** Its shape survives simplification well, but its texture is cut into thousands of small charts. A large triangle across several charts shows colours that belong elsewhere, as dark red specks. What to measure: the **colour difference**.
+- **A statue.** If the outline moves by several pixels when the level changes, you see it pop. What to measure: the **overlap of the outlines**.
+
+For each of them there is also the question of how much is too much. The page answers it by comparing with a tiny movement of the camera. If moving the camera by half a pixel changes the picture more than the simplification does, nobody can see the simplification.
 
 ## How it is measured
 
@@ -18,7 +29,7 @@ The diagnostics `cpu_ab_real_meshes` (run with `VGFIX_MESHES="name=path.mesh;...
 
 ## Cook revision 19
 
-The measurements describe cook revision 19 (`COOK_REVISION` in `vg/build/src/lib.rs`). The meshes plugin has since moved to revision 20, so measure again before relying on the figures. In this revision `simplify.rs` simplifies each small piece by itself, without merging cards, and `thin.rs` leaves pieces out only once they are about a pixel wide at the level's error.
+The measurements describe cook revision 19 (`COOK_REVISION` in `vg/build/src/lib.rs`). The meshes plugin has since moved to revision 22, so measure again before relying on the figures. In this revision `simplify.rs` simplifies each small piece by itself, without merging cards, and `thin.rs` leaves pieces out only once they are about a pixel wide at the level's error.
 
 The next table shows a test of the benchmark aspen trees with their leaf texture (`cpu_textures_real_meshes`, 1440 × 1080, 1.33 pixel error). It gives the colour difference between the cut and the full mesh on a scale of 0 to 255, as the mean and the 99th percentile, over the meshes aspen_A to aspen_D.
 

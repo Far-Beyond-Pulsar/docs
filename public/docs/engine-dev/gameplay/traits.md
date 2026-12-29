@@ -2,31 +2,22 @@
 title: "Traits"
 description: "This page explains traits, the named contracts that define what a class can be, and the gameplay roles built on them."
 order: 2
+lastUpdated: "2026-12-29"
 ---
 
 Gameplay code often needs to talk to objects without knowing what they are. A rule might say "tell the game mode the game has started", or "ask this thing to take damage", without caring whether it is a Blueprint or a native component. **Traits** make this possible, and they are also how the engine gives gameplay **roles** (such as game mode or player controller) to classes. This page explains what a trait is, how the engine finds who implements it, how roles work and what happens when a level plays. It is useful for anyone writing gameplay classes, plugins that add traits or the engine code behind them.
 
 A **trait** is a named contract: a set of methods that an implementer promises to provide. Traits are data that is independent of any programming language, stored in `*.trait.json` files. A project has its own traits, and the engine and enabled plugins serve their traits read-only into every project. Implementers come from registered **sources**: Blueprints (registered by the Blueprint plugin), native components (found through reflection) and any other kind that a plugin adds. The project's **trait index** answers the question "who implements this?". The crate `pulsar_traits` is the single owner of all of this.
 
-## The pieces
+## Damage without knowing the target
 
-| Piece | Where it is | What it is |
-|---|---|---|
-| Trait asset | `ui_types_common::TraitAsset` (`types.rs`), edited by the `pulsar.trait_editor` plugin in `plugins/vendor/trait_editor` | A `.trait.json` file with `id`, `name`, `methods`, `supertraits` and `meta` (`contractVersion`) |
-| Records | `pulsar_traits::records` (`TraitRecord`) | A tolerant parse of a trait asset that needs no `ui_types_common`, so it is safe at run time |
-| Engine traits | `pulsar_traits::builtin`, with files in `crates/core/pulsar_traits/content/traits/` | `IntoGraph`, the four role traits and the game instance trait |
-| `TraitDb` | `pulsar_traits::db` | The resolved in-memory model: maps, supertrait closure, effective implementers and each implementer's source kind |
-| Sources | `pulsar_traits::sources` | `TraitImplementerSource`, `Binding` (how the runtime reaches an implementer), and `NativeTraitImpl` with `implements!` for native components |
-| Index | `pulsar_traits::TraitIndex` (`index.rs`) | The project's one index over every source and mounted trait, stored in `.pulsar/trait_index.json` (schema 3), with incremental `update_path` |
-| Conformance | `pulsar_traits::conformance` | Checks that an implementer provides the methods of the traits it declares |
-| Roles | `pulsar_traits::roles` | `RoleRegistration`, `RoleSelection` (from level to paths) and `WorldRoles` (resolved and checked, plus the level's settings) |
-| Blueprint source | `plugins/vendor/blueprint_editor/src/features/traits/source.rs` | Which files are Blueprints, what they declare and provide, and `check_blueprint`; registered by the plugin's root |
-| Reflection | `pulsar_reflection::trait_registry` (`TRAIT_REGISTRY`) | A published, language-independent snapshot for each project |
-| Plugin API | `plugin_editor_api::ProjectTraits` | `traits()`, `implementers(trait)`, `traits_of(asset)`, `implements` and `to_json` |
-| Blueprint editor | `plugins/vendor/blueprint_editor/src/features/traits/` | The trait panel, trait events in the Add menu and conformance checks at compile and preflight |
-| Runtime | `pulsar_game` (`roles.rs`, `scripting/driver/roles.rs`, `scripting/traits.rs`) | Spawns the selected role classes as session entities, answers "does this entity implement trait X", dispatches trait methods to script handlers and native component methods (`RuntimeTraits`, the one dispatcher) and publishes the role lifecycle on the event hub |
+A fire hurts whatever stands in it: the player, a wooden crate, a mechanical door. Without traits the fire's script needs to know all three, and a fourth kind of object means changing the fire.
 
-The engine traits are provided into every project at `plugins/Pulsar/traits/`, the engine's plugin folder. A stored reference of the form `plugins/pulsar/traits/...` still resolves.
+With a trait it works the other way round. You make a trait `Burnable` with one method, `on_burn(amount)`. The player's Blueprint declares the trait and gets the event node `On Player.on_burn`, where it lowers its health. The crate declares it too and turns black. The door does not. The fire calls "Call on_burn" on everything that it touches. Those that have the trait answer, and the door is left alone. The fire never learns what it burnt.
+
+**Roles** use the same idea for a level. The engine wants to say "the game has started" to the class that holds the rules, and it cannot know which class that is in your project. So it defines the trait `GameMode` with the method `on_game_start`, and World Settings lets you pick any class that has the trait. When the level starts, the engine makes an object of this class and calls the method.
+
+The rest of the page answers three questions about this: who has a trait (the index), does the class really have the methods (conformance), and in what order things are called when a level plays.
 
 ## Identity comes from ids, not paths
 
@@ -225,6 +216,26 @@ Players over the network are seated in the same way as the local one (`scripting
 ### Still missing
 
 There is no control link between the controller and character beyond the events above (the controller cannot yet issue movement), there is only one player per machine, actor references are plain integers, and the view target has no per-output ownership, blending or script nodes.
+
+## The pieces
+
+| Piece | Where it is | What it is |
+|---|---|---|
+| Trait asset | `ui_types_common::TraitAsset` (`types.rs`), edited by the `pulsar.trait_editor` plugin in `plugins/vendor/trait_editor` | A `.trait.json` file with `id`, `name`, `methods`, `supertraits` and `meta` (`contractVersion`) |
+| Records | `pulsar_traits::records` (`TraitRecord`) | A tolerant parse of a trait asset that needs no `ui_types_common`, so it is safe at run time |
+| Engine traits | `pulsar_traits::builtin`, with files in `crates/core/pulsar_traits/content/traits/` | `IntoGraph`, the four role traits and the game instance trait |
+| `TraitDb` | `pulsar_traits::db` | The resolved in-memory model: maps, supertrait closure, effective implementers and each implementer's source kind |
+| Sources | `pulsar_traits::sources` | `TraitImplementerSource`, `Binding` (how the runtime reaches an implementer), and `NativeTraitImpl` with `implements!` for native components |
+| Index | `pulsar_traits::TraitIndex` (`index.rs`) | The project's one index over every source and mounted trait, stored in `.pulsar/trait_index.json` (schema 3), with incremental `update_path` |
+| Conformance | `pulsar_traits::conformance` | Checks that an implementer provides the methods of the traits it declares |
+| Roles | `pulsar_traits::roles` | `RoleRegistration`, `RoleSelection` (from level to paths) and `WorldRoles` (resolved and checked, plus the level's settings) |
+| Blueprint source | `plugins/vendor/blueprint_editor/src/features/traits/source.rs` | Which files are Blueprints, what they declare and provide, and `check_blueprint`; registered by the plugin's root |
+| Reflection | `pulsar_reflection::trait_registry` (`TRAIT_REGISTRY`) | A published, language-independent snapshot for each project |
+| Plugin API | `plugin_editor_api::ProjectTraits` | `traits()`, `implementers(trait)`, `traits_of(asset)`, `implements` and `to_json` |
+| Blueprint editor | `plugins/vendor/blueprint_editor/src/features/traits/` | The trait panel, trait events in the Add menu and conformance checks at compile and preflight |
+| Runtime | `pulsar_game` (`roles.rs`, `scripting/driver/roles.rs`, `scripting/traits.rs`) | Spawns the selected role classes as session entities, answers "does this entity implement trait X", dispatches trait methods to script handlers and native component methods (`RuntimeTraits`, the one dispatcher) and publishes the role lifecycle on the event hub |
+
+The engine traits are provided into every project at `plugins/Pulsar/traits/`, the engine's plugin folder. A stored reference of the form `plugins/pulsar/traits/...` still resolves.
 
 ## Known limits
 

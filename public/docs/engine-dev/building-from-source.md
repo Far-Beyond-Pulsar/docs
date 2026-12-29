@@ -1,25 +1,74 @@
 ---
 title: Building Pulsar from Source
-description: Build and launch the development editor using the engine repository's Just commands.
+description: Get the engine's code, install what it needs, and build and launch the development editor.
 order: 1
 icon: Terminal
+lastUpdated: "2026-12-29"
 ---
 
-This page shows contributors how to compile Pulsar and start the development editor. You need it if you want to change the engine itself, as opposed to using a released copy to make a game.
+This page takes you from an empty folder to an editor that you compiled yourself. You need it if you want to change the engine. To make a game, a released copy from [Pulsar Hub](../getting-started/index) is enough.
+
+There are three steps: get the code, install the tools and build. Plan some time and space for the last one. The first build compiles the whole engine and takes long, and the build folder `target` grows to tens of gigabytes. Later builds compile only what changed.
+
+![The level editor after it has started with a project open](/docs/assets/editor-tour/01-overview.png)
+
+*The editor after a successful build and launch.*
 
 ## What you need
 
-You will need a checkout of the [Pulsar-Native repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), the Rust toolchain and [Just](https://github.com/casey/just), which is a command runner that reads recipes from a file called `justfile`. The engine repository keeps its plugins in git submodules, so make sure those submodules are present in your checkout.
+These tools are the same on every system:
+
+- **Git**, to download the code.
+- **The Rust toolchain**, installed with [rustup](https://rustup.rs). You do not choose a version. The repository names the one it needs in `rust-toolchain.toml`, and rustup installs it the first time you build.
+- **[Just](https://github.com/casey/just)**, a command runner. It reads short commands, called **recipes**, from a file named `justfile`. A recipe such as `just build` stands for a longer command that you would otherwise have to remember.
+
+Each system also needs a few things of its own.
+
+### Windows
+
+Install the C++ build tools of Visual Studio, which contain the linker that Rust uses. Then install Just and PowerShell 7, in which the recipes run:
+
+```powershell
+winget install Casey.Just Microsoft.PowerShell
+```
+
+### Linux
+
+These commands are for Ubuntu 24.04. Install Just, get the code as the next section shows, and run this from its folder:
+
+```bash
+bash scripts/install-linux-deps
+sudo apt install -y pkg-config libasound2-dev libudev-dev libclang-dev cmake
+```
+
+### macOS
+
+Install the Xcode command line tools and then the rest with Homebrew:
+
+```bash
+brew install just cmake pkg-config
+```
+
+## Get the code
+
+The plugins and the renderer of the engine are repositories of their own. The engine repository, [Pulsar-Native](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), points to them as git **submodules**, which are repositories inside a repository. Download everything at once:
+
+```bash
+git clone --recursive https://github.com/Far-Beyond-Pulsar/Pulsar-Native
+cd Pulsar-Native
+```
+
+Without `--recursive` the plugin folders stay empty and the build stops at once, because it cannot find them. If that happened, or if a later `git pull` moved a submodule, fetch what is missing:
+
+```bash
+just submodule-init
+```
 
 Run all of the following commands from the root of the engine repository.
 
 ## Build and launch
 
 To build the editor, run:
-
-![The level editor after it has started with a project open](/docs/assets/editor-tour/01-overview.png)
-
-*The editor after a successful build and launch.*
 
 ```bash
 just build
@@ -33,9 +82,11 @@ just run --project-path "/path/to/MyGame"
 
 The `run` recipe first builds the engine libraries that the editor requires, sets the paths where they can be found and then starts the editor with the arguments you supplied.
 
+If you have no project yet, the repository contains some in `assets/examples`. Give the folder of one of them as the path.
+
 ## Build plugins
 
-To make a release build of the editor together with its plugins, run:
+Lights, meshes, physics and everything else that you can put into a level come from plugins. A released editor loads each one from a library file. To make a release build of the editor together with its plugins, run:
 
 ```bash
 just plugins
@@ -43,6 +94,34 @@ just plugins
 
 The plugin builder places the editor's plugin libraries in `plugins/editor`, and places the shared libraries beside the release executable in the build output.
 
-Keep the editor and its matching plugin libraries together. If you build the editor separately with different Cargo features, the libraries may no longer be compatible with it.
+Keep the editor and its matching plugin libraries together. If you build the editor separately with different Cargo features, the libraries may no longer be compatible with it. After `just plugins`, start the program that it built, `target/release/pulsar_engine`, from the root of the repository. A plain `cargo run` builds the editor again with another set of features.
+
+### One program without plugin libraries
+
+You can also build all plugins into the editor itself. There are then no library files that could be out of step, which is practical while you change a plugin and the editor together:
+
+```bash
+just build-linked
+just run-linked --project-path "/path/to/MyGame"
+```
+
+## Which command to use
+
+The table sums up the choices.
+
+| You want to | Command |
+|---|---|
+| Check that a change compiles | `just check` |
+| Build the editor | `just build` |
+| Build it and open a project | `just run --project-path <folder>` |
+| Build a release editor with its plugin libraries | `just plugins` |
+| Build and run one program that contains every plugin | `just run-linked --project-path <folder>` |
+| Change the engine's code while the editor runs ([Live edits](./building/live-edit)) | `just live --project-path <folder>` |
 
 For the exact commands and any platform-specific behaviour, read the repository's [justfile](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/justfile). The [Architecture](./architecture) page explains how plugins fit into the editor.
+
+## If something goes wrong
+
+- **Cargo says that it cannot find a crate or a `Cargo.toml` under `plugins/vendor`.** The submodules are missing. Run `just submodule-init`.
+- **The disk is full.** `just disk` shows where the space went, and `just clean-stale` lists old build files that can go. Add `--apply` to remove them. [Build lessons](./building/build-lessons) explains why they pile up.
+- **The editor starts without some tools or components.** Its plugin libraries do not match it. Run `just plugins` again, or use the linked build.

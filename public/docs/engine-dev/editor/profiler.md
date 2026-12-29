@@ -2,6 +2,7 @@
 title: "The profiler"
 description: "Pulsar's single profiler for the editor, games and VR, and how to use Tracy alongside it."
 order: 10
+lastUpdated: "2026-12-29"
 ---
 
 A profiler records how long the parts of a program take, so that you can find out what makes it slow. Pulsar has one profiler for every kind of profiling: the editor, a running game and VR. It records events with the `profiling` library (Pulsar-Profiling, in `crates/external/pulsar-profiling`), stores them with `profiling_store` (in the same submodule) and shows them in the `ui_flamegraph` window.
@@ -12,68 +13,21 @@ A profiler records how long the parts of a program take, so that you can find ou
 
 The design follows an approved mockup of a "combined profiler". It has a strip of frames, lanes of activity, memory counters, arrows that show synchronisation, details for a frame, span or memory, and tabs of analysis.
 
-This page explains the performance budgets the profiler is held to, how data flows from the code being measured to the screen, how to read what you see, and what has not yet been verified.
+This page starts with one slow frame and how to find its cause. It then explains how data flows from the code being measured to the screen, what each view shows, the performance budgets the profiler is held to, and what has not yet been verified.
 
-## Budgets
+## Find out why a frame was slow
 
-The profiler is expected to handle recordings of many gigabytes, so it has explicit limits that were set before the large test runs. They are measured on the development machine (32 threads, 62 GiB of RAM, an NVMe drive and an RTX 4090), and the `bench` example of `profiling_store` reproduces the measurements (see [Benchmarking](#benchmarking-and-running-the-window-alone)).
+The game runs well, but it stutters when a wave of enemies appears. This is how you find the cause.
 
-| What is measured | Budget |
-|---|---|
-| Writer throughput on one core | At least 2 million events per second |
-| Memory used by the recorder, for a recording of any length | At most 200 MiB |
-| Cost of one scope on the instrumented thread | No worse than before, and at most 5 ns when recording is off |
-| File size | At most 32 bytes per event |
-| Time to open a recording of 5 GiB or more, up to the first picture | At most 500 ms, with nothing read on the user interface thread |
-| Data work per frame while panning or zooming, from data in memory | At most 4 ms at the 95th percentile |
-| Time for a view that needs new data to be complete | At most 100 ms at the 95th percentile, with a coarser picture meanwhile |
-| Private memory of the viewer, for any file size | At most 600 MiB, with a cache budget of 256 MiB |
-| Time to aggregate the whole recording (the Functions tab) | At most 2 s per 100 million events, and cancellation within 50 ms |
-| Number of drawn shapes | Bounded by the number of pixels, never by the number of events |
-| Lost data | Counted and drawn, and never shown as a gap or as "no change" |
+1. **Record.** Open the profiler, choose the running game and click **Record**. Let a wave appear, then stop the recording. Ten seconds are enough.
+2. **Look at the strip at the top.** Each column is a frame, and its height is the time that the frame took. Most frames took 7 ms. One took 60 ms and stands out. Click it, or click **Next spike**.
+3. **Look at the lanes below.** Each lane is a thread or the GPU, and each block is a **scope**, a piece of code with a name and a duration. A block that lies under another was called by it. In the slow frame, the GPU lane is short and the game thread is full, so the cause is not the drawing.
+4. **Follow the widest block down.** `tick` is 55 ms wide. Below it, `spawn` takes up nearly all of this, and below that you see `load_sound` forty times.
+5. **Conclude.** Each enemy loads its own sound when it appears. Load the sound once before the wave, record again and compare.
 
-A **scope** is a timed stretch of code, the basic thing a profiler records.
+Step 3 matters most, and it is the step that people skip. A frame waits for the slower of CPU and GPU. If the GPU takes 6 ms and the game thread 55, then a lower resolution changes nothing.
 
-## Measured results
-
-These measurements were taken on a recording of 300 million events (5.24 GiB) with the operating system's file cache warm. Reading from a cold disk was not measured.
-
-| What | Budget | Measured |
-|---|---|---|
-| Writer throughput | 2 million events/s | 4.80 million/s, including the event generator |
-| Writer private memory | 200 MiB | 49 MiB at peak |
-| File size | 32 bytes/event | 18.8 bytes/event |
-| Open to first picture | 500 ms | 40 ms plus 13 ms for the overview |
-| Pan or zoom from memory, 95th percentile | 4 ms | At most 2.0 ms (maximum 2.5 ms) |
-| New view complete, 95th percentile | 100 ms | At most 15 ms |
-| Viewer private memory | 600 MiB | 190 MiB at peak |
-| Aggregating everything | 6 s at this size | 0.50 to 0.53 s, with cancellation in 0.1 ms |
-| Live recording for 10 s on 4 threads | (none) | 2.57 million scopes/s, 0 dropped, 29 MiB, 12.5 bytes/event, 49% of one core |
-| Cost of a scope | No worse than before | 5.2 ns when off, 206 ns while recording |
-
-The benchmark measures the data work per frame, not the time GPUI (the user interface framework) spends painting.
-
-### Comparison with the previous profiler
-
-The previous profiler, tested with 2.9 million synthetic events, shows why it was replaced. Its in-editor capture kept only 1,000,000 of 2,949,409 events because of a retention limit, while its counter of dropped events read 0. Publishing the live history on each 100 ms collector tick copied the whole history and took up to 315 ms. Recording used 0.78 GiB of memory beyond the events themselves. Saving at the end of a recording (to SQLite, with everything in memory) took 6.0 s, at 0.49 million events per second and 118 bytes per event. Opening a recording took 11.2 s on the user interface thread and left 4.25 GiB in memory, about 1.5 KB per event, which would be roughly 425 GiB at 300 million events. Rebuilding its levels of detail when you zoomed or scrolled took up to 61 ms. It could not open multi-gigabyte recordings at all.
-
-## Benchmarking and running the window alone
-
-The `bench` example of `profiling_store` has these modes: `generate <file> <millions>`, `view <file>`, `record <file> <seconds>` and `import <old.db>`.
-
-The `profiler_window` example of `ui_flamegraph` opens the real profiler window without the editor. The `PROFILER_SCRIPT` variable drives it and saves pictures (see its documentation). The example and the benchmark load the `profiling_impl` library, which must be built with the same package and feature selection. Do not give `ui_flamegraph` a development dependency on `gpui-ce/test-support`: it makes every input event draw the window immediately, so the standalone window then shows a lag that the editor does not have.
-
-The benchmark covers data work only. It did not reveal what once made the timeline slow on screen, which was the cost of painting it through ordinary user interface elements (see [How the timeline is drawn](#how-the-timeline-is-drawn)).
-
-## Not yet verified
-
-- The timeline drawn by the GPU has only been compiled. Its shader test and the other tests added with it have not been run, and it has not been seen on screen or timed.
-- Frame bounds that include GPU parts, GPU labels per frame and the dimming by ownership are unit tested, but no recording containing them has been viewed on screen.
-- GPU clock calibration has not been verified on a device created through OpenXR.
-- The profiler has not been verified inside the running editor; it was checked in the standalone window.
-- Recording a separate game process from the window has not been verified.
-- Data from a real headset (frames, eye lanes, the refresh lane and `XrTime` conversion) and video memory capture in a real editor session have not been verified.
-- Cold-disk open times, Linux and macOS have not been checked.
+The guide [Profiling and problems](/docs/guides/game-dev/profiling-and-problems) goes through such a case with screenshots. The rest of this page is for people who work on the profiler, or who want to know exactly what a number means.
 
 ## How data flows
 
@@ -284,3 +238,64 @@ The feature is off by default and then costs nothing. It also turns on the inter
 Setting `WGPUI_RENDER_STATS=1` prints the interface's timings once a second under names that match those scopes (`frame: layout` corresponds to `wgpui: layout`). If the two disagree, look for extra frames between the printouts first.
 
 The Profiler tab of the Inspector is a separate tool. It records the interface's own frames, with the editor's `pulsar: HelioRenderer::*` scopes on the same timeline and a Diagnostics tab for resizes and invalidations.
+
+## Budgets
+
+The profiler is expected to handle recordings of many gigabytes, so it has explicit limits that were set before the large test runs. They are measured on the development machine (32 threads, 62 GiB of RAM, an NVMe drive and an RTX 4090), and the `bench` example of `profiling_store` reproduces the measurements (see [Benchmarking](#benchmarking-and-running-the-window-alone)).
+
+| What is measured | Budget |
+|---|---|
+| Writer throughput on one core | At least 2 million events per second |
+| Memory used by the recorder, for a recording of any length | At most 200 MiB |
+| Cost of one scope on the instrumented thread | No worse than before, and at most 5 ns when recording is off |
+| File size | At most 32 bytes per event |
+| Time to open a recording of 5 GiB or more, up to the first picture | At most 500 ms, with nothing read on the user interface thread |
+| Data work per frame while panning or zooming, from data in memory | At most 4 ms at the 95th percentile |
+| Time for a view that needs new data to be complete | At most 100 ms at the 95th percentile, with a coarser picture meanwhile |
+| Private memory of the viewer, for any file size | At most 600 MiB, with a cache budget of 256 MiB |
+| Time to aggregate the whole recording (the Functions tab) | At most 2 s per 100 million events, and cancellation within 50 ms |
+| Number of drawn shapes | Bounded by the number of pixels, never by the number of events |
+| Lost data | Counted and drawn, and never shown as a gap or as "no change" |
+
+A **scope** is a timed stretch of code, the basic thing a profiler records.
+
+## Measured results
+
+These measurements were taken on a recording of 300 million events (5.24 GiB) with the operating system's file cache warm. Reading from a cold disk was not measured.
+
+| What | Budget | Measured |
+|---|---|---|
+| Writer throughput | 2 million events/s | 4.80 million/s, including the event generator |
+| Writer private memory | 200 MiB | 49 MiB at peak |
+| File size | 32 bytes/event | 18.8 bytes/event |
+| Open to first picture | 500 ms | 40 ms plus 13 ms for the overview |
+| Pan or zoom from memory, 95th percentile | 4 ms | At most 2.0 ms (maximum 2.5 ms) |
+| New view complete, 95th percentile | 100 ms | At most 15 ms |
+| Viewer private memory | 600 MiB | 190 MiB at peak |
+| Aggregating everything | 6 s at this size | 0.50 to 0.53 s, with cancellation in 0.1 ms |
+| Live recording for 10 s on 4 threads | (none) | 2.57 million scopes/s, 0 dropped, 29 MiB, 12.5 bytes/event, 49% of one core |
+| Cost of a scope | No worse than before | 5.2 ns when off, 206 ns while recording |
+
+The benchmark measures the data work per frame, not the time GPUI (the user interface framework) spends painting.
+
+### Comparison with the previous profiler
+
+The previous profiler, tested with 2.9 million synthetic events, shows why it was replaced. Its in-editor capture kept only 1,000,000 of 2,949,409 events because of a retention limit, while its counter of dropped events read 0. Publishing the live history on each 100 ms collector tick copied the whole history and took up to 315 ms. Recording used 0.78 GiB of memory beyond the events themselves. Saving at the end of a recording (to SQLite, with everything in memory) took 6.0 s, at 0.49 million events per second and 118 bytes per event. Opening a recording took 11.2 s on the user interface thread and left 4.25 GiB in memory, about 1.5 KB per event, which would be roughly 425 GiB at 300 million events. Rebuilding its levels of detail when you zoomed or scrolled took up to 61 ms. It could not open multi-gigabyte recordings at all.
+
+## Benchmarking and running the window alone
+
+The `bench` example of `profiling_store` has these modes: `generate <file> <millions>`, `view <file>`, `record <file> <seconds>` and `import <old.db>`.
+
+The `profiler_window` example of `ui_flamegraph` opens the real profiler window without the editor. The `PROFILER_SCRIPT` variable drives it and saves pictures (see its documentation). The example and the benchmark load the `profiling_impl` library, which must be built with the same package and feature selection. Do not give `ui_flamegraph` a development dependency on `gpui-ce/test-support`: it makes every input event draw the window immediately, so the standalone window then shows a lag that the editor does not have.
+
+The benchmark covers data work only. It did not reveal what once made the timeline slow on screen, which was the cost of painting it through ordinary user interface elements (see [How the timeline is drawn](#how-the-timeline-is-drawn)).
+
+## Not yet verified
+
+- The timeline drawn by the GPU has only been compiled. Its shader test and the other tests added with it have not been run, and it has not been seen on screen or timed.
+- Frame bounds that include GPU parts, GPU labels per frame and the dimming by ownership are unit tested, but no recording containing them has been viewed on screen.
+- GPU clock calibration has not been verified on a device created through OpenXR.
+- The profiler has not been verified inside the running editor; it was checked in the standalone window.
+- Recording a separate game process from the window has not been verified.
+- Data from a real headset (frames, eye lanes, the refresh lane and `XrTime` conversion) and video memory capture in a real editor session have not been verified.
+- Cold-disk open times, Linux and macOS have not been checked.

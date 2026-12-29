@@ -2,6 +2,7 @@
 title: "Add a Plugin"
 description: "How to create a project plugin with a descriptor and a root crate, and how to wire it into the engine."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 Almost everything that is a kind of thing in Pulsar is a *plugin*: every object kind, physics, animation, input and the editor tools. A project plugin is a directory under `plugins/vendor/<dir>` with a descriptor file and a *root crate*, which is the one place where the plugin registers what it offers. This page explains how to create one.
@@ -11,6 +12,10 @@ Almost everything that is a kind of thing in Pulsar is a *plugin*: every object 
 *An installed plugin with settings gets its own page under Plugins.*
 
 The full reference is the "Project plugins" section of the [Plugin System](/docs/engine-dev/foundations/plugin-system) page, and a small worked example is `plugins/vendor/fog`. The same page also describes "dynamic editor plugins" (plugins built as separate `cdylib` libraries), which are a different mechanism from the one described here. To create component classes inside your plugin, see [Add a Component](/docs/engine-dev/how-to/add-component).
+
+Before you start, ask whether you need a plugin. A new **kind of thing** needs one, for example ropes or weather. One more property of a lamp does not: it belongs to the lights plugin. A game's own logic does not either: it goes into the project, as a Blueprint or in `src/`.
+
+The smallest useful plugin has a descriptor, a root crate and one component. The layout below shows everything that a plugin may have. Leave out what you do not need, and add it when you do.
 
 ## The layout of a plugin
 
@@ -114,7 +119,7 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
 }
 ```
 
-A dedicated server that would end up linking drawing code fails the test `plugins/installed/tests/server_build.rs`. A plugin that only displays things should say `client_only` in its descriptor (see "What a dedicated server leaves out" on the [Plugin System](/docs/engine-dev/foundations/plugin-system) page).
+A dedicated server that would end up linking drawing code fails the test `crates/core/pulsar_project/tests/integration/server_build.rs`. A plugin that only displays things should say `client_only` in its descriptor (see "What a dedicated server leaves out" on the [Plugin System](/docs/engine-dev/foundations/plugin-system) page).
 
 ### Registration rules
 

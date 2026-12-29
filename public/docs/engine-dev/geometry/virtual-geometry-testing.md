@@ -2,9 +2,21 @@
 title: "Testing and limits of virtual geometry"
 description: "Debug views, test scenes, measured costs, known problems and rejected approaches for virtual geometry."
 order: 52
+lastUpdated: "2026-12-29"
 ---
 
 This page is for people changing [virtual geometry](/docs/engine-dev/geometry/virtual-geometry). It lists the tools for looking at it, the measurements behind past decisions, what is still wrong and what has already been tried.
+
+## Find the cause of a fault
+
+Most reports begin with "this mesh looks wrong", and the debug views narrow it down. A few examples:
+
+| What you see | Look at | What it tells you |
+|---|---|---|
+| A mesh is coarse although it is close | Page residency (107) | The fine clusters are not loaded. The memory is full or the loading is slow |
+| It is coarse and everything is loaded | Error against tau (109) | The mesh stores a larger error than it has, so the cull thinks that it is good enough |
+| A mesh costs too much | Triangle size (102), triangles per tile (105) | Many triangles smaller than a pixel lie over each other, as in foliage |
+| It is not drawn by virtual geometry at all | The mask (114) | The switch is off, or another renderer of the same world does not support it |
 
 ## Debug views
 

@@ -2,6 +2,7 @@
 title: "Collision sources"
 description: "How the scene's colliders are published so that any effect can read them in the same way."
 order: 6
+lastUpdated: "2026-12-29"
 ---
 
 Several visual effects need to know where the solid objects in a scene are. Smoke has to flow around a wall, and sparks should land on the floor instead of falling through it. Rather than give each effect its own private copy of the colliders, Pulsar publishes them once, in one format that says nothing about what kind of effect will read it. The physics plugin produces this data, and any plugin may consume it. This is called a *contract*: a named, typed piece of data that one side publishes and another reads.
@@ -11,6 +12,8 @@ Several visual effects need to know where the solid objects in a scene are. Smok
 *A cube with a collider, the component that makes it a collision source.*
 
 The collision contract is owned by the frame, not by any plugin. It lives in `helio_frame_api::collision` (`crates/renderer/helio/crates/helio-frame-api/src/collision.rs`), with its shader code in `src/shaders/collision.wgsl`. No plugin owns a separate collider row for its own use.
+
+For example, a smoke effect runs on the graphics card and moves 100,000 small cells of air. For each cell it has to know whether there is a wall. It cannot ask the physics engine, which lives in main memory on another thread. With this contract, the physics plugin writes each collider once into a buffer on the graphics card: "a box, here, this large, turned like this, moving this fast". The smoke reads the buffer. So can sparks, rain or cloth, and physics never learns who reads it.
 
 ## The pieces
 

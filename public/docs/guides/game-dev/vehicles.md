@@ -4,7 +4,7 @@ description: "Build a car from boxes and cylinders, set its controls, drive it a
 category: "game-dev"
 position: 32
 icon: "Car"
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-29"
 ---
 
 # Vehicles
@@ -83,7 +83,12 @@ That mapping gives you the controls below.
 
 ## 6. Add a camera and drive
 
-Add a **CameraComponent** to the car so that the view follows it (see the [racing tutorial](./racing-tutorial)). Save, press **Play in Editor**, click the game view so it takes input, and hold **W**. Press **Esc** to release the mouse.
+Without a camera on the car, the car drives away and you stay behind.
+
+1. Select `car`, press **+** beside **Components** and add a **CameraComponent**.
+2. Set **Arm Length** to 7. The camera then stands 7 m behind the car. At 0 it would be inside it.
+
+Save, press **Play in Editor**, click the game view so it takes input, and hold **W**. Press **Esc** to release the mouse.
 
 ![Driving](/docs/assets/vehicles/07-driving.png)
 

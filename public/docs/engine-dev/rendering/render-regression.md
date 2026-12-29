@@ -2,9 +2,41 @@
 title: "The render regression suite"
 description: "How stored pictures and numbers are used to catch rendering faults on the day they are introduced."
 order: 3
+lastUpdated: "2026-12-29"
 ---
 
 A change to the renderer can break a picture in ways that no unit test notices. The **render regression suite** guards against this. It is a fixed set of rendering cases, each with stored reference images and numbers, and it runs in the gate of every rendering phase (see section 7 of Helio's `docs/architecture/rendering.md`), so that a fault shows up on the day it is introduced. The tool that runs it is `tools/render_regress`, and the cases themselves belong to the plugins. This page explains where the pieces are, how to run the suite, how to read its report, and how to add and update cases.
+
+## One case, from picture to verdict
+
+The case `ray_fog_canopy_shafts` belongs to the fog plugin. It guards the beams of light under a tree canopy. In `regression/cases.toml` it reads like this, shortened:
+
+```toml
+[[case]]
+name = "ray_fog_canopy_shafts"
+exe = "ray_fog_probe"
+package = "fog-examples"
+env = { OUT = "{out}", CASE = "canopy", W = "640", H = "360", FRAMES = "30" }
+
+[[case.metric]]
+type = "image"
+id = "canopy_on"
+frames = "f.png"
+
+[[case.metric]]
+type = "log"
+id = "scatter_mean"
+prefix = "[stats] ray_fog_scatter_mean "
+```
+
+This is what happens when it runs:
+
+1. The tool starts the program `ray_fog_probe`, which draws a small canopy scene at 640 by 360 and writes the picture and some numbers.
+2. It compares the picture with a stored one, and the number `scatter_mean`, the average brightness of the fog, with a stored value of 0.08175.
+3. The number may differ by 0.0016, which is the case's **tolerance**. If it is 0.0820, the case passes. If somebody breaks the shadow lookup and every place in the air is lit, the number jumps, the picture turns into an even veil, and the case fails.
+4. The report shows both pictures and their difference, so that you can see what went wrong.
+
+If you changed the fog on purpose and the new picture is better, the old reference is what is wrong. You then store the new one, which is called **blessing** the case.
 
 ## Where things are
 

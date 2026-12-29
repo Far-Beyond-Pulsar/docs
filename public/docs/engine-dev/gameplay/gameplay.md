@@ -2,11 +2,25 @@
 title: "Gameplay: Build & Run, role spawning, the player character"
 description: "This page explains how a game is built and launched, how a level's roles become actors, how the game instance and level switching work, and how the default player character and input latency behave."
 order: 3
+lastUpdated: "2026-12-29"
 ---
 
 This page follows a game from the editor's Build & Run button to a character walking around in a level. It explains how the editor packages and launches a game, how the gameplay roles that a level names become actors and what their scripts hear, how the game instance persists across levels, how the default player character works, and how long it takes for input to appear on screen. It ends with the problems that are known and not fixed.
 
 Related material is in the [traits page](/docs/engine-dev/gameplay/traits), which covers the role machinery ("What runs when a level plays"), and in the [component lifecycle](/docs/engine-dev/scene-data/component-lifecycle) page and the [MCP](/docs/engine-dev/building/mcp) page, which describes the tools that drive and observe everything here. Measurements of the built game are in [the game performance log](/docs/engine-dev/gameplay/performance).
+
+## From the button to a walking character
+
+You press **Build & Run** in a project with one level. A window opens and a character stands in it. A lot has happened in between, and each step has a section on this page.
+
+1. **The editor writes a Rust project around yours.** Your project has levels, Blueprints and perhaps a `src/` folder. It has no `main` function. The editor generates one ([Build and Run](#build-and-run)).
+2. **It packs the content.** Blueprints are compiled, levels are cooked, and all of it goes into pak files beside the game's executable. A Blueprint that does not compile stops the run here.
+3. **Cargo builds the executable**, if anything changed that it depends on. Content is not part of the executable, so after you move a crate in the level this step is skipped.
+4. **The game starts and loads the level.** The level's settings name a class for each **role**: a Game Mode with the rules, a Game State with the score, a Player Controller and a Player Character. The game creates one object for each ([Roles in a session](#roles-in-a-session)).
+5. **The controller takes over the character.** This is called possession. From now on, input reaches the character's script ([The default player character](#the-default-player-character)).
+6. **You press W.** The key is read, becomes the action Move, moves the character in the next step of the simulation, and shows in the next picture ([Input latency](#input-latency)).
+
+Play in the editor does steps 4 to 6 in the same way, on the level that is open. It is faster because it needs no executable. When something behaves differently between the two, the cause is almost always in steps 1 to 3.
 
 ## Build and Run
 
@@ -121,7 +135,7 @@ On Android and iOS, when the app is suspended, the window drops its surface and 
 
 ### What is not yet verified
 
-An APK produced by this packaging has not yet been installed or started on a device, and there are no touch controls. The Quest package is the flat Android app: there is no VR manifest, and `pulsar_game` has no OpenXR path (the editor's VR runtime depends on the editor's renderer and a desktop device). Desktop folders and Apple apps have not been built or run since they were written, and the Apple paths have never run on a Mac.
+A project was built, installed and started on an Android phone from the editor, and its log arrived. Android then stopped the game because it used too much memory. The Quest package has not been compiled or run in a headset, a desktop folder has been built only on Windows, and the Apple packages have never been built on a Mac. [Platform support](/docs/engine-dev/building/platform-support) keeps the full record for each platform.
 
 ### Logos
 

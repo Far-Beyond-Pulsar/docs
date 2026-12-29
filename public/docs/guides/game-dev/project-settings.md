@@ -4,11 +4,14 @@ description: "Choose what your game starts with and how it renders"
 category: "game-dev"
 position: 23
 icon: "Settings"
+lastUpdated: "2026-12-29"
 ---
 
 # Project settings
 
 Project settings belong to the project and travel with it. They decide which level the game starts in, how the game renders and how each plugin behaves. A **plugin** is an add-on that gives the engine a feature. This page shows how to open the settings, change them and find them.
+
+The setting that every game needs is **Default Level**. A new game does not know which of your levels is the menu and which is the last boss, so you have to tell it where to start. Set it before you build your game for the first time.
 
 ## Open the window
 

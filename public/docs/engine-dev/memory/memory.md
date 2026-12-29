@@ -2,11 +2,24 @@
 title: "Memory: how it is held, bounded and inspected"
 description: "How the engine holds and limits memory for assets, and how to find where it is using it."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 This page explains how Pulsar holds asset data in memory, what limits it and how to find out where memory has gone. It matters to anyone who adds code that loads or keeps large data.
 
 The design exists because of a real failure. A project with a few hundred 4K textures drove the editor to 12 GB, and then 21 GB, of committed memory. The cause was not a leak. Every texture that a material referenced was decoded to full-size RGBA8 (four bytes per pixel, uncompressed) on a loading thread, kept as the asset's data for as long as any component referenced it, and uploaded to the graphics card with no mips (smaller copies of the image) and no size limit. Memory grew with the *number* of assets, not with what was actually in use.
+
+## One photo on its way to the screen
+
+An artist adds a texture, a JPEG of 4096 by 4096 pixels. On disk it might take 5 MB. A graphics card cannot read JPEG, so the picture has to be unpacked. Each pixel then takes 4 bytes, which makes 64 MiB. A hundred such textures need 6.4 GB in main memory and as much again on the graphics card. This is the failure described above.
+
+The way out has three steps:
+
+1. **Compress it for the graphics card.** BC7 needs 1 byte for each pixel, and the card can read it directly. At the default size limit of 2048 pixels the texture takes about 5.3 MiB, its mips included.
+2. **Keep the result on disk.** The compression takes time, so it is done once. The next start reads the finished file.
+3. **Throw away what can be read again.** When the texture is on the graphics card, the copy in main memory is not needed any more. It stays as long as there is room, and goes when something else needs the space. If it is needed again, it is read from disk.
+
+After this, memory no longer grows with the number of textures in the project. It is limited by numbers that you can set. The table shows the places where the texture can be, from slow and large to fast and small.
 
 ## The stages an asset passes through
 

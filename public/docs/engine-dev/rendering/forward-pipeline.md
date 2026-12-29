@@ -2,9 +2,19 @@
 title: "Forward pipeline and pipeline switching"
 description: "What the Forward pipeline does and lacks compared with Deferred, how switching pipelines behaves and how to check it."
 order: 50
+lastUpdated: "2026-12-29"
 ---
 
 A level chooses a render pipeline in World Settings (see [Render pipelines and render graphs](/docs/engine-dev/rendering/render-graph)). The **Deferred** pipeline is the complete one. This page describes what is different about the others, especially **Forward**, and the known weaknesses of switching between them.
+
+The two names describe when a surface is lit.
+
+- **Forward** lights each object while it draws it. The shader that colours a wall also goes through the lights. If a chair is then drawn in front of the wall, that work was wasted.
+- **Deferred** draws all objects first and only writes down what each pixel shows: its colour, direction and roughness. It lights the pixels afterwards, once each. The written-down values are the **G-buffer**.
+
+Deferred needs more memory for these values, and gains something important from them. Every later effect, such as ambient occlusion, bounced light, decals or fog, can ask the G-buffer what is at a pixel. Forward has no such record, and most of what it lacks below follows from this one difference.
+
+Use Forward for a simple scene of static and skeletal meshes on a weak graphics card, where memory bandwidth is what limits you. For everything else use Deferred.
 
 The findings come from a read-only audit of the source made on 24 December 2026. Nothing was built, run or looked at. Items marked "inferred" follow from several pieces of code and need a run to confirm.
 
@@ -14,7 +24,7 @@ The `pulsar.default_pipelines` plugin generates these from the enabled plugins:
 
 | Pipeline | What it runs |
 |---|---|
-| `Deferred` (also the fallback) | Shadows, G-buffer, lighting, GI, sky, fog, post-processing, with an upscaler or FXAA. |
+| `Deferred` | Shadows, G-buffer, lighting, GI, sky, fog, post-processing, with an upscaler or FXAA. |
 | `DeferredFxaa` | Deferred with FXAA in place of temporal anti-aliasing. |
 | `Forward` | Forward-lit opaque geometry without a G-buffer. |
 | `Sprites2D` | A 2D world with no lighting and no tone mapping, used by `.level2d` files. |

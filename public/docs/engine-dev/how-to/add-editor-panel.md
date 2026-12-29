@@ -2,6 +2,7 @@
 title: "Add an Editor Panel"
 description: "How to add user interface to the Pulsar editor, whether a tool window, a file editor or an extension of the level editor."
 order: 5
+lastUpdated: "2026-12-29"
 ---
 
 The Pulsar editor is extended by registering new pieces of interface, not by editing its core. This page explains the three kinds of addition and walks through building a tool window. The interface is built with GPUI, the UI framework the editor uses; see [GPUI Patterns](/docs/engine-dev/how-to/gpui-patterns) for its common idioms.
@@ -82,6 +83,48 @@ impl Render for MyPanel {
 2. **Write the window** in `src/window.rs`:
 
    ```rust
+   use gpui::*;
+   use ui::{v_flex, ActiveTheme, TitleBar};
+
+   // The content: what the tool shows, and the state it needs.
+   pub struct MyToolView {
+       clicks: usize,
+   }
+
+   impl MyToolView {
+       fn new(_window: &mut Window, _cx: &mut Context<Self>) -> Self {
+           Self { clicks: 0 }
+       }
+   }
+
+   impl Render for MyToolView {
+       fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+           div()
+               .id("count")
+               .p_4()
+               .child(format!("Clicked {} times", self.clicks))
+               .on_click(cx.listener(|this, _, _, cx| {
+                   this.clicks += 1;
+                   cx.notify(); // the state changed: draw this view again
+               }))
+       }
+   }
+
+   // The window around it: a title bar and the content.
+   pub struct MyToolWindow {
+       view: Entity<MyToolView>,
+   }
+
+   impl Render for MyToolWindow {
+       fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+           v_flex()
+               .size_full()
+               .bg(cx.theme().background)
+               .child(TitleBar::new().child("My Tool"))
+               .child(div().flex_1().min_h_0().child(self.view.clone()))
+       }
+   }
+
    #[window_manager::register_window]
    impl window_manager::PulsarWindow for MyToolWindow {
        type Params = ();
@@ -95,6 +138,8 @@ impl Render for MyPanel {
        }
    }
    ```
+
+   There are two structs on purpose. The window is only a frame. The view does the work, so the same view can later be a docked panel as well.
 3. **Register the button** that appears on the status bar and in the Tools menu, in `src/lib.rs`:
 
    ```rust

@@ -2,9 +2,10 @@
 title: "Platform support status"
 description: "Which target platforms work, which are untested or unfinished, and what a web or Quest build still needs."
 order: 50
+lastUpdated: "2026-12-29"
 ---
 
-A target platform is a plugin that knows how to check, build, package and start a game on one kind of device. How those plugins work is described in [Gameplay: Build & Run](/docs/engine-dev/gameplay/gameplay) under "Entry points", "Target platforms" and "Devices". This page records how far each platform has actually got, so that nobody takes "the code exists" to mean "it works".
+A target platform is a plugin that knows how to check, build, package and start a game on one kind of device. How those plugins work is described in [Gameplay: Build & Run](/docs/engine-dev/gameplay/gameplay) under "Entry points", "Target platforms" and "Devices". This page records how far each platform has actually got, so that nobody takes "the code exists" to mean "it works". A game can compile for a phone, be packed and be installed, and then show a black screen because the file with its content was too large for the phone's memory. This did happen, and only a real phone could show it.
 
 In this page "written" means that the code exists. A platform counts as done only when a build of a real project has been started on that platform from the editor and its log arrived back in the editor. The status below was recorded in December 2026. Parts of it may have been verified since, so check the code and test on the device before relying on it.
 

@@ -4,41 +4,47 @@ description: "Step-by-step guides to making a game with Pulsar"
 category: "game-dev"
 position: 1
 icon: "BookOpen"
+lastUpdated: "2026-12-29"
 ---
 
-These guides take you step by step through making a game with Pulsar. Screenshots are taken at 1920×1080.
+These guides take you step by step through making a game with Pulsar. Each one makes something small that you can see working, and explains the ideas on the way. Screenshots are taken at 1920×1080.
+
+If you are new, read the first two guides under "Building levels", then [Physics and collisions](./physics-and-collisions) and [Blueprint basics](./blueprint-basics). The rest can be read in any order.
 
 ## Building levels
 
-1. [Editor tour and navigation](./editor-tour)
-2. [Your first level](./first-level)
-3. [Importing models](./importing-models)
-4. [Materials](./materials)
-5. [Lighting and sky](./lighting-and-sky)
-6. [Foliage](./foliage)
+1. [Editor tour and navigation](./editor-tour): what each part of the window is for
+2. [Your first level](./first-level): a floor, a sun and a box
+3. [Importing models](./importing-models): bring in a model made in a 3D tool
+4. [Materials](./materials): change how a surface looks
+5. [Lighting and sky](./lighting-and-sky): a sun, a sky and changing weather
+6. [Foliage](./foliage): grow grass over a level
+7. [Voxel worlds](./voxel-worlds): ground and planets that players can dig into
+8. [Fluids](./fluids): ponds, pumps, buckets and fire
 
 ## Scripting and game systems
 
-- [Blueprint basics](./blueprint-basics)
-- [Gameplay with Blueprints](./blueprint-gameplay)
-- [Game UI and HUD widgets](./game-ui)
-- [Audio](./audio)
-- [Save games](./save-games)
+- [Blueprint basics](./blueprint-basics): make a class without writing code
+- [Gameplay with Blueprints](./blueprint-gameplay): health, score and respawning
+- [Writing game code in Rust](../rust-game-code): the same as code
+- [Hot reload](./hot-reload): change that code while the game runs
+- [Input actions and mappings](./input-actions): connect keys and buttons to your game
+- [Game UI and HUD widgets](./game-ui): show a score or a health bar
+- [Audio](./audio): play sounds that vary
+- [Save games](./save-games): save points and a Continue button
 
 ## Characters and shipping
 
-- [Animation](./animation)
-- [NPCs](./npcs)
-- [Profiling and the Problems panel](./profiling-and-problems)
-- [Project settings](./project-settings)
-- [Upscaling and frame rate](./upscaling)
-- [Build and package your game](./build-and-package)
+- [Animation](./animation): bring a rigged character to life
+- [NPCs](./npcs): a guard that patrols
+- [Profiling and the Problems panel](./profiling-and-problems): find out what is wrong or slow
+- [Project settings](./project-settings): choose what the game starts with
+- [Upscaling and frame rate](./upscaling): make it run faster
+- [Build and package your game](./build-and-package): make something that others can run
 
 ## Driving and physics
 
-- [Physics and collisions](./physics-and-collisions)
-- [Fluids](./fluids)
-- [Input actions and mappings](./input-actions)
-- [Vehicles](./vehicles)
-- [Force feedback from Blueprints](./force-feedback)
-- [Racing game tutorial](./racing-tutorial)
+- [Physics and collisions](./physics-and-collisions): make objects fall and bounce
+- [Vehicles](./vehicles): build a car
+- [Force feedback from Blueprints](./force-feedback): shake a gamepad or push a steering wheel
+- [Racing game tutorial](./racing-tutorial): put all of these together

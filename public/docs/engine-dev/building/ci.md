@@ -2,9 +2,20 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
+lastUpdated: "2026-12-29"
 ---
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
+
+## What happens to a pull request
+
+You open a draft pull request. Almost nothing runs, because a draft is not finished and machines cost money. The workflows themselves are checked, and that is all.
+
+You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. While the engine's version is below 1.0.0, most tests do not run here (see [Tests below version 1.0.0](#tests-below-version-100)), so run the tests of what you changed on your own computer.
+
+It is merged. The same checks run once more on `main`, and every night.
+
+Later somebody raises the version number and starts a release. Now the engine is built for five platforms, packaged, and each package is started once to see whether the editor opens. The Hub offers the release to users.
 
 ## The workflows
 
@@ -18,7 +29,7 @@ Continuous integration (CI) is the set of automated jobs that check every change
 | `release.yml` | A push to `main` with a version bump | The full release gate, then `package-engine.yml`, signing and publishing. The release stays a draft without the Windows x64 editor. |
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
 | `pr-release-guard.yml` | Pull requests | Blocks commits marked `[FORCE-RELEASE]` |
-| `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS x86_64 and arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
+| `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
 | `comment-guard.yml` | Each new or edited issue, comment, discussion or review, every 15 minutes, and manually | Hides comments from outsiders that contain a command which downloads and runs code, and warns the owners. It uses the organisation's own action, `Far-Beyond-Pulsar/comment-guard` |
 | `welcome.yml` | A first issue or pull request | Greets a new contributor |
 
@@ -48,9 +59,11 @@ The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. 
 
 ## Tests below version 1.0.0
 
-While the engine version is 0.x.y, only one test runs. `ci.yml` skips its test steps (the SceneDB test gates and both nextest steps) and the packaging smoke test job, and `release.yml` skips the unit tests. Formatting, clippy, the guards, the compile checks, the lockfile check and the audit still run and block as always, and `package-engine.yml` still checks that the packaged editor loads. From 1.0.0 onwards, everything runs, and the unit tests block a release.
+While the engine version is 0.x.y, only two tests run. `ci.yml` skips its test steps (the SceneDB test gates and both nextest steps) and the packaging smoke test job, and `release.yml` skips the unit tests. Formatting, clippy, the guards, the compile checks, the lockfile check and the audit still run and block as always, and `package-engine.yml` still checks that the packaged editor loads. From 1.0.0 onwards, everything runs, and the unit tests block a release.
 
-The one test that does run has its own job, `plugin-costs`. It is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
+The two tests that do run share the job `plugin-costs`, which runs on `main` and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
+
+The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
 ## Clippy warnings
 
@@ -85,11 +98,27 @@ The layouts are chosen so that Hubs released before the packages existed can sti
 
 An old Hub accepts any asset whose name contains its operating system and architecture words when nothing else matches. No other asset may therefore carry both words, and so the relay is named `pulsar-relay-{win-x64,gnu-x64,gnu-arm64,darwin-arm64}`.
 
-The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere and checks that the editor loads. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash. A release requires the Windows x64 build. Linux i686 and armv7 are experimental in the build matrix. The editor is not released for 32-bit Windows, although games can still be built for it.
+The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere and checks that the editor loads. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A release requires the Windows x64 build.
+
+The editor is released for Windows and Linux on x86_64 and arm64, and for macOS on arm64. There is no editor for 32-bit Windows, 32-bit Linux or Intel Macs, although you can still select those platforms when you build a game.
+
+A release build also fails when the dialog helper (`pulsar_dialog_embed`) cannot be built, so a package never ships without it. To build without the helper, set `PULSAR_SKIP_DIALOG_HELPER=1`.
+
+### Linux packages are built in a container
+
+A Linux program needs at least the version of glibc, the C library of the system, that it was built against. A package built directly on a new Ubuntu would therefore not start on older distributions. The script `scripts/in-linux-container` runs a command in a container with glibc 2.28, which `scripts/linux.Dockerfile` describes, and both the editor and the relay are built through it. You need Podman or Docker to run it.
+
+The package carries ONNX Runtime and OpenSSL 3, because not every distribution has them in the version the editor needs. The `README.txt` in the package lists what the system must still provide.
+
+### Nightly builds
+
+The [Nightly repository](https://github.com/Far-Beyond-Pulsar/Nightly) calls `package-engine.yml` from `main` every night, so a nightly holds the same files as a release. A platform whose build fails is left out of that night's release, and the others are still published.
+
+On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. To use them, download them from the run within seven days and put them beside the editor's executable.
 
 ## Shared library releases
 
-The shared UI, reflection, profiling, SceneDB and renderer libraries (see "Shared libraries" in [Plugin system](/docs/engine-dev/foundations/plugin-system)) are released from the repository that owns each one. Each repository's `sdk-release.yml` is a short caller of one reusable workflow in this repository, `.github/workflows/library-release.yml`. When the version of its `*_dylib` crate is bumped, it builds five platforms (Linux x86_64, Windows x86_64 and arm64, and macOS x86_64 and arm64; wgpu's DirectX 12 shader compiler has no 32-bit Windows build). It publishes the following under the tag `shared-v<version>`, a series of its own so that the repository's other releases never count as it:
+The shared UI, reflection, profiling, SceneDB and renderer libraries (see "Shared libraries" in [Plugin system](/docs/engine-dev/foundations/plugin-system)) are released from the repository that owns each one. Each repository's `sdk-release.yml` is a short caller of one reusable workflow in this repository, `.github/workflows/library-release.yml`. When the version of its `*_dylib` crate is bumped, it builds four platforms (Linux x86_64, Windows x86_64 and arm64, and macOS arm64; wgpu's DirectX 12 shader compiler has no 32-bit Windows build). It publishes the following under the tag `shared-v<version>`, a series of its own so that the repository's other releases never count as it:
 
 - the library, and on Windows its import library;
 - `<package>-<platform>-sdk.tar.gz`, a Cargo SDK with the crates inside the library already compiled ([Cargo-SDK](https://github.com/Far-Beyond-Pulsar/Cargo-SDK), `cargo sdk`);
@@ -109,7 +138,7 @@ Cargo derives the hash in a crate's file name from its source, features, depende
 
 Measured on Windows x86_64 with one plugin and an empty target directory, a build took 640 seconds without an SDK and 222 with one (see `docs/benchmarks.md` in Cargo-SDK). The SDK for one platform is about 1 GB compressed. A release asset is limited to 2 GiB, and the workflow fails above that limit.
 
-The shared library mechanism has been verified on Windows x86_64 only. The Cargo configuration for the other five platforms (`prefer-dynamic` and rpath) and the export of native libraries are untested until their CI runners pass.
+The shared library mechanism has been verified on Windows x86_64 only. The Cargo configuration for the other platforms (`prefer-dynamic` and rpath) and the export of native libraries are untested until their CI runners pass.
 
 ## Related pages
 

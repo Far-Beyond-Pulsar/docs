@@ -2,11 +2,24 @@
 title: "Sky texture layer"
 description: "How the atmosphere component draws the sky, including picture backgrounds, night clouds, stars, shooting stars and multiple planets."
 order: 4
+lastUpdated: "2026-12-29"
 ---
 
 The sky in Pulsar is drawn by the `AtmosphereComponent`, which lives in `plugins/vendor/sky`. It draws the atmosphere, clouds, procedural stars, shooting stars and the disks of directional lights that have them, such as the moon. The **sky texture** is one more layer in this stack: an equirectangular panorama (a picture that wraps all the way around the viewer) drawn *behind* all of the other layers.
 
-This page explains how the layers combine, how to control them, and what the sky does at night, over distance and with several planets.
+This page explains how the layers combine, how to control them, and what the sky does at night, over distance and with several planets. To add a sky to a level for the first time, read the guide [Lighting and sky](/docs/guides/game-dev/lighting-and-sky).
+
+## Give a night sky a Milky Way
+
+One task shows how the layers work together. You have a level with a sky and want the Milky Way in it at night.
+
+1. Import a panorama of the night sky, for example an `.exr` file.
+2. In the sky's settings, set `sky_texture_file` to it and turn on `sky_texture_enabled`.
+3. Turn the sun below the horizon. The Milky Way appears as the light fades. At noon it is still there, but the bright air in front of it hides it, as in reality.
+4. Turn on `night_sky_enabled` if you also want the engine's own stars. They are added to the picture and do not replace it. If the picture has stars already, leave them off, or you see two sets.
+5. Turn `sky_yaw_deg` to move the whole night sky to where you want it.
+
+You did not have to tell the sky when it is night. Each layer adds its light, and the air decides what gets through. That is the idea behind the next section.
 
 ## How the layers combine
 
@@ -49,6 +62,32 @@ The following properties are in the **Sky Texture** category, except for the sky
 The panorama, stars and shooting stars fade according to the brightness of the directional lights, not according to a test against the horizon. Once per frame, the sky's resolve kernel (`resolve` in `atmosphere_luts.wgsl`) adds up the luminance of each light, weighted by its elevation (`daylight`), and maps the sum to a darkness value from 0 to 1 (`sky_darkness_of`). The sky is fully dark below about 0.05 and fully day above about 0.6. For comparison, the default sun is about 2 and the default moon is 0.025. The result is stored in `SkyLayersFrame::night.x`, and both the composite and the clouds read that one value. This means that a dim moon being in the sky does not end the night. The panorama is not a daytime backdrop. The module `helio_pass_sky::night` is the CPU twin of these constants and formulas, and `tests/night.rs` holds it to the WGSL.
 
 On a planet (`PlanetAtOwner`), a light's elevation is measured from the camera's own horizon, where "up" is away from the planet's centre, so a round planet has a night side and sunrises. A flat ground level (`GroundAtOrigin`) has world +Y as up wherever the camera is. Above the air, the stars and panorama appear regardless of the sun, fading in from 15% to 45% of the way up.
+
+## Light inside the clouds
+
+A cloud is bright because light turns many times inside it before it reaches the eye. This is called **multiple scattering**, and most of the brightness of a thick cloud comes from it. Following every turn is too slow for a frame, so the cloud march (`cloud_trace.wgsl`) takes that light from a cheaper source. The project setting **Cloud Lighting** (`cloud_lighting` in the `sky` group) chooses which one.
+
+| Choice | Value | Where the light comes from |
+|---|---|---|
+| **Approximate**, the default | `octaves` | A few scaled copies of the light that turned once. Thick clouds come out too dark, above all under a low sun. |
+| **Path Traced Fit** | `network` | Three small networks: one for the sun, one for the light of the sky and one for the light of the ground. They were fitted to clouds that a path tracer lit through the plugin's own cloud density. |
+
+The next table shows how far a picture of the clouds is from the path traced one, as a share of its light. The clouds are seen from the ground and lit by the sun alone, in skies that the networks were not fitted to.
+
+| Sun above the horizon | Droplets keep | Approximate | Path Traced Fit |
+|---|---|---|---|
+| 55 degrees | 0.9999 (water) | 61% | 14% |
+| 25 degrees | 0.9999 (water) | 79% | 14% |
+| 9 degrees | 0.9999 (water) | 86% | 19% |
+| 25 degrees | 0.96 (brown) | 72% | 13% |
+
+Each row of water is the mean of six skies, from a tenth to nine tenths of the view covered, and the brown row is one sky. The furthest from the path tracer is a nearly clear sky under a sun 9 degrees up, where the networks are 32% off and the approximation 62%.
+
+A network can only answer from what it is told about the cloud. That comes from the **light grid**: four squares of cells around the camera, each wider than the one before, from the clouds overhead out to the horizon. Each cell holds how dense its clouds are, how open the way is from them to the two brightest lights and how open the sky is above them. A sixteenth of the grid is made again in each frame, so its cost does not depend on how many clouds the view shows. The squares lie on the sphere of the planet, so the grid also works on a small planet and from orbit.
+
+Each network answers for four kinds of droplet at once, from soot to water. The `albedo` of a cloud layer is the share of light that its droplets keep at each turn, for red, green and blue. The colour of the cloud is read between those four answers, so a brown cloud costs the same as a white one. The deepest shade under a brown cloud comes out greyer than the path traced one. The default is 0.99, which is darker than real water droplets (about 0.9999).
+
+The networks are generated shader functions, `cloud_sun_network.wgsl`, `cloud_sky_network.wgsl` and `cloud_ground_network.wgsl`. What they are asked is computed in `cloud_light.wgsl`, which the march and the training share. If you change the density of the clouds, their phase function (which says how light turns at a droplet), the light grid or `cloud_light.wgsl`, the networks no longer match and you must fit them again. The README of the sky plugin gives the command. [Small networks in shaders](/docs/engine-dev/rendering/small-networks) explains the method.
 
 ## Clouds in the wind, and the water in them
 

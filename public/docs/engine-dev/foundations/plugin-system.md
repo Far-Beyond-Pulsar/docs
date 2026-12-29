@@ -2,9 +2,40 @@
 title: "Plugin system"
 description: "This page explains how plugins are identified, written, connected to one another and to the engine, built into libraries, and loaded."
 order: 4
+lastUpdated: "2026-12-29"
 ---
 
 Almost everything that makes Pulsar useful is a plugin: every kind of object in a scene, physics, animation, input, and the editor tools. This page explains how the plugin system works. It starts with how a plugin is described and written, goes on to how plugins use one another and meet the core of the engine, and ends with how plugins are built into libraries and loaded at run time. To follow a concrete recipe for creating one, see [add a plugin](/docs/engine-dev/how-to/add-plugin).
+
+## The problem that plugins solve
+
+Think of an engine in which fog is built in. The renderer has a fog pass, the level format has a fog section, the editor has a fog menu and the packager knows how to pack fog. A game on the moon carries all of it. Somebody who wants a different fog has to change four places in the engine, and somebody who removes it breaks a fifth.
+
+In Pulsar, everything about fog is in one folder, `plugins/vendor/fog`. The engine offers **places where something can be registered**: component classes, render passes, menu entries, settings pages. When the engine starts, the fog plugin puts its things there. The engine draws "all registered passes" and shows "all registered menu entries", and never contains the word fog.
+
+This is the whole of a small plugin, reduced to its bones:
+
+```rust
+// pulsar-plugin.toml says: id = "pulsar.fog", root = "fog_plugin"
+pulsar_plugins::installed!("pulsar-plugin.toml", build);
+
+pub fn build(p: &mut pulsar_plugins::PluginBuilder) {
+    p.components().class::<GlobalFogComponent>(ClassSpec::default()); // it can be placed in a level
+    p.add(fog_feature());                                             // and it is drawn
+}
+```
+
+Follow what happens to it:
+
+1. **The project** says in `Pulsar.toml` which plugins it wants. If fog is turned off, `build` is never listened to, and for the rest of the engine the plugin does not exist.
+2. **The engine** calls `build` once and keeps everything in one list. Each entry remembers that it came from `pulsar.fog`.
+3. **The editor** asks the list for component classes and finds the fog. You can add it to an object.
+4. **The renderer** asks the list for render features and finds the fog. It is drawn.
+5. **A game** that you build links the same plugin, and the same `build` runs there.
+
+Two questions remain, and most of this page answers them. The first: fog should be lit by lamps, but lamps belong to another plugin. How can one plugin use another without knowing it? The answer is a **contract**, a named promise such as "rows of lights with this layout", which the lights plugin gives and the fog plugin asks for ([Contracts](#contracts)). The second: the engine is a finished program, and the plugin is a library that was built on its own. How do they fit together safely? See [Plugin libraries](#plugin-libraries).
+
+If you only want to write a plugin, read up to "Component classes" and then follow [add a plugin](/docs/engine-dev/how-to/add-plugin). The later sections are for people who change how plugins are built and loaded.
 
 ## The two kinds of plugin
 
@@ -51,7 +82,9 @@ A game's dedicated server has no renderer. A plugin with component classes keeps
 
 The same care applies to a plugin's own `api` crate when it has a `gpu` feature. The component crate must depend on it with default features off and turn that feature on from its own `gpu` feature. A dependency that takes the default features brings the renderer into every server that has the plugin. The water plugin is arranged this way, so a dedicated server simulates its water without the water renderer.
 
-A generated game turns both on through its own feature `client` (`pulsar_project`, `render/game.rs`), which the server's build leaves off. The test `plugins/installed/tests/server_build.rs` enforces this: a server with every plugin contains no `helio`, `wgpu`, `naga` or `winit`.
+A generated game turns both on through its own feature `client` (`pulsar_project`, `render/game.rs`), which the server's build leaves off. The test `crates/core/pulsar_project/tests/integration/server_build.rs` enforces this: a server with every plugin contains no `helio`, `wgpu`, `naga` or `winit`, and it compiles.
+
+To check one plugin while you work on it, run `cargo check -p <kind>_plugin --no-default-features`. A line that uses what only the `gpu` feature brings in compiles in the plugin's normal build, and fails here.
 
 ### The root crate
 
@@ -617,18 +650,18 @@ The loader proceeds in these steps.
 
 1. `PluginManager::new()` creates empty registries.
 2. `register_all_builtin_editors()` registers the in-process editors first.
-3. `load_plugins_from_dir(<install root>/plugins/editor)` walks the directory for `.so`, `.dylib` and `.dll` files.
-4. For each candidate:
+3. `prepare_plugins_in_dir(<install root>/plugins/editor)` finds the `.so`, `.dylib` and `.dll` files and prepares them on several worker threads. This is the slow half, and it runs nothing of the plugin's own. For each file:
    1. The file is opened and read, and what was read is hashed (SHA-256).
    2. The hash is checked against `plugin_integrity.json`. A file that fails never reaches the operating system's loader, which would run its initializers. On Windows, a plugin that needs a renamed copy (`imports::compat_copy`) has the copy made from the checked bytes, and the copy is compared with them before loading. Then `libloading::Library::new()` is called and the result is wrapped in `ManuallyDrop`, with the file handle from the first step still open.
-   3. `_plugin_version()` is called and checked with `VersionInfo::is_compatible()`.
-   4. `_plugin_attach_world_runtime(world_runtimes)` is called; a refusal rejects the plugin.
-   5. `_plugin_attach_event_bus(bus)` is called.
-   6. `_plugin_create(theme_ptr)` is called and returns an `Option<&'static mut dyn EditorPluginFull>`.
-   7. `on_load()` is called, and file types, editors and status bar buttons are registered.
+   3. `_plugin_version()` is called and checked with `VersionInfo::is_compatible()`. A library that was built by another compiler or for another engine is refused here.
+4. `install_prepared_plugin` finishes each one on the thread that owns the manager:
+   1. The version is checked once more, and the host's runtimes are shared with the library: `_plugin_attach_world_runtime(world_runtimes)`, where a refusal rejects the plugin, and `_plugin_attach_event_bus(bus)`.
+   2. The plugins that the library carries are imported: their descriptors go to the installed set and what their `build` registers to the store. A plugin that is already linked into the executable is left out.
+   3. `_plugin_create(theme_ptr)` is called and returns an `Option<&'static mut dyn EditorPluginFull>`.
+   4. `on_load()` is called, and file types, editors and status bar buttons are registered.
 5. `initialize_global(manager)` stores the manager in a `OnceCell`.
 
-How the editor's startup uses the loader is described on the [engine lifecycle page](/docs/engine-dev/foundations/engine-lifecycle).
+`load_plugins_from_dir` does steps 3 and 4 in one call. How the editor's startup uses the loader is described on the [engine lifecycle page](/docs/engine-dev/foundations/engine-lifecycle).
 
 #### Limits of the integrity check
 

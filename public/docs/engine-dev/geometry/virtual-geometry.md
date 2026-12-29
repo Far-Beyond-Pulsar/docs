@@ -2,11 +2,14 @@
 title: "Virtual geometry"
 description: "How very detailed meshes are cut into clusters and drawn at the detail their size on screen needs, and how to use and change the feature."
 order: 50
+lastUpdated: "2026-12-29"
 ---
 
 **Virtual geometry** (VG) draws a very detailed mesh as many small **clusters** of triangles. For each part of the mesh, and for each frame, the GPU picks a level of detail that is as simple as possible while still differing from the original by less than a set number of pixels. The cost of a mesh then follows the pixels it covers rather than the number of triangles in its source.
 
 This page explains the idea, how to turn it on, the settings, the code layout and the file format. Two further pages cover [how a frame is drawn and streamed](/docs/engine-dev/geometry/virtual-geometry-runtime) and [testing, debug views and known limits](/docs/engine-dev/geometry/virtual-geometry-testing). How closely simplified meshes match their originals is measured in [VG shape fidelity](/docs/engine-dev/geometry/vg-shape-fidelity).
+
+Why not switch between whole versions of a mesh, as [authored LOD](/docs/engine-dev/geometry/lod) does? Think of a cliff that begins at your feet and ends a kilometre away. If the whole cliff is fine, the far end wastes millions of triangles. If the whole cliff is coarse, you stand on a polygon. The cliff has to be fine here and coarse there at the same time, without a crack in between. Cutting it into small clusters makes that possible.
 
 ## Terms
 

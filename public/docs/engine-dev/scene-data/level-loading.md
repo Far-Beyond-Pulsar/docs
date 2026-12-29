@@ -2,9 +2,22 @@
 title: "Level loading: what blocks, and the rule"
 description: "How a level loads without freezing the editor or the game, and the rule every new load must follow."
 order: 5
+lastUpdated: "2026-12-29"
 ---
 
 Opening a level means reading files, parsing them, creating thousands of objects and fetching textures and meshes. If any of that happened on the thread that draws the screen, the program would freeze. This page explains how Pulsar loads levels and assets without stalling, what it costs and what is still unfinished. Read it before you add any new kind of load.
+
+## What happens when you open a level
+
+A level has 5,000 objects that use 300 meshes and 400 textures. Reading all of it takes some seconds. Here is what each thread does meanwhile.
+
+1. You double-click the level. The UI thread starts a job and shows a progress bar. It is free again after a fraction of a millisecond.
+2. **A worker thread** reads the file, checks it and turns the text into 5,000 prepared objects. This takes the most time, and nobody waits for it.
+3. **The thread that draws** receives the prepared objects and puts them into the world. This is only copying in memory. The objects are there now, most of them without a mesh.
+4. **Loader threads** read the meshes and textures. What is close to the camera comes first.
+5. In each frame, the drawing thread takes a few finished ones and connects them to their objects. It stops after 2 ms, even if more are waiting. The level fills up in front of you, and the picture never stops.
+
+Whenever you add something that loads, ask for each part of the work: which of these five steps does it belong to? The most common mistake is to do a little of step 2 in step 3, for example to read one small file for each object. With ten objects nobody notices. With 5,000 the editor hangs.
 
 ## The rule
 
@@ -31,7 +44,7 @@ An audit of every place that loads a level led to the following behaviour.
 - **Sublevel displays from the render loop** (`helio_bridge::sync`) used to block, reading the file, scanning classes, parsing and building objects under the world write lock on the frame thread. Now a worker (`sublevel-prepare`) prepares the file and the frame applies it when it is ready. `needs_level_instance_sync` returns false while a file is pending. While a game is running, the game's tick applies the file and the frame does not (`set_game_paced`).
 - **Sublevel displays after an edit** (`commands/executor.rs`) **and after an undo restore** (`state/scene.rs`) used to do the same work on the UI thread. They now use the deferred sync.
 - **Finishing the editor's hydration** (`level_io::finish_prepared_hydration`; *hydration* means turning stored records into live objects) used to read sublevel files under the write lock on the loader worker. It now uses the deferred sync.
-- **Level loads and switches in a game**, on every host (`pulsar_game::tick::levels`), used to block the event loop with a class scan, parsing, hydration and up to 120 seconds of waiting for assets, and only worked at startup, with no switching. Now there is one flow inside the tick loop. A `level-prepare` worker reads, parses and validates the level (`PreparedLevelFile::validate` checks the version, the ids and that every component's data decodes) and works out roles and the render pipeline while the current level keeps running. At a tick boundary the old level ends, and `LevelHydration::step` then spends 4 ms per tick creating objects, which appear as they are spawned. **No gameplay tick runs** on the partial level. Headless runs load inside the tick, blocking, so that they are deterministic. See "The game instance and level switching" on the [Gameplay](/docs/engine-dev/gameplay/gameplay) page. A level with `level_streaming` turned on creates the objects that stay loaded and the cells around its starting point, and streams the rest (see the [level streaming plan](/docs/engine-dev/scene-data/level-streaming)).
+- **Level loads and switches in a game**, on every host (`pulsar_game::tick::levels`), used to block the event loop with a class scan, parsing, hydration and up to 120 seconds of waiting for assets, and only worked at startup, with no switching. Now there is one flow inside the tick loop. A `level-prepare` worker reads, parses and validates the level (`PreparedLevelFile::validate` checks the version, the ids, that no two rigid frames have the same [key](/docs/engine-dev/scene-data/frames#the-key-of-a-frame) and that every component's data decodes) and works out roles and the render pipeline while the current level keeps running. At a tick boundary the old level ends, and `LevelHydration::step` then spends 4 ms per tick creating objects, which appear as they are spawned. **No gameplay tick runs** on the partial level. Headless runs load inside the tick, blocking, so that they are deterministic. See "The game instance and level switching" on the [Gameplay](/docs/engine-dev/gameplay/gameplay) page. A level with `level_streaming` turned on creates the objects that stay loaded and the cells around its starting point, and streams the rest (see the [level streaming plan](/docs/engine-dev/scene-data/level-streaming)).
 - **Dragging a class into the viewport** (`helio_viewport/assets.rs`) reads the class on an editor task, not on the user interface thread. The preview appears when the class has been read. If you release the mouse before that, the object is placed at the point of release once the read finishes, as one undo step. It is not placed if another level has been opened, if a game is playing or the level is loading, or if the class changed in the meantime. This has not been compiled or run.
 - **The render-graph preview** (`render_bps` `preview.rs`) used to block the UI thread for the load and up to 120 seconds of assets. It now calls `prepare` and `apply_prepared` and does not wait for assets.
 - **Refreshing the hierarchy** for a sublevel that arrives during a frame is handled by the level editor's 50 ms loop, which polls `sublevel_display::applied_generation` and bumps the scene revision. This did not exist before, when loading was synchronous.

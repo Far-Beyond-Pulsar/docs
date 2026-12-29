@@ -2,11 +2,25 @@
 title: "Preparing assets"
 description: "How the engine makes impostor atlases, virtual geometry and other derived data from assets before they are needed."
 order: 7
+lastUpdated: "2026-12-29"
 ---
 
 Some assets cannot be used at full quality until extra data has been made from them. An impostor atlas (a set of pictures of a mesh, drawn in its place at a distance) and virtual geometry (mesh data split into clusters so that only the detail needed on screen is drawn) are the two examples today. Making this data is called **preparing** the asset. Preparation is expensive, so it has its own system with queues, tasks and cancellation. This page explains how that system works, what it prepares, and what it does not do yet.
 
 Only the editor and packaging prepare assets. A game prepares nothing and does not even link a preparer, which means it can only use the data that shipped with it.
+
+## What happens when you import a tree
+
+Suppose you import a tree with 600,000 triangles.
+
+1. The import writes `tree.mesh`. The tree is in the level at once, drawn with all its triangles.
+2. The mesh asks for virtual geometry. The meshes plugin looks beside the file, finds no cluster data and declares a **job**. The Tasks window shows it with its progress.
+3. The job waits in a queue behind smaller ones and then runs for some seconds on a thread of its own. You go on working.
+4. When it is done, the data is in the file, and the viewport changes to it. The tree looks the same and costs far less.
+5. Tomorrow you open the level again. The stored data still fits the mesh and its settings, so no job runs. If you change the leaves' material, the pictures that are used for the tree at a distance no longer fit, and only that job runs again.
+6. When you package the game, every asset that is still missing something is prepared first. The player's computer never does this work.
+
+The rest of the page explains each part: who declares jobs, how the queue orders them and when stored data counts as current.
 
 ## The pieces
 
@@ -38,20 +52,6 @@ An impostor is baked in a scene of its own that holds only the one mesh, with it
 ## Stored atlases on a device without BC compression
 
 When a project compresses its atlases, a stored atlas is kept block compressed, in the BC7 and BC5 formats. Some devices cannot sample BC formats. When `ImpostorHost` finds that the device lacks `TEXTURE_COMPRESSION_BC`, it decodes the atlas to RGBA8 as it loads it (`impostor_host::decoded_texels`), and logs this once per atlas with the time taken and both sizes. The decoded atlas uses about four times as much video memory as the compressed one, but the stored atlas is still drawn and no new bake is requested.
-
-## Material fingerprints
-
-A stored atlas counts as current only while the fingerprint of its materials matches. The fingerprint includes the WGSL shader code generated from each material graph, so the same graph must always produce the same source. To guarantee this, Graphy (the graph compiler) breaks ties between independent nodes by node id, and resolves chained reroutes to their real source.
-
-This ordering rule was introduced to fix atlases that kept turning stale, because the earlier ordering depended on a randomly seeded hash map. In one measurement, between 1 and 8 of 8 recompiles of the forest scene's leaf graphs produced different source. Adopting the new order changed every graph's source once. As a result, every stored atlas made before the change is stale once and is baked again once, in the editor and in packaging. A shipped game checks only the shape of the data and is not affected.
-
-## Speed
-
-Preparation runs on its own, instead of advancing one batch per viewport frame. The following was measured on 2026-12-07 on an RTX 4090 with two grass meshes from a forest project, of 8,090 and 13,140 triangles. With the baker driven back to back, each mesh took about 1.2 s. The same meshes took 18 to 85 s when batches advanced with the viewport's frames.
-
-The end-to-end test (`plugins/vendor/meshes/tests/impostor_prepare.rs`) uses an imported torus with 28.9 million texels and 993 batches. It prepares the torus in 4.6 s, of which 1.3 s is GPU work and read back. Asking a second time takes 0.3 s and creates no task.
-
-Two things have not been measured: the full forest project through this path, and the editor's frame times while a bake runs.
 
 ## Placed components
 
@@ -133,6 +133,20 @@ cargo run --release -p helio-vg-build --example cook_meshes -- <files or folders
 It builds several meshes at once, starting with the largest that fits, within a memory budget (`helio_vg_build::batch`). The budget is set with `--memory-gib` and otherwise defaults to half of the free memory. Because the budget is charged with an estimate for each mesh (`build_memory`), it is not a hard cap; in one run, seven meshes under an 8 GiB budget peaked at 1.1 GiB. Files whose cluster data is already current are skipped, so a stopped run continues where it left off.
 
 The command currently reads only version 5 of the `.mesh` format (`vg/build/examples/support/mesh_file.rs`), while the engine writes version 6. Until its reader is updated, meshes imported today must be prepared by the editor.
+
+## Material fingerprints
+
+A stored atlas counts as current only while the fingerprint of its materials matches. The fingerprint includes the WGSL shader code generated from each material graph, so the same graph must always produce the same source. To guarantee this, Graphy (the graph compiler) breaks ties between independent nodes by node id, and resolves chained reroutes to their real source.
+
+This ordering rule was introduced to fix atlases that kept turning stale, because the earlier ordering depended on a randomly seeded hash map. In one measurement, between 1 and 8 of 8 recompiles of the forest scene's leaf graphs produced different source. Adopting the new order changed every graph's source once. As a result, every stored atlas made before the change is stale once and is baked again once, in the editor and in packaging. A shipped game checks only the shape of the data and is not affected.
+
+## Speed
+
+Preparation runs on its own, instead of advancing one batch per viewport frame. The following was measured on 2026-12-07 on an RTX 4090 with two grass meshes from a forest project, of 8,090 and 13,140 triangles. With the baker driven back to back, each mesh took about 1.2 s. The same meshes took 18 to 85 s when batches advanced with the viewport's frames.
+
+The end-to-end test (`plugins/vendor/meshes/tests/impostor_prepare.rs`) uses an imported torus with 28.9 million texels and 993 batches. It prepares the torus in 4.6 s, of which 1.3 s is GPU work and read back. Asking a second time takes 0.3 s and creates no task.
+
+Two things have not been measured: the full forest project through this path, and the editor's frame times while a bake runs.
 
 ## Limitations and open work
 

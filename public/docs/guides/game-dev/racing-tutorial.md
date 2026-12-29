@@ -4,7 +4,7 @@ description: "Build a loop of plain boxes, then add a car, a chase camera, a lap
 category: "game-dev"
 position: 34
 icon: "Flag"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-29"
 ---
 
 # Racing game tutorial
@@ -12,6 +12,8 @@ lastUpdated: "2026-12-26"
 In this guide you build a small loop and drive a car around it. You make a track from plain boxes, add a camera that follows the car and count laps on a **HUD** (heads-up display), which is text drawn over the game view. It uses [physics](./physics-and-collisions), [input](./input-actions) and [vehicles](./vehicles).
 
 The steps build on each other. The car needs a floor to stand on, and the walls need to be in place before you drive. The lap counter needs the widget that shows its numbers.
+
+This is how the parts work together when you are done. The car crosses the finish line. A box that you cannot see lies over that line, and it tells a Blueprint that something entered it. The Blueprint adds one to a count and writes the new number into the text on the screen.
 
 ## 1. The ground and the car
 
@@ -25,6 +27,8 @@ You set the size of each wall in two places:
 
 - The **scale** sets how large the cube looks. The cube is 200 m across at scale 1, so the scale is the size in metres × 0.005.
 - The collider ignores scale. Set its **half extents**, the distances from its centre to its sides, to half the size in metres.
+
+For example, the outer west wall is 0.5 m wide, 0.6 m high and 100 m long. Its scale is 0.0025, 0.003, 0.5, and the half extents of its collider are 0.25, 0.3, 50.
 
 The table below gives the position and size of each wall.
 
@@ -80,6 +84,8 @@ The lap counter is an object that notices when the car crosses the finish line a
 | speed value | **other** of the overlap event, then **Cast To VehicleComponent**, **Get Forward Speed**, **Floor**, **number_to_string** |
 
 ![The graph of the lap counter](/docs/assets/racing-tutorial/04-lap-graph.png)
+
+Read the graph from left to right: when the car touches the line, add one point, write the number of points into the widget, then write the speed into it.
 
 **On BeginOverlap** runs when something enters the object's trigger, which you set up in the next step. Its **other** output is whatever entered, here the car. That is why the speed is read when the car crosses the line.
 

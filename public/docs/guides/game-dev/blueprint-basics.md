@@ -4,7 +4,7 @@ description: "Make a class, add events, nodes and variables, compile it and put 
 category: "game-dev"
 position: 20
 icon: "Workflow"
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-29"
 ---
 
 # Blueprint basics
@@ -38,7 +38,7 @@ The class editor has these areas:
 
 ## 3. Add an event
 
-A graph does nothing until something starts it. An **event** is a node that starts the nodes wired after it when something happens in the game.
+A graph does nothing until something starts it. You read it like a sentence: *when this happens, do that*. The event is the first half. An **event** is a node that starts the nodes wired after it when something happens in the game.
 
 Right-click the graph to open the **Palette**, the searchable list of nodes.
 
@@ -79,6 +79,8 @@ Enter a name, keep the type and click **Create**.
 The variable appears in the list.
 
 ![The variable in the list](/docs/assets/blueprint-basics/11-variable-listed.png)
+
+A variable is a box with a name. A treasure chest could have a variable `opened` that starts as false. When the player opens the chest, the graph sets it to true, and the next time it looks at the variable first. Each instance has its own box, so opening one chest does not open the others.
 
 ## 7. Set the compile mode and compile
 

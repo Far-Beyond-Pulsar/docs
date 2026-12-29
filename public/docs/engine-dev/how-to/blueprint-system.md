@@ -2,9 +2,18 @@
 title: "Blueprint System Architecture"
 description: "How a Blueprint goes from the editor graph to code the game runs."
 order: 6
+lastUpdated: "2026-12-29"
 ---
 
 A *Blueprint* is a class written visually, as a graph of connected nodes, instead of as text. This page follows one from the editor graph all the way to code that a running game executes. It is useful if you work on the Blueprint editor or compiler, or if you want to understand why a Blueprint behaves the way it does.
+
+As an example, take a graph with two nodes. `begin_play` is wired to `Print`, and the text is "Hello". Here is what becomes of it.
+
+1. **Saving** writes the two nodes, the wire and the text into a JSON file. This file is what you own and commit.
+2. **Compiling** follows the wire from the event. The result is a module with one function, which says: "when the game begins, call the engine function `print` with the text Hello". The positions of the boxes are gone, since the game does not need them.
+3. **Running** loads the module. When the object begins to play, the virtual machine runs the function, and the log shows Hello.
+
+So a mistake can be in one of three places. The graph is wrong, which the validation tells you. The compiler made the wrong module, which you can check in `module.json`. Or the engine calls it at another time than you think, which the section about `begin_play` explains.
 
 ## The pipeline
 
