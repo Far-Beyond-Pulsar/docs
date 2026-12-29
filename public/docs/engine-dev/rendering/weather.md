@@ -24,6 +24,8 @@ The simulation reads these settings of the same category:
 
 `cloud_coverage` still says how much of the sky is cloudy on average. The weather decides where those clouds are. `cloud_mesoscale_km` and `cloud_cirrus` work as they do without the simulation. `cloud_circulation_cells` and `cloud_evolution` belong to the formula, so they do nothing while the weather is simulated.
 
+A sky whose clouds are off (`clouds_enabled`) has weather too: that of a planet on which nothing evaporates. The wind blows, some places are warmer than others, and loose dust rises, but there is no rain, snow, lightning or mist. The weather of a planet without vapour is another weather, so it begins anew when you turn the clouds on or off.
+
 ## Another planet
 
 Without more settings, the weather is that of Earth. A `ClimateComponent` (**Climate** in the editor) on the same object as the sky says which planet it is instead. Its setting `kind` has these choices:
