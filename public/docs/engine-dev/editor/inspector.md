@@ -2,6 +2,7 @@
 title: "Inspector (properties panels)"
 description: "How the editor's properties panels show any amount of data through one virtualized list."
 order: 5
+lastUpdated: "2026-12-29"
 ---
 
 An inspector, or properties panel, shows the settings of whatever you have selected and lets you change them. Selections can contain very large data, such as an array with a million entries, so Pulsar builds every properties panel on one **virtualized list**. A virtualized list creates only the rows that are on screen. No scroll area is nested inside another and nothing is split into pages: content of any size, with rows of any height, is handled by the single `gpui::list` that the panel owns.
@@ -11,6 +12,8 @@ An inspector, or properties panel, shows the settings of whatever you have selec
 *The Properties panel of the selected object: its name and transform, then its components.*
 
 This page explains the parts of the inspector, how to write an editor for a property so that it fits in, and the rules that keep the panel fast.
+
+Imagine that you select an object whose component holds a list of 100,000 points. The panel has room for about 30 rows. It creates those rows and gives the scroll bar the length that it would have if all 100,000 were there. When you scroll, rows that leave at the top are dropped, and others are made at the bottom. The cost depends on the height of your screen and not on the length of the list.
 
 ## The parts
 

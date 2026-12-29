@@ -2,9 +2,14 @@
 title: "Level geometry"
 description: "How the level geometry plugin saves a shape, builds its mesh and collider, and edits it in the level editor."
 order: 40
+lastUpdated: "2026-12-29"
 ---
 
 **Level geometry** is a solid shape that you model in the level itself: a block, a room, a stair or a wall with a door in it. The plugin `pulsar.geometry` provides it as one component, `GeometryComponent`, and one tool mode of the level editor. This page says where the parts live, how a shape becomes something you can see and walk on, and what is not built yet.
+
+You use it before any artist has made a model. To find out whether a corridor is wide enough to be fun, you draw a block, pull out a room, cut a door and press Play, all within a minute. When the level works, the shapes can stay, or modelled meshes can take their place.
+
+Unlike an imported mesh, such a shape is not a fixed list of triangles. The level keeps the shape as you made it: its corners, edges and faces. The mesh that you see and the collider that you walk on are made from it again after each edit.
 
 ## The parts
 

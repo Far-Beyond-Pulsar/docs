@@ -2,36 +2,34 @@
 title: "Camera lens"
 description: "How the physically based camera lens works in Pulsar, from its components and render pass to field of view and overscan."
 order: 5
+lastUpdated: "2026-12-29"
 ---
 
 Pulsar has a physically based camera lens that works in screen space. It simulates the things a real lens does to an image: the focus field and thin-lens defocus, the shape of the pupil, a ray map (projection, distortion and lateral colour), transmission effects such as vignetting and filters, aberrations in the in-focus image, diffusion filters and contaminants on the glass, and real lens designs (prescriptions) that are baked in advance.
 
-This page is a map of how the pieces fit together in Pulsar-Native. The optical model itself, every parameter and the validation are described in `plugins/vendor/lens/feature/lens/README.md`.
+This page is a map of how the pieces fit together in Pulsar-Native. It begins with what the lens looks like from the outside, so that the parts below have something to hang on.
 
-## Where things live
+## What a lens changes, in one example
 
-The lens is a **plugin**, and this is a rule of the architecture. The engine backend and the game hosts reach it only through registrations that do not name any particular kind of object (`ViewFieldOfViewRegistration` and `ViewOverscanRegistration` in `render_features.rs`), and they never name a lens type.
+Suppose a cutscene shows two people talking, and the background should be soft. With a real camera you would take a 50 mm lens and open its aperture. You do the same here.
 
-| Crate | What it holds |
-|---|---|
-| `helio-lens-optics` (`plugins/vendor/lens/feature/optics`) | The CPU lens tracer and baker (`Prescription`, `LensBake`), with example lenses in `data/*.json` |
-| `helio-pass-lens` (`plugins/vendor/lens/feature/lens`) | `LensPass`, `lens.wgsl`, the row types (`LensComponent`, `LensElementComponent`), `PrescriptionBank`, masks, the CPU twin of the ray map (`ray_map`) and the bundled resources (`bundled`) |
-| `lens_component` (`plugins/vendor/lens/component`) | The authored `CameraLensComponent`, `LensElementProps` and presets, and the functions `camera_lens_view_fov` and `camera_lens_view_overscan` |
-| `lens_plugin` (`plugins/vendor/lens/src/runtime.rs`) | Registers the component, rows, features, `ViewFieldOfViewRegistration` and `ViewOverscanRegistration` |
-| `helio-pass-flare` (`plugins/vendor/lens/feature/flare`) | The lens flare pass |
-| `helio` (`camera.rs`) | `Camera::with_overscan` |
-| `engine_backend` (`helio_renderer/scene_renderer.rs`) | `SceneRenderer::prepare_frame` applies the registered field of view, then the overscan, to the frame camera |
+1. Add a **CameraLensComponent** to an object in the level and turn it on. Its `view_id` stays 0, which is the main view.
+2. Set the focal length to 50 mm. The view becomes narrower, because a longer lens sees less of the scene. The lens now decides the field of view, not the camera.
+3. Set the focus distance to the person who speaks. What is nearer or farther becomes blurred, and more so the wider the aperture is.
+4. For a special look, choose a preset such as **anamorphic** or **Black Pro-Mist** instead of setting each value.
 
-## Placement in the render graph
+Each step uses one part of the lens. The table connects what a photographer would say with the group of [elements](#element-kinds) that does it.
 
-The lens pass sits after anti-aliasing and before post-processing:
+| What you see | What does it | Group |
+|---|---|---|
+| Only one distance is sharp | Focus field | Focus |
+| Blurred lights have the shape of the aperture, such as a hexagon or a star | Pupil | Pupil |
+| Straight lines bend outward, as in a fisheye | Projection and distortion | Ray map |
+| The corners are darker | Vignettes | Transmission |
+| Bright lights glow or have a coloured rim | Diffusion filters, halation | Sensor image |
 
-```mermaid
-flowchart LR
-  a["MediaComposite"] --> b["Transparent"] --> c["TSR / FXAA"] --> d["LensPass"] --> e["LensFlarePass"] --> f["PostProcess"]
-```
-
-The lens works on scene-linear radiance, which means it runs before anything is metered, bloomed or tone mapped. The lens plugin places the pass in the frame. The pass reads the anti-aliasing output (the frame's scene colour) and the scene depth, writes `lens_color`, and publishes `lens_resolved` (a `ResolvedLens` of 88 bytes) for the flare pass. There is no separate depth of field pass.
+## The optical model
+ The optical model itself, every parameter and the validation are described in `plugins/vendor/lens/feature/lens/README.md`.
 
 ## Components
 
@@ -62,6 +60,31 @@ Every element also has a region that limits where it applies: `FullFrame`, `Half
 `LENS_PRESETS` is data over the same fields as a custom lens (`LensPreset`; the `Custom` preset uses the fields themselves). Choosing any other preset replaces the optics, tilt, curvature, iris and element stack when the lens is resolved. The `bake_preset` method copies a preset into the fields so that you can edit it. New presets are appended to `LensPreset`.
 
 The presets today are standard and portrait lenses, split diopters, tilt-shift, sweet spot, anamorphic, vintage swirl, an 8 mm fisheye, an underwater flat port, Pro-Mist and Black Pro-Mist, a rainy lens, a star filter, film halation, a graduated ND filter, and **Double Gauss 50mm f/2 (traced)**, which is a full-frame `Prescription` of the bundled double Gauss design.
+
+## Where things live
+
+The lens is a **plugin**, and this is a rule of the architecture. The engine backend and the game hosts reach it only through registrations that do not name any particular kind of object (`ViewFieldOfViewRegistration` and `ViewOverscanRegistration` in `render_features.rs`), and they never name a lens type.
+
+| Crate | What it holds |
+|---|---|
+| `helio-lens-optics` (`plugins/vendor/lens/feature/optics`) | The CPU lens tracer and baker (`Prescription`, `LensBake`), with example lenses in `data/*.json` |
+| `helio-pass-lens` (`plugins/vendor/lens/feature/lens`) | `LensPass`, `lens.wgsl`, the row types (`LensComponent`, `LensElementComponent`), `PrescriptionBank`, masks, the CPU twin of the ray map (`ray_map`) and the bundled resources (`bundled`) |
+| `lens_component` (`plugins/vendor/lens/component`) | The authored `CameraLensComponent`, `LensElementProps` and presets, and the functions `camera_lens_view_fov` and `camera_lens_view_overscan` |
+| `lens_plugin` (`plugins/vendor/lens/src/runtime.rs`) | Registers the component, rows, features, `ViewFieldOfViewRegistration` and `ViewOverscanRegistration` |
+| `helio-pass-flare` (`plugins/vendor/lens/feature/flare`) | The lens flare pass |
+| `helio` (`camera.rs`) | `Camera::with_overscan` |
+| `engine_backend` (`helio_renderer/scene_renderer.rs`) | `SceneRenderer::prepare_frame` applies the registered field of view, then the overscan, to the frame camera |
+
+## Placement in the render graph
+
+The lens pass sits after anti-aliasing and before post-processing:
+
+```mermaid
+flowchart LR
+  a["MediaComposite"] --> b["Transparent"] --> c["TSR / FXAA"] --> d["LensPass"] --> e["LensFlarePass"] --> f["PostProcess"]
+```
+
+The lens works on scene-linear radiance, which means it runs before anything is metered, bloomed or tone mapped. The lens plugin places the pass in the frame. The pass reads the anti-aliasing output (the frame's scene colour) and the scene depth, writes `lens_color`, and publishes `lens_resolved` (a `ResolvedLens` of 88 bytes) for the flare pass. There is no separate depth of field pass.
 
 ## Prescription bank
 

@@ -2,9 +2,28 @@
 title: "Drawing mesh impostors"
 description: "How an impostor is selected, handed over from geometry and marched, its performance options, and its measured quality."
 order: 51
+lastUpdated: "2026-12-29"
 ---
 
 This page covers how a resident impostor atlas is turned into pixels. For activation and baking see [Mesh impostors](/docs/engine-dev/geometry/mesh-impostors).
+
+## Why a stand-in is not a flat picture
+
+The simplest stand-in for a tree is a photo on an upright card. It fails as soon as you walk past it, because the photo turns with you and shows the same side. A **mesh impostor** improves on this in two ways.
+
+First, it has many pictures, taken from all around the tree. When you look from a direction between two of them, the nearest ones are used. All pictures of one tree together are its **atlas**.
+
+Second, each picture stores how far away every point was, not only its colour. For each pixel on screen the shader can therefore follow the line of sight into the picture until it meets a leaf or a branch. This walk is called the **march**. A gap in the crown stays a gap, a branch in front hides the trunk behind it, and the tree can be lit, because a point has a position and a direction.
+
+One pixel at the edge of a crown shows what happens:
+
+1. The tree is 300 pixels wide on screen, less than the switch size of 680, so its triangles are skipped and the pixel runs the march.
+2. The shader picks the three pictures taken from the directions nearest to yours.
+3. In the first one it steps along the line of sight. It passes above one leaf, through a gap, and ends behind another leaf, where this picture cannot see.
+4. It therefore asks the second picture, which looks from another side and shows a twig there.
+5. The colour, normal and depth of the twig go into the G-buffer. Lighting treats them like any other surface.
+
+The rest of the page gives the exact rules of each step, then the options for speed and the measurements.
 
 ## Selection and hand-over
 

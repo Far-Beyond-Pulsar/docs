@@ -2,11 +2,24 @@
 title: "Build lessons: why builds went wrong, and what not to do"
 description: "The causes behind real build failures, and the patterns to avoid before changing linking, features or CI."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 Building Pulsar is unusually demanding. The editor's plugins were moved out of the executable into separate DLLs (one per plugin); the user interface, reflection, profiling, SceneDB and Helio crates were placed in shared Rust dynamic libraries; and releases are built for every plugin on five platforms. This page records the problems that this work actually ran into, why each one happened and how it was diagnosed.
 
 Read it before you change how anything is linked, how Cargo features are chosen, or how a CI build is run. The mechanism itself is described in [Plugin system](/docs/engine-dev/foundations/plugin-system) and in [Continuous integration](/docs/engine-dev/building/ci). The sections are numbered because other notes refer to them by number.
+
+## The mistake behind most of these mistakes
+
+A small story shows the kind of problem that this page is about.
+
+The engine keeps a list of all component classes in a static variable. The editor reads the list. A plugin, which is a separate DLL, adds its class to the list. You start the editor, the plugin is loaded without an error, its log line says "class registered", and the class is not in the menu.
+
+Both sides are right. The code of the list was compiled into the editor, and it was compiled into the plugin as well, because both use the same crate. So there are two static variables with the same name, one in each file. The plugin wrote into its own, and the editor reads the other.
+
+The cure is to put the crate into a third file, a shared library that both load. Now there is one list. But this works only if the editor and the plugin agree exactly on that library, down to a hash that Cargo computes from the version, the features and the flags of every crate below it. Change one feature in one build command and the hash changes. The plugin then asks for a library that the editor does not have.
+
+Lesson 1 is the first half of this story and lesson 2 the second half. Most of the others are ways in which the hash changed when nobody expected it.
 
 ## 1. One copy of everything that is shared
 
@@ -109,11 +122,11 @@ None of the following showed up on Windows x86_64.
 
 **macOS linking.** macOS treats undefined symbols in a dynamic library or plugin as an error, and a Rust dylib exports only Rust symbols. SQLite, zlib and tree-sitter live as static C code inside the shared libraries. The Windows build exports them with `/EXPORT` directives, while macOS needs `-Wl,-exported_symbol,_name`, which is done in each library's `build.rs`. System frameworks that a dependency names (such as `IOSurface`) are not carried into a dylib link, so name them on the library.
 
-**Linux.** Linux compiled a Windows-only crate (`windows-future`) because the hack listed it for every platform. 32-bit Linux links with lld (configured in `.cargo/config.toml`), because GNU ld refuses the version script that the shared libraries add to the one from `rustc`. The `cross` image has neither lld nor the target's system libraries, so the release's `pre-build` step installs both, and it must fail when it cannot (a `|| true` there once hid a half-installed image).
+**Linux.** Linux compiled a Windows-only crate (`windows-future`) because the hack listed it for every platform. Linux on arm64 links with lld (configured in `.cargo/config.toml`), because GNU ld refuses the version script that the shared libraries add to the one from `rustc`; x86_64 already uses lld.
 
 **32-bit targets.** `usize` overflowed in `1 << 36` (the parking-lot layout fingerprint), so use `u64` for fingerprints.
 
-**Windows i686** does not build. `mach-dxcompiler-rs` (wgpu's static DirectX 12 shader compiler) ships no 32-bit binaries, and our wgpu fork's `wgpu-hal` still depends on it there (it excludes only aarch64). The library and plugin build matrices have five platforms, and the editor is not packaged for this one.
+**Windows i686** does not build. `mach-dxcompiler-rs` (wgpu's static DirectX 12 shader compiler) ships no 32-bit binaries, and our wgpu fork's `wgpu-hal` still depends on it there (it excludes only aarch64). The library and plugin build matrices leave it out, and the editor is not packaged for this one.
 
 **`-D warnings`** is part of every crate's hash, and it turned a deprecated `i64::max_value()` into a failed Unix release. The CI setup action sets it by default. Release builds set `rustflags: ""` so that the SDK and its consumers agree.
 

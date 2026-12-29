@@ -2,11 +2,14 @@
 title: "Code editor AI integration"
 description: "How AI works inside the script editor and what the agent chat can see."
 order: 12
+lastUpdated: "2026-12-29"
 ---
 
 Pulsar's script editor has AI assistance built in. You can prompt a model in a small box inside the code, review every change it proposes before it takes effect, and let the agent chat panel read and edit the files you have open. This page explains how those parts fit together, which matters if you want to extend the script editor or add a chat tool.
 
 The script editor is the plugin at `plugins/vendor/code_editor`. It is a host for **Mockaco**, a separate code editor component that draws the text and provides the building blocks described here.
+
+For example, you select a function that reads a file and press Ctrl+I. A small box opens under the selection. You type "return an error when the file is missing". The model answers, and the editor shows its version in place. The new lines are tinted, and the lines that they replace stand above them, with an **Accept** and a **Reject** button for each group. You accept the first group. You reject the second, because it renamed a variable whose name you like, and your old lines come back.
 
 ## The pieces
 

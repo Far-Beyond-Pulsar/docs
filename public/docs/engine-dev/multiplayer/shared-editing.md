@@ -2,9 +2,29 @@
 title: "Live shared editing"
 description: "How several people change one document at once: the collab crate, scene replication, the net thread, undo and the transport."
 order: 51
+lastUpdated: "2026-12-29"
 ---
 
 This page explains the mechanism that lets several people change one document at the same time in the editor. What a person sees when they join a session, and how files are synchronised, is described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
+
+## Two people, one lamp
+
+Ana and Ben have the same level open. A lamp stands in it, white, with an intensity of 5. The connection between them takes 80 ms. Ana hosts.
+
+**They change different things.** Ben makes the lamp red, and at the same moment Ana moves it. What is sent is not "the lamp now looks like this" but "the colour is now red" and "the position is now this". Both changes survive, because each names only its own field.
+
+**They change the same thing.** Ben sets the intensity to 8 and Ana sets it to 3.
+
+1. Ben sees 8 at once. His editor does not wait for an answer. It notes that this change is not confirmed yet.
+2. Ana's change is already in place at her side, because she is the **authority**: the order in which changes reach her is the order that counts.
+3. Her 3 arrives at Ben's. His editor keeps it as the confirmed value, but still shows 8, because his own change is on its way and will come later in the order.
+4. Ben's 8 reaches Ana. She accepts it, now sees 8, and tells everybody. Both show 8.
+
+Without the note in step 1, Ben's lamp would jump from 8 to 3 and back to 8.
+
+**A change is refused.** Ana has deleted the lamp just before Ben's change arrives. There is nothing to change, so she rejects it. Ben's editor takes his change back, and the lamp disappears at his side too.
+
+This is the whole mechanism: send small changes, show your own at once, let one side decide the order, and be ready to take a change back. The rest of the page says what is sent for each kind of data and where the code is.
 
 ## The goals
 

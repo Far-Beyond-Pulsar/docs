@@ -4,6 +4,7 @@ description: "Find your way around the level editor: panels, menus, tools and ca
 category: "game-dev"
 position: 1
 icon: "Map"
+lastUpdated: "2026-12-29"
 ---
 
 # Editor tour and navigation
@@ -27,9 +28,29 @@ The window is made of these parts:
 - **Properties** (right): the name, transform and components of the selected object. The **transform** is its position, rotation and scale, and a **component** is a part that gives an object a feature. The **World** tab next to it holds settings for the whole level.
 - **Files** (bottom left): the files of your project.
 
+To see how these parts work together, try this in any level:
+
+1. Click an object in the viewport. Its row lights up in the Hierarchy, and its settings appear in Properties.
+2. Press **W** and drag one of the arrows on the object. The **Position** in Properties changes as you drag.
+3. Type another number into **Position**. The object jumps there in the viewport.
+
+All three panels show the same object. You can work in whichever is most practical: the viewport to place things by eye, the Hierarchy to find something, Properties for exact values.
+
 ## Tool modes
 
-The mouse has a different job in the viewport depending on what you are editing. The first menu of the level toolbar switches between these **tool modes**: **Level Edit**, **Spline**, **Geometry**, **Voxel Sculpt**, **Terrain**, **Foliage** and **Navigation**. The plugins of your project add most of them, so a mode is missing when its plugin is disabled.
+The mouse has a different job in the viewport depending on what you are editing. The first menu of the level toolbar switches between these **tool modes**:
+
+| Mode | What the mouse does |
+|---|---|
+| **Level Edit** | Selects, moves, turns and scales objects. You use this most of the time |
+| **Spline** | Edits the points of a curve, such as a road or a cable |
+| **Geometry** | Shapes simple geometry in the level |
+| **Terrain** | Creates a [voxel world](./voxel-worlds) and manages it |
+| **Voxel Sculpt** | Digs into voxel ground and builds on it |
+| **Foliage** | Paints plants ([Foliage](./foliage)) |
+| **Navigation** | Shows and tests where [NPCs](./npcs) can walk |
+
+The plugins of your project add most of them, so a mode is missing when its plugin is disabled. If the mouse does not do what you expect, look at this menu first.
 
 ![The tool mode menu](/docs/assets/editor-tour/02-tool-modes.png)
 

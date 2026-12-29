@@ -2,11 +2,14 @@
 title: "Bump Dependency Chain"
 description: "How to get a change made in another repository, such as Helio or a plugin, into Pulsar-Native."
 order: 9
+lastUpdated: "2026-12-29"
 ---
 
 Pulsar-Native is assembled from several repositories. When you change code in one of them (Helio, a plugin, Graphy, SceneDB or Profiling), the change does not appear in the engine until you *bump* it, which means moving Pulsar-Native to point at the new commit. This page explains how.
 
 Each of these repositories is a *git submodule*, a repository mounted inside another at a fixed commit, known as the *pin*. Helio is at `crates/renderer/helio`, each plugin at `plugins/vendor/<dir>` and Graphy at `crates/third-party/graphy`. Pulsar-Native uses them by path, so bumping one means moving the submodule pin, not editing a `rev =` line.
+
+For example, you fix a shadow in Helio. The fix is merged there, and the editor still shows the old shadow. This is correct: Pulsar-Native does not say "use Helio", it says "use Helio as it was at commit `4f2a…`". This is called a **pin**. Until somebody moves it, everybody builds the old commit. The benefit is that nobody's build breaks on the day that Helio changes.
 
 ## The rule
 

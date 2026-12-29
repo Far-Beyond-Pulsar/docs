@@ -2,9 +2,23 @@
 title: "Drawing Clade plants"
 description: "The GPU passes that draw Clade plants, the cluster budget, shading, wind, settings, debugging tools and known limits."
 order: 53
+lastUpdated: "2026-12-29"
 ---
 
 This page follows a [Clade](/docs/engine-dev/geometry/clade) plant through a frame. Everything per plant happens on the GPU. The CPU only keeps resident data up to date.
+
+A few words come from the cook, the step that prepares a plant in the editor. A **prototype** is one part, such as a twig with its leaves. A **placement** is one copy of a prototype on the plant. The **proxy** is a simplified version of the whole plant in one piece. **Thinning** draws only some of the leaves and makes those larger.
+
+## One beech in one frame
+
+The cooked beech has 743 placements of four prototypes. Suppose you walk away from it.
+
+- **It fills the screen.** All 743 placements are sent to the cull. Each asks how coarse it may be. The twigs in front of you are drawn with every leaf, those at the far side of the crown with simpler ones.
+- **It is about 750 pixels wide.** A leaf is now smaller than three pixels. More simplification would not help, because the number of leaves is the problem. So a part of the leaves may be left out while the rest grow to cover the same area. You see the same crown.
+- **It is smaller still, and its proxy would be wrong by less than a pixel.** The plant becomes a single instance, the proxy, which costs a small part of 743 placements.
+- **It is narrower than the switch size.** The impostor takes over, and this page no longer applies.
+
+Which case holds is decided again for every plant in every frame, on the GPU. The rest of the page describes the passes that do it, the budget that keeps a dense forest within limits, and the settings.
 
 ## When a plant is drawn as a Clade
 

@@ -2,11 +2,14 @@
 title: "Sprite editor (pulsar.sprite_editor)"
 description: "This page explains how the sprite editor authors and animates sprites, how it draws its canvas and how its panels are laid out."
 order: 10
+lastUpdated: "2026-12-29"
 ---
 
 A **sprite** is a flat 2D image, often with several frames of animation. The sprite editor is where you draw sprites and animate them. This page explains its crates, the `.sprite` file, the animator component, how the editor draws its surfaces and how its panels are arranged.
 
 The plugin is `pulsar.sprite_editor`, in `plugins/vendor/sprite_editor`, and is part of the engine repository itself (in-tree). It is separate from `pulsar.sprites`, which is the 2D renderer and provides `SpriteComponent` (see [2D levels](/docs/engine-dev/gameplay/2d)): this plugin authors sprites and animates them.
+
+For example, you draw a coin in four frames and mark them with the **tag** `spin`. When you save, the editor writes `coin.sprite` and beside it one image with all four frames in a grid, the **sheet**. In a level you give an object a `SpriteComponent`, which shows the sheet, and a `SpriteAnimatorComponent`, which tells it from moment to moment which cell of the grid to show. A script calls `play("spin")` when somebody comes near.
 
 ## Crates
 

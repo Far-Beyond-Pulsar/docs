@@ -2,14 +2,20 @@
 title: "Where the process's memory goes"
 description: "How to attribute the editor's main memory to its owners, and why command encoders must not pile up."
 order: 50
+lastUpdated: "2026-12-29"
 ---
 
 The editor's working set can be far larger than its video memory use, with neither the SceneDB Inspector nor the VRAM Map showing anything of that size. The usual cause is **graphics driver command memory**. This page explains how to read Windows' numbers, how to measure, what was found on large forest levels and the rules that follow. See also [Memory](/docs/engine-dev/memory/memory) and [Video memory](/docs/engine-dev/memory/vram).
 
-## Rules
+## Memory that nobody seems to own
 
-- **Never submit many frames back to back without waiting.** Each frame holds about 10 command encoders until the GPU finishes it, and wgpu keeps the encoders it creates. A capture or any other loop must keep only a few frames in flight.
-- A screenshot or high-resolution capture keeps at most two settling frames on the GPU (`SETTLING_FRAMES_IN_FLIGHT` in `ui_level_editor/.../helio_viewport/thumbnail.rs`). Viewports are limited by `rendering.frames_in_flight`, 2 unless set (`render_runtimes/in_flight.rs`).
+This happened. The operating system said that the editor used 14.7 GB of main memory. The engine's own data on the heap explained only a part of it, and the graphics card's memory, 6.1 GB, is counted elsewhere. Several gigabytes had no owner that anybody could name.
+
+They belonged to the graphics driver. To draw a frame, the engine writes lists of orders for the graphics card, such as "take this buffer, draw these triangles". Each list is written with a **command encoder**, and a frame needs about ten. The driver keeps memory for each of them.
+
+In normal use a few frames are on their way at any time, and nobody notices. Then somebody takes a screenshot. The code draws 90 frames as fast as it can and waits for none of them, so about 1,000 encoders exist at once. When the card has finished, their work is done, but they were kept in case they were needed again.
+
+The rest of this page shows which tools find such a case, what they found in this one, what was changed, and the rules that keep it from coming back.
 
 ## Reading Windows' numbers
 
@@ -51,6 +57,11 @@ Two things caused this. wgpu never freed an encoder, so its pool stayed at the l
 | The wgpu fork trims its free encoder pool by its low-water mark: every 2,048 acquisitions it destroys the free encoders that window never needed, oldest first (`wgpu-core/src/command/allocator.rs`, Far-Beyond-Pulsar/wgpu) | Encoders fall back after bursts (652 down to 43 after captures; 19 to 40 across nine renderer rebuilds). Test: `cargo test -p wgpu-core --lib command::allocator` in the fork. |
 
 Neither has a setting. The trim runs only when encoders are acquired, so an editor that stops drawing keeps its pool until it draws again.
+
+## Rules
+
+- **Never submit many frames back to back without waiting.** Each frame holds about 10 command encoders until the GPU finishes it, and wgpu keeps the encoders it creates. A capture or any other loop must keep only a few frames in flight.
+- A screenshot or high-resolution capture keeps at most two settling frames on the GPU (`SETTLING_FRAMES_IN_FLIGHT` in `ui_level_editor/.../helio_viewport/thumbnail.rs`). Viewports are limited by `rendering.frames_in_flight`, 2 unless set (`render_runtimes/in_flight.rs`).
 
 ## Still open
 

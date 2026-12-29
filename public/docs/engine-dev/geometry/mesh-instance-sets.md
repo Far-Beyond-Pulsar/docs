@@ -2,11 +2,14 @@
 title: "Mesh instance sets"
 description: "Drawing one mesh millions of times from a binary file of placements."
 order: 3
+lastUpdated: "2026-12-29"
 ---
 
 A large level may place the same piece, such as a rock or a plank, hundreds of thousands of times. Giving each copy its own object in the scene would cost far too much memory and processing time. **Mesh instance sets** solve this. A single component, `InstancedMeshComponent` (from the plugin `pulsar.meshes`), draws a mesh many times from a binary file of transforms, with no scene object, component or CPU row for each copy. It was made for levels with hundreds of thousands to millions of placed pieces drawn with [virtual geometry](/docs/engine-dev/geometry/virtual-geometry), which draws large meshes as small clusters of triangles at whatever detail the screen needs.
 
 This page describes the file format, the component, how the renderer draws the sets, what it costs, the settings and the limits. A short Python writer for the file format is included.
+
+Compare the two ways for a town with 300,000 roof tiles, all the same mesh. As objects, each tile has a name, a transform, a component and rows on the GPU. As a set, all tiles together are one object with one component, and each tile is one short record in a file: where it is, how it is turned and how large it is. The price is that a single tile is not an object any more. You cannot select it in the Hierarchy or give it a script.
 
 ## The file
 

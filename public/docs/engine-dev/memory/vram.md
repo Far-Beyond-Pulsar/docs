@@ -2,9 +2,12 @@
 title: "Video memory: the VRAM tracker and the VRAM Map"
 description: "How every allocation of video memory is tagged with its owner, and how to see the result in the VRAM Map."
 order: 2
+lastUpdated: "2026-12-29"
 ---
 
 *VRAM* is the memory on the graphics card. It is usually the scarcest memory a game has, and it is hard to see from ordinary tools. This page explains how Pulsar records who owns every allocation of it, and how to look at the result. It covers GPU memory only; process memory (the heap, the address space and the residency cache) is covered by [Memory](/docs/engine-dev/memory/memory) and the Memory Explorer.
+
+Think of a graphics card with 8 GB of memory, of which 7.5 are in use. The driver can tell you this number and no more. You want to know: is it the textures, the shadows, or something that was forgotten? For this, each piece of memory needs a name on it. The engine writes the name when it asks for the memory, and the VRAM Map draws one rectangle for each piece, as large as its share. If the largest one says "shadow atlas", you know which setting to look at.
 
 ## The tracker
 

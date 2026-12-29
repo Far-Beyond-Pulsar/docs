@@ -2,6 +2,7 @@
 title: "Disk usage"
 description: "Everything the engine writes to disk has a declared limit, and this page explains how to give a new cache, log or database one."
 order: 6
+lastUpdated: "2026-12-29"
 ---
 
 Pulsar follows one firm rule about the disk: **everything the engine generates has a declared limit.** This page explains how that rule is applied, how it is checked, and what the limits are for the main kinds of files. Read it before you add a cache, a log, a database or anything else that writes to disk.
@@ -9,6 +10,10 @@ Pulsar follows one firm rule about the disk: **everything the engine generates h
 The rule exists because of real experience. One project once held a 27 GB texture cache, 7.8 GB of profiler recordings, a 4.3 GB database write-ahead log beside a database of 47 MB, and 1.2 GB of engine logs from 389 runs. Nobody had decided that any of these should be that large.
 
 The code that declares and enforces the limits is in `crates/core/engine_fs/src/disk_budget*`.
+
+None of these was a bug in the usual sense. Each file was written for a good reason, and each time somebody thought "it is only a few megabytes". A cache of 40 MB for each project becomes 27 GB after a year in which nobody deletes from it. So the question that you have to answer is not "how much do I write?" but "what makes it stop growing?".
+
+For example, you add a cache of small preview pictures. You decide that 200 MB are enough and that the picture that was not used for the longest time goes first. You write these two facts into one declaration. The engine does the deleting, the test sees that your folder has a limit, and the user can look it up.
 
 ## Adding something that writes to disk
 
@@ -56,7 +61,7 @@ The gate works by reading source text, so it has blind spots. It does not see a 
 
 ## Session sync
 
-Session sync (`engine_fs::sync`) keeps project files in step between participants. It declares three locations:
+Session sync (`engine_fs::sync`) keeps project files in step between participants. It declares four locations:
 
 - `.pulsar/sync/` holds the agreed versions, which are rewritten in place. Merge bases are trimmed to 512 MiB.
 - `.pulsar/cache/sync/` is a hash cache. Partial transfers are removed after a week without use.
@@ -90,6 +95,13 @@ Files of a plugin that is no longer installed anywhere stay. Above 4 GiB the swe
 ## Cells of a streaming level
 
 A level that [streams](/docs/engine-dev/scene-data/level-streaming) keeps the objects of its far cells in one file while it plays, in `.pulsar/cache/level_cells/` of the project or in the player's cache folder of a packaged game. The file is about as large as those objects are in the level file. Its name is deleted as soon as the file is open and its space is freed when the level ends, however the program ends, so it does not accumulate. On a file system that refuses to delete an open file, it is deleted at the end of the level, and in a project the sweep removes a `*.tmp` file that a killed process left. A packaged game has no such sweep.
+
+## Saves of split levels
+
+Two things are written beside what a [split level](/docs/engine-dev/scene-data/level-files#saving) itself takes:
+
+- **Locks.** At most 64 empty files in `pulsar_level_locks`, in the folder for temporary files.
+- **Journals of saves that were not finished.** At most eight are kept for each level, each about as large as what that save changed. They belong to the user, so nothing deletes them.
 
 ## Driver pipeline cache
 

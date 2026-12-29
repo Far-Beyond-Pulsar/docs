@@ -2,9 +2,29 @@
 title: "Shader loop safety"
 description: "Why every shader loop must be bounded by a constant, how to do it and which loops are still data-bounded."
 order: 51
+lastUpdated: "2026-12-29"
 ---
 
 A GPU thread that walks a list of unbounded length can run for seconds. The driver then resets the device (Windows TDR, DXGI error `0x887A0005`), and the engine panics on the destroyed buffers. A level was lost this way when its impostor atlases became resident and a traced shadow lookup ran without a bound.
+
+It is easy to write such a loop, because it looks harmless. This one adds up the lights near a surface:
+
+```wgsl
+for (var i = 0u; i < light_count; i++) {
+    total += light_at(i, surface);
+}
+```
+
+With 20 lights it takes no time at all. The number `light_count` comes from a buffer, though. If a level has 100,000 lights, or if the buffer holds garbage for one frame, every pixel of the screen runs the loop that many times. The bounded version differs in one line:
+
+```wgsl
+let count = min(light_count, MAX_LIGHTS);
+for (var i = 0u; i < count; i++) {
+    total += light_at(i, surface);
+}
+```
+
+Now the worst case is known before the shader runs. A scene with too many lights loses some of them, which you can see and report. The unbounded version loses the whole program.
 
 ## The rule
 

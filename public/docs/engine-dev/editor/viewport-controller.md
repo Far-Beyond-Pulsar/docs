@@ -2,6 +2,7 @@
 title: "Game controller input in the level viewport"
 description: "Using a game controller to fly the camera, select objects and move them in the level editor."
 order: 8
+lastUpdated: "2026-12-29"
 ---
 
 The level viewport, the 3D view in which you build a level, can be driven with a game controller. You can fly the camera, select objects at a crosshair and move the selection. The mouse and keyboard work as before and can be mixed with the controller. This page describes the controls, the behaviour behind them and the code.
@@ -26,7 +27,7 @@ What a control does depends on whether an object that can be moved is selected.
 | B (right face button) | Nothing. | Revert the move in progress, or otherwise clear the selection. |
 | D-pad left and right | Undo and redo. | Undo and redo. |
 
-The layout follows familiar console and editor schemes. Twin sticks fly, with the triggers controlling height. While you hold objects, you move them over the ground relative to the view and the camera stick stays free, as in console level editors such as Halo's Forge. Using B to back out of a move is like grabbing and cancelling in Blender's modal transform.
+The layout follows familiar console and editor schemes. Twin sticks fly, with the triggers controlling height. While you hold objects, you move them over the ground relative to the view and the camera stick stays free, as in the level editors of console games. B backs out of a move that you have begun.
 
 ## Behaviour
 

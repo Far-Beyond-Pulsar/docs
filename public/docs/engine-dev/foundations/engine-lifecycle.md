@@ -2,11 +2,20 @@
 title: "Engine lifecycle"
 description: "This page explains how the editor starts up and how engine-wide state is shared once it is running."
 order: 3
+lastUpdated: "2026-12-29"
 ---
 
 This page follows the editor from the moment the program is launched until its user interface is on screen. It also introduces `EngineContext`, the object through which the rest of the engine reaches shared state. You will want this information when you add something that has to be set up at startup, or when you need to find out where a piece of global state lives.
 
 The engine starts in `crates/core/engine/src/main.rs`, which holds the startup graph and the event loop. The setup of the GPUI application (GPUI is the user interface framework the editor is built on) lives in `startup.rs`. Instead of running a fixed, linear sequence of calls, startup is driven by an explicit dependency graph called `InitGraph`.
+
+For example, you want to load a list of recent projects at startup. It needs the settings folder, so it must run after the folder exists. It does not matter whether it runs before or after Discord is connected. If startup were a list of calls, you would look for a line that is late enough and hope that nobody moves it. Here you say what you need instead:
+
+```rust
+init_task!(graph, RECENT, "Recent projects", [APPDATA], steps::recent::run);
+```
+
+The graph puts the task somewhere after `APPDATA`. If somebody later removes `APPDATA`, startup stops with a message that names your task, and not with a strange error in your code.
 
 ## InitGraph
 

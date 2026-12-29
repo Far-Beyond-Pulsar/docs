@@ -2,9 +2,12 @@
 title: "Authored mesh LOD"
 description: "How an object switches between hand-made mesh versions according to its distance from the camera."
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
 **Level of detail** (LOD) means drawing a simpler version of an object when it is far away, where the extra detail would not be seen. Pulsar has two separate layers of LOD. **Authored** LOD uses mesh assets that an artist made, and is controlled by the `LODComponent`. The renderer also has its own geometric LOD, which it computes internally. This page describes authored LOD: what the component does, how a selected level reaches the screen and what rules a developer must keep.
+
+For example, an artist makes three versions of a lighthouse: one with every window frame, one with the windows painted on, and one that is little more than a white cone. In the `LODComponent` they set the second for distances above 80 and the third above 400. A player who walks away sees the detail go at a point where they cannot tell. The artist decides what may be lost, and that is the reason to do it by hand: a program does not know that the red stripe matters more than the railing.
 
 ## The two layers
 

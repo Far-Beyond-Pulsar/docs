@@ -2,9 +2,12 @@
 title: "Streaming mesh instance sets"
 description: "Why mesh instance sets are not yet unloaded by distance, what it would save and the agreed design."
 order: 54
+lastUpdated: "2026-12-29"
 ---
 
 [Mesh instance sets](/docs/engine-dev/geometry/mesh-instance-sets) stay loaded in full today. **Distance streaming of sets is not built.** This page records the analysis and the design, so that whoever builds it does not start again.
+
+The surprising result is that unloading distant copies would save very little. A copy is only a small record. What fills the memory is the mesh itself with its ray-tracing structure, and that has to stay as long as a single copy is near. The table shows this for one level.
 
 ## What it would save
 
