@@ -82,7 +82,9 @@ A game's dedicated server has no renderer. A plugin with component classes keeps
 
 The same care applies to a plugin's own `api` crate when it has a `gpu` feature. The component crate must depend on it with default features off and turn that feature on from its own `gpu` feature. A dependency that takes the default features brings the renderer into every server that has the plugin. The water plugin is arranged this way, so a dedicated server simulates its water without the water renderer.
 
-A generated game turns both on through its own feature `client` (`pulsar_project`, `render/game.rs`), which the server's build leaves off. The test `plugins/installed/tests/server_build.rs` enforces this: a server with every plugin contains no `helio`, `wgpu`, `naga` or `winit`.
+A generated game turns both on through its own feature `client` (`pulsar_project`, `render/game.rs`), which the server's build leaves off. The test `crates/core/pulsar_project/tests/integration/server_build.rs` enforces this: a server with every plugin contains no `helio`, `wgpu`, `naga` or `winit`, and it compiles.
+
+To check one plugin while you work on it, run `cargo check -p <kind>_plugin --no-default-features`. A line that uses what only the `gpu` feature brings in compiles in the plugin's normal build, and fails here.
 
 ### The root crate
 
