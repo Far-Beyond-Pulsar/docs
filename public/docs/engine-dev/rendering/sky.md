@@ -77,29 +77,24 @@ The air of a planet can hold several substances that condense at different heigh
 
 Every shader that reads clouds treats a deck as a layer of its own (`cloud_deck_params`), and goes through the decks one after the other. Each deck adds a march of its own in the pixels that see it.
 
-Decks shade each other. The light grid shares its 32 levels among the decks, and the way from a cell to a light goes through every deck in between. With more than one deck, the networks light the clouds whatever the **Cloud Lighting** setting says, because the approximation knows nothing of the other decks. A deck is also lit from below by the decks under it, which return more light than the ground they hide. `cloud_trace_gpu.rs` compares six skies of one to three decks with path traced ones, from the ground and from above. They are 10% to 22% off. The furthest is a pair of decks that overlap: the light of the nearer one is counted in full before that of the other, although what gets through both is exact.
+Decks shade each other. The light grid shares its 32 levels among the decks, and the way from a cell to a light goes through every deck in between. A deck is also lit from below by the decks under it, which return more light than the ground they hide. `cloud_trace_gpu.rs` compares six skies of one to three decks with path traced ones, from the ground and from above. They are 10% to 22% off. The furthest is a pair of decks that overlap: the light of the nearer one is counted in full before that of the other, although what gets through both is exact.
 
 The rain, the water that a game takes from the clouds and what `cloud_cover` answers are those of the cloud layer alone. The `cover` in the simulated weather of a place (`pulsar_air::weather`) counts the clouds of every deck over it.
 
 ## Light inside the clouds
 
-A cloud is bright because light turns many times inside it before it reaches the eye. This is called **multiple scattering**, and most of the brightness of a thick cloud comes from it. Following every turn is too slow for a frame, so the cloud march (`cloud_trace.wgsl`) takes that light from a cheaper source. The project setting **Cloud Lighting** (`cloud_lighting` in the `sky` group) chooses which one.
-
-| Choice | Value | Where the light comes from |
-|---|---|---|
-| **Approximate**, the default | `octaves` | A few scaled copies of the light that turned once. Thick clouds come out too dark, above all under a low sun. |
-| **Path Traced Fit** | `network` | Three small networks: one for the sun, one for the light of the sky and one for the light of the ground. They were fitted to clouds that a path tracer lit through the plugin's own cloud density. |
+A cloud is bright because light turns many times inside it before it reaches the eye. This is called **multiple scattering**, and most of the brightness of a thick cloud comes from it. Following every turn is too slow for a frame, so the cloud march (`cloud_trace.wgsl`) asks three small networks for that light: one for the sun, one for the light of the sky and one for the light of the ground. They were fitted to clouds that a path tracer lit through the plugin's own cloud density.
 
 The next table shows how far a picture of the clouds is from the path traced one, as a share of its light. The clouds are seen from the ground and lit by the sun alone, in skies that the networks were not fitted to.
 
-| Sun above the horizon | Droplets keep | Approximate | Path Traced Fit |
-|---|---|---|---|
-| 55 degrees | 0.9999 (water) | 61% | 14% |
-| 25 degrees | 0.9999 (water) | 79% | 14% |
-| 9 degrees | 0.9999 (water) | 86% | 19% |
-| 25 degrees | 0.96 (brown) | 72% | 13% |
+| Sun above the horizon | Droplets keep | Difference |
+|---|---|---|
+| 55 degrees | 0.9999 (water) | 14% |
+| 25 degrees | 0.9999 (water) | 14% |
+| 9 degrees | 0.9999 (water) | 19% |
+| 25 degrees | 0.96 (brown) | 13% |
 
-Each row of water is the mean of six skies, from a tenth to nine tenths of the view covered, and the brown row is one sky. The furthest from the path tracer is a nearly clear sky under a sun 9 degrees up, where the networks are 32% off and the approximation 62%.
+Each row of water is the mean of six skies, from a tenth to nine tenths of the view covered, and the brown row is one sky. The furthest from the path tracer is a nearly clear sky under a sun 9 degrees up, where the networks are 32% off.
 
 A network can only answer from what it is told about the cloud. That comes from the **light grid**: four squares of cells around the camera, each wider than the one before, from the clouds overhead out to the horizon. Each cell holds how dense its clouds are, how open the way is from them to the two brightest lights and how open the sky is above them. 1/32 of the grid is made again in each frame, so its cost does not depend on how many clouds the view shows. The squares lie on the sphere of the planet, so the grid also works on a small planet and from orbit.
 

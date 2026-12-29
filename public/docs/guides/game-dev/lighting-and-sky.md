@@ -74,16 +74,6 @@ The sky settings include these:
 
 Rayleigh and Mie are the two ways in which air scatters light. Rayleigh scattering comes from the gas itself. It scatters blue more than red, which makes the sky blue at noon and red at sunset. Mie scattering comes from larger particles such as dust and mist. It makes the white glow around the sun. For a hazy day, raise the Mie value. For an Earth-like sky, leave both as they are.
 
-## Make thick clouds brighter
-
-Real clouds are bright because light bounces many times inside them. By default the engine only approximates those bounces, so thick clouds can look too dark, above all when the sun is low. The setting **Cloud Lighting** offers a closer match, for some extra work on the graphics card.
-
-1. Open the **Project** menu and choose **Project Settings**.
-2. In the search box, type `Cloud Lighting`.
-3. Change the setting from **Approximate** to **Path Traced Fit**.
-
-The clouds in every level of the project become brighter. This setting affects only clouds, so turn them on in the sky's settings first.
-
 ## Let the weather change
 
 The clouds of a new sky follow a pattern that drifts with the wind. No storm passes through it, and no rain empties the clouds. If your game needs weather that changes, the engine can compute the weather of the whole planet, and the clouds follow it.
