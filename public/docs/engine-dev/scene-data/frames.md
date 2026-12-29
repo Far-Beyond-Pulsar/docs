@@ -62,7 +62,7 @@ A **rigid frame** is a parent whose contents are stored relative to it and are n
 
 You author a frame in the editor with **Make Rigid Frame** in the hierarchy context menu, and remove it with **Make Ordinary Group**. Both are undoable. The mark is stored as the object property `rigid_frame: true`, so it survives save, load, undo and duplication without a file format change.
 
-The resolve publishes two results: world rows (for lights, environment volumes and anything that is not aware of spaces) and placement rows composed only up to the nearest frame, together with the object's space id. The scene join places meshes from the placement rows and writes the space id into bits 8 to 15 of the instance flags. The G-buffer, occlusion, shadow and ray-tracing passes all honour those bits.
+The resolve publishes two results: world rows (for lights, environment volumes and anything that is not aware of spaces) and placement rows composed only up to the nearest frame, together with the object's space id. The scene join places meshes from the placement rows and writes the space id into bits 8 to 15 of the instance flags. The G-buffer, occlusion, [virtual geometry](/docs/engine-dev/geometry/virtual-geometry-runtime), impostor, shadow and ray-tracing passes all honour those bits.
 
 ### One allocator for every kind of space
 

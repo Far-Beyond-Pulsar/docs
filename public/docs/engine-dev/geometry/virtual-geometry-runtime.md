@@ -54,6 +54,18 @@ An owner that publishes instances into the main run supplies four buffers: insta
 
 In order: stream begin, instance tree (BVH), inputs, early cull, early raster, depth pyramid, late cull, late raster, stream end, shade.
 
+### What stands in a rigid frame
+
+The row of a mesh in a [rigid frame](/docs/engine-dev/scene-data/frames) or a placed sublevel is relative to that frame, and it is not rewritten when the frame moves. Each pass that reads the row therefore places it through the frame's entry in the coordinate-space table:
+
+- The instance tree is built from the placed bounding spheres. When a matrix of the table changes and no row does, the tree keeps its shape and only its boxes are measured again.
+- The cull places an instance once, when it writes the context of that instance. The rasterisers and the shading read the matrix from the context.
+- The impostor switch, the shadow casters and the classic passes use the same placed sphere (`placed_sphere` in `api/src/shaders/draw_rows.wgsl`). A frame that scales its contents scales their radius too, so every pass takes the same form of a mesh at the same distance.
+
+A ship with ten thousand dense parts therefore costs one matrix and one refit of the tree for each frame in which it moves.
+
+A mesh with a cooked Clade is an exception: inside a rigid frame it is drawn as a mesh, not twig by twig.
+
 ### Culling
 
 The traversal starts from the tree over instances and continues into each asset's cluster hierarchy through one job queue, so one huge asset and very many small ones follow the same code. There is no per-instance dispatch.
