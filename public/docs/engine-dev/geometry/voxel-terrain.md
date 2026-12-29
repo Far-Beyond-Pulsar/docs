@@ -19,7 +19,7 @@ The first menu of the level toolbar has two tool modes for voxels. **Terrain** c
 
 The ready-made Earth has an ocean, if the project has the plugin for water. An Earth that you add as a second planet has only its ground, gravity and air.
 
-Sand and gravel cover the shores of a world with an ocean, up to about 2 m above the water, and the floor of the sea. Steeper ground there is bare rock. Grass and trees need turf, so they stay out of the sea without a rule of their own.
+Sand and gravel cover the shores of a world with an ocean, up to about 2 m above the water, and the floor of the sea. Steeper ground there is bare rock. Grass and trees need turf, so they stay out of the sea without a rule of their own. Anything that grows on sand needs a **Min height** for that, as the dry shrubs of the ready-made Earth have.
 
 A level has one sky, sun and wind. A new world from step 1 therefore replaces the ones in the level.
 
