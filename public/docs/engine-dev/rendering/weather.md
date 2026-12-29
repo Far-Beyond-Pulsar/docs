@@ -246,7 +246,7 @@ The project setting **Rain and Snow** of the particles says how many drops, and 
 
 ### What lies open to the sky
 
-To know where rain can fall, the renderer keeps a map of the 64 by 64 metres round the camera. For each square of 25 cm the map has the height of the first thing that something falling straight down meets. The renderer finds it with rays through the scene, so everything that rays meet counts: meshes, terrain and trees, whatever plugin draws them. Each frame asks for a sixteenth of the map, so a door that opens in a roof lets the rain in about a third of a second later.
+To know where rain can fall, the renderer keeps a map of the 64 by 64 metres round the camera. For each square of 25 cm the map has the height of the first thing that something falling straight down meets. The renderer finds it with rays through the scene, so everything that rays meet counts: meshes, terrain and trees, whatever plugin draws them. Each frame asks for a sixteenth of the map, so a door that opens in a roof lets the rain in about a third of a second later. When rain begins, and when the camera is put somewhere else, there is no map of the place yet. For that first quarter of a second nothing falls round the camera, so it never rains in a house.
 
 The haze of the rain and of the snow reads the same map, so a house is clear inside while it pours outside. Your own pass can read it as well. Call `helio_frame_api::shelter::request` while the graph is built, declare the inputs `shelter::FRAME` and `shelter::MAP`, and call `shelter_open` or `shelter_over` in the shader. `shelter::request_while` does the same for a pass that needs the map only in some frames.
 
