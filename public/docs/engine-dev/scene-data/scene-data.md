@@ -94,7 +94,7 @@ Bounding boxes for static meshes come from the mesh asset itself. Version 5 of t
 
 ## Assets
 
-A mesh loads like every other asset. Writing the `mesh_asset` property stores the mesh's `AssetId` in the component and returns at once. SceneDB loads the file on its loader threads, and the component gets its mesh when the world's *pump*, its regular asset-loading step, applies the finished load. Components that use one asset share one allocation of GPU geometry. When a file is re-imported, the event `AssetUpdated(Mesh)` is published, and the level editor reloads every static mesh naming that file through the same kind of write.
+A mesh loads like every other asset. Writing the `mesh_asset` property stores the mesh's `AssetId` in the component and returns at once. SceneDB loads the file on its loader threads, and the component gets its mesh when the world's *pump*, its regular asset-loading step, applies the finished load. Components that use one asset share one allocation of GPU geometry. When a file is imported again, the event `AssetUpdated` names it. The world then loads the mesh again in the same way (`reload_updated_asset` in `engine_backend::scene`), and every component that shows it gets the new one.
 
 An asset that needs other assets (such as a material that needs textures) declares this with `register_composer`. SceneDB then counts, loads, shares and reloads those dependencies like any other asset, and composes the parent from them on a loader thread. Their GPU forms live in `gpu::shared_textures`. See [One asset system](/docs/engine-dev/scene-data/asset-system) for the model, and what is and is not built.
 

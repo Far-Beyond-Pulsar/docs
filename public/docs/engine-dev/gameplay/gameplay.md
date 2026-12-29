@@ -135,7 +135,7 @@ On Android and iOS, when the app is suspended, the window drops its surface and 
 
 ### What is not yet verified
 
-An APK produced by this packaging has not yet been installed or started on a device, and there are no touch controls. The Quest package is the flat Android app: there is no VR manifest, and `pulsar_game` has no OpenXR path (the editor's VR runtime depends on the editor's renderer and a desktop device). Desktop folders and Apple apps have not been built or run since they were written, and the Apple paths have never run on a Mac.
+A project was built, installed and started on an Android phone from the editor, and its log arrived. Android then stopped the game because it used too much memory. The Quest package has not been compiled or run in a headset, a desktop folder has been built only on Windows, and the Apple packages have never been built on a Mac. [Platform support](/docs/engine-dev/building/platform-support) keeps the full record for each platform.
 
 ### Logos
 
