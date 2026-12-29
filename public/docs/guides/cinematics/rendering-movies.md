@@ -53,5 +53,4 @@ Check these points before a long render.
 
 - The panel has no controls for the output folder or the range of frames.
 - The render does not include native Rust code of your project. Render a sequence that needs it from the packaged game.
-- The tooltip of **Render** says that it builds the game, but it does not build anything.
 - The render was not run for this page.
