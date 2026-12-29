@@ -2,9 +2,21 @@
 title: "Stored foliage rendering"
 description: "The GPU cull, far impostors and points, near geometry, occlusion, settings and statistics of stored plants."
 order: 57
+lastUpdated: "2026-12-29"
 ---
 
 Stored plants have no entity, so none of the engine's object paths see them. The foliage plugin draws them with its own passes, which feed the meshes plugin's drawers through contracts in `helio_mesh_api`. The CPU never visits a cell or a plant; cost follows the cells and plants in view, never the size of the file. See [the file format](/docs/engine-dev/geometry/stored-foliage-format) and [foliage lighting](/docs/engine-dev/geometry/foliage-lighting).
+
+## From four million plants to one frame
+
+A forest file holds, for example, four million trees, sorted into square **cells** of ground. A frame can show perhaps some hundred thousand of them. The GPU gets from one number to the other in steps, and each step works only on what the one before left over:
+
+1. **Cells.** Is this square of ground in view, and is it not behind a hill? Most cells end here, and their trees are never looked at.
+2. **Plants.** The same questions for each tree in the remaining cells.
+3. **Near, far or a dot?** A tree that is wide on screen goes on the near list and is drawn with geometry. A narrower one goes on the far list and is drawn as an [impostor](/docs/engine-dev/geometry/impostor-rendering). One of less than three pixels becomes a point.
+4. **Draw** each list with the drawer for it.
+
+The processor of the computer takes no part in this. It starts the steps and never learns which trees were drawn, except through counters that arrive later. This is why four million trees cost it no more than four.
 
 ## The pipeline
 
@@ -17,12 +29,6 @@ Stored plants have no entity, so none of the engine's object paths see them. The
 
 The hand-over between near geometry and impostor uses the shared dissolve rule; rows carry the impostor's sphere and `INSTANCE_FLAG_IMPOSTOR_READY` when the atlas is resident. The Clade budget is enforced within the frame: the nearest plants are kept and the rest are listed far, so Clades never cost more clusters than the virtual-geometry bins hold.
 
-## How a type gets its atlas
-
-A volume's types have no mesh objects. The foliage host adds one `ImpostorWant` per type to the layer's own entity, and the meshes' host loads the mesh, keys the atlas, loads or bakes it and writes the key back. The foliage plugin publishes the key per type row as `foliage_stored_type_atlas`, and the expansion looks it up in `impostor_ready`. A plant whose atlas is not resident is still listed and counted (`no_atlas`) and draws the frame the atlas arrives. With `fill_missing_stand_ins` (on), far plants of a Clade layer are drawn leaf by leaf while their atlas is loading, within `clade_max_clusters`.
-
-A hidden template mesh object per type was considered and rejected, because it could not be proven that such an object stays out of the batch, the shadow casters and the ray scene. Putting the atlas slot in the type column was also rejected.
-
 ## Occlusion
 
 With `stored_cull_occlusion` (on), occlusion takes two passes. The first tests cells and far plants against the depth pyramid, which holds last frame's depth, and sets aside what it hides. The second (`StoredCullPass::late_pass`), running after the meshes and near plants are drawn, builds a pyramid from this frame's depth and lists whatever was set aside but is not hidden now. A plant is left out only when both depths hide it, so plants revealed by motion appear in the same frame.
@@ -30,6 +36,12 @@ With `stored_cull_occlusion` (on), occlusion takes two passes. The first tests c
 An earlier single test against last frame's depth was removed: after a teleport or a screenshot that depth belonged to a different view, and the type sizes did not bound what was drawn, so most of a forest interior vanished while edge plants survived.
 
 A second option, `stored_occlusion` (off), draws the nearest depth bands of impostors, builds a pyramid from them and culls rows in later bands (`StoredLatePass`); `stored_occlusion_early_percent` (50) sets the split.
+
+## How a type gets its atlas
+
+A volume's types have no mesh objects. The foliage host adds one `ImpostorWant` per type to the layer's own entity, and the meshes' host loads the mesh, keys the atlas, loads or bakes it and writes the key back. The foliage plugin publishes the key per type row as `foliage_stored_type_atlas`, and the expansion looks it up in `impostor_ready`. A plant whose atlas is not resident is still listed and counted (`no_atlas`) and draws the frame the atlas arrives. With `fill_missing_stand_ins` (on), far plants of a Clade layer are drawn leaf by leaf while their atlas is loading, within `clade_max_clusters`.
+
+A hidden template mesh object per type was considered and rejected, because it could not be proven that such an object stays out of the batch, the shadow casters and the ray scene. Putting the atlas slot in the type column was also rejected.
 
 ## Render graph nodes
 

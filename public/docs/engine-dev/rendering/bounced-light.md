@@ -2,29 +2,26 @@
 title: "Bounced light and traced reflections"
 description: "How light that bounces between surfaces is computed while the game runs, what each GI quality does, how reflections are traced, and which settings and limits apply."
 order: 9
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-29"
 ---
 
 Light that reaches a surface straight from a lamp or the sun is **direct light**. Light that has first bounced off another surface is **bounced light**, also called indirect light or **global illumination** (GI). The plugin `pulsar.gi` computes bounced light and traced reflections while the game runs, so both follow lights and objects that move and ground that is dug. This page explains how the plugin works, how to choose its settings and where its limits are. For bounced light that is computed in advance, read [Baked lighting](/docs/engine-dev/rendering/baked-lighting).
 
+Picture a white room with one red wall and a window. The sun shines through the window onto the red wall. The floor beside that wall gets no sunlight at all, yet in a real room it is neither black nor white: it is lit faintly, and in red, because the wall throws red light onto it. With direct light alone the floor would be black. This page follows that light from the wall to the floor and into the picture.
+
 The plugin has no component and no editor panel. It adds passes to the [render graph](/docs/engine-dev/rendering/render-graph) and a page of project settings.
-
-## When it runs
-
-GI follows rays through the scene and looks at what they meet. It does not know any kind of object. It writes its rays into a buffer called a **ray stream**, and each kind of object that can be hit answers with its own **tracer**.
-
-| Kind | How its tracer works | What it needs |
-|---|---|---|
-| Meshes | The ray query hardware of the graphics card | A card with ray queries, and **Hardware Ray Queries** on, which is the default |
-| Voxel terrain | A walk through its own chunks in a compute shader | Nothing more than the terrain itself |
-
-If no tracer runs, GI adds no passes and surfaces keep the ambient light of the sky. A scene of meshes on a card without ray queries therefore has no bounced light from this plugin. A voxel world still has it there, but its rays do not meet the meshes.
-
-The [Forward pipeline](/docs/engine-dev/rendering/forward-pipeline) has no bounced light on any card.
 
 ## The three parts
 
-GI keeps light in two places and gathers it in a third. Each part covers what the others do badly.
+The honest way to find the light on the floor is to send rays from it in all directions and see how bright everything around it is. Thousands of rays per pixel would be needed, and a frame has time for less than one. GI therefore remembers light instead of computing it anew. It keeps light in two places and gathers it in a third. Each part covers what the others do badly.
+
+| Part | What it knows about the room | What it is bad at |
+|---|---|---|
+| Probes | Light in the air, at points half a metre apart: near the red wall, red light comes from the left | Anything smaller than their spacing |
+| Radiance cache | Light on surfaces: this piece of the wall receives strong sun | It knows only places that a ray has met |
+| Pixels' gather | What this very pixel of the floor sees | It is noisy, because one pixel sends few rays |
+
+The last one ends in the **denoiser**, a step that averages noisy values over time and over neighbouring pixels until they are smooth.
 
 ### The probes
 
@@ -45,11 +42,24 @@ A cell exists only where a ray that matters to the picture has met a surface. Th
 The probes cannot show detail that is finer than their spacing, such as the darkness under a table. At the qualities called **Pixels' rays**, the visible surfaces send rays of their own. The gather works in four steps:
 
 1. One pixel of each block sends a ray. Where a small bright place gives much of the light, such as a patch of sun on a wall, later rays are aimed at it more often.
-2. The cache gives the bounced light where the ray ends. A light sample with a shadow ray gives the direct light there. The hit throws that light back as its own material does, so a polished table does not light the walls around it evenly.
+2. The cache gives the bounced light where the ray ends. A light sample with a **shadow ray**, which only checks whether something stands in the way of that light, gives the direct light there. The hit throws that light back as its own material does, so a polished table does not light the walls around it evenly.
 3. The renderer's denoiser averages the result over up to 32 frames and over neighbouring pixels.
 4. A search in the depth buffer adds the shading of creases that are smaller than a block.
 
 A pixel that has just come into view has few samples, so it leans on the probes until it has enough.
+
+## When it runs
+
+GI follows rays through the scene and looks at what they meet. It does not know any kind of object. It writes its rays into a buffer called a **ray stream**, and each kind of object that can be hit answers with its own **tracer**.
+
+| Kind | How its tracer works | What it needs |
+|---|---|---|
+| Meshes | **Ray queries**, the hardware of the graphics card that follows rays through triangles | A card with ray queries, and **Hardware Ray Queries** on, which is the default |
+| Voxel terrain | A walk through its own chunks in a compute shader | Nothing more than the terrain itself |
+
+If no tracer runs, GI adds no passes and surfaces keep the ambient light of the sky. A scene of meshes on a card without ray queries therefore has no bounced light from this plugin. A voxel world still has it there, but its rays do not meet the meshes.
+
+The [Forward pipeline](/docs/engine-dev/rendering/forward-pipeline) has no bounced light on any card.
 
 ## Choose a quality
 
@@ -107,7 +117,13 @@ What one ray costs depends on the tracers, so dense foliage or a wide voxel view
 
 ## See what it does
 
-Two debug views show the stored light. View 36 colours each pixel by its nearest probe. View 39 shows the cell of the cache at each surface, dark purple where a cell has no light yet. View 37, **GI Near Field**, shows the shading of creases.
+Three debug views show one part each.
+
+| View | What it shows |
+|---|---|
+| 36 | Each pixel in the colour of its nearest probe |
+| 37, **GI Near Field** | The shading of creases |
+| 39 | The cell of the cache at each surface, dark purple where a cell has no light yet |
 
 The renderer's statistics count the work. `rays.gi` counts the rays of the probes and the cache. `radiance_cache.cells`, `.new`, `.lit` and `.evicted` follow the cache. If `.evicted` stays high while the camera stands still, the cache is too small for the scene.
 

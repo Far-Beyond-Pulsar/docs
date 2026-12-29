@@ -2,11 +2,14 @@
 title: "Mesh impostors: activation, atlases and baking"
 description: "How a mesh gets a baked stand-in, where the atlas is stored, how it is baked, and how much memory it uses."
 order: 50
+lastUpdated: "2026-12-29"
 ---
 
 A mesh impostor is a small set of pictures of a mesh, taken from many directions, that the renderer draws in place of the mesh once it is small on screen. Drawing a stand-in costs a few operations per pixel, while drawing a tree with two million triangles costs those triangles every time. The feature belongs to the meshes plugin (`pulsar.meshes`, in `plugins/vendor/meshes`). This page covers how it is switched on and how atlases are made and kept. [Drawing impostors](/docs/engine-dev/geometry/impostor-rendering) covers the runtime, and [Impostor shadows](/docs/engine-dev/geometry/impostor-shadows) covers shadows.
 
 The view mapping and the frame crop follow SmartImposter (MIT License, Copyright (c) 2026 SamG-Coder, `https://github.com/SamG-Coder/SmartImposter`). The same notice stands in the source files that adapt it, and it must stay there.
+
+For example, you import a pine with 200,000 triangles and turn its impostor on. The editor takes pictures of it from 144 directions (a grid of 12 by 12), which needs a few seconds, and stores them in a file beside the mesh. From then on, a pine that is far away is drawn from these pictures. The original is drawn only up close. You do nothing else, and if you change the bark texture later, the pictures are taken again.
 
 ## Crates
 

@@ -2,9 +2,24 @@
 title: "Virtual geometry at run time"
 description: "How virtual geometry instances are prepared, culled, rasterised, shaded and streamed each frame, and the rules that keep this correct."
 order: 51
+lastUpdated: "2026-12-29"
 ---
 
 This page describes what happens once a mesh has been cooked. For the concepts, settings and file format, read [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry) first.
+
+## A statue in one frame
+
+Follow a statue of two million triangles through one frame. It is 20 m away and covers about 300 by 600 pixels, so at most 180,000 pixels can show anything of it.
+
+1. **Is it visible at all?** The GPU tests the box around the statue against the view and against what stood in front of it in the last frame.
+2. **How fine must each part be?** The statue is stored as clusters of up to 128 triangles, in many levels from coarse to fine. For each part the GPU starts with a coarse cluster and asks how many pixels its shape would be wrong. If the answer is more than the allowed error, about one pixel, it looks at the finer clusters below. The face may end up finer than the back of the plinth. The set of clusters it stops at is the **cut**.
+3. **Is a part hidden?** Clusters behind the statue's own shoulder, or behind a column, are dropped.
+4. **Which triangle is at each pixel?** The remaining clusters are drawn. They write only a number for the triangle and a depth, no colour yet.
+5. **What does the pixel look like?** One pass goes over the pixels, looks up the triangle and computes the material once for each pixel.
+
+Of two million triangles, some hundred thousand were drawn. If the camera moves closer, step 2 gives finer clusters. Some of them may not be in video memory yet. The coarser ones stay on screen, the missing block of clusters is loaded, and a few frames later the detail is there. This loading is the **streaming** that the second half of this page describes.
+
+Shadows and rays need a shape as well, also before any cluster is loaded. For them the statue keeps one simple copy of itself, the **fallback copy**, and the next section begins with it.
 
 ## Instances and the fallback copy
 
