@@ -215,7 +215,7 @@ A level may author hazier air. The foliage benchmark level, for example, uses a 
 
 ## Aerial perspective
 
-Aerial perspective is the effect of the air between the eye and a distant surface or cloud. The engine computes it in a volume of 32 by 32 by 32 froxels (cells of the view frustum), built by `aerial_kernel`, whose slices are spaced quadratically with distance out to the horizon and the shell past it. From space, it marches the ray per pixel instead. The authored coefficients for Earth describe clear air (a few percent over kilometres), so distant land keeps its contrast.
+Aerial perspective is the effect of the air between the eye and a distant surface or cloud. The engine computes it in a volume of 32 by 32 by 32 froxels (cells of the view frustum), built by `aerial_kernel`, whose slices are spaced quadratically with distance out to the horizon and the shell past it. From space, it marches the ray per pixel instead. The air takes its own share of red, green and blue from what is behind it, clouds included, so the clouds of a low sun redden with distance. The authored coefficients for Earth describe clear air (a few percent over kilometres), so distant land keeps its contrast.
 
 The property `aerial_perspective_density` (Atmosphere category, default 1) scales the scattering and absorption of this near air only (`sky_aerial_air`). The sky, the sun's colour and the ambient light keep the authored air, and there is no added cost. Large values make distant land differ from the sky at the horizon. The row stores the value minus one, so a zeroed row is unchanged.
 
