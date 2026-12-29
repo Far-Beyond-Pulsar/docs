@@ -162,6 +162,8 @@ The clouds over dry air stand higher than those over damp air, because air has t
 
 The air of a planet can hold up to three substances, and each makes clouds at its own height. A sky with as many decks shows each substance in a deck of its own: the cloud layer shows the first substance of the climate, and **More Cloud Decks** show the ones that follow. Where one deck is clear, the colour of the next one shows through. A sky with fewer decks leaves nothing out, because its last deck shows all the substances that are left. A climate has at most three substances, so a fourth deck shows the same one as the third.
 
+On a planet of the kind `GasGiant`, the high clouds and the deep ones lie in different places. The deep gas streams in belts. Ammonia comes up between the belts, in the zones, and makes high, bright clouds there. Water comes up in the belts, where the air above has little ammonia, so you look down on the deeper clouds. The measurements of the space probe Juno point to this pattern on Jupiter. The setting `in_belts` (**In Belts**) of each substance says where it comes up: with 1 it rises in the belts and sinks between them, with -1 it does the opposite, and with 0 it rises everywhere. It does nothing on a planet without streams below.
+
 `cloud_coverage` and the `coverage` of each deck say how cloudy that deck is on average. The heights and the colours of the decks are also yours to give, because the simulation does not know which look a game wants.
 
 ### Patterns finer than a cell
@@ -291,7 +293,7 @@ From high above, the weather of one place says nothing about the rest of the pla
 ## Known limits
 
 - The clouds of every substance are lit as clouds of water droplets, in the colour that the sky's settings give.
-- The three substances of the planet `GasGiant` gather over nearly the same places, because the simulation has one layer of air for all of them. Its belts are therefore clear in all three decks at once. On Jupiter, the deep clouds and the high ones differ.
+- Where the deep gas of a gas giant rises and sinks is a number that you give (`in_belts`), like the belts themselves.
 - The decks under **More Cloud Decks** have the towers and the open cells of the cloud layer, and their base stays at the height that you give. Only their amounts are their own.
 - `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains, and do not say which substance it is. Dust that settles is not rain.
 - The belts of a gas giant are numbers that you give, as streams in the deep gas. The simulation carries them up to the clouds and lets storms disturb them, but it does not find them, because what makes them is finer than its cells.
