@@ -352,7 +352,7 @@ From high above, the weather of one place says nothing about the rest of the pla
 
 ## In the editor, in saved games and with several players
 
-- **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula.
+- **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula. When you press Play, the game starts under the clouds that the editor showed, and goes on from there once its own weather is ready.
 - **A saved game** keeps the weather (`weather_kept` on the component), which adds about 440 KB to the file, or 550 KB over a planet with soil. A loaded game goes on with the same storms. See [Save games](/docs/engine-dev/gameplay/save-games).
 - **With several players**, every machine computes the weather from the same seed. The server tells its time every 10 seconds, and all of the weather once in each day of the weather, about 330 KB in parts, or 410 KB over a planet with soil. A player who joins late receives all of it at once. A server without a GPU computes the weather too, because rain and cloud cover are part of the game.
 
