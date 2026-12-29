@@ -131,7 +131,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_gravity` | Which way is down, and how strongly things are pulled |
 | `pulsar_liquids` | Whether a point is in a liquid, how deep, and how the liquid flows there |
 | `pulsar_air` | The level's wind, and how much water its clouds hold, take, give and rain |
-| `pulsar_treads` | What comes down on the ground (feet, wheels, bodies), and how deep it sinks into soft ground |
+| `pulsar_treads` | What comes down on the ground, such as feet and wheels, and how deep it sinks into soft ground |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
 
@@ -161,7 +161,7 @@ A level has one wind and one set of clouds, and several plugins need them. The p
 
 #### `pulsar_treads`
 
-A **tread** is one thing that presses the ground: a foot, a wheel or a body, with its place, its size and its load. Whoever moves something over the ground calls `press`, and whoever wants to know of it reads the treads of the step with `of`. In the shipped set the character controller, the vehicles and physics press, and footstep sounds, grass and [loose ground](/docs/engine-dev/gameplay/loose-ground) read. The module `soft` is the other direction: a plugin whose ground gives way registers it with a `SoftGroundRegistration`, and `SoftGrounds::at` tells characters and wheels how deep they sink there and how much grip they have.
+A **tread** is one thing that presses the ground: a foot, a wheel or a body, with its place, its size and its load. Whoever moves something over the ground calls `press`, and whoever wants to know of it reads the treads of the step with `of`. In the shipped set the character controller, the footsteps of characters without one, and the vehicles press, and footstep sounds, grass and [loose ground](/docs/engine-dev/gameplay/loose-ground) read. The module `soft` is the other direction: a plugin whose ground gives way registers it with a `SoftGroundRegistration`, and `SoftGrounds::at` tells characters and wheels how deep they sink there and how much grip they have.
 
 ### Game runtime
 

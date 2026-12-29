@@ -71,7 +71,7 @@ If the sky has [simulated weather](./lighting-and-sky), the wind follows it: whe
 
 ## Let feet and wheels press it down
 
-Characters, wheels and falling bodies press grass down where they go. You do not add anything to them. The grass springs up a little behind them and then stays down as a **trail**, which is the line of trodden grass that somebody leaves, and slowly stands again.
+Characters and wheels press grass down where they go. You do not add anything to them. The grass springs up a little behind them and then stays down as a **trail**, which is the line of trodden grass that somebody leaves, and slowly stands again.
 
 Each plant type has two settings for this:
 
