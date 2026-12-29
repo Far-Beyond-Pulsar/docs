@@ -60,11 +60,17 @@ Each water keeps its own sea. The system `pulsar.water.sea` in `water_component:
 
 The renderer has one field of waves for the whole level. It takes the waves of the water where they are highest, and each water shows its own share of that height. The field is made of two parts with a direction and a period each, one for the wind sea and one for the swell.
 
+While hills hide a water, its waves rest. The graphics card reports whether any pixel of the surface was in front, and while the answer is no, the field moves in one frame of eight. On a planet the sea lies under all of the land, so this saves about half a millisecond a frame inland. The waves never rest while the camera is under water, or beside a tank whose side is made of glass.
+
+From far away one pixel covers more of a beach than the waves run up. The ground is then drawn as it is, until the water over it is deeper than the waves are high. Without this rule, low land behind a distant coast is covered in white specks.
+
 | Part | Where it is |
 |---|---|
 | How waves grow and leave | `water_component::sea` |
 | The field of waves | `helio_pass_water_sim::ocean_fft` |
 | Gusts, ripples and whitecaps | `water_blow` and `water_breaking` in `surface.wgsl` |
+| Whether anybody sees the water | `helio_pass_water_sim::surface_seen` |
+| The shore from far away | `water_shown` in `surface.wgsl` |
 
 ## Limits
 
