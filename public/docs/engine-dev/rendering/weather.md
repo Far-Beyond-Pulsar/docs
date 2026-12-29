@@ -40,7 +40,7 @@ Without more settings, the weather is that of Earth. A `ClimateComponent` (**Cli
 
 When you choose a kind in the editor, its numbers appear in the other settings, and when you change one of them the kind becomes `Custom`. A script does the same with the method `begin_from`.
 
-The component describes the planet (radius, length of a day, gravity, where the sun is), its air (amount, warmth, streams and storms), its ground (how much of it is wet, and how much is loose dust) and a list of up to three **substances**. A substance is what the air carries and what makes clouds, such as water, methane or dust. It either rises as vapour, or the wind blows it up from loose ground. Its settings say when it becomes cloud, how soon it rains out, how much of it hides the sky, and how high and how thick its clouds are.
+The component describes the planet (radius, length of a day, gravity, where the sun is, how different night and day are), its air (amount, warmth, streams and storms), its ground (how much of it is wet, and how much is loose dust) and a list of up to three **substances**. A substance is what the air carries and what makes clouds, such as water, methane or dust. It either rises as vapour, or the wind blows it up from loose ground. Its settings say when it becomes cloud, how soon it rains out, how much of it hides the sky, and how high and how thick its clouds are.
 
 With a climate, the sky's own settings `cloud_circulation`, `cloud_storminess` and `cloud_synoptic_km` are not read, because the climate has these numbers itself. `cloud_pole` and `cloud_seed` still apply.
 
@@ -101,6 +101,35 @@ What happens during a game:
 - **The sea rises or sinks, or the planet turns.** The weather goes on over the new land.
 - **Players dig or build.** The weather does not notice it, because a cell is far larger than what players change.
 
+## Day and night
+
+When the level has a sun, the weather knows the hour at every place on the planet. The ground gets warm by day and cold by night, and the air over it follows:
+
+- **It is warmest at about a quarter past two** in the afternoon and coldest around sunrise. Dry ground under a clear sky changes most. Wet ground, clouds and a low sun make the change smaller, and the sea has none.
+- **Storms over land come in the afternoon.** The warm ground stirs the air, and the stirred air gets deeper for hours, until towers of cloud grow in it. In the simulation it rains most over land between 15:00 and 17:00, which is when it does on Earth. At sea the hour hardly matters.
+- **Little evaporates at night**, because the sun does not shine on the ground.
+- **The wind lifts more dust in the afternoon**, because the rising air brings gusts down to the ground.
+- **A calm, clear night brings mist** to low land where the air is damp. In the simulation, 6 to 9% of the land has mist at dawn through which one sees less than a kilometre. It is gone by seven o'clock.
+
+The hour comes from the direction of the level's sun and not from a clock. Turn the light, and the time of day changes everywhere at once: the warmth, the dampness and the mist follow in the same frame, also in the editor. Storms need some hours of weather to grow. A game that turns its light in a circle therefore has days without any other setting. If the light goes round the planet the other way, morning and evening change places.
+
+A sun that never moves is allowed. The warmth and the mist stay those of that hour, and the ground keeps giving water as in the mean of a day, so that no side of the planet dries out.
+
+On the `ClimateComponent`, `day_and_night_c` (**Day And Night C**) says how many degrees dry ground gets from the coldest to the warmest hour. The kinds use about 18 for `Earth`, 66 for `Desert`, 1 for `Methane` and 0 for `Acid` and `GasGiant`. A planet of the kind `OneFace`, or one with `day_hours` at 0, has no hours at all.
+
+### Which light is the sun
+
+The weather names no light. It asks the contract `pulsar_air::sun`, which the lights plugin answers, and your code can ask it as well:
+
+```rust
+if let Some(toward) = pulsar_air::sun::toward(world) {
+    // Up is away from the planet's middle. Below 0 it is night here.
+    let height = toward.dot(up);
+}
+```
+
+The sun is the first directional light of the level that shines and does not show the disc of a moon. If no such light shines, the first one that is turned off counts. You can therefore turn the sun's light off for the night, and the weather still knows the hour.
+
 ## What is computed
 
 The crate `weather_sim` (`plugins/vendor/sky/weather`) computes the weather. It depends on nothing, and names no engine type. The planet is the surface of a cube blown up to a sphere, with 48 by 48 cells on each of its six faces. On Earth, a cell is about 209 km wide. Each cell has two layers of air with their own wind, and the lower layer holds the vapour and the cloud of each substance.
@@ -160,8 +189,9 @@ The answer is `None` where no weather is simulated, so keep a setting of your ow
 
 | Value | What it is |
 |---|---|
-| `warmth` | How warm the air is, in kelvins. It is colder higher up. |
-| `damp` | How close the air at the ground is to dew, from 0 to 1. This is its relative humidity. Air without any vapour has 0. |
+| `warmth` | How warm the air is at this hour, in kelvins. It is colder higher up. |
+| `damp` | How close the air at the ground is to dew, from 0 to 1. This is its relative humidity. Air without any vapour has 0. It is higher at night, because cold air holds less. |
+| `mist` | How much water hangs as mist in the low land around, in kilograms in a cubic metre. 0.0001 leaves about 200 m to see. |
 | `wind` | The mean wind in metres per second, in the axes of the world. [Wind and gusts](/docs/engine-dev/rendering/wind) explains the gusts in it. |
 | `rain`, `snow` | What falls, in metres of water a second. Snow counts as the water that it melts to. |
 | `dust` | How much dust the air over the place holds, in kilograms over a square metre |
@@ -186,7 +216,7 @@ A sandstorm seen from space is a brown cloud. From inside, it is a wall that end
 The fog follows the weather where the game is seen from. The values that you give the fog are those of a usual day, and the weather changes the picture in two ways:
 
 - **Damp air makes the haze thicker.** The grains of haze take water from damp air and grow, so they scatter more light. The fog of a usual day has a relative humidity of 70%. At 90% it is 1.6 times as thick, and in dry air about 0.6 times.
-- **Dust, rain and snow add a haze of their own.** This haze is separate from yours, so it also appears where your own fog is thin.
+- **Dust, rain, snow and mist add a haze of their own.** This haze is separate from yours, so it also appears where your own fog is thin.
 
 The weather says how much of each thing is in the air, and the fog plugin turns the amount into the light that it takes. It uses what others have measured, so the view ends where it does outdoors:
 
@@ -194,16 +224,19 @@ The weather says how much of each thing is in the air, and the fog plugin turns 
 |---|---|---|
 | Rain, 25 mm an hour | About 2 km | Atlas (1953) |
 | Snow, 1 mm of water an hour | About 1.6 km | Warner and Gunn (1969) |
+| Mist, 0.1 g in a cubic metre | About 200 m | Kunkel (1984) |
 | Dust, in the middle of a strong storm on a planet like Mars | About 800 m | The amount of dust in the simulation and how much of it hides the sky |
 
 The dust is in two layers. Most of it is mixed through the air, up to a height of 1.5 to 3 km. The dust that the wind lifts at that moment lies thickest along the ground, and a third of it is left 160 m higher. When you climb a hill in a storm, you therefore see farther. Both layers together hold exactly the dust that the weather has over the place.
+
+Mist lies in the low land. The fog looks at the ground in eight directions, 800 m away, and puts the mist at a height that a quarter of those places are under. A third of the mist is left 40 m higher. From a hill you therefore look down on a valley that is filled with it.
 
 These settings of the `GlobalFogComponent` control the behaviour, in the category **Weather**:
 
 | Setting | What it does |
 |---|---|
 | `follows_weather` | Whether the fog follows the weather. It is on at first, and does nothing in a level without simulated weather. |
-| `weather_haze` | How much of the weather's dust, rain and snow is in the fog. 1 is as much as there is, 3 is three times as much, and 0 leaves your fog as it is. |
+| `weather_haze` | How much of the weather's dust, rain, snow and mist is in the fog. 1 is as much as there is, 3 is three times as much, and 0 leaves your fog as it is. |
 | `dust_color` | The share of red, green and blue light that the dust scatters |
 
 The engine never saves what the weather does to the fog. The values in the level stay the ones that you gave.
@@ -228,12 +261,13 @@ From high above, the weather of one place says nothing about the rest of the pla
 - What digging, building or growing changes on the ground does not change how much rain it takes.
 - A sky does not turn with its planet. When the planet turns in the level, its land goes round under the weather.
 - The high wind at the equator blows from the east more strongly than on Earth.
-- There are no seasons, and day and night do not change the weather.
+- There are no seasons. The latitude where the sun is overhead is a setting of the climate, and the level's sun does not change it.
 - The level has one wind at a time, that of the weather where the game is seen from. The plants on the other side of a planet move in it too.
 - The fog is the same in every direction, that of the weather where the game is seen from. You are inside a dust storm or outside of it, and do not see its edge come over the plain. The clouds do show the edge.
 - The haze shows also under a roof, as every global fog does.
-- Air never gets damp enough for mist on the ground, because that needs a cold night, and the weather knows no night.
-- The weather knows only land that is as large as its cells. A valley is as windy as the ridge above it, and a small island hardly counts. It does not know the hour of the day.
+- Mist comes only from cold nights. Warm air over a cold sea makes none.
+- Where mist lies is one height for all of the land around. Two valleys at different heights do not each have their own.
+- The weather knows only land that is as large as its cells. A valley is as windy as the ridge above it, and a small island hardly counts.
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
 - The sky does not draw raindrops.
 
