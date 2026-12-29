@@ -71,6 +71,16 @@ A pixel seen from far away holds many clouds. If the density in it were an avera
 
 A noise volume that repeats would show the same clouds again and again on flat ground, and rings on a planet, because a sphere cuts the repeats in circles. Two things prevent this, and neither needs another texture read. The volumes are turned, so that no repeat lies along the ground. The surface along which they are read also rises and falls in long waves (`cloud_wave`), so that a place one repeat away reads another height of the volume. `cloud_copies_gpu.rs` measures both on a map from above. `helio_pass_sky::weather::over` computes the same cover on the CPU for the game, and `cloud_weather_gpu.rs` holds the two together, so change them together.
 
+## Several decks of clouds
+
+The air of a planet can hold several substances that condense at different heights. Earth often has thin sheets high above its cumulus. A gas giant has ammonia over ammonium hydrosulphide over water. The sky component therefore has its cloud layer and, under **More Cloud Decks**, up to three more decks. Each deck has its own bottom and top, cover, form, density, size of billows and colour. All of them follow the wind and the weather of the layer.
+
+Every shader that reads clouds treats a deck as a layer of its own (`cloud_deck_params`), and goes through the decks one after the other. Each deck adds a march of its own in the pixels that see it.
+
+Decks shade each other. The light grid shares its 32 levels among the decks, and the way from a cell to a light goes through every deck in between. With more than one deck, the networks light the clouds whatever the **Cloud Lighting** setting says, because the approximation knows nothing of the other decks. A deck is also lit from below by the decks under it, which return more light than the ground they hide. `cloud_trace_gpu.rs` compares six skies of one to three decks with path traced ones, from the ground and from above. They are 10% to 22% off. The furthest is a pair of decks that overlap: the light of the nearer one is counted in full before that of the other, although what gets through both is exact.
+
+The rain, the water that a game takes from the clouds and the weather that it asks for are those of the cloud layer alone. The other decks are there to be seen and to shade.
+
 ## Light inside the clouds
 
 A cloud is bright because light turns many times inside it before it reaches the eye. This is called **multiple scattering**, and most of the brightness of a thick cloud comes from it. Following every turn is too slow for a frame, so the cloud march (`cloud_trace.wgsl`) takes that light from a cheaper source. The project setting **Cloud Lighting** (`cloud_lighting` in the `sky` group) chooses which one.
