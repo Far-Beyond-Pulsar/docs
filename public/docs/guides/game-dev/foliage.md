@@ -67,6 +67,8 @@ Choose **Create > Wind** to add wind to the level. Its gusts travel: you can wat
 
 **Gust Frequency** sets how often a gust passes one place. A larger **Turbulence Scale** makes the gusts smaller.
 
+If the sky has [simulated weather](./lighting-and-sky), the wind follows it: when a storm comes, the grass bends more and the wind turns. To keep the direction and the speed that you set, turn off **Follows Weather** in the wind's settings.
+
 ## Known limits
 
 - A volume holds at most 8 plant types.

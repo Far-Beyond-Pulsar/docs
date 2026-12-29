@@ -17,6 +17,7 @@ The author sets the wind with the `WindComponent` of the foliage plugin:
 
 | Setting | What it does |
 |---|---|
+| `follows_weather` | Whether the wind is that of the sky's weather, where the weather is simulated. This is on by default. |
 | `direction`, `speed` | Where the wind blows and how fast it is between the gusts, in metres per second |
 | `gust_amplitude` | How much the strongest gust adds, as a multiple of the speed |
 | `gust_frequency` | How many gusts pass one place in a second |
@@ -25,6 +26,14 @@ The author sets the wind with the `WindComponent` of the foliage plugin:
 For example, take a `speed` of 4 and a `gust_amplitude` of 0.5. Between the gusts the wind blows at 4 metres per second, which moves leaves. The strongest gust adds half of that, so its peak is about 6 metres per second, which moves small branches.
 
 The last two settings also decide how fast the gusts travel. With one gust every 20 metres and one passing every four seconds, they travel at 5 metres per second.
+
+## Wind from the weather
+
+When a sky has [simulated weather](/docs/engine-dev/rendering/weather) and `follows_weather` is on, the wind blows as the weather says at the place that the game is seen from. A storm that comes over a player then bends the trees around them. The settings `direction` and `speed` are what the wind is without weather.
+
+The gusts keep their strength and their size, and they travel with the air. If the weather's wind is twice as fast as `speed`, twice as many gusts pass a place in a second.
+
+The wind asks the weather once a second, and everything that reads the level's wind gets the same answer. In a game with several players, each machine asks for the place of its own player.
 
 ## Read the wind in a shader
 
@@ -94,5 +103,5 @@ A plugin that has a wind of its own can replace the foliage plugin's. It writes 
 ## Limits
 
 - Only plants use the gusts at present. The clouds, the cables, water and fog take the wind between the gusts.
-- The wind has one direction and one speed for the whole level. It does not go around hills or buildings, and on a planet it does not follow the ground.
+- The wind has one direction and one speed for the whole level at a time. It does not go around hills or buildings, and on a planet it does not follow the ground. For the mean wind at another place of a planet, ask `pulsar_air::weather::at`.
 - A plant type with **Use Global Wind** switched off has gusts of its own, which the game cannot ask for.

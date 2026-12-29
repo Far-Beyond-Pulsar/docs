@@ -79,6 +79,37 @@ A game that asks about the clouds reads the same map, through `helio_pass_sky::w
 
 While the weather is simulated, `rain_at` and `pulsar_air::clouds::rain` answer with the rain of the simulation, in proportion to the cloud over the place. The settings `rain_mm_per_hour` and `rain_cloud_cover` are not read. Clouds that a game thinned rain less, as before.
 
+## The weather at a place
+
+Game code and plugins ask `pulsar_air::weather` for the weather near the ground of any place. It works on a server too, and it does not depend on what the camera sees.
+
+```rust
+// One place.
+if let Some(weather) = pulsar_air::weather::at(world, place) {
+    if weather.snow > 0.0 {
+        whiten(place, weather.snow * seconds);
+    }
+}
+
+// Many places. Keep the list and use it again in the next frame.
+pulsar_air::weather::at_all(world, &places, &mut answers);
+```
+
+The answer is `None` where no weather is simulated, so keep a setting of your own for that case. It has these values:
+
+| Value | What it is |
+|---|---|
+| `warmth` | How warm the air is, in kelvins. It is colder higher up. |
+| `wind` | The mean wind in metres per second, in the axes of the world. [Wind and gusts](/docs/engine-dev/rendering/wind) explains the gusts in it. |
+| `rain`, `snow` | What falls, in metres of water a second. Snow counts as the water that it melts to. |
+| `dust` | How much dust the air over the place holds, in kilograms over a square metre |
+| `settles` | How much of that dust settles, in kilograms a square metre each second |
+| `cover` | How much of the sky the clouds hide, from 0 to 1 |
+
+The values go smoothly from one cell of the simulation to the next. The clouds decide where exactly it rains, so rain begins and ends with the cloud that a player sees. Above the clouds nothing falls.
+
+The level's wind follows the weather as well, unless the `WindComponent` says otherwise.
+
 ## In the editor, in saved games and with several players
 
 - **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears after about three seconds, because it settles for 20 days in large cells first. Until then you see the clouds of the formula.
@@ -93,7 +124,8 @@ While the weather is simulated, `rain_at` and `pulsar_air::clouds::rain` answer 
 - The ground is the same everywhere in a game for now. The simulation knows land and mountains, but the levels do not tell it where they are.
 - It rains about 1 mm a day on average, against 2.7 mm on Earth, and the high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons, and day and night do not change the weather.
-- The wind of the level (`WindComponent`) does not follow the weather. A storm does not bring wind to the plants.
+- The level has one wind at a time, that of the weather where the game is seen from. The plants on the other side of a planet move in it too.
+- The weather does not know hills, coasts or the hour of the day, so a valley is as windy as the ridge above it.
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
 - The sky does not draw raindrops.
 

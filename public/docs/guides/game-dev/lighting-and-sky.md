@@ -95,4 +95,6 @@ The clouds keep the height and the colour that you set in **Clouds**, so choose 
 
 It also rains where the simulation says. The sky does not draw raindrops, but the water is real: a container can collect it. See [Fluids](./fluids).
 
+If the level has a wind (**Create > Wind**), it follows the weather too, so a storm also moves the plants.
+
 A saved game keeps its weather, and all players of a multiplayer game see the same clouds.
