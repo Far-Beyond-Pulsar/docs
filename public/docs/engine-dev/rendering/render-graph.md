@@ -26,7 +26,7 @@ Read it from left to right, and follow what each node leaves behind for the next
 2. **Culling** goes through the objects of the scene and leaves a list of those that the camera can see.
 3. **Geometry: GBuffer** draws the objects on that list. It does not light them. It writes down, for each pixel, the colour, the direction and the roughness of the surface. These textures together are called the **G-buffer**.
 4. **Lighting: Deferred** reads the G-buffer and the lights and computes how bright each pixel is. The result is the **scene colour**, which can be far brighter than a screen can show.
-5. **Post: Tone Map + Grade** turns the scene colour into the colours of a screen.
+5. **Post: Tone Map + Grade** turns the scene colour into the colours of a screen. It also dithers: each pixel is moved by less than half a step between two colours of the screen before it is rounded, so a slow gradient such as a clear sky shows no bands.
 6. **Output** shows the picture.
 
 The arrows only say in which order the nodes run. How does the lighting node find the G-buffer? The graph has a table of the data that its nodes share, and each entry is called a **column**, because the editor shows it as one. The G-buffer node writes the G-buffer columns, and the lighting node reads them. When you add a node, its inputs connect to the columns with matching names by themselves, so most of the time you only decide where in the chain it goes.
