@@ -13,7 +13,7 @@ The cook is deterministic: the same input gives the same bytes.
 
 The source of a beech lists a trunk, a few kinds of branch and twig, and where each copy goes. Drawn in full, that is tens of millions of triangles. The cook prepares everything that the renderer may want to draw instead, and checks each piece of it. It has four jobs:
 
-1. **Make simpler versions of each part.** A leaf of 40 triangles also gets versions with 12, 4 and 2. A branch gets thinner meshes of the same curve. These are the **levels**.
+1. **Make simpler versions of each part.** A leaf also gets outlines of six triangles or fewer, down to two. A branch gets tubes with fewer sides along the same curve. These are the **levels**.
 2. **Make simpler versions of the whole plant.** From far away even two triangles for each leaf are too many. The cook gathers neighbouring leaves into one, and in the end builds one small mesh of the whole beech, the **proxy**.
 3. **Decide how leaves are thinned.** Between those two, the renderer leaves out some leaves and enlarges the rest. The cook measures how far it can go with this beech before the crown looks different.
 4. **Judge the result.** The cook draws the full plant and the simplified one side by side from 48 cameras and compares the pictures. This is the **gate**.

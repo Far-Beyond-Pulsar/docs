@@ -7,7 +7,7 @@ lastUpdated: "2026-12-29"
 
 Stored foliage and impostors were compared line by line with two SmartImposter forest renderers, a native one and a web one (MIT License, Copyright (c) 2026 SamG-Coder). The policy was that anything producing a different picture or cost from both references must be justified, and otherwise the reference's value is used. A value that belongs to the impostor technique (shell, steps, bake) became a plugin default. A scene composition or cost choice, such as a level's post grade, stays in the project's settings. The reference's source assets are not redistributable and are never committed.
 
-Read this page before you change a constant of the impostors or the stored plants. An example of the kind of question it answers: the shell behind a leaf is 0.12 of the tree's radius. A larger value scored better on three trees. Should it be raised? It was tried, trunks were smeared, and the reference's value was put back. Without such a record somebody would try it again.
+Read this page before you change a constant of the impostors or the stored plants. An example of the kind of question it answers: the shell behind a leaf is 0.12 of the tree's radius. A larger value scored better on three trees. Should it be raised? It was tried, trunks were smeared, and the reference's value was put back ([Impostor rendering](/docs/engine-dev/geometry/impostor-rendering) tells the story). Without such a record somebody would try it again.
 
 ## Deliberate differences
 

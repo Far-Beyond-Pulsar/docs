@@ -12,7 +12,7 @@ This page describes what happens once a mesh has been cooked. For the concepts, 
 Follow a statue of two million triangles through one frame. It is 20 m away and covers about 300 by 600 pixels, so at most 180,000 pixels can show anything of it.
 
 1. **Is it visible at all?** The GPU tests the box around the statue against the view and against what stood in front of it in the last frame.
-2. **How fine must each part be?** The statue is stored as clusters of up to 128 triangles, in many levels from coarse to fine. For each part the GPU starts with a coarse cluster and asks how many pixels its shape would be wrong. If the answer is more than the allowed error, about one pixel, it looks at the finer clusters below. The face may end up finer than the back of the plinth. The set of clusters it stops at is the **cut**.
+2. **How fine must each part be?** The statue is stored as clusters of up to 128 triangles, in many levels from coarse to fine. For each part the GPU starts with a coarse cluster and asks how many pixels its shape would be wrong. If the answer is more than the allowed error (1.33 pixels by default), it looks at the finer clusters below. The face may end up finer than the back of the plinth. The set of clusters it stops at is the **cut**.
 3. **Is a part hidden?** Clusters behind the statue's own shoulder, or behind a column, are dropped.
 4. **Which triangle is at each pixel?** The remaining clusters are drawn. They write only a number for the triangle and a depth, no colour yet.
 5. **What does the pixel look like?** One pass goes over the pixels, looks up the triangle and computes the material once for each pixel.
