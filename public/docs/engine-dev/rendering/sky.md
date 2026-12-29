@@ -63,6 +63,12 @@ The panorama, stars and shooting stars fade according to the brightness of the d
 
 On a planet (`PlanetAtOwner`), a light's elevation is measured from the camera's own horizon, where "up" is away from the planet's centre, so a round planet has a night side and sunrises. A flat ground level (`GroundAtOrigin`) has world +Y as up wherever the camera is. Above the air, the stars and panorama appear regardless of the sun, fading in from 15% to 45% of the way up.
 
+## The sky from high up
+
+The composite does not work out the light of the air for every pixel. The atmosphere pass keeps it in a table for all directions around the camera (`SKY_VIEW`, 256 by 216), and each pixel reads it between the nearest entries. If the rows of that table are too far apart for how fast the light changes, they show as lines along the horizon.
+
+On the ground, the light changes fastest at the horizon. From high up, nearly all of it fades between the horizon and the level of the camera, which is a band of only 6 degrees at 40 km. The rows therefore follow the height of the camera (`sky_view_zenith_v` in `frame_sky.wgsl`): the higher it is, the more of them lie in that band. `deep_air_gpu` compares the table with the exact light in every direction near the horizon. The largest difference is 0.1% on the ground, 0.25% at 40 km and 0.8% at the top of the air, 99 km up. Above the air there is no table, and each pixel works out its own light.
+
 ## Clouds from the ground to orbit
 
 One density function in `clouds_common.wgsl` says where cloud is. The march, the light grid, the shadow maps and the rays all read it, so they agree on every cloud. It asks for the cover of the sky at four scales: the weather of the planet, cells of tens of kilometres, groups of clouds, and the billows of one cloud. Below the scale of the planet, each is a noise volume that repeats.
