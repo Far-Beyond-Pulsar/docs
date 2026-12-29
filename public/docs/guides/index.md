@@ -21,4 +21,6 @@ After that, choose what your game needs from the [list of all guides](./game-dev
 
 *A first level built by following the guides.*
 
+To make cutscenes and movies with the sequence editor, read the [Cinematics guides](./cinematics/index).
+
 To work on the engine itself, read the guides in [Engine Development](../engine-dev/index).

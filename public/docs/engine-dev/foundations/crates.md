@@ -131,6 +131,8 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_gravity` | Which way is down, and how strongly things are pulled |
 | `pulsar_liquids` | Whether a point is in a liquid, how deep, and how the liquid flows there |
 | `pulsar_air` | The level's wind, and how much water its clouds hold, take, give and rain |
+| `pulsar_timeline` | Clips on a timeline: plugins play, scrub and bake their assets at the time a sequence says |
+| `pulsar_movie` | Offline movie rendering without the renderer: the job, the driver a plugin registers, the image files and the progress lines |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
 
@@ -147,6 +149,14 @@ Different readers ask for different things:
 - Things that are still, upright and thinner than a reader's columns, such as a pane of glass or a fence, are given as flat panels (`SolidSource::panels`).
 
 Each may name the surface type it is made of (a collider names the one from its `.physmat`, and a voxel terrain says what stands in each column), and code that hits a source's blocks asks for the surface type at that place with `SolidSource::surface_at`. A source also says which object it belongs to (`PlacedSource::of`), so a body that lands on it hits that object, and whatever stands on a moving one is carried with it. Things that lead elsewhere instantly, such as portals, register their `Passage`s (`PassagesRegistration`). A planet declares itself a ball and answers for columns extending from its centre all the way round, in its own frame (`round`). What physics moves without there being an object, such as the rocks of an asteroid field or debris that fell off a terrain, is handled by the `loose` module: physics takes in the bodies near things that move and bodies that are falling, and reports where they went.
+
+#### `pulsar_timeline`
+
+This crate is where a sequence meets the assets on its tracks. A plugin adds a `DriverRegistration` from its root for each kind of asset it can play on a timeline: a name a saved sequence stores, the file endings it takes, and a `TimelineDriver`. Whoever runs a sequence finds the driver by name (`driver`) or by the asset (`driver_for`), so neither side names the other.
+
+The runner gives the driver every clip under the playhead in one call, each with a `ClipKey`, the object its track is bound to, the time into the asset, a weight, a rate and a mode (playing, scrubbing or baking). A key stays live until the runner releases it. The driver keeps what it needs for a live key in a `World` extension. It also answers, without blocking, how long an asset is, whether it is ready and what its waveform looks like. The crate's own documentation states the rules both sides keep to.
+
+The audio plugin's driver (`audio`) plays `.wav`, `.ogg`, `.mp3` and `.flac` files. In a played world the clips go through the session's mixer, pause with the game, and a clip on an object comes from where the object is, with the bus and distances of its Audio Source component. In the editor's unplayed world the driver has an engine of its own and plays them centred. A voice that drifts from the timeline is bent slightly or started again, and scrubbing, reverse and speeds outside 0.05 to 4 are heard as short grains, because the mixer can neither move a playing voice nor play it backwards. Walls and reverberation are not applied to clips.
 
 #### `pulsar_gravity` and `pulsar_liquids`
 

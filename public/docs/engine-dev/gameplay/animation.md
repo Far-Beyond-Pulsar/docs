@@ -247,7 +247,7 @@ Materials for a skinned mesh come from `meshes_component::mesh_materials::skinne
 `pulsar_game::TickLoop::run_tick` runs these steps in order:
 
 1. Input is flushed.
-2. The **animation phase** runs (`run_animation_phase`, a hook that the plugin registers).
+2. The **animation phase** runs (`AnimationPhase`, a hook that the plugin registers). It runs in pieces of about half a millisecond, and a frame that waits for the scene may be drawn between two of them. Characters move and show their new poses in the last piece, all at once.
 3. The ECS schedule runs; physics reads `bone_world_pose` here.
 4. The component lifecycle tick runs. An animator has none; the system `pulsar.animation.notify_events` registers what the live animators can raise, each asset once per session.
 5. Actors run, and physics poses are written back.
