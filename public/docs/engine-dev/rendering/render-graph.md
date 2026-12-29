@@ -177,6 +177,7 @@ Some shared services are not nodes. They are added automatically by the first pa
 |---|---|---|
 | `HistoryReprojection` and `HistoryPixels` (`helio-pass-history`, spine) | The frame's pixel history (`helio_frame_api::history`) | By the first reader where it asks (`history::request`): TSR asks for the reprojection and the denoiser for where a pixel was |
 | `AirLight` (`helio-pass-air-light`, spine) and `GIAir` (gi) | The light that fog and smoke scatter from all sides (`helio_frame_api::air_light`) | By the first medium in a graph (`air_light::request`). They run only while one of the media that asked has a row, and GI's source runs only where GI updates its probes. |
+| `Wind` (`helio-pass-wind`, feature `helio.wind`) | The frame's wind with its travelling gusts (`helio_frame_api::wind`) | By the first reader where it asks (`wind::request`). It runs only while the level has a wind; see [Wind and gusts](/docs/engine-dev/rendering/wind). |
 | `FrameSampling` (`helio-spine` `sampling`) | The frame's sampling masks (`helio_frame_api::sampling`: spatiotemporal blue noise, used with `//!use frame_sampling`; the frame's hash is `//!use frame_hash`, a snippet with no pass) | By the first reader where it asks (`sampling::request`). A reader in a graph without the spine fails to build. |
 | `Denoise` (`helio-pass-denoise`, feature `helio.denoise`) | The frame's denoiser (`helio_frame_api::denoise`) | After a producer's passes, by `denoise::filter`; without a producer nothing is scheduled |
 

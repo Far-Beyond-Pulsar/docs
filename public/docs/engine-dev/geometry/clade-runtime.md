@@ -88,7 +88,7 @@ A mesh imported before meshes recorded their sidedness reads as one-sided, which
 
 ## Wind
 
-Clade has only plant-level sway. The row writers shear the whole plant about its base in the level's wind, so classic geometry, Clade instances and impostors lean the same way, and the previous frame's lean is written for motion vectors. The setting is `foliage.stored_sway` (default 0, off). Shadows, the ray-tracing scene and far points do not sway. Branch bend and leaf flutter are not built.
+Clade has only plant-level sway. The row writers shear the whole plant about its base in the level's wind and its [gusts](/docs/engine-dev/rendering/wind), so classic geometry, Clade instances and impostors lean the same way, and the previous frame's lean is written for motion vectors. The setting is `foliage.stored_sway` (default 0, off). Shadows, the ray-tracing scene and far points do not sway. Branch bend and leaf flutter are not built.
 
 ## Shadows
 
