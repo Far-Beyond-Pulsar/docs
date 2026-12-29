@@ -107,7 +107,7 @@ The process prints one line per event on standard output, `PULSAR_MOVIE_PROGRESS
 
 ## Rendering from the sequencer
 
-The sequence editor's **Render Queue** panel keeps the movies of a sequence in `<name>.renderqueue` beside it: for each, the output folder (`Renders/<name>` unless changed), a quality (draft, final or path traced), size, frame rate, samples and which files to write. **Render** syncs the project, writes a `<name>.job.json` into each output folder and runs `cargo run --release -- --render-movie` on it, one entry after the other, as one editor task. The task and the panel show the build and the frames, and **Cancel** ends the process tree; finished frames stay, so the next run continues. A render reads the saved files, so the sequence has to be saved first.
+The sequence editor's **Render Queue** panel keeps the movies of a sequence in `<name>.renderqueue` beside it: for each, the output folder (`Renders/<name>` unless changed), a quality (draft, final or path traced), size, frame rate, samples and which files to write. **Render** writes a `<name>.job.json` into each output folder and starts the running editor program again with `--render-movie` on it, one entry after the other, as one editor task. Nothing is compiled: the program opens no editor window, plays the project's level and scripts, and draws the frames. A project's own native Rust code is not part of that program, so a sequence that depends on it is rendered from the packaged game instead. The task and the panel show the frames, and **Cancel** ends the process tree; finished frames stay, so the next run continues. A render reads the saved files, so the sequence has to be saved first.
 
 ## What it does not do
 
