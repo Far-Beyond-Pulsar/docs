@@ -36,13 +36,7 @@ cargo run -p meshes-examples --features vg-stress --bin vg_stress --release -- -
 cargo run -p meshes-examples --features vg-stress --bin vg_stress --release -- --prepare
 ```
 
-`--prepare` cooks without a window or GPU. `--force-recook` rebuilds the caches. The variable `VG_STRESS_TAU` sets tau. The guides `examples/VG_STRESS.md` and `examples/VG_FOREST.md` describe the controls, capture mode (still images with statistics, and `--capture-diff before after`) and the overdraw valve check:
-
-```powershell
-cargo run -p meshes-examples --features vg-stress --bin vg_stress --release -- --capture-check-valve out
-```
-
-The check fails a shot when a tile's scale exceeds the cap, when a still tile reverses direction twice or more, or when a tile below the cap stays over the band.
+`--prepare` cooks without a window or GPU. `--force-recook` rebuilds the caches. The variable `VG_STRESS_TAU` sets tau. The guides `examples/VG_STRESS.md` and `examples/VG_FOREST.md` describe the controls and capture mode (still images with statistics, and `--capture-diff before after`).
 
 Tests worth knowing:
 
@@ -90,7 +84,8 @@ Do not retry these without a new idea. More builder experiments are listed in [V
 | Approach | Why it was removed or rejected |
 |---|---|
 | A third "dense" tier (tiled depth peeling and a ray-query path) | It never beat the compute rasteriser at any measured density (up to 9.3 triangles per pixel per tile) and cost two bins, a pass and its own id space. |
-| A screen-wide density multiplier on the error | Two controllers fought each other and caused flicker. There is one error rule, with the per-tile valve as a bounded safety. |
+| A screen-wide density multiplier on the error | Two controllers fought each other and caused flicker. There is one error rule. |
+| A limit on the triangles of each 16×16 screen tile (the overdraw valve) | It made single meshes coarser than their neighbours: dark lumps among the people of a crowd, about 380 of 10,000. On an RTX 4090 it saved no measurable time there, or in a forest with a crowd. |
 | An in-house graph partitioner with groups of 4 to 8 clusters | Replaced by `meshopt_partitionClusters`; locked vertices per level fell from 25 to 48 % down to 18 to 25 % on a test sphere. |
 | Very large groups at every level | Distant objects got worse: coarser cut steps and looser spheres. Large groups are used only near the top. |
 | Stored errors with a blanket safety margin or relaxed for appearance | Too conservative on solids (tens to hundreds of times too many triangles) or not a bound. The error is measured. |

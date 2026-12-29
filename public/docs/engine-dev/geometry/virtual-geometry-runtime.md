@@ -78,21 +78,9 @@ Three refinements keep the cut stable and affordable:
 - **Crowded meshes.** A mesh with far more triangles than pixels it covers (a tree, typically) has its errors counted by less, down to `plant_detail`. The measure (`helio_vg_format::crowding`) is read from the hierarchy when the asset is registered. Measured on a GPU cull of 60 firs, this reduced 3.5 million triangles to 1.2 million.
 - **Budget.** When a bin would overflow, the cull raises its error threshold until the cut fits, small instances first, so clusters are not dropped arbitrarily.
 
+The detail of a mesh depends on the view, the mesh and that budget. It does not depend on what else covers the same pixels, so a person in the middle of a crowd is as fine as one who stands alone at the same distance.
+
 The traversal is one dispatch for each phase. Its workgroups stay alive until no work is left: each works on its own list of jobs, and shares part of it when others have none. The walk of the instance tree starts six levels below its root, from up to 64 nodes at once, because work that starts from one job needs many steps to reach every workgroup. The levels that are skipped are not tested: one step tests 64 nodes as fast as one. A workgroup that holds more jobs than its next step can test hands on all the others. Every frame still pays for the steps in which the work spreads through the levels inside each mesh.
-
-### The overdraw valve
-
-Each 16×16 screen tile estimates how many triangles it holds per covered pixel. A tile above `tile_density_limit` scales the error of the clusters over it, up to 32 times. The valve exists for pathological stacks of sub-pixel triangles such as dense foliage; it is not a quality control. Its constants in `feature/vg-cull` are stability rules, not dials, and a wrong value makes the picture oscillate:
-
-| Constant | Value | Protects against |
-|---|---|---|
-| `TILE_BAND` | 0.25 | Oscillation: coarsen above 1.25 × limit, relax below limit / 1.25, hold between. |
-| `TILE_STEP_UP`, `TILE_STEP_DOWN` | 1.2, 0.95 | Limit cycles. Coarsening is fast and relaxing slow. A step must not be able to jump the dead band. |
-| `TILE_SCALE_MAX` | 32 | Unbounded coarsening. At 4 it could not bring dense forest foliage down. |
-| Parking | | A cut that changes in one large step, so that no scale lands in the band: the tile holds its scale until its density moves by more than the band. |
-| Tile estimate radius | 32 px | Work per cluster (at most 25 tiles). Larger clusters are never dense enough to matter. |
-
-Measured on a museum and a forest scene (RTX 4090), turning the valve off selected 203 million triangles in 29 ms of GPU time in an overview; at 16 it selected 26 million in 9.6 ms, and 32 measured the same within 3 %. In the densest forest tiles the 32 times cap, not the limit, is what bounds the triangle count.
 
 ### Rasterisation
 
