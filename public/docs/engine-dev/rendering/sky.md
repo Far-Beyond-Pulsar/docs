@@ -79,7 +79,7 @@ The next table shows how far a picture of the clouds is from the path traced one
 | 55 degrees | 0.9999 (water) | 61% | 14% |
 | 25 degrees | 0.9999 (water) | 79% | 14% |
 | 9 degrees | 0.9999 (water) | 86% | 19% |
-| 25 degrees | 0.96 (brown) | 72% | 14% |
+| 25 degrees | 0.96 (brown) | 72% | 13% |
 
 Each row of water is the mean of six skies, from a tenth to nine tenths of the view covered, and the brown row is one sky. The furthest from the path tracer is a nearly clear sky under a sun 9 degrees up, where the networks are 32% off and the approximation 62%.
 
