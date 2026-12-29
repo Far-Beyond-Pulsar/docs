@@ -156,6 +156,8 @@ This crate is where a sequence meets the assets on its tracks. A plugin adds a `
 
 The runner gives the driver every clip under the playhead in one call, each with a `ClipKey`, the object its track is bound to, the time into the asset, a weight, a rate and a mode (playing, scrubbing or baking). A key stays live until the runner releases it. The driver keeps what it needs for a live key in a `World` extension. It also answers, without blocking, how long an asset is, whether it is ready and what its waveform looks like. The crate's own documentation states the rules both sides keep to.
 
+The audio plugin's driver (`audio`) plays `.wav`, `.ogg`, `.mp3` and `.flac` files. In a played world the clips go through the session's mixer, pause with the game, and a clip on an object comes from where the object is, with the bus and distances of its Audio Source component. In the editor's unplayed world the driver has an engine of its own and plays them centred. A voice that drifts from the timeline is bent slightly or started again, and scrubbing, reverse and speeds outside 0.05 to 4 are heard as short grains, because the mixer can neither move a playing voice nor play it backwards. Walls and reverberation are not applied to clips.
+
 #### `pulsar_gravity` and `pulsar_liquids`
 
 `pulsar_gravity` provides the level's single direction of gravity (set in World Settings) and *wells*, which pull towards their own centre as far as they reach (`Well`) and are registered by a plugin with `GravityRegistration`. Whatever falls, stands or looks for the way up calls `Gravity::at` or `up`.
