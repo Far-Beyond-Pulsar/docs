@@ -33,13 +33,13 @@ Most probes hang in open air or lie in the ground, where no surface reads them. 
 
 A probe inside a wall or the ground is left out when light is read. When a pixel reads the probes around it, it compares its distance to each probe with the distances that the probe measured. A probe behind the plane of the surface gives it nothing, however thin the wall between them is. This keeps light from leaking through walls.
 
-Fog and smoke read the probes too, so bounced light also shows in the air.
+Fog, smoke, particles and glass read the probes too, so bounced light also shows on them. They also take the light of glowing objects from the probes. A probe stores that light apart from the rest, because a surface that already gets it from a light sample must not count it twice.
 
 ### The radiance cache
 
 A ray that meets a surface has to know how much light that surface receives. The **radiance cache** stores this. It divides the surfaces that rays meet into **cells** and keeps the light that arrives at each. Near the camera the cells are small, and they grow with the distance. Because a cell takes light from other cells, light can bounce many times without longer rays.
 
-A cell exists only where a ray that matters to the picture has met a surface. The cache spends its rays by need: new cells first, then cells whose light has changed, then the rest in turn. A scene at rest costs little. When the cache is more than half full, the cells that were read least recently make room.
+A cell exists only where a ray that matters to the picture has met a surface. Where a cell's own ray meets a place without a cell, the probes give the light there. The cache spends its rays by need: new cells first, then cells whose light has changed, then the rest in turn. A scene at rest costs little. When the cache is more than half full, the cells that were read least recently make room.
 
 ### The pixels' gather
 
@@ -47,7 +47,7 @@ The probes cannot show detail that is finer than their spacing, such as the dark
 
 1. One pixel of each block sends a ray. Where a small bright place gives much of the light, such as a patch of sun on a wall, later rays are aimed at it more often.
 2. The cache gives the bounced light where the ray ends. A light sample with a **shadow ray**, which only checks whether something stands in the way of that light, gives the direct light there. The hit throws that light back as its own material does, so a polished table does not light the walls around it evenly.
-3. The renderer's denoiser averages the result over up to 32 frames and over neighbouring pixels.
+3. The renderer's denoiser averages the result over up to 32 frames and over neighbouring pixels. It stops at the edges of surfaces and at the edges of the light itself, such as the shadow a pillar leaves in the light of a bright wall.
 4. A search in the depth buffer adds the shading of creases that are smaller than a block.
 
 A pixel that has just come into view has few samples, so it leans on the probes until it has enough.
@@ -119,7 +119,7 @@ All settings are on the page **Global Illumination** in the project settings, in
 
 The cost of GI follows what is on screen and what changes, not how many objects or lights the scene has.
 
-- **The probes** send at most 174,080 rays in a frame at 60 frames per second. A faster frame sends its share of them, and probes that no surface reads send a quarter. Their memory is about 24 MB.
+- **The probes** send at most 174,080 rays in a frame at 60 frames per second. A faster frame sends its share of them, and probes that no surface reads send a quarter. Their memory is about 26 MB.
 - **The cache** costs up to its ray limit while the view moves, and much less when the scene is at rest.
 - **The gather and the reflections** follow the render resolution and their quality.
 - **The rays from the lamps** are 256 per frame at most, however many lamps there are. Each cell and pixel that uses one adds a shadow ray.
