@@ -46,6 +46,8 @@ A save compares each object with what was read, and writes the files of those th
 
 A save of many files can be interrupted. It therefore first writes what it is about to do to `save.journal` in the objects folder, and deletes the journal at the end. The next open finishes a save whose journal is complete, and drops a journal that is not, in which case no object was touched yet.
 
+Every file of a level is written under a temporary name first, `.<file>.<process>.<number>.tmp`, and then renamed. A save that is killed between the two leaves the temporary file behind. Reading a level deletes those in its objects folder that nothing has written for ten minutes; newer ones may belong to a save that is still running. Other files in the folder are left alone.
+
 A copy of the level (Save as Default, or the snapshot that Play in Editor runs) is written as one file.
 
 ## Opening part of a level

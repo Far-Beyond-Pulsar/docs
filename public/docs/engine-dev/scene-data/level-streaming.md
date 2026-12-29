@@ -171,8 +171,10 @@ A plugin takes part with registrations:
 | Registration | What for |
 |---|---|
 | `StreamingSourceRegistration` | Lists places where content is wanted, every tick. |
-| `AreaReadyRegistration` | Holds a place back from `Ready` until the plugin's own data is there, such as a navmesh. |
+| `AreaReadyRegistration` | Holds a place back from `Ready` until the plugin's own data is there, such as a navmesh or a terrain's ground. Voxel terrain holds a place back until the ground within 4 m of it can be stood on. |
 | `CellEventsRegistration` | Is told which cells came and went, at most once a tick and once more when the level ends. |
+
+Once the objects of a place are in the world, every plugin with an `AreaReadyRegistration` is asked each time code asks about that place, also while another plugin is not ready. The answer must therefore be quick. A plugin may begin its part when it is asked, so the plugins prepare a place at the same time and not one after the other.
 
 A plugin that streams data of its own follows `sources::streaming_sources(world)`, which has every source of the last tick whether or not the level streams. Cell events are only for data that belongs to the objects of a cell. A listener reads the world and does not write it: a change made there would not be saved as play's.
 
@@ -219,10 +221,13 @@ A layer is on when the level starts, unless **Layers Off at Start** in the World
 | Function | What it does |
 |---|---|
 | `streaming::set_layer(name, on)` | Turns the layer on or off. The next step of the level's streaming does it. |
-| `streaming::is_layer_on(name)` | Whether it was asked to be on. |
-| `streaming::is_layer_ready(name)` | Whether the streaming has done what was asked. |
+| `streaming::prepare_layer(name)` | Loads what is near of the layer and keeps it out of the world. |
+| `streaming::is_layer_on(name)` | Whether it was asked to be on. False for a layer that is only prepared. |
+| `streaming::is_layer_ready(name)` | Whether the streaming has done what was asked last: the layer is on and what is near of it is in the world, it is prepared and that is loaded, or it is off and out of the world. |
 
-Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off.
+Turning on a layer that is off waits for the disk. When it must be there at once, such as behind a door that is about to open, prepare it first and turn it on once it is ready. Saved games and the other players of a multiplayer session know that a layer is prepared, too.
+
+Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off, and so does a server that keeps its world.
 
 An object whose class [does not stream](#which-objects-may-stream) stays in the world also when its layer is off. In a multiplayer session a layer that the server turns on or off is so for every player, also for one who joins later. What a client's own script turns on or off is so only on that machine, until the server says something else of the same layer. In a world of several zones it is so in all of them: the servers tell each other, and what was set last holds, also for a server that was away.
 
@@ -245,6 +250,7 @@ What the server replicates is outside of streaming on both sides. An object that
 - The editor does not stream. It holds the whole level, or the [regions](/docs/engine-dev/scene-data/level-files#opening-part-of-a-level) of a split level that are open. Play in Editor streams it (see above).
 - Objects with a mesh-shaped collider or a trigger stay in the world. Use primitive shapes for scenery that should stream.
 - Ray casts and overlap queries find only the colliders that are in the world. A script or a character that looks further than the load range sees nothing there.
+- A script that looks up an object by id or name does not find it while its cell is out. The log names the object, once, and says what to do. Turn on **Always Loaded** for what scripts look up from far away. Nothing is logged for an object that does not exist, that play destroyed or whose layer is off.
 - Colliders of the 2D physics plugin are not declared for streaming.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
 - The whole level is still read, parsed and split when it loads, and read and parsed again for each save, so load time and the memory peak of both grow with the level. Only the memory held while playing does not.
