@@ -164,13 +164,13 @@ A **mean free path** is how far light travels in air, on average, before it is s
 
 A closed deck of clouds does not turn off the light under it. It lets a part through, and that part comes out from every direction and not only from the sun. An overcast day on Earth is grey for this reason, and the ground of Venus is lit although nobody there ever sees the sun.
 
-The volume of aerial perspective works this out for each step of air (`air_under_clouds` in `atmosphere_luts.wgsl`). It asks the shadow map of the clouds how deep the clouds are on the way to the sun, and then treats three kinds of light apart:
+The renderer works this out for each step of air (`air_under_clouds` in `sky_layers.wgsl`). The volume of aerial perspective does it for the picture, and the pass that measures the light of the clouds does it for reflections and for the light that the sky gives. The function asks the shadow map of the clouds how deep the clouds are on the way to the sun, and then treats three kinds of light apart:
 
 - Sunlight that crosses the clouds without being turned is dimmed as the shadow map says.
 - Sunlight that the clouds turned on its way reaches the air from above (`cloud_lets_sun_through`).
 - Light that the air itself scattered many times comes through as light that is even over the sky does (`cloud_lets_through`).
 
-Both functions are in `sky_layers.wgsl`. They solve the diffusion of light through a slab, and they know how much light the droplets keep. A brown cloud therefore lets less through than a white one, and tints the light. `closed_clouds_gpu` compares them with single rays of light that are followed through clouds 2, 8 and 25 mean free paths deep. The share of the light that comes out is within 0.1 of the traced one in all 27 cases.
+The last two functions are also in `sky_layers.wgsl`. They solve the diffusion of light through a slab, and they know how much light the droplets keep. A brown cloud therefore lets less through than a white one, and tints the light. `closed_clouds_gpu` compares them with single rays of light that are followed through clouds 2, 8 and 25 mean free paths deep. The share of the light that comes out is within 0.1 of the traced one in all 27 cases.
 
 Under a thin cloud and a high sun, the air is about as bright as under a clear sky. This is correct: light that comes from every direction passes through more air than light that comes straight down.
 

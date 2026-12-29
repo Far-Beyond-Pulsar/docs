@@ -176,7 +176,7 @@ After some days the wind would stir any pattern into nothing. For this reason th
 
 The clouds that players see from the ground have shapes smaller than that. Those shapes still come from noise in the cloud shader, and the wind of the level still carries them.
 
-A cell that the simulation fills with cloud keeps some gaps in the picture, and a cell without cloud can have a few, because no area of that size is ever fully closed or fully clear. The mean over the planet stays what `cloud_coverage` asks for.
+A cell that the simulation fills with cloud keeps some gaps in the picture, and a cell without cloud can have a few, because no area of that size is ever fully closed or fully clear. The mean over the planet stays what `cloud_coverage` asks for. Only a deck whose own coverage is above 0.93 has fewer gaps than that, and at 1.0 it has none, as on Venus.
 
 ### The game sees the same clouds
 
