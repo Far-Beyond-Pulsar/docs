@@ -39,7 +39,7 @@ Fog and smoke read the probes too, so bounced light also shows in the air.
 
 A ray that meets a surface has to know how much light that surface receives. The **radiance cache** stores this. It divides the surfaces that rays meet into **cells** and keeps the light that arrives at each. Near the camera the cells are small, and they grow with the distance. Because a cell takes light from other cells, light can bounce many times without longer rays.
 
-A cell exists only where a ray that matters to the picture has met a surface. The cache spends its rays by need: new cells first, then cells whose light has changed, then the rest in turn. A scene at rest costs little. When the cache is more than half full, the cells that were read least recently make room.
+A cell exists only where a ray that matters to the picture has met a surface. Where a cell's own ray meets a place without a cell, the probes give the light there. The cache spends its rays by need: new cells first, then cells whose light has changed, then the rest in turn. A scene at rest costs little. When the cache is more than half full, the cells that were read least recently make room.
 
 ### The pixels' gather
 
