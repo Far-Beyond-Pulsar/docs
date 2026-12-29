@@ -117,7 +117,7 @@ You do not need a FluidBodyComponent for a sea or a lake that is a **WaterVolume
 
 The clouds of the sky hold water too. The container methods `fill_from_clouds` and `pour_into_clouds` take water from the clouds over a place and give water back to them. The clouds thin or grow where you do this.
 
-It does not rain until you set **rain_mm_per_hour** on the **AtmosphereComponent**. A shower has about 10 and a downpour about 50. Clouds that were thinned rain less.
+It does not rain until you set **rain_mm_per_hour** on the **AtmosphereComponent**. A shower has about 10 and a downpour about 50. Clouds that were thinned rain less. If you set **Simulated Weather Speed** instead, it rains where the weather of the planet brings rain. See [Lighting and sky](./lighting-and-sky#let-the-weather-change).
 
 **Create > Wind** adds the wind of the level. The same wind moves the plants, the clouds, the cables, the waves of water volumes and the smoke that is outside.
 

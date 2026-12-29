@@ -61,3 +61,18 @@ The sky settings include these:
 - **Sun Angular Radius Deg**
 - The density and start of aerial perspective, the haze that fades distant things
 - The Rayleigh and Mie scattering values, which describe how the air and the particles in it scatter light
+
+## Let the weather change
+
+The clouds of a new sky follow a pattern that drifts with the wind. No storm passes through it, and no rain empties the clouds. If your game needs weather that changes, the engine can compute the weather of the whole planet, and the clouds follow it.
+
+1. In the sky's settings, open **Clouds** and turn on **Clouds Enabled**.
+2. Open **Weather** and set **Simulated Weather Speed** to `100`. This makes the weather 100 times as fast as on Earth, so a storm passes in about half an hour. A value of `1` is real time, where a storm takes days.
+3. Wait about three seconds. The clouds in the viewport change to those that the game begins with.
+4. Play the level. The clouds now move, grow and thin out.
+
+To change how the weather looks, use the other settings of **Weather**. **Cloud Storminess** decides how many storms there are, and **Cloud Synoptic Km** decides how large they are. In **Clouds**, **Cloud Coverage** decides how cloudy the sky is on average.
+
+It also rains where the simulation says. The sky does not draw raindrops, but the water is real: a container can collect it. See [Fluids](./fluids).
+
+A saved game keeps its weather, and all players of a multiplayer game see the same clouds.

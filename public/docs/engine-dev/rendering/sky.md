@@ -63,6 +63,8 @@ Clouds hold water that a game can take, add to and rain out. The settings below 
 | `rain_mm_per_hour` | Rain under clouds without gaps, in millimetres an hour. A shower has 10 and a downpour 50. Default 0, which means that it never rains. |
 | `rain_cloud_cover` | How much of the sky the clouds over a place must hide before it rains there. 0 is none of it and 1 is all of it. Default 0.7. |
 
+The two rain settings describe rain that depends only on the cover. When the weather is simulated, the rain comes from the simulation instead. See [Simulated weather](/docs/engine-dev/rendering/weather).
+
 Scripts call `cloud_cover`, `cloud_litres`, `rain_at`, `thin_clouds` and `seed_clouds`. Another plugin calls `pulsar_air::clouds`, which does not name the sky. A change reaches at least 200 m around its place, because the weather has no finer detail. Rain is an amount of water that falls. The sky does not draw raindrops. See [fluids](/docs/engine-dev/gameplay/fluids) for how a pond collects it.
 
 ## Clouds at night
@@ -159,4 +161,5 @@ The file index lists these as texture assets, so you can pick one in the Sky Tex
 ## Related pages
 
 - [Render pipelines and render graphs](/docs/engine-dev/rendering/render-graph)
+- [Simulated weather](/docs/engine-dev/rendering/weather)
 - [Camera lens](/docs/engine-dev/rendering/lens)
