@@ -18,7 +18,7 @@ Four words come back on this page:
 
 ## Which way is used
 
-On a graphics card with ray queries, all shadows in the main view of the deferred pipeline are traced by default. No shadow map is drawn, and none takes memory. The maps are drawn when at least one of these is true:
+By default the deferred pipeline shadows lamps with shadow maps, because **Direct Lighting Method** is **Analytic**, and traces the sun on a graphics card with ray queries. With the method set to **Resampled**, such a card traces all shadows in the main view, draws no shadow map, and none takes memory. The maps are drawn when at least one of these is true:
 
 - The card has no ray queries, or **Hardware Ray Queries** is off.
 - **Sun Shadow** is set to **Shadow maps**.
@@ -125,7 +125,7 @@ Two pages in the project settings belong to shadows. The page **Direct Light** (
 
 | Setting | Key | Default | Meaning |
 |---|---|---|---|
-| Direct Lighting Method | `quality` | `resampled` | `resampled` is the method above. `analytic` computes every lamp in reach exactly and shadows it with maps, which suits scenes with few lights |
+| Direct Lighting Method | `quality` | `analytic` | `analytic`, the default, computes every lamp in reach exactly and shadows it with maps, so it has no sampling noise. `resampled` is the method above, for scenes with many lights |
 | Light Candidates | `candidates` | 8 | Lights drawn for each traced pixel |
 | Traced Pixels | `block` | 4 | One traced pixel for each 1, 4 or 16 |
 | Infinite Light Budget | `infinite_budget` | 4 | Directional lights with a ray of their own |

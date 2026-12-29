@@ -53,7 +53,7 @@ The frame's wind is one small buffer, `helio_frame_api::wind::FRAME`. The gusts 
 let metres_per_second = wind_at(wind, place);
 ```
 
-In a level without a wind the buffer holds zeros and the air is still, so you need no special case.
+In a level without a wind the buffer holds zeros and the air is still, so you need no special case. If something has a wind of its own to use then, read `wind.present`. It is 1 where the level has a wind, however calm, and 0 where it has none. The clouds use it.
 
 Something that sways needs the wind of the previous frame as well, for its motion vectors. `wind_air` returns both, with the strength of the gust from 0 to 1:
 

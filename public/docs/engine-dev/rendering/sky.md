@@ -77,31 +77,26 @@ The air of a planet can hold several substances that condense at different heigh
 
 Every shader that reads clouds treats a deck as a layer of its own (`cloud_deck_params`), and goes through the decks one after the other. Each deck adds a march of its own in the pixels that see it.
 
-Decks shade each other. The light grid shares its 32 levels among the decks, and the way from a cell to a light goes through every deck in between. With more than one deck, the networks light the clouds whatever the **Cloud Lighting** setting says, because the approximation knows nothing of the other decks. A deck is also lit from below by the decks under it, which return more light than the ground they hide. `cloud_trace_gpu.rs` compares six skies of one to three decks with path traced ones, from the ground and from above. They are 10% to 22% off. The furthest is a pair of decks that overlap: the light of the nearer one is counted in full before that of the other, although what gets through both is exact.
+Decks shade each other. The light grid shares its 32 levels among the decks, and the way from a cell to a light goes through every deck in between. A deck is also lit from below by the decks under it, which return more light than the ground they hide. `cloud_trace_gpu.rs` compares six skies of one to three decks with path traced ones, from the ground and from above. They are 10% to 22% off. The furthest is a pair of decks that overlap: the light of the nearer one is counted in full before that of the other, although what gets through both is exact.
 
 The rain, the water that a game takes from the clouds and what `cloud_cover` answers are those of the cloud layer alone. The `cover` in the simulated weather of a place (`pulsar_air::weather`) counts the clouds of every deck over it.
 
 ## Light inside the clouds
 
-A cloud is bright because light turns many times inside it before it reaches the eye. This is called **multiple scattering**, and most of the brightness of a thick cloud comes from it. Following every turn is too slow for a frame, so the cloud march (`cloud_trace.wgsl`) takes that light from a cheaper source. The project setting **Cloud Lighting** (`cloud_lighting` in the `sky` group) chooses which one.
-
-| Choice | Value | Where the light comes from |
-|---|---|---|
-| **Approximate**, the default | `octaves` | A few scaled copies of the light that turned once. Thick clouds come out too dark, above all under a low sun. |
-| **Path Traced Fit** | `network` | Three small networks: one for the sun, one for the light of the sky and one for the light of the ground. They were fitted to clouds that a path tracer lit through the plugin's own cloud density. |
+A cloud is bright because light turns many times inside it before it reaches the eye. This is called **multiple scattering**, and most of the brightness of a thick cloud comes from it. Following every turn is too slow for a frame, so the cloud march (`cloud_trace.wgsl`) asks three small networks for that light: one for the sun, one for the light of the sky and one for the light of the ground. They were fitted to clouds that a path tracer lit through the plugin's own cloud density.
 
 The next table shows how far a picture of the clouds is from the path traced one, as a share of its light. The clouds are seen from the ground and lit by the sun alone, in skies that the networks were not fitted to.
 
-| Sun above the horizon | Droplets keep | Approximate | Path Traced Fit |
-|---|---|---|---|
-| 55 degrees | 0.9999 (water) | 61% | 14% |
-| 25 degrees | 0.9999 (water) | 79% | 14% |
-| 9 degrees | 0.9999 (water) | 86% | 19% |
-| 25 degrees | 0.96 (brown) | 72% | 13% |
+| Sun above the horizon | Droplets keep | Difference |
+|---|---|---|
+| 55 degrees | 0.9999 (water) | 14% |
+| 25 degrees | 0.9999 (water) | 14% |
+| 9 degrees | 0.9999 (water) | 19% |
+| 25 degrees | 0.96 (brown) | 13% |
 
-Each row of water is the mean of six skies, from a tenth to nine tenths of the view covered, and the brown row is one sky. The furthest from the path tracer is a nearly clear sky under a sun 9 degrees up, where the networks are 32% off and the approximation 62%.
+Each row of water is the mean of six skies, from a tenth to nine tenths of the view covered, and the brown row is one sky. The furthest from the path tracer is a nearly clear sky under a sun 9 degrees up, where the networks are 32% off.
 
-A network can only answer from what it is told about the cloud. That comes from the **light grid**: four squares of cells around the camera, each wider than the one before, from the clouds overhead out to the horizon. Each cell holds how dense its clouds are, how open the way is from them to the two brightest lights and how open the sky is above them. A sixteenth of the grid is made again in each frame, so its cost does not depend on how many clouds the view shows. The squares lie on the sphere of the planet, so the grid also works on a small planet and from orbit.
+A network can only answer from what it is told about the cloud. That comes from the **light grid**: four squares of cells around the camera, each wider than the one before, from the clouds overhead out to the horizon. Each cell holds how dense its clouds are, how open the way is from them to the two brightest lights and how open the sky is above them. 1/32 of the grid is made again in each frame, so its cost does not depend on how many clouds the view shows. The squares lie on the sphere of the planet, so the grid also works on a small planet and from orbit.
 
 Each network answers for four kinds of droplet at once, from soot to water. The `albedo` of a cloud layer is the share of light that its droplets keep at each turn, for red, green and blue. The colour of the cloud is read between those four answers, so a brown cloud costs the same as a white one. The deepest shade under a brown cloud comes out greyer than the path traced one. The default is 0.99, which is darker than real water droplets (about 0.9999).
 
@@ -165,7 +160,37 @@ A test compares the sky with one that follows single rays of light (`deep_air_gp
 
 A **mean free path** is how far light travels in air, on average, before it is scattered. Air that is several of them deep lets almost no light through unscattered.
 
-The table does not know the clouds. Under a closed deck of clouds the air keeps the light of a clear sky in its table.
+## Light under clouds
+
+A closed deck of clouds does not turn off the light under it. It lets a part through, and that part comes out from every direction and not only from the sun. An overcast day on Earth is grey for this reason, and the ground of Venus is lit although nobody there ever sees the sun.
+
+The volume of aerial perspective works this out for each step of air (`air_under_clouds` in `atmosphere_luts.wgsl`). It asks the shadow map of the clouds how deep the clouds are on the way to the sun, and then treats three kinds of light apart:
+
+- Sunlight that crosses the clouds without being turned is dimmed as the shadow map says.
+- Sunlight that the clouds turned on its way reaches the air from above (`cloud_lets_sun_through`).
+- Light that the air itself scattered many times comes through as light that is even over the sky does (`cloud_lets_through`).
+
+Both functions are in `sky_layers.wgsl`. They solve the diffusion of light through a slab, and they know how much light the droplets keep. A brown cloud therefore lets less through than a white one, and tints the light. `closed_clouds_gpu` compares them with single rays of light that are followed through clouds 2, 8 and 25 mean free paths deep. The share of the light that comes out is within 0.1 of the traced one in all 27 cases.
+
+Under a thin cloud and a high sun, the air is about as bright as under a clear sky. This is correct: light that comes from every direction passes through more air than light that comes straight down.
+
+## The skies of the planets
+
+The property **Sky of** (`kind`) of the atmosphere component writes the numbers of a whole planet's sky into the component. The choices are Earth, Mars, Venus, Titan, Jupiter, Saturn, Neptune and Custom. The numbers then stand in the inspector, where you can change them. When you change one, the property returns to Custom. A script does the same with the method `begin_from`.
+
+| Sky | What it looks like |
+|---|---|
+| Earth | The defaults in the next section |
+| Mars | Thin air with red dust, which is blue round the low sun |
+| Venus | A closed deck of acid 48 to 68 km up, over air so deep that the ground is orange |
+| Titan | Orange haze over a few heaps of methane cloud |
+| Jupiter | Three decks: ammonia, brown hydrosulphide and water, drawn out into belts |
+| Saturn | The decks of Jupiter, deeper down under a golden haze |
+| Neptune | Blue air over a closed deck, with white clouds high in it |
+
+The air of each planet comes from its gas, at the pressure and temperature of the lowest level that is drawn. Jupiter, Saturn and Neptune have no ground. The lowest level of their sky is a depth below the deepest clouds, where it is dark.
+
+Choosing a sky keeps the night sky, the rain, the way the weather runs and the place of the planet. It also keeps the radius of a planet that is an object of the level (`PlanetAtOwner`), and whether an Earth has clouds. `planets.rs` in the feature crate of the sky plugin holds the numbers.
 
 ## Atmosphere defaults
 
@@ -185,7 +210,7 @@ A level may author hazier air. The foliage benchmark level, for example, uses a 
 
 ## Aerial perspective
 
-Aerial perspective is the effect of the air between the eye and a distant surface or cloud. The engine computes it in a volume of 32 by 32 by 32 froxels (cells of the view frustum), built by `aerial_kernel`, whose slices are spaced quadratically with distance out to the horizon and the shell past it. From space, it marches the ray per pixel instead. The authored coefficients for Earth describe clear air (a few percent over kilometres), so distant land keeps its contrast.
+Aerial perspective is the effect of the air between the eye and a distant surface or cloud. The engine computes it in a volume of 32 by 32 by 32 froxels (cells of the view frustum), built by `aerial_kernel`, whose slices are spaced quadratically with distance out to the horizon and the shell past it. From space, it marches the ray per pixel instead. The air takes its own share of red, green and blue from what is behind it, clouds included, so the clouds of a low sun redden with distance. The authored coefficients for Earth describe clear air (a few percent over kilometres), so distant land keeps its contrast.
 
 The property `aerial_perspective_density` (Atmosphere category, default 1) scales the scattering and absorption of this near air only (`sky_aerial_air`). The sky, the sun's colour and the ambient light keep the authored air, and there is no added cost. Large values make distant land differ from the sky at the horizon. The row stores the value minus one, so a zeroed row is unchanged.
 
