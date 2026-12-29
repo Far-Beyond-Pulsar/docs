@@ -177,7 +177,8 @@ Game code and plugins ask `pulsar_air::weather` for the weather near the ground 
 // One place.
 if let Some(weather) = pulsar_air::weather::at(world, place) {
     if weather.snow > 0.0 {
-        whiten(place, weather.snow * seconds);
+        // The weather can go faster than the game.
+        whiten(place, weather.snow * weather.runs * seconds);
     }
 }
 
@@ -190,6 +191,7 @@ The answer is `None` where no weather is simulated, so keep a setting of your ow
 | Value | What it is |
 |---|---|
 | `warmth` | How warm the air is at this hour, in kelvins. It is colder higher up. |
+| `day_warmth` | The same as the mean of the whole day. Whether snow stays on a mountain depends on this value and not on the hour. |
 | `damp` | How close the air at the ground is to dew, from 0 to 1. This is its relative humidity. Air without any vapour has 0. It is higher at night, because cold air holds less. |
 | `mist` | How much water hangs as mist in the low land around, in kilograms in a cubic metre. 0.0001 leaves about 200 m to see. |
 | `wind` | The mean wind in metres per second, in the axes of the world. [Wind and gusts](/docs/engine-dev/rendering/wind) explains the gusts in it. |
@@ -202,8 +204,11 @@ The answer is `None` where no weather is simulated, so keep a setting of your ow
 | `cover` | How much of the sky the clouds hide, from 0 to 1 |
 | `soaked` | How wet the weather has left the top of the soil in the country around, from 0 to 1. It is 0 over the sea. |
 | `lies` | Snow that lies in the country around, in kilograms over a square metre |
+| `runs` | How many seconds of the weather go by in one second of the game. It is 1 in real time and 0 while the weather stands still. |
 
 The values go smoothly from one cell of the simulation to the next. The clouds decide where exactly it rains, so rain begins and ends with the cloud that a player sees. Above the clouds nothing falls. Dust is where the clouds are as well: `dust`, `dims`, `lifts` and `settles` are higher under thick cover and close to 0 in a gap, and their mean over the country stays what the simulation has.
+
+`rain`, `snow`, `lifts` and `settles` count for each second of the weather. When you add them up over the frames of a game, multiply the seconds of the frame by `runs`. Otherwise a level whose weather goes 100 times as fast gets a hundredth of its rain.
 
 `soaked` and `lies` are the mean of a wide land, about 200 km on Earth. Use them for how a place is when players first come there. From then on, add what falls on that place yourself, from `rain` and `snow`, because a single cloud wets one valley and not the next.
 
