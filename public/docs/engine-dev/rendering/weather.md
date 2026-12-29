@@ -263,11 +263,13 @@ Rain wets what it reaches: rock, roads, roofs, terrain and meshes. You do not ad
 - **A film of water covers the surface within minutes.** Rough material such as stone or earth gets darker, because the water in its pores keeps light in. All of it gets smoother, so it mirrors the sky and the lamps. A wall gets less of it than the ground, and the underside of a bridge gets none.
 - **Puddles fill the hollows of level ground.** What the film cannot hold runs into them, and after about an hour of ordinary rain they are full. While it rains, the drops make rings in them near the camera.
 - **It dries again.** Film and puddles dry as open water does in the same warmth, wind and damp air. On a mild day the film is gone within an hour or two, and the puddles last for half a day.
+- **Puddles freeze.** Below 0 °C a layer of ice grows on them from the top. With 6 degrees of frost and a light wind it grows by about 1 mm an hour, so a full puddle is solid after about seven hours. The ice is white where it holds air, has straight cracks and shows no rings. Above 0 °C it melts at the same speed.
+- **Melting snow fills puddles too**, where the weather has snow on the ground. Such puddles freeze again at night. When you arrive in frost, the puddles that yesterday's thaw left are already ice.
 - **What is under a roof stays dry**, up to 256 m from the camera. Farther away, everything counts as open.
 
 Snow, mud and sand that lie on the ground are drawn over it and get wet in their own way, as [Loose ground](/docs/engine-dev/gameplay/loose-ground) describes.
 
-The engine does not simulate each puddle. It keeps two amounts for the country round the camera: the film, up to 0.4 mm, and the water in the hollows, up to 8 mm. Where the hollows are comes from a pattern that depends only on the place, so a puddle is in the same place for every player and after a saved game is loaded. When the camera goes to a place more than 5 km away, the amounts begin again with what an hour of the weather there would leave.
+The engine does not simulate each puddle. It keeps three amounts for the country round the camera: the film, up to 0.4 mm, the water in the hollows, up to 8 mm, and how much of that water is ice. Where the hollows are comes from a pattern that depends only on the place, so a puddle is in the same place for every player and after a saved game is loaded. When the camera goes to a place more than 5 km away, the amounts begin again with what an hour of the weather there would leave.
 
 Two passes draw it (`Geometry: Wet Ground Mask` and `Geometry: Wet Ground`). They change the colour, the roughness and the direction of the surfaces before the light is computed, so every light and every reflection takes part. In dry weather neither pass runs.
 
@@ -356,7 +358,7 @@ From high above, the weather of one place says nothing about the rest of the pla
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
 - Falling dust and hail are not drawn, and drops run down no window.
 - Mirrors and the light that bounces between surfaces still see wet ground as dry. Decals stay dry on a wet wall.
-- A puddle is only something that you see. Characters and wheels do not notice it.
+- A puddle is only something that you see. Characters and wheels do not notice it, and they do not slip on its ice.
 
 ## Related pages
 
