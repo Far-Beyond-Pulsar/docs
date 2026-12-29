@@ -1,0 +1,86 @@
+---
+title: "Movie rendering"
+description: "How a game process renders a level to image files, frame by frame, and how a plugin tells it what moves."
+order: 30
+lastUpdated: "2026-12-29"
+---
+
+A game draws as fast as it can and moves by the clock on the wall. A movie needs the opposite. Every frame belongs to an exact time, it may take as long as it needs, and it must not be written until everything in it has loaded. Pulsar therefore renders a movie in a process of its own: the game, with a renderer and no window.
+
+```text
+<game> --render-movie job.json
+```
+
+The game is the one built for the project, so it has the project's plugins and gameplay code. It reads the job, loads the level, renders the frames and exits. Its exit code is 0 when every frame is on disk.
+
+## The job
+
+A job is a JSON file (`pulsar_movie::MovieJob`). Only `driver`, `output` and `name` have no default.
+
+```json
+{
+  "driver": "pulsar.movie.play",
+  "driver_input": { "seconds": 4.0 },
+  "output": "Renders/opening",
+  "name": "opening",
+  "width": 1920,
+  "height": 1080,
+  "frame_rate": { "numerator": 24 }
+}
+```
+
+| Field | Default | Meaning |
+|---|---|---|
+| `level` | the startup level | Which level to load, relative to the content root |
+| `driver`, `driver_input` | | What moves the world, and what it is given |
+| `output`, `name` | | The folder and the file stem. A relative folder is relative to the job file |
+| `width`, `height` | 1920, 1080 | The frame size in pixels |
+| `frame_rate` | 24 | A fraction, so 23.976 is `24000`/`1001` |
+| `first_frame`, `last_frame` | 0, the end | The range to draw. Earlier frames are still simulated |
+| `warmup_frames` | 32 | Frames drawn and thrown away before the first one kept |
+| `cut_warmup_frames` | 8 | The same at a camera cut |
+| `settle_timeout_seconds` | 120 | How long one frame may wait for content before the render fails |
+| `min_free_mb` | 2048 | Room that stays free on the output's disk |
+| `overwrite` | false | Draw finished frames again |
+
+The renderer's settings, including its upscaler preset and render scale, are the project's.
+
+## Time
+
+Frame `n` is at `n` times the frame duration. No clock is read for anything that shows. The game ticks by exactly the time since the last frame, and the renderer's animation clock and temporal filters advance by the same step. Every frame from time 0 is simulated, also outside the range, so a part of a movie matches the whole.
+
+Particles that run on the GPU advance only while frames are drawn. When the process skips frames and then draws again, it draws `warmup_frames` frames first with the game standing still.
+
+## When a frame is final
+
+A frame is written only when nothing that shows in it is still on the way: the render pipeline and its shaders are built, assets and textures are loaded, the level cells around the camera are streamed in, and no pass asks for more frames. A frame that had to wait is drawn until it stays complete, because what the GPU asks for arrives a frame or two later. If that takes longer than `settle_timeout_seconds`, the render fails and says what it was waiting for. It never writes a frame with something missing.
+
+## Drivers
+
+A driver puts the world at a time (`pulsar_movie::MovieDriver`):
+
+| Method | When |
+|---|---|
+| `prepare(world)` | Once, with the level loaded and before the first tick |
+| `length()` | The movie's length in seconds |
+| `pose(world, time)` | For each frame, after the game has ticked to `time`. Times never decrease |
+| `finish(world)` | After the last frame |
+
+`pose` returns the camera to look through, or `None` for the camera the game would pick, and whether this time is in another shot than the last one. A driver that would also play by itself while the game ticks must stop that in `prepare`.
+
+A plugin registers a driver with `pulsar_movie::MovieDriverRegistration`, and a job names its `id`. The engine brings one, `pulsar.movie.play`, which lets the game play by itself for `driver_input.seconds` seconds through its own camera.
+
+## Output and resuming
+
+Frames are `<name>.000000.png`, `<name>.000001.png` and so on, in 8-bit sRGB. Each file is written under a `*.tmp` name and renamed, so a file with a frame's name is complete. A run that was stopped continues where it was: finished frames are skipped. `<name>.movie.json` in the folder records what the frames were made from. A job that would draw other pictures into the same folder is refused unless `overwrite` is set. A later change of the level or of an asset is not noticed, so set `overwrite` after one.
+
+Before it starts, the process compares the largest size the frames can take with the free space, and it checks again before each frame. The files belong to you: nothing deletes them.
+
+## Progress
+
+The process prints one line per event on standard output, `PULSAR_MOVIE_PROGRESS` followed by JSON (`pulsar_movie::Progress`): `started` (frames, frames skipped, the most bytes still to write), `phase`, `frame`, `finished` or `failed`. To cancel a render, end the process.
+
+## What it does not do
+
+- The session is headless to the plugins, so no audio device is opened and no sound is recorded.
+- The process needs a GPU, and draws one view.
