@@ -430,6 +430,7 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | [`cables`](https://github.com/Far-Beyond-Pulsar/Plugin_Cables) | `pulsar.cables` | Cables and their connectors |
 | [`neural_fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_NeuralFluids) | `pulsar.neural_fluids` | Volumes of smoke and other fluids that are solved on the GPU |
 | [`splines`](https://github.com/Far-Beyond-Pulsar/Plugin_Splines) | `pulsar.splines` | Authored curves and their editor lines |
+| [`sequencer`](https://github.com/Far-Beyond-Pulsar/Plugin_Sequencer) | `pulsar.sequencer` | Timelines that animate component properties, call component methods and cut between cameras, with their editor |
 | `geometry` (no repository of its own yet) | `pulsar.geometry` | Level geometry: rooms, walls, stairs and openings built in the level editor |
 | [`view_icons`](https://github.com/Far-Beyond-Pulsar/Plugin_ViewIcons) | `pulsar.view_icons` | The editor viewport's icons, drawn for any plugin that registers an image |
 | [`default_pipelines`](https://github.com/Far-Beyond-Pulsar/Plugin_DefaultPipelines) | `pulsar.default_pipelines` | The render pipelines the engine ships, as `.rendergraph` assets in its folder, made for the enabled plugins |
