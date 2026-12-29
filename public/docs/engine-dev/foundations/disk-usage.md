@@ -96,6 +96,13 @@ Files of a plugin that is no longer installed anywhere stay. Above 4 GiB the swe
 
 A level that [streams](/docs/engine-dev/scene-data/level-streaming) keeps the objects of its far cells in one file while it plays, in `.pulsar/cache/level_cells/` of the project or in the player's cache folder of a packaged game. The file is about as large as those objects are in the level file. Its name is deleted as soon as the file is open and its space is freed when the level ends, however the program ends, so it does not accumulate. On a file system that refuses to delete an open file, it is deleted at the end of the level, and in a project the sweep removes a `*.tmp` file that a killed process left. A packaged game has no such sweep.
 
+## Saves of split levels
+
+Two things are written beside what a [split level](/docs/engine-dev/scene-data/level-files#saving) itself takes:
+
+- **Locks.** At most 64 empty files in `pulsar_level_locks`, in the folder for temporary files.
+- **Journals of saves that were not finished.** At most eight are kept for each level, each about as large as what that save changed. They belong to the user, so nothing deletes them.
+
 ## Driver pipeline cache
 
 Helio, the renderer, saves the pipelines that the graphics driver has compiled in the file named by `PULSAR_PIPELINE_CACHE`, with one file per graphics API (`pipeline_cache.dx12.bin` and `pipeline_cache.vulkan.bin`). The location depends on what is running:
