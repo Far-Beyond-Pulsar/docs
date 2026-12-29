@@ -122,7 +122,7 @@ Clouds hold water that a game can take, add to and rain out. The settings below 
 
 The two rain settings describe rain that depends only on the cover. When the weather is simulated, the rain comes from the simulation instead. See [Simulated weather](/docs/engine-dev/rendering/weather).
 
-Scripts call `cloud_cover`, `cloud_litres`, `rain_at`, `thin_clouds` and `seed_clouds`. Another plugin calls `pulsar_air::clouds`, which does not name the sky. A change reaches at least 200 m around its place, because the weather has no finer detail. Rain is an amount of water that falls. The sky does not draw raindrops. See [fluids](/docs/engine-dev/gameplay/fluids) for how a pond collects it.
+Scripts call `cloud_cover`, `cloud_litres`, `rain_at`, `thin_clouds` and `seed_clouds`. Another plugin calls `pulsar_air::clouds`, which does not name the sky. A change reaches at least 200 m around its place, because the weather has no finer detail. Rain is an amount of water that falls. The particles plugin draws the drops, as [Rain and snow that you see](/docs/engine-dev/rendering/weather#rain-and-snow-that-you-see) describes. See [fluids](/docs/engine-dev/gameplay/fluids) for how a pond collects it.
 
 ## Clouds at night
 
