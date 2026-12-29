@@ -131,7 +131,7 @@ Each may name the surface type it is made of (a collider names the one from its 
 
 #### `pulsar_air`
 
-A level has one wind and one set of clouds, and several plugins need them. The plugin that owns the wind registers a `WindRegistration`, and the one that owns the clouds registers a `CloudsRegistration`. In the shipped set these are foliage and sky. Whatever the wind moves calls `wind`, and whatever takes water from the clouds or gives them some calls `clouds::take` or `clouds::give`, which return what really moved. See [fluids](/docs/engine-dev/gameplay/fluids).
+A level has one wind and one set of clouds, and several plugins need them. The plugin that owns the wind registers a `WindRegistration`, and the one that owns the clouds registers a `CloudsRegistration`. In the shipped set these are foliage and sky. Whatever the wind moves calls `wind`, or `wind_at` for the wind at a place with its [gusts](/docs/engine-dev/rendering/wind), and whatever takes water from the clouds or gives them some calls `clouds::take` or `clouds::give`, which return what really moved. See [fluids](/docs/engine-dev/gameplay/fluids).
 
 ### Game runtime
 

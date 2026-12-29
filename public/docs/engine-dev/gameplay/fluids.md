@@ -78,7 +78,9 @@ Anything on the CPU that the wind moves asks for it in this way:
 let velocity = pulsar_air::wind(world).map_or(Vec3::ZERO, |wind| wind.velocity);
 ```
 
-The answer is `None` in a level without a wind, so decide what your object does then. `pulsar_air::watch` returns a cursor over the changes that can alter the answer, so that you do not have to compare it each frame.
+This is the wind between its gusts. `pulsar_air::wind_at(world, place)` gives the wind at one place with the gust that is there, and [Wind and gusts](/docs/engine-dev/rendering/wind) explains how gusts travel.
+
+The answer of `wind` is `None` in a level without a wind, so decide what your object does then. `pulsar_air::watch` returns a cursor over the changes that can alter the answer, so that you do not have to compare it each frame.
 
 Clouds are an account of water, as a pond is. `pulsar_air::clouds::over` tells how much water they hold over a place and how much more they can take. `take` and `give` move cubic metres and return what really moved. `rain` tells how much falls on a place. The clouds thin or grow where they are changed, and drift on with the wind.
 
