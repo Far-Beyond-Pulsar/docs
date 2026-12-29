@@ -109,7 +109,7 @@ When the level has a sun, the weather knows the hour at every place on the plane
 - **Storms over land come in the afternoon.** The warm ground stirs the air, and the stirred air gets deeper for hours, until towers of cloud grow in it. In the simulation it rains most over land between 15:00 and 17:00, which is when it does on Earth. At sea the hour hardly matters.
 - **Little evaporates at night**, because the sun does not shine on the ground.
 - **The wind lifts more dust in the afternoon**, because the rising air brings gusts down to the ground.
-- **A calm, clear night brings mist** to low land where the air is damp. In the simulation, 6 to 9% of the land has mist at dawn through which one sees less than a kilometre. It is gone by seven o'clock.
+- **A calm night brings mist** to low land where the air is damp and the clouds have gaps. In the simulation, about a sixth of the land has mist at dawn through which one sees less than a kilometre. It is gone by eight o'clock.
 
 The hour comes from the direction of the level's sun and not from a clock. Turn the light, and the time of day changes everywhere at once: the warmth, the dampness and the mist follow in the same frame, also in the editor. Storms need some hours of weather to grow. A game that turns its light in a circle therefore has days without any other setting. If the light goes round the planet the other way, morning and evening change places.
 
