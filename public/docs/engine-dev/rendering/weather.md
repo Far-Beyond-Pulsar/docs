@@ -161,9 +161,13 @@ The answer is `None` where no weather is simulated, so keep a setting of your ow
 | Value | What it is |
 |---|---|
 | `warmth` | How warm the air is, in kelvins. It is colder higher up. |
+| `damp` | How close the air at the ground is to dew, from 0 to 1. This is its relative humidity. Air without any vapour has 0. |
 | `wind` | The mean wind in metres per second, in the axes of the world. [Wind and gusts](/docs/engine-dev/rendering/wind) explains the gusts in it. |
 | `rain`, `snow` | What falls, in metres of water a second. Snow counts as the water that it melts to. |
 | `dust` | How much dust the air over the place holds, in kilograms over a square metre |
+| `dims` | How much of the light from straight above that dust takes, as an optical depth. A depth of 1 leaves about a third of the light. |
+| `dust_reaches` | How far up from the ground most of that dust reaches, in metres |
+| `lifts` | How much dust the wind lifts from the ground, in kilograms a square metre each second |
 | `settles` | How much of that dust settles, in kilograms a square metre each second |
 | `cover` | How much of the sky the clouds hide, from 0 to 1 |
 | `soaked` | How wet the weather has left the top of the soil in the country around, from 0 to 1. It is 0 over the sea. |
@@ -174,6 +178,39 @@ The values go smoothly from one cell of the simulation to the next. The clouds d
 `soaked` and `lies` are the mean of a wide land, about 200 km on Earth. Use them for how a place is when players first come there. From then on, add what falls on that place yourself, from `rain` and `snow`, because a single cloud wets one valley and not the next.
 
 The level's wind follows the weather as well, unless the `WindComponent` says otherwise.
+
+## The fog follows the weather
+
+A sandstorm seen from space is a brown cloud. From inside, it is a wall that ends the view after some hundred metres. The clouds show the first, and the level's global fog (`GlobalFogComponent`) shows the second.
+
+The fog follows the weather where the game is seen from. The values that you give the fog are those of a usual day, and the weather changes the picture in two ways:
+
+- **Damp air makes the haze thicker.** The grains of haze take water from damp air and grow, so they scatter more light. The fog of a usual day has a relative humidity of 70%. At 90% it is 1.6 times as thick, and in dry air about 0.6 times.
+- **Dust, rain and snow add a haze of their own.** This haze is separate from yours, so it also appears where your own fog is thin.
+
+The weather says how much of each thing is in the air, and the fog plugin turns the amount into the light that it takes. It uses what others have measured, so the view ends where it does outdoors:
+
+| In the air | How far you see | Where the numbers come from |
+|---|---|---|
+| Rain, 25 mm an hour | About 2 km | Atlas (1953) |
+| Snow, 1 mm of water an hour | About 1.6 km | Warner and Gunn (1969) |
+| Dust, in the middle of a strong storm on a planet like Mars | About 800 m | The amount of dust in the simulation and how much of it hides the sky |
+
+The dust is in two layers. Most of it is mixed through the air, up to a height of 1.5 to 3 km. The dust that the wind lifts at that moment lies thickest along the ground, and a third of it is left 160 m higher. When you climb a hill in a storm, you therefore see farther. Both layers together hold exactly the dust that the weather has over the place.
+
+These settings of the `GlobalFogComponent` control the behaviour, in the category **Weather**:
+
+| Setting | What it does |
+|---|---|
+| `follows_weather` | Whether the fog follows the weather. It is on at first, and does nothing in a level without simulated weather. |
+| `weather_haze` | How much of the weather's dust, rain and snow is in the fog. 1 is as much as there is, 3 is three times as much, and 0 leaves your fog as it is. |
+| `dust_color` | The share of red, green and blue light that the dust scatters |
+
+The engine never saves what the weather does to the fog. The values in the level stay the ones that you gave.
+
+The haze is made of `GlobalFogComponent`s on objects that no list shows, and the fog pass draws them like any other. Twice a second, the system `pulsar.fog.weather` asks for the weather and changes them if the change can be seen. The pass usually drops its history when a fog changes, so that an edit shows at once. For the weather's changes it keeps the history and blends, because the row of the fog says that its values drift (`GlobalFogRow::drifts`). Without that, a coming storm would flicker.
+
+From high above, the weather of one place says nothing about the rest of the planet. The weather's part of the fog therefore fades out between 6 km and 25 km over the ground, and from there on the clouds alone show the storm.
 
 ## In the editor, in saved games and with several players
 
@@ -193,6 +230,9 @@ The level's wind follows the weather as well, unless the `WindComponent` says ot
 - The high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons, and day and night do not change the weather.
 - The level has one wind at a time, that of the weather where the game is seen from. The plants on the other side of a planet move in it too.
+- The fog is the same in every direction, that of the weather where the game is seen from. You are inside a dust storm or outside of it, and do not see its edge come over the plain. The clouds do show the edge.
+- The haze shows also under a roof, as every global fog does.
+- Air never gets damp enough for mist on the ground, because that needs a cold night, and the weather knows no night.
 - The weather knows only land that is as large as its cells. A valley is as windy as the ridge above it, and a small island hardly counts. It does not know the hour of the day.
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
 - The sky does not draw raindrops.
