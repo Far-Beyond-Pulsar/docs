@@ -29,7 +29,7 @@ Ray fog belongs to the fog plugin (`pulsar.fog`) as a second feature, `helio.ray
 
 `RayFogComponent` is the global fog: density (scattering per metre), intensity, anisotropy (a forward lobe makes shafts), maximum distance, height falloff and height, steps, tint and `max_brightness` (the soft cap).
 
-`RayFogVolumeComponent` is a local volume: box or ellipsoid, sized and rotated by its owner, with the lights that take part (sun only, local lights only or all), a quality bias (0.5 to 2, multiplying its steps) and a **uniform** or **wispy** mode. Wispy mode shapes the density with a tiling noise texture made once at startup, warped and drifting. Its controls are speed, contrast, warp, detail, drift and how far it follows the level's wind (which needs the foliage plugin; without it only the authored drift applies). Overlapping volumes add, up to the cap.
+`RayFogVolumeComponent` is a local volume: box or ellipsoid, sized and rotated by its owner, with the lights that take part (sun only, local lights only or all), a quality bias (0.5 to 2, multiplying its steps) and a **uniform** or **wispy** mode. Wispy mode shapes the density with a tiling noise texture made once at startup, warped and drifting. Its controls are speed, contrast, warp, detail, drift and how far it follows the level's wind (see [Wind and gusts](/docs/engine-dev/rendering/wind); in a level without a wind only the authored drift applies). Overlapping volumes add, up to the cap.
 
 ## How it works
 
@@ -61,7 +61,7 @@ Shafts need to know, at points in mid-air, whether the canopy blocks the sun. Th
 
 With the default 4 megatexel shadow update budget, each sun cascade is 1024 texels. How far a cascade reaches, and so how large its texel is, is not fixed: the splits follow the depth range of the view, from the nearest surface on screen (at most 50 m) to 1.1 times the farthest (at most 2000 m). By arithmetic, for a 45 degree vertical field of view at 16:9 with the nearest surface 0.5 to 2 m away, a texel of the second cascade (cascade 1) is about 2 to 3 cm when the farthest surface is 100 m away, 7 to 9 cm at 600 m and 17 to 22 cm at 1800 m. Leaf gaps are 5 to 30 cm, so in a long forest view cascade 1 and the coarser ones would not resolve the smaller gaps. A 2048 tile, which halves the texel, needs `update_megatexels` of at least 12. The values for a given view are read from the statistics `ray_fog.sun_texel_mm_0` to `_3` (and `ray_fog.sun_tile_0` to `_3`) wherever the march reads the maps. Near Clade plants cast no shadow yet.
 
-The terrain's sun occlusion and the frame's sun transmittance (clouds) dim a sun sample on every tier, as they dim the volumetric fog's shafts (`ray_fog.sun_shading`). A device that binds only eight storage buffers marches the maps without the terrain term, and the Problems panel says so.
+The terrain's sun occlusion and the frame's sun transmittance (clouds) dim a sun sample on every tier, as they dim the volumetric fog's shafts (`ray_fog.sun_shading`). A device that binds only eight storage buffers leaves the terrain term out where it also reads the coarse sun map, and the Problems panel says so.
 
 ### How far trees shade the shafts
 
