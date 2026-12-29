@@ -141,7 +141,7 @@ The rules of the plugin are held by tests that check behaviour or an exact solut
 - Liquids mix evenly. A lighter one does not rise to the top.
 - A door that moves holds gas, but not liquid.
 - Water that fills a room does not push the gas out. The gas without room is lost and counted as `buried`.
-- The wind does not reach gas on a planet.
+- One brick of gas has one wind, so a gust that is narrower than 8 m moves the whole brick.
 - At most 96 bricks hold gas at the same time.
 - A thin wall that leans more than 20 degrees may leak gas.
 - Physics colliders do not follow a planet that moves, so walls made of them hold fluid only on a planet that stands still.
