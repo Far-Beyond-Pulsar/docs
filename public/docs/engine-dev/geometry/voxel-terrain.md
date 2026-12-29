@@ -68,6 +68,8 @@ Order the list from the widest spacing to the narrowest. A later spawn keeps awa
 
 Far away, single trees are too small to draw. If a spawn has a **Far material**, the ground where it grows is drawn as a closed or broken canopy of that material instead. The same rule decides both, so a wood that you see from a distance is there when you reach it. Young trees have no far form of their own.
 
+Under dense trees there is far less light than on open ground. With a fixed exposure the floor of a wood is almost black. In the `PostProcessVolumeComponent` of the level, turn on **Override Exposure** and set **Exposure Mode** to **Auto**, so that the picture adapts to the shade. The levels with woods that come with the engine use an **Exposure Compensation** of -1, an **Exposure Min** of 1 and an **Exposure Max** of 4. Open ground then looks as it does with a fixed exposure, and shade is lit up to eight times brighter.
+
 ### Materials and block shapes
 
 A voxel holds a number from 0 to 127. The number 0 is air, 1 to 28 are built-in materials with names, and 29 to 127 are free for the level. An entry in `materials` gives a number a colour or a `.material` for its top, sides and bottom.
