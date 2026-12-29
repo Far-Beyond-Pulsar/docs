@@ -103,7 +103,7 @@ The rules' own state is saved too: the checkpoint (`game::set_spawn_point`), the
 
 A plugin with a simulation of its own registers a `BeforeSaveRegistration` (in `engine_backend::scene::game_hooks`, next to `LevelEndRegistration`). It runs on the tick immediately before a capture: for a save, for a level being left and for each cut of a kept world. The plugin writes its state into components, on its own objects if necessary (with a StableId and not `Transient`), and reads it back from them when its components begin play. It should write only what changed since the last time, because a kept world asks every few seconds, and it should copy rather than encode, because the components are encoded on the worker. It is not called in a zone of several (see [the multiplayer game page](/docs/engine-dev/multiplayer/multiplayer-game), "One world on several servers"), because objects move from one server to another there, and what a simulation knows about its whole world is not such an object.
 
-The only plugin that does this so far is `pulsar.fluids` (`plugins/vendor/fluids/component/src/kept.rs`), which costs 11 microseconds on the tick for each 16 m square of moving water.
+Two plugins do this. `pulsar.fluids` (`plugins/vendor/fluids/component/src/kept.rs`) costs 11 microseconds on the tick for each 16 m square of moving water. `pulsar.sequencer` (`plugins/vendor/sequencer/runtime/src/state.rs`) keeps the sequences that are playing, so a game saved during a cutscene resumes in it.
 
 ### Levels that stream
 

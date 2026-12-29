@@ -46,6 +46,9 @@ A job is a JSON file (`pulsar_movie::MovieJob`). Only `driver`, `output` and `na
 | `shutter_angle` | 180 | How much of the frame the shutter is open, in degrees of 360 |
 | `exr` | false | Also write each frame as a scene-linear EXR |
 | `video` | false | Also encode the frames to `<name>.mp4` with your `ffmpeg` |
+| `audio` | false | Also write the sound of the frames to `<name>.wav`, and put it in the video |
+| `debug_view` | | A renderer debug view whose picture is the frame |
+| `draws_per_moment` | 1 | Drawings of each moment, the game standing still, before it is kept |
 
 The renderer's settings, including its upscaler preset and render scale, are the project's.
 
@@ -60,6 +63,14 @@ Particles that run on the GPU advance only while frames are drawn. When the proc
 With `samples` above 1, each frame is drawn at that many moments, spread over the part of the frame that the shutter is open, and each drawing is jittered by a fraction of a pixel. The game ticks to every moment, so things move between the samples. The `accumulate` node of the render graph (`helio_pass_postprocess::AccumulatePass`) keeps their mean in 32-bit linear HDR, before the tone map, so a bright thing that crosses a dark one adds its light and is not clipped first. Moments after a camera cut are left out of the frame they would have been mixed into.
 
 A level whose render pipeline has no **Sub-sample Accumulation** node cannot render with `samples` above 1 or with `exr`, and the process says so. A frame takes about `samples` times as long to render.
+
+## Path tracing
+
+With `debug_view` set to the reference path tracer's view (`helio_pass_reference::REFERENCE_VIEW`), the frames are path traced. The tracer adds paths to its image on every drawing for as long as the camera and the scene stand still, so `draws_per_moment` sets how converged a frame is: each drawing traces the project's `paths_per_frame` setting. The level's render pipeline needs the tracer's node, which the Deferred pipelines have; a pipeline without it fails the render instead of rasterising. Motion blur with `samples` traces every moment on its own, so the time multiplies.
+
+## Sound
+
+With `audio`, the plugin that makes sound mixes it without a device (`pulsar_movie::MovieSoundRegistration`, which the audio plugin registers). The render process tells it how far the movie is before each tick; the plugin mixes up to there in its own system, at 48 kHz stereo, with every sound read whole before it is mixed. The listener is the camera of the frame. The WAV is 16-bit and covers the same range as the frames. A voice or music that a game makes by its own threads or wall clock is not part of the mix, and no microphone is opened. A run that resumes simulates from time 0 again, so the WAV is whole.
 
 ## When a frame is final
 
@@ -80,6 +91,8 @@ A driver puts the world at a time (`pulsar_movie::MovieDriver`):
 
 A plugin registers a driver with `pulsar_movie::MovieDriverRegistration`, and a job names its `id`. The engine brings one, `pulsar.movie.play`, which lets the game play by itself for `driver_input.seconds` seconds through its own camera.
 
+The sequencer plugin brings `pulsar.sequencer.sequence`. Its `driver_input` names a `sequence` file, and may give `bindings` for its roles and the `choices` to take at choice markers, in order (the first option where none is named). It starts the sequence and lets the game play it by the movie's ticks, so loops, branches, time dilation and clips behave as in the game. Players in the level that would start the same sequence, or another one that is not layered, are held back.
+
 ## Output and resuming
 
 Frames are `<name>.000000.png`, `<name>.000001.png` and so on, in 8-bit sRGB. Each file is written under a `*.tmp` name and renamed, so a file with a frame's name is complete. With `exr`, each frame also has `<name>.000000.exr`: 16-bit floats in scene-linear light, before exposure, tone map and grade, with an alpha of 1. With `video`, the frames are encoded to `<name>.mp4` at the end. The process runs the `ffmpeg` that is on your `PATH` and never downloads one; without one it fails before it renders anything.
@@ -92,7 +105,11 @@ Before it starts, the process compares the largest size the frames can take with
 
 The process prints one line per event on standard output, `PULSAR_MOVIE_PROGRESS` followed by JSON (`pulsar_movie::Progress`): `started` (frames, frames skipped, the most bytes still to write), `phase`, `frame`, `finished` or `failed`. To cancel a render, end the process.
 
+## Rendering from the sequencer
+
+The sequence editor's **Render Queue** panel keeps the movies of a sequence in `<name>.renderqueue` beside it: for each, the output folder (`Renders/<name>` unless changed), a quality (draft, final or path traced), size, frame rate, samples and which files to write. **Render** syncs the project, writes a `<name>.job.json` into each output folder and runs `cargo run --release -- --render-movie` on it, one entry after the other, as one editor task. The task and the panel show the build and the frames, and **Cancel** ends the process tree; finished frames stay, so the next run continues. A render reads the saved files, so the sequence has to be saved first.
+
 ## What it does not do
 
-- The session is headless to the plugins, so no audio device is opened and no sound is recorded.
+- The session is headless to the plugins, so no audio device is opened.
 - The process needs a GPU, and draws one view.
