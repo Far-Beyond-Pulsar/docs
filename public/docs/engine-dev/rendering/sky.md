@@ -137,6 +137,36 @@ At the engine's exposure, the authored moon (0.025, against 2 for the sun) scatt
 
 The moon's phase is expressed by the authored intensity of its light (the disk is already shaded according to the direction of the other lights). Its elevation and the air in front of it are accounted for through the transmittance table, in the same way as for the sun, so a low moon is dimmer and warmer. Stars behind thin cloud show through according to the cloud's transmittance, because the composite multiplies the sky by `1 - opacity`. Zeroed rows, from a host that sets neither setting, leave the clouds as they were before.
 
+## Light in deep air
+
+The sky is blue because the air scatters sunlight, and most of that light is scattered more than once before it reaches the eye. On Earth the second and later times are a small part of the sky at noon. In the evening they are most of the light on the ground. On Venus, or inside Jupiter, no sunlight reaches the bottom of the air without being scattered, so all of the light there is of this kind.
+
+The engine works out this light once for each atmosphere and keeps it in a small table, by height and by the height of the sun (`ATMOSPHERE_MULTI_SCATTERING`). Three steps build it, only when the air of an atmosphere changes:
+
+1. **`deep_light_kernel`** treats each column of air as a chain of resistances. Light that has been scattered many times flows from bright air to dim air, as heat flows through a wall, and one pass up the column and one down solve that exactly. This is right where the air is thick.
+2. **`multi_scattering_kernel`** then looks around from every height in 64 directions and gathers the light of the sun and of the table so far. This corrects the places where the air is thin or ends.
+3. The same kernel runs a second time on its own result.
+
+The last row of the table is the light that the air throws on the planet's ground. The ground below the horizon, its light on the clouds, and the ground of planets seen from space all use it, through `sky_ground_light` in `frame_sky.wgsl`.
+
+Haze needs one more idea, because it scatters light mostly forwards. A share of `mie_anisotropy` of what haze scatters counts as if it had met nothing and gone straight on (`sky_sun_onwards_lut`). When that light is scattered towards the eye, it makes the wide glow round the sun in thick haze.
+
+A test compares the sky with one that follows single rays of light (`deep_air_gpu` in the sky plugin). The table gives the share of the traced light that the sky shows, over the sky and over the ground.
+
+| Air | Sky | Ground |
+|---|---|---|
+| Earth, sun at 50 degrees | 0.98 to 1.00 | 0.99 to 1.00 |
+| Earth, sun at 4 degrees | 0.96 to 0.97 | 1.00 to 1.03 |
+| Mars | 1.01 to 1.08 | 1.00 |
+| Titan's haze | 0.92 to 0.99 | 0.98 to 1.00 |
+| Saturn's haze, 100 km above its lowest air | 0.90 to 0.92 | 1.04 to 1.16 |
+| Air 4 to 11 mean free paths deep | 0.94 to 1.03 | 0.96 to 1.04 |
+| Air 7 to 40 mean free paths deep | 0.97 to 1.15 | 0.96 to 1.07 |
+
+A **mean free path** is how far light travels in air, on average, before it is scattered. Air that is several of them deep lets almost no light through unscattered.
+
+The table does not know the clouds. Under a closed deck of clouds the air keeps the light of a clear sky in its table.
+
 ## Atmosphere defaults
 
 A new `AtmosphereComponent` uses `AtmosphereRow::earth()`, the reference values from Hillaire 2020, on flat ground. Coefficients are per kilometre and heights are in kilometres.
