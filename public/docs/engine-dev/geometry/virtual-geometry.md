@@ -121,6 +121,16 @@ A leaf of a distant tree is smaller than a pixel. Simplified as triangles, a cro
 
 A cell stands for the surface inside one cube of space. It is a single vertex: the mean place of that surface, the normal and texture coordinates of one leaf in it, picked at random by area, and the share of the cube's face that the surface covers. It is drawn as a square as large as the cube that always faces the view. Each pixel of the square is kept or left out so that the kept share matches the cover. The builder then thins the cells until, seen from six directions, they hide as much as the original surface does.
 
+The kept share also depends on how far the leaf of the cell is turned to the eye (`vg_cell_seen`). A flat leaf that faces the eye shows its whole area, and a leaf seen on edge shows nothing. The average over all directions is one half. A cell therefore keeps up to twice its cover when its leaf faces the eye, and none of it when the leaf is on edge. A cell that is more than half full has less room to gain, so it also loses less. A full cell stays full from every side.
+
+Without this rule, leaves on edge would count as much as leaves that face the eye, and the crown would be lit wrongly. The effect is largest when the sun is low and stands behind the tree. The table shows the mean direct light on a fir that is 60 pixels tall, before shadows, as a share of the light on a surface that faces the sun.
+
+| Position of the sun | All triangles | Cells without the rule | Cells |
+|---|---|---|---|
+| Behind the eye | 0.50 | 0.44 | 0.50 |
+| At the side | 0.22 | 0.25 | 0.22 |
+| Behind the tree | 0.045 | 0.076 | 0.044 |
+
 Cells begin at the first level where they continue the loose pieces with half as many pieces as triangles would. From then on the cells of each level are √2 times larger than those of the level before. The builder decides for each cluster when it joins them:
 
 - **Loose leaves** join at once, because many of them share a cube.
