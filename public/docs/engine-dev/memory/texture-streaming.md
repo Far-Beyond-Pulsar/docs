@@ -2,6 +2,7 @@
 title: "Texture streaming"
 description: "How the engine decides how much of each texture to keep in video memory, and how shaders read it."
 order: 3
+lastUpdated: "2026-12-29"
 ---
 
 Textures are usually the largest thing in video memory, and most of the time only part of their detail can be seen. *Texture streaming* means keeping in memory only the detail that is needed. This page explains how the engine decides how much of each texture to hold and how a shader reads it. It describes what is built. The settings and their defaults are on the [Settings](/docs/engine-dev/foundations/settings) page (under "Texture Quality" and "Texture streaming settings"), memory in general is on [Memory](/docs/engine-dev/memory/memory) and loading is on [Level loading](/docs/engine-dev/scene-data/level-loading).
@@ -9,6 +10,15 @@ Textures are usually the largest thing in video memory, and most of the time onl
 ## The idea in brief
 
 A texture is *cooked* (converted into its GPU form) once, with all of its *mips*, which are successively half-sized copies of the image. It loads small first. A **feedback pass** during the frame records which mip each visible texture needs, and the host then grows or drops the texture to that level. A **budget** limits how detailed any texture may be. Materials refer to textures through a stable **handle**, so none of these changes touches a material. A group of textures can instead be held as **tiles**, of which only the visible ones are in memory.
+
+For example, a brick wall has a texture of 2048 by 2048 pixels.
+
+- You stand 100 m away. The wall is 80 pixels wide on your screen. The mip with 128 by 128 pixels shows everything that can be seen. In BC7 it takes about 21 KiB with its smaller copies, and the full texture 5.3 MiB.
+- You walk towards it. The feedback pass reports that pixels now need the mip with 512 by 512. The engine loads it at once, with one level more to spare, and a little later the wall is sharper.
+- You stand in front of it. The full texture is asked for, and it is loaded if the budget allows it.
+- You turn round. Nobody asks for the texture any more. It stays for a while, in case you turn back. After that, the engine takes its memory when another texture needs it.
+
+In a level with 1,000 textures only a few are in front of you at any moment. This is why streaming saves so much.
 
 ## Rules for this part of the engine
 

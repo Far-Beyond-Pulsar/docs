@@ -2,9 +2,12 @@
 title: "UI rendering cost and the retained node tree plan"
 description: "Why a UI frame costs what it does, what is retained today and the planned design for a frame that costs only what changed."
 order: 52
+lastUpdated: "2026-12-29"
 ---
 
 The goal for the UI framework (`crates/ui/wgpui`) is that a normal frame does essentially no CPU work, even while things update. A change in the 3D viewport alone should cost the UI thread nothing, a changed value should cost work proportional to that value, and a busy UI thread should never delay the viewport. The last of these is addressed by the [compositor thread](/docs/engine-dev/editor/ui-compositor). The rest is **planned, not built**.
+
+For example, the frame rate in the corner changes from 143 to 144. One digit is different. A framework that keeps nothing builds all panels again, measures all texts, computes all positions and draws everything, to arrive at the same picture with one other digit. **Retained** means that the framework keeps what it made, such as the positions and the drawn shapes, and does again only what depends on the digit.
 
 ## Where the time goes
 
@@ -39,7 +42,7 @@ Estimated (not measured) targets on a release build: a viewport-only frame costs
 | Stage | State |
 |---|---|
 | Safety net: frame-equivalence oracle (`window/oracle.rs`), random stress, baseline | Done |
-| Compositor thread | Built, off by default |
+| Compositor thread | Built, on by default on Windows |
 | Retained node tree, local change, one GPU path, bindings and compositor motion, deleting the old path | Not built |
 
 The compositor thread and conversion of every custom element were approved. The other decisions (window-sized retained textures around the viewport at about 15 MB each at 1440p with a fallback for backdrop blur, bindings, and mailbox presentation instead of blocking on vsync) are to be confirmed one at a time. Each stage ships behind an environment switch, keeps the old path until the end and passes its gate first: the oracle must be clean, an unchanged view must visit no descendant, updating one card must lay out nothing outside its boundary, and a hover must upload under 1 KB.

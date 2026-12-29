@@ -2,6 +2,7 @@
 title: "Hierarchy (outliner) performance"
 description: "How the hierarchy panel avoids doing work proportional to the whole level, and what still does."
 order: 50
+lastUpdated: "2026-12-29"
 ---
 
 The hierarchy panel lists every object in the level. Its rule is that an action should cost about as much as repainting the rows that changed: proportional to the rows on screen or to the objects that changed, never to the whole level and never quadratic. Selecting an object once froze the editor for about two seconds because the whole tree was rebuilt with quadratic lookups.
@@ -11,6 +12,8 @@ The hierarchy panel lists every object in the level. Its rule is that an action 
 *The Hierarchy panel of a level with 37 objects, grouped in folders.*
 
 Mature editors achieve this by storing parent-to-children order as data, keeping selection separate from "the scene changed", keeping a persistent row model that is patched from fine-grained events, and building UI only for visible rows.
+
+A level with 20,000 objects makes the difference visible. You click a lamp. What has changed? Two rows: the old one loses its highlight and the new one gets it. About 40 rows are on screen. If the click asks for the parent of each object, and each answer searches through the list of all objects, that is 20,000 times 20,000 steps, 400 million, for two rows. This is what **quadratic** means here, and it is why nobody noticed it in a level with 50 objects.
 
 ## How it works now
 
