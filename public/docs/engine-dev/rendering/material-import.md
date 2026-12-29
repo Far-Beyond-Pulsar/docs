@@ -2,9 +2,28 @@
 title: "Material graphs from imported models"
 description: "How material graphs store textures and coverage, and how materials are built when a model is imported."
 order: 6
+lastUpdated: "2026-12-29"
 ---
 
 When you import a model, the engine creates materials for it as **material graphs**: node graphs that are compiled into shader code and describe how a surface looks. This page explains how a material graph stores its textures, how it decides what parts of a surface are covered and which sides are visible, what the importer writes for each file format, and how glass, translucent leaves and other surface effects work.
+
+## One file from start to finish
+
+A model file and an engine describe surfaces in different words. The importer translates. To see what it has to decide, follow a file `tree.glb` with two materials, `bark` and `leaves`.
+
+The bark is the simple case. It has a colour image, a normal map and a roughness value of 0.9. The importer writes a graph `tree_bark.material` with one texture node for each image, and puts 0.9 into the roughness input. The bark is solid and one-sided, so there is nothing more to say.
+
+The leaves are flat pieces of geometry with a picture of leaves on them. Three things have to be right, and each of them has a section below:
+
+| Question | What the file says | What the importer writes |
+|---|---|---|
+| The picture has gaps between the leaves. Are they drawn? | `alphaMode: MASK`, cutoff 0.5 | A **cut-out**: where the picture's alpha is below 0.5, nothing is drawn ([Coverage](#coverage)) |
+| Is a leaf visible from below? | `doubleSided: true` | A two-sided material ([Sidedness](#sidedness-and-coverage-the-graph-does-not-state)) |
+| Does the sun shine through a leaf? | Nothing, because glTF cannot say it | Nothing. You set it yourself ([Thin surfaces](#thin-surfaces-that-let-light-through-foliage-translucency)) |
+
+If the first answer is wrong, each leaf is a solid rectangle. If the second is wrong, the crown of the tree looks empty from the ground. If the third is missing, leaves against the sun are black instead of glowing green.
+
+The `.mesh` keeps the file's own answers as well. You can therefore replace a material with a graph of your own that says nothing about sides or gaps, and the leaves stay right.
 
 ## Material graph textures
 

@@ -4,9 +4,27 @@ description: "How Pulsar draws detailed meshes, plants and large numbers of plac
 order: 10
 icon: "Trees"
 collapsed: true
+lastUpdated: "2026-12-29"
 ---
 
 Game worlds are full of geometry, far more than a graphics card could draw at full detail. This section explains the techniques Pulsar uses to show rich meshes and plants at a reasonable cost.
+
+## One tree, from near to far
+
+Take a single beech in a forest. At full detail its geometry has tens of millions of triangles, and the forest has millions of trees. Walk away from it and watch what the engine draws instead.
+
+| Distance | What you see | What is drawn | Page |
+|---|---|---|---|
+| You touch the bark | Every leaf | A **Clade**: the few kinds of twig that the tree is built from, each stored once and placed hundreds of times | [Clade](/docs/engine-dev/geometry/clade) |
+| Some tens of metres | The crown, single leaves are a few pixels | The same Clade with simpler twigs and fewer, larger leaves | [Drawing Clade plants](/docs/engine-dev/geometry/clade-runtime) |
+| The tree is narrower than about 680 pixels | A tree | An **impostor**: pictures of the tree from many sides, put together so that it still has depth | [Mesh impostors](/docs/engine-dev/geometry/mesh-impostors) |
+| The horizon | A dot in the canopy | A point with the tree's colour | [Stored foliage rendering](/docs/engine-dev/geometry/stored-foliage-rendering) |
+
+At each step the picture stays the same and the cost falls. That is the one idea of this section: **draw what the pixels can show, not what the file contains**. A rock or a statue follows the same idea with other means. [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry) cuts it into small clusters and picks how fine each one has to be.
+
+The second idea is about memory. The forest does not hold millions of tree objects. It holds one tree and a long list of places to put it. The pages about [foliage volumes](/docs/engine-dev/geometry/foliage-volumes) and [mesh instance sets](/docs/engine-dev/geometry/mesh-instance-sets) explain these lists.
+
+## Where to start
 
 Start with [Authored mesh LOD](/docs/engine-dev/geometry/lod), which covers the simplest technique: switching to simpler hand-made meshes as objects get farther away. [VG shape fidelity](/docs/engine-dev/geometry/vg-shape-fidelity) then looks at virtual geometry, which simplifies meshes automatically, and measures how closely the simplified result matches the original. [Mesh instance sets](/docs/engine-dev/geometry/mesh-instance-sets) shows how one mesh can be placed millions of times without an object for each copy. Finally, the [Clade editor](/docs/engine-dev/geometry/clade-editor-plan) is where you check how a plant built from repeated parts looks and what it costs.
 

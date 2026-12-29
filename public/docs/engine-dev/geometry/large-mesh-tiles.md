@@ -2,9 +2,12 @@
 title: "Large mesh tiles"
 description: "How meshes that span the world, such as terrain, are split into tiles at load time so that hidden parts are not drawn."
 order: 53
+lastUpdated: "2026-12-29"
 ---
 
 A mesh that spans the world, such as a terrain, used to be drawn whole every frame. Every culling stage (frustum, depth pyramid, baked visibility and the shadow casters' culls) works on object rows, one for each material section, and each row carried the instance's single bounding sphere. With the camera inside that sphere, nothing could be culled. Large meshes are therefore split into spatial **tiles** as they load. Each tile is a row with its own sphere, so the existing culling stages remove the mesh piece by piece.
+
+For example, a terrain of 2 km by 2 km was one row. If you stood in the middle and looked north, the southern half was drawn as well, although it was behind you. With tiles, the half behind you is dropped, and so are the valleys that a hill hides.
 
 ## How it works
 

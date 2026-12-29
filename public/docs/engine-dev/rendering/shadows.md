@@ -2,12 +2,19 @@
 title: "Shadows"
 description: "How lights cast shadows with traced rays or with shadow maps, when each is used, which light properties and project settings apply, and what the limits are."
 order: 10
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-29"
 ---
 
 A shadow is the answer to one question: what stands between a surface and a light? Pulsar answers it in two ways. With **traced shadows**, a ray goes from the surface towards the light and reports what it meets. With **shadow maps**, the scene is drawn from the light's side and the surface is compared with the stored depth. This page explains which way is used when, how to set up a light and how the shadow maps stay within their budget. The code is in the plugin `pulsar.lights`.
 
 Pages of their own cover [impostor shadows](/docs/engine-dev/geometry/impostor-shadows), [shadows of stored plants](/docs/engine-dev/geometry/foliage-lighting) and [shadows drawn from virtual geometry](/docs/engine-dev/geometry/virtual-geometry-runtime#shadows).
+
+Four words come back on this page:
+
+- A **ray query** is a request to the graphics card to follow a ray and say what it hits. Cards of recent years do this in hardware, older ones cannot.
+- A **tracer** is the part of a plugin that answers rays for one kind of object, such as meshes or voxel ground.
+- The **denoiser** averages noisy values over time and over neighbouring pixels until they are smooth.
+- A **cascade** is one of four shadow maps of the sun. Each covers a farther part of the view than the one before, so near shadows are fine and far ones coarse.
 
 ## Which way is used
 
@@ -97,6 +104,20 @@ These properties of the light component decide its shadow. The first column is t
 If a directional light shows its **Emitter Disk**, the size of that disk sets the softness instead.
 
 The component also has properties that the renderer does not read. They are `shadow_bias`, `shadow_normal_bias`, `shadow_slope_bias`, `shadow_filter_sharpen`, `shadow_resolution_scale`, `contact_shadow_non_shadow_casting_intensity`, `contact_shadow_length`, `virtual_shadow_map_enabled`, `shadow_cache_mode` and `ray_tracing_inclusion`. Changing them has no effect on the picture.
+
+### Set up a torch
+
+A torch on a dungeon wall shows how these properties work together. Start with a point light and leave `cast_shadows` on.
+
+1. Set `source_radius` to 0.05. A flame is about 10 cm wide, so the shadow of a chair is sharp at its feet and soft on the far wall. At 0 every edge would be equally hard.
+2. Keep `cast_volumetric_shadow` on if the dungeon has fog, so that a pillar cuts a dark band into the glow.
+3. If the game also runs with shadow maps and the room has many torches, raise `shadow_priority` on the ones the player walks past. They then get their tiles first.
+
+A plugin can also give light to an object without a light component. Fire and lava do this with `helio_light_api::LiveLight`, and the lights plugin shadows them as it does a lamp that you placed.
+
+### Smoke
+
+Simulated smoke casts a shadow of its own on the ground, on water and on other smoke, out to 256 m from the camera. Local fog volumes that are not simulated cast none.
 
 ## Project settings
 

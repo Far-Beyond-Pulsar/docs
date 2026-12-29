@@ -2,9 +2,12 @@
 title: "Clade performance"
 description: "The cost target for Clade plants, what was measured, what bounds the cost, and which optimisations worked or did not."
 order: 54
+lastUpdated: "2026-12-29"
 ---
 
 This page records the measurements that shaped [Clade](/docs/engine-dev/geometry/clade). All GPU timings come from an RTX 4090 in the editor, mostly on a test forest of about four million trees (`forest_ref_layout`). Timings change between runs by about half a millisecond or more, so compare only interleaved A/B runs.
+
+If you only want the conclusion: near trees cost time for each **triangle**, not for each pixel, so the way to make them cheaper is to draw fewer triangles, and the measurements below show which ideas did that. A forest of a few trees in the foreground and thousands of impostors behind them spends most of its time on those few.
 
 ## Targets
 
@@ -38,7 +41,7 @@ Shadow casters and terrain are not counted. The floor figure shows that shrubs a
 
 ### Triangles drawn per frame in the forest
 
-These counts were read on 2026-12-25 over the editor's MCP server, on an RTX 4090 with the level `forest_ref_layout` (virtual geometry on for the tree layer only), fog off, `impostors.switch_pixels` at 320, and a 3052x1169 viewport rendered at 2045x784 (TSR balanced). The camera was held at the stations of `bench\cameras\forest_ref_layout.json`, with three samples per station that agreed to 0.2%.
+These counts were read on 2026-12-25 over the editor's MCP server, on an RTX 4090 with the level `forest_ref_layout` (virtual geometry on for the tree layer only), fog off, `impostors.switch_size` at 320, and a 3052x1169 viewport rendered at 2045x784 (TSR balanced). The camera was held at the stations of `bench\cameras\forest_ref_layout.json`, with three samples per station that agreed to 0.2%.
 
 | Station | Clade (near trees) | Full meshes (shrubs, ground cover) | Impostors (12 triangles per box) | Total | Full meshes if the classic drawer replaced Clade |
 |---|---|---|---|---|---|

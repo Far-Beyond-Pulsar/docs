@@ -2,6 +2,7 @@
 title: "Wind and gusts"
 description: "The one wind of a level, how its gusts travel, and how a shader or a game asks for the wind at a place."
 order: 5
+lastUpdated: "2026-12-29"
 ---
 
 A level has one wind. The plants, the clouds, the cables and the smoke all move in it. This page explains how its gusts work and how to read them, in a shader and in game code.
@@ -20,6 +21,8 @@ The author sets the wind with the `WindComponent` of the foliage plugin:
 | `gust_amplitude` | How much the strongest gust adds, as a multiple of the speed |
 | `gust_frequency` | How many gusts pass one place in a second |
 | `turbulence_scale` | How close the gusts are, in gusts per metre. At 0.05 there is one every 20 metres. At 0 they are so wide that everything in view gusts together. |
+
+For example, take a `speed` of 4 and a `gust_amplitude` of 0.5. Between the gusts the wind blows at 4 metres per second, which moves leaves. The strongest gust adds half of that, so its peak is about 6 metres per second, which moves small branches.
 
 The last two settings also decide how fast the gusts travel. With one gust every 20 metres and one passing every four seconds, they travel at 5 metres per second.
 

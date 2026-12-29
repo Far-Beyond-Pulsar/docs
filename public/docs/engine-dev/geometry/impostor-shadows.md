@@ -2,9 +2,17 @@
 title: "Impostor shadows"
 description: "How impostors cast sun shadows through shadow maps and ray tracing, how redraws are budgeted, and the limits."
 order: 52
+lastUpdated: "2026-12-29"
 ---
 
 Trees that are drawn as stand-ins still need shadows, and drawing their triangles into the sun's shadow maps was the largest source of frame spikes in a forest. Impostors can cast shadows in two ways. Both are on by default. For the plants of a foliage volume, see [Foliage lighting](/docs/engine-dev/geometry/foliage-lighting).
+
+The two ways answer the same question from opposite ends:
+
+- **Shadow map casters** start at the sun. The sun looks at the forest and stores the depth of what it sees. A tree far from the camera is put into that view as its impostor instead of its triangles.
+- **Traced sun shadows** start at the ground. A pixel of the forest floor looks towards the sun and asks each tree on the way whether its pictures show something at that place.
+
+The first one needs a texture that has to be drawn again when something moves, and its sharpness is limited by the size of that texture. The second one costs time for each pixel but is as sharp as the pictures. By default the near part of the view uses maps and the farther part is traced. When all sun shadows are computed with rays (`shadows.sun_mode`), surfaces need neither, and the maps serve fog and other readers that ask for them. See [Shadows](/docs/engine-dev/rendering/shadows) for that choice.
 
 ## Shadow map casters
 
