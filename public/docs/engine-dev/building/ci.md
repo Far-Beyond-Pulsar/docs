@@ -114,7 +114,7 @@ The package carries ONNX Runtime and OpenSSL 3, because not every distribution h
 
 The [Nightly repository](https://github.com/Far-Beyond-Pulsar/Nightly) calls `package-engine.yml` from `main` every night, so a nightly holds the same files as a release. A platform whose build fails is left out of that night's release, and the others are still published.
 
-On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. To use them, download them from the run within seven days and put them beside the editor's executable.
+On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. A Windows nightly already has them beside the editor's executable. For a release, which leaves them out to stay small, download them from its run within seven days and put them there.
 
 ## Shared library releases
 
