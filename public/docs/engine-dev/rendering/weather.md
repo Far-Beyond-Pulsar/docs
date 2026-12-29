@@ -144,10 +144,25 @@ One background thread, `Pulsar-Weather`, steps the weather. A step covers about 
 
 The way from the simulation to the picture has these stages:
 
-1. For each cell, the simulation gives a share of the sky that is hidden, the kind of cloud, the high cirrus and how broken the clouds are (`weather_sim::Sky`).
+1. For each cell, the simulation gives the share of the sky that each substance hides, how tall its clouds grow and how high they stand, the high cirrus and how broken the clouds are (`weather_sim::Sky`).
 2. `helio_pass_sky::weather_map::WeatherMap` packs these for the two moments, with the finer patterns that the next section describes, in 32 bytes for each cell, about 520 KB for the planet.
 3. The component `WeatherMapSource` on the sky's instance carries the map to the GPU. It is uploaded once for each step.
-4. The cloud pass bakes the planet's weather map from it (`cloud_planet_weather.wgsl`), in place of the formula.
+4. The cloud pass bakes the planet's weather maps from it (`cloud_planet_weather.wgsl`), in place of the formula.
+
+The weather maps are two cube maps with 512 by 512 points on each face:
+
+| Map | What each point holds |
+|---|---|
+| Amounts | How much more or less of the sky than on average is cloudy, for the cloud layer, for the first of **More Cloud Decks** and for the other decks. Also the share that cirrus hides. |
+| Shapes | How far the clouds are from flat sheets to towers, how open the cells between them are, and how high the base of the cloud layer stands in its band. |
+
+The clouds over dry air stand higher than those over damp air, because air has to rise further before its vapour becomes cloud. They also stand higher over mountains. The base of the cloud layer therefore rises by up to 60% of the band between **Cloud Bottom** and **Cloud Top**. Clouds that are towers keep their tops, and flat clouds rise with their base.
+
+### Several substances
+
+The air of a planet can hold up to three substances, and each makes clouds at its own height. A sky with as many decks shows each substance in a deck of its own: the cloud layer shows the first substance of the climate, and **More Cloud Decks** show the ones that follow. Where one deck is clear, the colour of the next one shows through. A sky with fewer decks leaves nothing out, because its last deck shows all the substances that are left. A climate has at most three substances, so a fourth deck shows the same one as the third.
+
+`cloud_coverage` and the `coverage` of each deck say how cloudy that deck is on average. The heights and the colours of the decks are also yours to give, because the simulation does not know which look a game wants.
 
 ### Patterns finer than a cell
 
@@ -275,7 +290,9 @@ From high above, the weather of one place says nothing about the rest of the pla
 
 ## Known limits
 
-- The clouds of every substance are drawn as clouds of water, with the heights and the colour that the sky's **Clouds** settings give. The simulation knows the height, the thickness and the amount of each layer, but the picture does not use them yet.
+- The clouds of every substance are lit as clouds of water droplets, in the colour that the sky's settings give.
+- The three substances of the planet `GasGiant` gather over nearly the same places, because the simulation has one layer of air for all of them. Its belts are therefore clear in all three decks at once. On Jupiter, the deep clouds and the high ones differ.
+- The decks under **More Cloud Decks** have the towers and the open cells of the cloud layer, and their base stays at the height that you give. Only their amounts are their own.
 - `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains, and do not say which substance it is. Dust that settles is not rain.
 - The belts of a gas giant are numbers that you give, as streams in the deep gas. The simulation carries them up to the clouds and lets storms disturb them, but it does not find them, because what makes them is finer than its cells.
 - Only a planet has land for the weather. Over a flat level the ground is the same everywhere, because the level is smaller than one cell.
