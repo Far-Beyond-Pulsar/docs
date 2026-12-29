@@ -2,9 +2,10 @@
 title: "Writing game code in Rust"
 description: "Write your game's classes in Rust, place them in a level and change them"
 order: 1
+lastUpdated: "2026-12-29"
 ---
 
-This guide shows game developers how to write a game in Rust. Put `.rs` files in
+Blueprints are practical for small behaviour. When a graph grows to fill the screen, or when you prefer to write code, you can make the same classes in Rust. This guide shows how. Put `.rs` files in
 your project's `src/` folder and choose **Build & Run** (see
 [Build and package](./game-dev/build-and-package)). There is nothing to register, no
 manifest to edit and no module list to keep. You write a class that turns a cube,
@@ -17,6 +18,8 @@ A few words appear throughout the page:
   its mesh.
 - A **plugin** is an add-on that your project enables, and it can provide
   components.
+- A **trait** is Rust's word for a list of functions that a type can have. `Class`
+  is one, and its functions are the moments at which the engine calls you.
 - A **module** is Rust's unit for grouping code, which you reach with a path such
   as `crate::door`.
 
@@ -52,8 +55,7 @@ children. Do not create `src/mod.rs`, and do not have both `x.rs` and `x/`.
 
 ## 2. Your first class
 
-A **class** is an object you can place in a level, like a Blueprint class. This
-one turns the object it is on:
+This class turns the object it is on. Put it on a cube, and the cube spins:
 
 ```rust
 // src/spinner.rs
@@ -90,9 +92,13 @@ impl Class for Spinner {
 }
 ```
 
-The class logs its speed when play starts. Every frame, it adds to the angle and
-writes the angle into the object's `Transform`, which holds its position and
-rotation.
+Follow what happens when the game runs. When play starts, the engine calls
+`begin_play`, and the class logs its speed. After that the engine calls `tick` once
+per frame. At 60 frames per second `delta_seconds` is about 0.017, so a speed of 90
+degrees per second adds about 1.5 degrees each time. `tick` writes the new angle into
+the object's `Transform`, which holds its position and rotation, and the cube turns.
+
+You do not call either function yourself. The engine does, at the right moment.
 
 `StaticMeshComponent` is the meshes plugin's own type. The engine gathers the
 components of every plugin the project enables into `crate::plugins`. You import
@@ -323,7 +329,8 @@ What happens next depends on what you changed:
   everything stays where it is.
 - A change of a class's fields, a new class or a new file starts the game again
   from where it was. As with a saved game, `#[property]` fields are kept and
-  private fields are not.
+  private fields are not. On Windows the save does not work at present, so the game
+  starts from the beginning instead ([Hot reload](./game-dev/hot-reload), "Limits").
 - Code that does not compile changes nothing. The errors are in the Problems
   panel and the game goes on.
 
@@ -347,6 +354,9 @@ The table below lists common symptoms and their likely causes.
 
 ## Current limits
 
+- A class with `requires(StaticMeshComponent)` can make **Build & Run** fail while it
+  packs the content. If that happens, take `requires` out and add the mesh to the object
+  in the level instead.
 - **Play in Editor** may not be able to load a project's own Rust code. The log
   says so before the build and again when loading fails, and building again does
   not help. Use **Build & Run**, which does not have this limit.

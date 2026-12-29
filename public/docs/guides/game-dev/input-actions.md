@@ -4,7 +4,7 @@ description: "Bind keyboard, gamepad and steering wheel controls to actions your
 category: "game-dev"
 position: 31
 icon: "Keyboard"
-lastUpdated: "2026-12-26"
+lastUpdated: "2026-12-29"
 ---
 
 # Input actions and mappings
@@ -66,6 +66,10 @@ A mapping does nothing until it is active. It is active when an object with a **
 ## 6. Hear it in a Blueprint
 
 In a class graph, right-click and search for `horn`. There are five events: **On input::horn.started**, **.ongoing**, **.triggered**, **.completed** and **.canceled**. Each has the outputs `value`, `x`, `y`, `z`, `elapsed` and `triggered_for`. The [force feedback guide](./force-feedback) uses `.triggered`.
+
+For one press of a key, **.triggered** is the one you want. The others matter when a press takes time, such as a bow that is drawn: **.started** when the key goes down, **.ongoing** while it is held, **.completed** when it was held long enough and **.canceled** when the player let go too early.
+
+To test the horn, connect **On input::horn.triggered** to **print_string**, place the class in a level, press **Play in Editor**, click the view and press **H**.
 
 ## Steering wheel settings
 

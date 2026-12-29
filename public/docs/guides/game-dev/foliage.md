@@ -4,11 +4,12 @@ description: "Grow grass across a level with a foliage volume"
 category: "game-dev"
 position: 6
 icon: "Leaf"
+lastUpdated: "2026-12-29"
 ---
 
 # Foliage
 
-**Foliage** is the plants that cover the ground, such as grass. A level can need very many of them, and making each one a separate object is not practical. Foliage covers the ground with many plants without that step. This guide grows grass across a level.
+A meadow has thousands of blades of grass. You cannot place each one as an object, and the engine could not draw them that way either. **Foliage** solves this. You describe one kind of plant, say how densely it grows, and the engine covers the ground with it. This guide grows grass across a level.
 
 A **FoliageVolume** component holds up to 8 **plant types**, each describing one sort of plant. **Procedural** types, such as grass blades, need no asset files. The engine generates them around the camera.
 
@@ -22,7 +23,7 @@ The panel on the left has the brushes **Paint**, **Scatter**, **Replace type** a
 
 ![The Foliage mode](/docs/assets/foliage/02-foliage-mode.png)
 
-Painting needs stored plants and is not covered here. The rest of this page grows procedural grass, which needs no painting. Switch back to **Level Edit**.
+These brushes place **stored** plants, such as trees, one by one. That is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
 
 ## Grow grass
 
@@ -47,6 +48,8 @@ To make the grass taller and wider, set **Height Max** to `0.9` and **Width Max*
 
 ![Taller, wider grass](/docs/assets/foliage/06-taller.png)
 
+A **Min** and a **Max** belong together. Each blade gets a height somewhere between the two, so the grass looks natural. If both have the same value, it looks like a mown lawn.
+
 The table lists the main settings of a plant type.
 
 | Setting | Meaning |
@@ -58,8 +61,13 @@ The table lists the main settings of a plant type.
 | Width Min / Max | Range of blade widths |
 | Slope Min Degrees | Limits plants by ground slope |
 
+## Let the wind move it
+
+Choose **Create > Wind** to add wind to the level. Its gusts travel: you can watch one bend the grass as it crosses a field. The same wind also moves the clouds, the cables, the waves of water volumes, drifting ray fog and [smoke](./fluids) that is outside, so everything in the level leans the same way.
+
+**Gust Frequency** sets how often a gust passes one place. A larger **Turbulence Scale** makes the gusts smaller.
+
 ## Known limits
 
 - A volume holds at most 8 plant types.
 - In the check for this page, raising **Density** from 256 to 2000 made no visible difference.
-- **Create > Wind** adds wind to the level. The same wind also moves the clouds, the cables, the waves of water volumes, drifting ray fog and [smoke](./fluids) that is outside. Its gusts travel: you can watch one bend the grass as it crosses a field. **Gust Frequency** sets how often a gust passes one place, and a larger **Turbulence Scale** makes the gusts smaller.

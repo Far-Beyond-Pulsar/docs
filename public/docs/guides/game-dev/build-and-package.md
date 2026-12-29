@@ -4,11 +4,19 @@ description: "Build your game, run it and find the files to share"
 category: "game-dev"
 position: 24
 icon: "Package"
+lastUpdated: "2026-12-29"
 ---
 
 # Build and package
 
-Playing in the editor does not give you anything that another person can run. **Build & Run** turns your project into a standalone game, which runs without the editor. It generates the build files, packs your content, compiles the game and starts it. This guide covers building for the Windows machine you are on.
+When you play in the editor, the editor runs your game. That does not give you anything that another person can run. **Build & Run** turns your project into a standalone game, which runs without the editor. It generates the build files, packs your content, compiles the game and starts it. This guide covers building for the Windows machine you are on.
+
+The way from a project to a finished game has four stages, and the build log names them as it goes:
+
+1. **Generate**: write the files that Rust needs to compile your game.
+2. **Pack**: collect the levels that you ship, with every asset they use.
+3. **Compile**: turn the engine, your plugins and your code into one program.
+4. **Run**: start it.
 
 ## Before you start
 

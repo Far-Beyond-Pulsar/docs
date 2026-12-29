@@ -1,14 +1,29 @@
 ---
 title: "Your First Level"
-description: "Build a floor, a light and a box, then save"
+description: "Build a floor, a sun and a box, save the level and play it"
 category: "game-dev"
 position: 2
 icon: "Rocket"
+lastUpdated: "2026-12-29"
 ---
 
 # Your first level
 
-A **level** is one scene of your game with the objects in it. In this guide you build a small one, with a floor, a sun and a box, and save it. You need a project opened from the blank template.
+A **level** is one scene of your game with the objects in it. In this guide you build a small one: a floor, a sun that lights it and a box that casts a shadow. Every larger level is made with the same few steps, which are to create an object, set its size and place, and look at the result.
+
+You need a project opened from the blank template. If you have not used the editor before, look at the [editor tour](./editor-tour) first, because this guide uses its names for the panels.
+
+## Before you start: metres and axes
+
+Three numbers say where an object is. They are its distances from the centre of the level, in metres, along three directions called **axes**:
+
+| Axis | Direction |
+|---|---|
+| X | To the side |
+| Y | Up |
+| Z | Forward and back |
+
+An object at `0, 2, 0` is therefore 2 m above the centre of the level. **Position**, **Rotation** and **Scale** each have a value for X, Y and Z, and you find all of them in the **Properties** panel of the selected object.
 
 ## 1. Start a new scene
 
@@ -32,11 +47,19 @@ Choose **Create > Plane**. A plane is a flat rectangle.
 
 ![The Create menu](/docs/assets/first-level/04-create-menu.png)
 
-The built-in shapes are very large (100 times what you might expect), so you have to scale them down. With the plane selected, set **Scale** in Properties to X `0.2`, Y `1`, Z `0.2`. This gives a 20 m floor.
+The floor should be 20 m wide. You set the size of an object with its **scale**, which multiplies the size of its shape. The built-in shapes are 200 m across at scale 1, so the scale is the size you want divided by 200:
+
+| Size you want | Scale |
+|---|---|
+| 1 m | `0.005` |
+| 2 m | `0.01` |
+| 20 m | `0.1` |
+
+With the plane selected, set **Scale** in Properties to X `0.1` and Z `0.1`. Leave Y as it is, because a plane has no thickness.
 
 ![The scaled floor](/docs/assets/first-level/05-plane-added.png)
 
-The floor is not visible because the level has no light.
+The floor is not visible because the level has no light. That is what the next step adds. The pictures of this guide were made with a plane of scale `0.2`, so the floor in them is twice as wide as yours.
 
 ## 4. Add a sun
 
@@ -44,23 +67,45 @@ A **directional light** shines in one direction over the whole level, as the sun
 
 ![The default light is far too bright](/docs/assets/first-level/06-light-default.png)
 
-In Properties, set **Rotation** to X `-45`, Y `30`, Z `0`, which turns the light to shine at an angle. Then find **Intensity** (type `intensity` in the properties search box) and set it to `3`.
+In Properties, set **Rotation** to X `-45`, Y `30`, Z `0`. The X value tips the light down, so that it shines onto the floor at an angle, and the Y value turns it to the side. Then find **Intensity** (type `intensity` in the properties search box) and set it to `3`.
 
 ![The light after setting rotation and intensity](/docs/assets/first-level/07-light-set.png)
 
+The position of a directional light makes no difference, because it shines the same way everywhere. Only its rotation counts.
+
 ## 5. Add a box
 
-Choose **Create > Cube**. Set **Scale** to `0.01` on all three axes and **Position** Y to `0.5`, so that the cube sits on the floor. If the view goes dark right after you add the cube, the unscaled cube is surrounding the camera. Set the scale and the view comes back.
+Choose **Create > Cube**. Set **Scale** to `0.005` on all three axes, which makes it 1 m wide.
+
+The position of an object is the position of its centre. A 1 m cube at height 0 is therefore half below the floor. Set **Position** Y to `0.5`, half the height of the cube, so that it stands on the floor.
 
 ![The box casting a shadow on the floor](/docs/assets/first-level/08-cube-placed.png)
+
+The box in the picture has a scale of `0.01`. It is 2 m wide and stands half in the floor, which is what happens when the height does not match the size.
+
+In version 0.3.3 and older, the editor creates a shape at scale 1. If the view goes dark right after you add the cube, the cube is so large that it surrounds the camera. Set the scale and the view comes back.
 
 ## 6. Save
 
 Click **Save** at the top right of the level toolbar. A level that already has a file is written to that file. A level that you made with **New Scene** has no file yet, so the editor opens **Save Scene As** in the `scene` folder of your project. Choose a name and save it there.
 
-## About Play
+## 7. Play
 
-The toolbar has a **Play in Editor** button, which runs your game inside the editor. It is not covered here. In the check for this guide, clicking it did not start a play session, so those steps have not been verified.
+Press **Play in Editor** in the toolbar. A **Game** tab opens and runs the level as a game. Click the view to give it your keyboard and mouse, press **Esc** to get them back, and use the stop button to end the game.
+
+Nothing moves yet. The box is a shape without behaviour, so it does not even fall. To make it fall, follow [Physics and collisions](./physics-and-collisions), which starts from a box like this one.
+
+## Try it yourself
+
+These small changes show how the values work together:
+
+- Set the light's **Rotation** X to `-15`. The sun is now low, and the shadow of the box becomes long.
+- Add a second cube with **Position** Y `1.5`. It stands exactly on top of the first one.
+- Set the second cube's **Rotation** Y to `45` and watch its shadow turn with it.
+
+## Known limits
+
+- The step **Play** was checked in other guides of this section and not with this level.
 
 ## Next
 
