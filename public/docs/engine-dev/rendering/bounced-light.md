@@ -47,7 +47,7 @@ The probes cannot show detail that is finer than their spacing, such as the dark
 
 1. One pixel of each block sends a ray. Where a small bright place gives much of the light, such as a patch of sun on a wall, later rays are aimed at it more often.
 2. The cache gives the bounced light where the ray ends. A light sample with a **shadow ray**, which only checks whether something stands in the way of that light, gives the direct light there. The hit throws that light back as its own material does, so a polished table does not light the walls around it evenly.
-3. The renderer's denoiser averages the result over up to 32 frames and over neighbouring pixels.
+3. The renderer's denoiser averages the result over up to 32 frames and over neighbouring pixels. It stops at the edges of surfaces and at the edges of the light itself, such as the shadow a pillar leaves in the light of a bright wall.
 4. A search in the depth buffer adds the shading of creases that are smaller than a block.
 
 A pixel that has just come into view has few samples, so it leans on the probes until it has enough.
