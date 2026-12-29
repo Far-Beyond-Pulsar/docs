@@ -169,7 +169,7 @@ A plugin uses another only through a contract that its descriptor requires. Doin
 |---|---|---|
 | Read or write another plugin's component during a frame | Its `component_api!` | A structure in its `api` crate listing the properties others may use, with their types |
 | Ask it something (what is there, how far, how loud) | A trait in its `api` crate, found in the `World` | Answers from what it has ready; lists are written into the caller's buffer or requested rarely |
-| Offer something of your own to whoever wants it | A neutral contract crate in `crates/core` (`pulsar_solids`, `pulsar_liquids`) | A registration with a batch interface: regions, cursors over what changed, and buffers that are kept |
+| Offer something of your own to whoever wants it | A neutral contract crate in `crates/core` (`pulsar_solids`, `pulsar_liquids`, `pulsar_treads`) | A registration with a batch interface: regions, cursors over what changed, and buffers that are kept |
 | Hand rows of data to the GPU | A `buffer` contract | The row layout, in the consumer's `api` crate |
 | Place it, load it, edit it or call it from a script | Its class by name, through JSON | A `class` contract |
 

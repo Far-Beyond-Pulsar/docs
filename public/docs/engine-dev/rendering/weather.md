@@ -227,7 +227,7 @@ The values go smoothly from one cell of the simulation to the next. The clouds d
 
 `rain`, `snow`, `lifts` and `settles` count for each second of the weather. When you add them up over the frames of a game, multiply the seconds of the frame by `runs`. Otherwise a level whose weather goes 100 times as fast gets a hundredth of its rain.
 
-`soaked` and `lies` are the mean of a wide land, about 200 km on Earth. Use them for how a place is when players first come there. From then on, add what falls on that place yourself, from `rain` and `snow`, because a single cloud wets one valley and not the next.
+`soaked` and `lies` are the mean of a wide land, about 200 km on Earth. Use them for how a place is when players first come there. From then on, add what falls on that place yourself, from `rain` and `snow`, because a single cloud wets one valley and not the next. [Loose ground](/docs/engine-dev/gameplay/loose-ground) works this way: its snow lies where it is cold, its mud dries, and its tracks fill up.
 
 The level's wind follows the weather as well, unless the `WindComponent` says otherwise. The sea follows that wind: a storm builds up its waves over hours, and a swell stays when it has passed. [Waves and the wind](/docs/engine-dev/rendering/waves) explains how.
 

@@ -103,7 +103,7 @@ The rules' own state is saved too: the checkpoint (`game::set_spawn_point`), the
 
 A plugin with a simulation of its own registers a `BeforeSaveRegistration` (in `engine_backend::scene::game_hooks`, next to `LevelEndRegistration`). It runs on the tick immediately before a capture: for a save, for a level being left and for each cut of a kept world. The plugin writes its state into components, on its own objects if necessary (with a StableId and not `Transient`), and reads it back from them when its components begin play. It should write only what changed since the last time, because a kept world asks every few seconds, and it should copy rather than encode, because the components are encoded on the worker. It is not called in a zone of several (see [the multiplayer game page](/docs/engine-dev/multiplayer/multiplayer-game), "One world on several servers"), because objects move from one server to another there, and what a simulation knows about its whole world is not such an object.
 
-The only plugin that does this so far is `pulsar.fluids` (`plugins/vendor/fluids/component/src/kept.rs`), which costs 11 microseconds on the tick for each 16 m square of moving water.
+Two plugins do this so far. `pulsar.fluids` (`plugins/vendor/fluids/component/src/kept.rs`) costs 11 microseconds on the tick for each 16 m square of moving water. `pulsar.loose_ground` (`plugins/vendor/loose_ground/component/src/kept.rs`) keeps the footprints and tracks, and writes only the places that changed.
 
 ### Levels that stream
 
@@ -219,6 +219,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `save/tests/sublevels.rs` | Nested sublevels, two displays of one level, sublevels that arrive during play, hidden and shown again, an old file and a missing one |
 | `save/store.rs` | Damaged, truncated and newer files, slot names and the previous save |
 | `plugins/installed/tests/save_game.rs` | A packaged game whose Blueprint saves and loads with every plugin and a falling physics body, and one that leaves a level and returns to its sublevel, from a save too |
+| `plugins/installed/tests/loose_ground_saved.rs` | Footprints and tracks, which are not in a component either: saved and loaded |
 | `plugins/installed/tests/fluids_saved.rs` | A flood in progress whose state is not in a component: saved and loaded, in a level that was left and in a kept world |
 
 `cargo test -p pulsar_world_store --features postgres` with `PULSAR_TEST_POSTGRES` tests the stores themselves. `cargo test -p pulsar_game --release --lib what_following -- --ignored --nocapture` measures the cost, and `what_a_cut_costs` measures that of a kept world.

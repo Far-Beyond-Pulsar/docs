@@ -69,6 +69,21 @@ Choose **Create > Wind** to add wind to the level. Its gusts travel: you can wat
 
 If the sky has [simulated weather](./lighting-and-sky), the wind follows it: when a storm comes, the grass bends more and the wind turns. To keep the direction and the speed that you set, turn off **Follows Weather** in the wind's settings.
 
+## Let feet and wheels press it down
+
+Characters, wheels and falling bodies press grass down where they go. You do not add anything to them. The grass springs up a little behind them and then stays down as a **trail**, which is the line of trodden grass that somebody leaves, and slowly stands again.
+
+Each plant type has two settings for this:
+
+| Setting | What it does |
+|---|---|
+| **receives_interaction** | Whether the plant lies over at all |
+| **interaction_stiffness** | How little it is pressed, and how soon it stands again. At 1 it lies flat and takes five minutes. At 6 it does a sixth of both |
+
+Trails are kept within 250 m of the camera when they are made. They are not saved with the game, and stored plants such as bushes are not pressed.
+
+The ground itself can keep tracks as well: see [Loose ground](/docs/engine-dev/gameplay/loose-ground).
+
 ## Known limits
 
 - A volume holds at most 8 plant types.

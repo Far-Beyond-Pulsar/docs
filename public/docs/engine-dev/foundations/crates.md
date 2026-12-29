@@ -131,6 +131,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_gravity` | Which way is down, and how strongly things are pulled |
 | `pulsar_liquids` | Whether a point is in a liquid, how deep, and how the liquid flows there |
 | `pulsar_air` | The level's wind, and how much water its clouds hold, take, give and rain |
+| `pulsar_treads` | What comes down on the ground (feet, wheels, bodies), and how deep it sinks into soft ground |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
 
@@ -157,6 +158,10 @@ Each may name the surface type it is made of (a collider names the one from its 
 #### `pulsar_air`
 
 A level has one wind and one set of clouds, and several plugins need them. The plugin that owns the wind registers a `WindRegistration`, and the one that owns the clouds registers a `CloudsRegistration`. In the shipped set these are foliage and sky. The sun is in the same crate: the lights plugin registers a `SunRegistration`, and whatever follows the hour of the day calls `sun::toward`. Whatever the wind moves calls `wind`, or `wind_at` for the wind at a place with its [gusts](/docs/engine-dev/rendering/wind), and whatever takes water from the clouds or gives them some calls `clouds::take` or `clouds::give`, which return what really moved. See [fluids](/docs/engine-dev/gameplay/fluids).
+
+#### `pulsar_treads`
+
+A **tread** is one thing that presses the ground: a foot, a wheel or a body, with its place, its size and its load. Whoever moves something over the ground calls `press`, and whoever wants to know of it reads the treads of the step with `of`. In the shipped set the character controller, the vehicles and physics press, and footstep sounds, grass and [loose ground](/docs/engine-dev/gameplay/loose-ground) read. The module `soft` is the other direction: a plugin whose ground gives way registers it with a `SoftGroundRegistration`, and `SoftGrounds::at` tells characters and wheels how deep they sink there and how much grip they have.
 
 ### Game runtime
 
@@ -423,6 +428,7 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | [`post`](https://github.com/Far-Beyond-Pulsar/Plugin_Post) | `pulsar.post` | Post-processing volumes and camera baselines |
 | [`lens`](https://github.com/Far-Beyond-Pulsar/Plugin_Lens) | `pulsar.lens` | The camera lens and lens flare (see [lens](/docs/engine-dev/rendering/lens)) |
 | [`foliage`](https://github.com/Far-Beyond-Pulsar/Plugin_Foliage) | `pulsar.foliage` | Foliage and the level's wind |
+| [`loose_ground`](https://github.com/Far-Beyond-Pulsar/Plugin_LooseGround) | `pulsar.loose_ground` | Snow, mud and sand that keep footprints and tracks ([Loose ground](/docs/engine-dev/gameplay/loose-ground)) |
 | [`voxel`](https://github.com/Far-Beyond-Pulsar/Plugin_Voxel) | `pulsar.voxel` | Destructible voxel worlds ([Voxel terrain](/docs/engine-dev/geometry/voxel-terrain), and its `docs/voxel-system.md`) |
 | [`decals`](https://github.com/Far-Beyond-Pulsar/Plugin_Decals) | `pulsar.decals` | Projected decals |
 | [`particles`](https://github.com/Far-Beyond-Pulsar/Plugin_Particles) | `pulsar.particles` | GPU particles (Corona): effect files (`.particles`), their editor and the emitter component |
