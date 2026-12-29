@@ -61,7 +61,7 @@ These are classes that are attached along with yours, as their own component-ins
 
 ### `systems`
 
-A *system* is work that runs every frame for the whole class. You define one as `System::new("pulsar.mykind.step", run).after(&[COMPONENTS])`, and systems are ordered by labels around the engine's lifecycle step (`pulsar_world_registry::systems::COMPONENTS`). They run while the class is registered. Physics' `STEP` (in `registrations.rs`) is a good model.
+A *system* is work that runs every frame for the whole class. You define one as `System::new("pulsar.mykind.step", run).after(&[COMPONENTS])`, and systems are ordered by labels around the engine's lifecycle step (`pulsar_world_registry::systems::COMPONENTS`). They run in every frame of a game while the class is registered. Add `.while_editing(waits)` to a system that also has to run in the editor before Play ([Component classes](/docs/engine-dev/foundations/plugin-system#component-classes)). Physics' `STEP` (in `registrations.rs`) is a good model.
 
 ### `actor`
 
@@ -143,7 +143,7 @@ Physics is the reference implementation: see `plugins/vendor/physics_plugin/src/
 The lifecycle has a registry of its own. It must **never** be exposed through `#[component_methods]` or other reflected methods, which also means a lifecycle call can never appear as a Blueprint node.
 
 - The crate `pulsar_component_lifecycle` depends only on SceneDB, the event hub and the plugin gate, and never on `pulsar_reflection` or the script virtual machine. A test called `crate_edges` enforces this.
-- A reflected method or script native named `construct`, `begin_play`, `tick` or `end_play` (the list is `RESERVED_METHODS`) is a leak, because the reflection registry has no way to hide a method. `pulsar_world_registry::audit::find_lifecycle_problems` fails it, and `plugins/installed/tests/lifecycle.rs` runs that check over every installed class. Give script-facing methods different names, such as `step` or `start`.
+- A reflected method or script native named `construct`, `begin_play`, `tick` or `end_play` (the list is `RESERVED_METHODS`) is a leak, because the reflection registry has no way to hide a method. `pulsar_world_registry::audit::find_lifecycle_problems` fails it, and `plugins/installed/tests/projects/lifecycle.rs` runs that check over every installed class. Give script-facing methods different names, such as `step` or `start`.
 
 ## 5. Methods that scripts can call
 
@@ -172,7 +172,7 @@ Record the work that a lifecycle callback or system starts with `profiling::prof
 
 ## 8. Tests
 
-- To test lifecycle order and the plugin gate, copy `plugins/installed/tests/fixtures/lifecycle_plugin` and `plugins/installed/tests/lifecycle.rs`. They use a fixture plugin with a probe class and check the order on disable, removal and despawn, the plugin gate, the session kinds and the coalescing of `construct`.
+- To test lifecycle order and the plugin gate, copy `plugins/installed/tests/fixtures/lifecycle_plugin` and `plugins/installed/tests/projects/lifecycle.rs`. They use a fixture plugin with a probe class and check the order on disable, removal and despawn, the plugin gate, the session kinds and the coalescing of `construct`.
 - To drive a class in a unit test, use `pulsar_world_registry::{tick_live_components, ComponentRuntimeState, end_session}`. The tests in physics' `runtime.rs` are a good model: they check that two sessions do not share state and that removing the last component ends the thread.
 - Table lookups are covered by the `ActorIndex` tests in `pulsar_component_lifecycle`.
 - Once your plugin is installed, the leak audit runs for every installed class. Run `just arch` to check layering.
