@@ -52,6 +52,8 @@ The settings are on the `WaterVolumeComponent`:
 
 To give one water calm waves in a stormy level, lower its `wave_amplitude`. A harbour behind a wall is an example.
 
+The weather raises waves only while a game runs. While you edit a level, a water has the ripples of the level's wind, and the waves that a level without simulated weather has. Press Play to see the sea that the weather raises.
+
 ## Where it is computed
 
 Each water keeps its own sea. The system `pulsar.water.sea` in `water_component::sea` moves them on each frame, and it asks the weather once a second. Nothing here needs a graphics card, so a dedicated server knows the height of the waves as well.

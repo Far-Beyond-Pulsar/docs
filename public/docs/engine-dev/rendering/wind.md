@@ -35,6 +35,8 @@ The gusts keep their strength and their size, and they travel with the air. If t
 
 The wind asks the weather once a second, and everything that reads the level's wind gets the same answer. In a game with several players, each machine asks for the place of its own player.
 
+While you edit a level, the weather does not advance, and the wind is the one that you set. The grass, the ripples and everything else that the renderer moves show each change at once.
+
 ## Read the wind in a shader
 
 The frame's wind is one small buffer, `helio_frame_api::wind::FRAME`. The gusts are computed from it and not read from a texture, so any shader stage can use them, and the pattern never repeats.
