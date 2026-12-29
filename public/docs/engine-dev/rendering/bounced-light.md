@@ -48,6 +48,12 @@ The probes cannot show detail that is finer than their spacing, such as the dark
 
 A pixel that has just come into view has few samples, so it leans on the probes until it has enough.
 
+### Rays from the lamps
+
+The glass of a lantern, or the piece of ceiling right above a lamp, is small and very bright. A ray sent from the floor meets such a place only a few times in thousands. The rare ray that does would make its pixel, or its cell of the cache, far too bright, while the places around it would miss that light. In a room lit by lanterns this showed as soft pools of light that came and went.
+
+The plugin therefore also sends rays the other way. Each frame, 128 rays leave from the lamps for the cache, and another 128 leave for the gather. Each pixel or cell that is being lit compares four of the places they met. It picks one by the light that the place would bring and checks the way there with a shadow ray. Both kinds of ray count by how likely each was to find the place, so no light is counted twice or lost.
+
 ## When it runs
 
 GI follows rays through the scene and looks at what they meet. It does not know any kind of object. It writes its rays into a buffer called a **ray stream**, and each kind of object that can be hit answers with its own **tracer**.
@@ -112,6 +118,7 @@ The cost of GI follows what is on screen and what changes, not how many objects 
 - **The probes** cost the same in every scene: 174,080 rays per frame. Their memory is about 24 MB.
 - **The cache** costs up to its ray limit while the view moves, and much less when the scene is at rest.
 - **The gather and the reflections** follow the render resolution and their quality.
+- **The rays from the lamps** are 256 per frame at most, however many lamps there are. Each cell and pixel that uses one adds a shadow ray.
 
 What one ray costs depends on the tracers, so dense foliage or a wide voxel view makes every part dearer.
 
@@ -125,7 +132,7 @@ Three debug views show one part each.
 | 37, **GI Near Field** | The shading of creases |
 | 39 | The cell of the cache at each surface, dark purple where a cell has no light yet |
 
-The renderer's statistics count the work. `rays.gi` counts the rays of the probes and the cache. `radiance_cache.cells`, `.new`, `.lit` and `.evicted` follow the cache. If `.evicted` stays high while the camera stands still, the cache is too small for the scene.
+The renderer's statistics count the work. `rays.gi` counts the rays of the probes and the cache, with those that leave from the lamps for the cache. `radiance_cache.cells`, `.new`, `.lit` and `.evicted` follow the cache. If `.evicted` stays high while the camera stands still, the cache is too small for the scene.
 
 ## Where the code is
 
@@ -143,6 +150,7 @@ The plugin's [`feature/README.md`](https://github.com/Far-Beyond-Pulsar/Plugin_G
 
 - Meshes need a graphics card with ray queries. Without them, a scene of meshes keeps the sky's ambient light.
 - A change of light takes some frames to spread, because the probes, the cache and the denoiser all average over time.
+- Light that goes from the glass of one lamp to the glass of another is still found by chance, so it is noisier than the rest.
 - A small object that blocks less than about a seventh of the light at a place is not recognised as a change. Its effect then appears over about 32 frames.
 - If every object is removed from a scene, the probes keep the light they had.
 - Bounced light ends at the outermost probe grid, 192 m from the camera at the default spacing, for the parts that only the probes light, such as fog.
