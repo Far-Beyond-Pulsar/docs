@@ -212,7 +212,7 @@ The values go smoothly from one cell of the simulation to the next. The clouds d
 
 `soaked` and `lies` are the mean of a wide land, about 200 km on Earth. Use them for how a place is when players first come there. From then on, add what falls on that place yourself, from `rain` and `snow`, because a single cloud wets one valley and not the next.
 
-The level's wind follows the weather as well, unless the `WindComponent` says otherwise.
+The level's wind follows the weather as well, unless the `WindComponent` says otherwise. The sea follows that wind: a storm builds up its waves over hours, and a swell stays when it has passed. [Waves and the wind](/docs/engine-dev/rendering/waves) explains how.
 
 ## The fog follows the weather
 
@@ -290,6 +290,7 @@ From high above, the weather of one place says nothing about the rest of the pla
 - The damp air's haze and the wind are those of the place that the game is seen from.
 - Mist comes only from cold nights. Warm air over a cold sea makes none.
 - The weather knows only land that is as large as its cells. A valley is as windy as the ridge above it, and a small island hardly counts.
+- Every water has its waves from the wind where the game is seen from. No swell arrives from a storm beyond the horizon.
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
 - The sky does not draw raindrops.
 
