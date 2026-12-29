@@ -61,7 +61,7 @@ These are classes that are attached along with yours, as their own component-ins
 
 ### `systems`
 
-A *system* is work that runs every frame for the whole class. You define one as `System::new("pulsar.mykind.step", run).after(&[COMPONENTS])`, and systems are ordered by labels around the engine's lifecycle step (`pulsar_world_registry::systems::COMPONENTS`). They run in every frame of a game while the class is registered. Add `.while_editing(wanted)` to a system that also has to run in the editor before Play ([Component classes](/docs/engine-dev/foundations/plugin-system#component-classes)). Physics' `STEP` (in `registrations.rs`) is a good model.
+A *system* is work that runs every frame for the whole class. You define one as `System::new("pulsar.mykind.step", run).after(&[COMPONENTS])`, and systems are ordered by labels around the engine's lifecycle step (`pulsar_world_registry::systems::COMPONENTS`). They run in every frame of a game while the class is registered. Add `.while_editing(waits)` to a system that also has to run in the editor before Play ([Component classes](/docs/engine-dev/foundations/plugin-system#component-classes)). Physics' `STEP` (in `registrations.rs`) is a good model.
 
 ### `actor`
 
