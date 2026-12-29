@@ -67,11 +67,23 @@ One background thread, `Pulsar-Weather`, steps the weather. A step covers about 
 The way from the simulation to the picture has these stages:
 
 1. For each cell, the simulation gives a share of the sky that is hidden, the kind of cloud, the high cirrus and how broken the clouds are (`weather_sim::Sky`).
-2. `helio_pass_sky::weather_map::WeatherMap` packs these for the two moments in 16 bytes for each cell, about 230 KB for the planet.
+2. `helio_pass_sky::weather_map::WeatherMap` packs these for the two moments, with the finer patterns that the next section describes, in 32 bytes for each cell, about 520 KB for the planet.
 3. The component `WeatherMapSource` on the sky's instance carries the map to the GPU. It is uploaded once for each step.
 4. The cloud pass bakes the planet's weather map from it (`cloud_planet_weather.wgsl`), in place of the formula.
 
-The clouds that players see have shapes far smaller than a cell. Those shapes still come from noise in the cloud shader, and the wind of the level still carries them.
+### Patterns finer than a cell
+
+A cell is wide, and the clouds in it are not the same all over. From space, a real storm shows arms that wind into a spiral, and a front is torn into streaks. The simulation gives these shapes without computing smaller cells.
+
+A pattern of patches and bands is laid on the air, and the air carries it. Each cell knows where its air was when the pattern was laid (`weather_sim::Pattern`), and the shader reads the noise at that place instead of at the cell. A storm therefore winds the pattern up, and a jet stretches it. On Earth the pattern goes from about 1,500 km down to about 50 km.
+
+After some days the wind would stir any pattern into nothing. For this reason there are two, and each is laid again when it is old, at a moment when only the other one is visible. A pattern lasts as long as a storm of the planet does, from 1 to 15 days.
+
+The clouds that players see from the ground have shapes smaller than that. Those shapes still come from noise in the cloud shader, and the wind of the level still carries them.
+
+A cell that the simulation fills with cloud keeps some gaps in the picture, and a cell without cloud can have a few, because no area of that size is ever fully closed or fully clear. The mean over the planet stays what `cloud_coverage` asks for.
+
+### The game sees the same clouds
 
 A game that asks about the clouds reads the same map, through `helio_pass_sky::weather::over`. What `cloud_cover` answers is therefore what is drawn.
 
@@ -113,14 +125,14 @@ The level's wind follows the weather as well, unless the `WindComponent` says ot
 ## In the editor, in saved games and with several players
 
 - **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears after about three seconds, because it settles for 20 days in large cells first. Until then you see the clouds of the formula.
-- **A saved game** keeps the weather (`weather_kept` on the component), which adds about 300 KB to the file. A loaded game goes on with the same storms. See [Save games](/docs/engine-dev/gameplay/save-games).
-- **With several players**, every machine computes the weather from the same seed. The server tells its time every 10 seconds, and all of the weather once in each day of the weather, about 220 KB in parts. A player who joins late receives all of it at once. A server without a GPU computes the weather too, because rain and cloud cover are part of the game.
+- **A saved game** keeps the weather (`weather_kept` on the component), which adds about 440 KB to the file. A loaded game goes on with the same storms. See [Save games](/docs/engine-dev/gameplay/save-games).
+- **With several players**, every machine computes the weather from the same seed. The server tells its time every 10 seconds, and all of the weather once in each day of the weather, about 330 KB in parts. A player who joins late receives all of it at once. A server without a GPU computes the weather too, because rain and cloud cover are part of the game.
 
 ## Known limits
 
 - The clouds of every substance are drawn as clouds of water, with the heights and the colour that the sky's **Clouds** settings give. The simulation knows the height, the thickness and the amount of each layer, but the picture does not use them yet.
 - `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains, and do not say which substance it is. Dust that settles is not rain.
-- The belts of a gas giant are numbers that you give. The simulation does not find them, because what makes them is finer than its cells.
+- The belts of a gas giant are numbers that you give, as streams in the deep gas. The simulation carries them up to the clouds and lets storms disturb them, but it does not find them, because what makes them is finer than its cells.
 - The ground is the same everywhere in a game for now. The simulation knows land and mountains, but the levels do not tell it where they are.
 - It rains about 1 mm a day on average, against 2.7 mm on Earth, and the high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons, and day and night do not change the weather.
