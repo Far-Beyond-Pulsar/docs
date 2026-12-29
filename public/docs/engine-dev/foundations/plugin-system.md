@@ -297,7 +297,7 @@ The Extensions window (`ui_plugin_manager`) reads only this snapshot, through it
 
 A class's lifecycle is registered separately and never consists of reflected methods. Setting `ClassSpec::actor` makes `Components::class` add an `ActorRegistration` (category `component.lifecycle`, with the plugin root as origin). It is switched on and off with the class (`class_enabled`: a disabled plugin's table is not handed out or driven), and the world runtime carries it across plugin libraries (`ABI_VERSION` 9, with the fingerprint covering `ActorRegistration` and `ActorTable`).
 
-A class that uses `#[register_component_runtime]` gets its table from the macro instead (`EngineActor`, registered at link time and still gated by the class name). The raw `inventory` tick registration no longer exists. An audit, `pulsar_world_registry::find_lifecycle_problems`, is run over every installed class in `plugins/installed/tests/lifecycle.rs` and fails when a reflected method or script native is named `construct`, `begin_play`, `tick` or `end_play`.
+A class that uses `#[register_component_runtime]` gets its table from the macro instead (`EngineActor`, registered at link time and still gated by the class name). The raw `inventory` tick registration no longer exists. An audit, `pulsar_world_registry::find_lifecycle_problems`, is run over every installed class in `plugins/installed/tests/projects/lifecycle.rs` and fails when a reflected method or script native is named `construct`, `begin_play`, `tick` or `end_play`.
 
 ## Plugin libraries
 
