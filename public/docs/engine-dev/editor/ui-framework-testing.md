@@ -2,9 +2,12 @@
 title: "Testing the UI framework"
 description: "How to run the framework, component library and motion tests, and what they do not cover."
 order: 54
+lastUpdated: "2026-12-29"
 ---
 
 A baseline of the UI framework's tests was taken before the retained rendering work so that later runs could be compared with it. The results below are from 2026-12-19 and record pass or fail and whether windows open; no frame timings were recorded. Some build problems have since been fixed (the stale `helio-default-passes` development dependency is gone, and the DLL tests are compiled out when `std` is linked dynamically), so treat failure lists as historical.
+
+You need this page when you change the framework and a test fails. The first question is then whether you broke it or whether it failed before. If a test is in the lists below, look at its history before you search in your change. If it is not, the failure is probably yours.
 
 ## Framework tests
 

@@ -2,6 +2,7 @@
 title: "Panel Canvas: movable, resizable overlay cards"
 description: "The component set for cards that float over a view and can be moved and resized."
 order: 4
+lastUpdated: "2026-12-29"
 ---
 
 The level editor draws small panels on top of the 3D viewport: toolbars, performance readouts and warnings. You can drag these **cards** around and resize them. All of this comes from one component set, `ui::panel_canvas`, which is the single way to build cards that float over something and can be moved and resized. It is part of the WGPUI component library, in `crates/ui/wgpui-component/crates/ui/src/panel_canvas/`.
@@ -9,6 +10,8 @@ The level editor draws small panels on top of the 3D viewport: toolbars, perform
 This page explains its parts and behaviour. To see every part in action, run the gallery example (`crates/ui/wgpui-component/examples/panel_canvas_gallery.rs`):
 
 `cargo run -p ui --features flamegraph --example panel_canvas_gallery`
+
+For example, a card with the frame rate sits in the top right corner. You drag it to the left edge. While you drag, the places that would take it are outlined, and when you let go near one, the card snaps into it and the other cards make room. When you make the viewport smaller, the card stays at its edge, because the canvas remembers the slot that the card is in, and not a position in pixels.
 
 ## Concepts
 
