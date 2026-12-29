@@ -2,9 +2,23 @@
 title: "Object groups, rigid frames and sublevels"
 description: "How an object's position is resolved through its parents, and how rigid frames and sublevels move large groups cheaply."
 order: 50
+lastUpdated: "2026-12-29"
 ---
 
 Objects in a level can contain other objects. When you move a container, everything inside it has to move with it, and the renderer has to do this cheaply. This page explains how Pulsar resolves those positions, what a *rigid frame* is, how sublevels are shown, and what the limits are.
+
+## A ship with 10,000 parts
+
+A ship sails through the level. It holds 10,000 objects: planks, barrels, lamps, a cat. The obvious way to move it is to take each object and add the movement of the ship. That is 10,000 writes for each frame and another 10,000 rows to send to the graphics card, for a ship on which nothing changed.
+
+Now store each object relative to the ship. The barrel is "2 m left of the mast", and this stays true wherever the ship goes. Only one thing changes per frame, the position of the ship. Somebody still has to compute where the barrel is in the world, and there are two ways:
+
+- In an **ordinary group**, the GPU computes it and stores it for each object that is in a group that moved. The processor writes one row, and the graphics card does the 10,000 additions, which it is good at.
+- In a **rigid frame**, not even that happens. Every object of the ship carries the number of the ship. When a corner of a plank is drawn, the shader looks up the ship's position under this number and applies it. Nothing is stored again.
+
+So make a rigid frame of whatever moves often and has many parts: a ship, a train, a lift with a room in it. For a table with four chairs that you move once in the editor, an ordinary group is right.
+
+A place in which positions are counted from its own origin, like the deck of this ship, is called a **coordinate space**. Sublevels and [portals](/docs/engine-dev/scene-data/portals) are such spaces too, and all of them share one numbered table.
 
 ## Why the hierarchy is resolved on the GPU
 

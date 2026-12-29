@@ -2,11 +2,31 @@
 title: "NPCs (pulsar.npcs)"
 description: "This page explains how computer-controlled characters are built from behavior trees, a navigation mesh and senses, and what they cost to run."
 order: 6
+lastUpdated: "2026-12-29"
 ---
 
 A **non-player character** (NPC) is a character that the computer plays. To behave convincingly it must decide what to do, find a way to where it wants to go, and notice what is around it. This page explains how the `pulsar.npcs` plugin provides these things: behavior trees and tasks for decisions, a navigation mesh for movement, and senses for perception. It covers the components an author uses, how the runtime works, the file formats, the editors, performance at large scale and what is still missing.
 
-To try it, place *NPC guard* from the Create menu and press Play. A mockup of every editor screen is in `mockups/npcs.html`, which you can open in a browser.
+To try it, place *NPC guard* from the Create menu and press Play.
+
+## What a guard does, second by second
+
+Place *NPC guard* and watch it for a minute. Its behavior is the file `Guard.behavior`, a short list of things to do. The more important ones stand higher.
+
+| Branch | Runs when | What it does |
+|---|---|---|
+| **Fight** | `Target` holds somebody | Raises the alarm, runs to the target and sends the event `caught` |
+| **Look into it** | `Noise` holds a place | Walks to the place and looks around for some seconds |
+| **Patrol** | There is a route | Walks the route |
+| **Stroll** | Always | Walks to a random place near home and rests |
+
+At first `Target` and `Noise` are empty, so the first two branches cannot run and the guard patrols. Then this happens:
+
+1. **You drop a crate behind a wall.** The guard's hearing notices the noise and writes the place into `Noise`. The tree sees that a value changed. *Look into it* stands above *Patrol*, so it takes over, and the guard walks to the wall.
+2. **You step into its view.** Its sight writes you into `Target`. *Fight* is higher still. The guard drops what it was doing and runs at you.
+3. **You get away.** After five seconds without seeing you (the default) the guard forgets you, `Target` is empty again and *Fight* stops. The next branch that can run takes its place.
+
+These few steps show the three parts of the system. **Senses** fill the memory, the **tree** picks a branch from what the memory holds, and **navigation** finds a way to the place that the branch names. No part calls another one. The memory is all they share, and for this reason you can test a tree by typing a value into its memory, without anybody in front of the guard.
 
 ## The questions an author asks
 
@@ -198,7 +218,7 @@ One trap matters if you work on the tile code: a polygon edge lying on a tile's 
 
 ### Moving along a path
 
-`NavAgentComponent` (`component/src/agent.rs`) plans a path, follows it and steers around other agents. It moves a `CharacterComponent` when its object has one. Move To, Follow and Stop are script methods, so a Blueprint can use an agent without a behavior. A card's pace and stopping distance apply to that trip only (`agent::Trip`), and the component's own settings are never written. An agent that is blocked gives up after about 10 seconds, or after a minute when it is among others who are also on their way, so that a queue at a door does not close it.
+`NavAgentComponent` (`component/src/agent.rs`) plans a path, follows it and steers around other agents. It moves a `CharacterComponent` when its object has one. Move To, Follow and Stop are script methods, so a Blueprint can use an agent without a behavior. A card's pace and stopping distance apply to that trip only (`agent::Trip`), and the component's own settings are never written. An agent that is blocked gives up after 8 seconds, or after a minute when it is among others who are also on their way, so that a queue at a door does not close it.
 
 An agent reaches its speed, stops and turns at `acceleration` (20 m/s², or the character's own), and brakes in time for the end of its path. Whatever placed a `pulsar_scene_model::motion::Course` on the object (its animation does, for motion matching) is told the next four seconds of the path every frame, including corners and the end (`agent.rs`, `say_courses`). An agent gives up after 8 seconds of getting nowhere, and time spent among others on their way counts for less, so a queue may stand for a minute. In tests where crowds cross at a door and in a corridor, an acceleration of 10 m/s² made them take a tenth longer and come closer to each other (24 crossings each); at 20 m/s² they took 4 percent longer than with no limit.
 
@@ -561,4 +581,4 @@ The following decisions were made on 2026-12-22.
 - A task graph's live wires are not shown while its task runs. Watching a game on another device is not possible, since the connection works only on this machine.
 - Class macros are not offered inside task graphs.
 - A collider that names a mesh file is not ground (physics does not simulate it either); Problems names it.
-- Text is in English only, whereas other plugins ship 16 languages.
+- The editor's text comes in seven languages, whereas other plugins ship 16.
