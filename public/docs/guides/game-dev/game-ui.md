@@ -338,7 +338,7 @@ To turn the built-in loading screen off, open **Project Settings > Game** and tu
 
 ## Known limits
 
-- The built-in loading screen appears after the game has prepared its renderer. Before that, the game shows a message about the renderer.
+- Your own loading screen appears after the game has prepared its renderer. Before that, a packaged game shows the built-in dark picture with a bar, and a game you run from the project shows a message about the renderer.
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
 - A scroll box cannot be scrolled by dragging its content, only by its scrollbar.
 - The mouse wheel also reaches the game when the input mode is `Game`.
