@@ -102,7 +102,9 @@ The **Viewport** tab shows what an instance of the class looks like in a level, 
 
 Click a component in the view to select it, and drag its handles to place it. The buttons switch between **Move (W)**, **Rotate (E)** and **Scale (R)**. **Snap** moves in steps of 0.25 m and turns in steps of 15 degrees. **Frame (F)** points the camera at the selection. **Ctrl+Z** takes a move back.
 
-**Ctrl+Z** also takes back other changes to the components: a value in Properties, adding or removing a component, turning one off, and nesting. Undo covers the components and the graph you have open together, and takes back the latest change first. **Ctrl+Y** makes the change again. While you type in a field, both act on the text in that field.
+**Ctrl+Z** also takes back other changes to the components: a value in Properties, adding or removing a component, turning one off, and nesting. Changes to variables, events and macros go back too: adding, renaming, editing and removing them. When you bring back a removed event, its nodes and their wires in the open graphs come back with it. Undo covers all of these and the graph you have open together, and takes back the latest change first. **Ctrl+Y** makes the change again. While you type in a field, both act on the text in that field.
+
+Press **Ctrl+F** to open **Find** and search the class.
 
 ### Shape the object with On Construct
 

@@ -2,7 +2,7 @@
 title: "Level streaming: ordinary objects by distance"
 description: "How a level can keep only the objects near the viewer in the world, which objects may stream and what it costs."
 order: 52
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 By default a level holds every object in the world from load to end. With **level streaming**, objects far from the viewer wait in cells, and the game brings them in and takes them out while it runs. Terrain (`pulsar.voxel`), foliage and textures stream through their own systems and are not affected.
@@ -53,14 +53,14 @@ A class that bodies stand on or run into declares `solid` in place of `streams`:
 .class::<ColliderComponent>(ClassSpec { solid: Some(collider_reach), ..Default::default() })
 ```
 
-This reach is in metres, because a collider does not follow its object's scale. What is solid is also kept in the world around bodies, as [Ground under bodies](#ground-under-bodies) describes. The physics plugin declares these:
+This reach is in metres, whatever the object's scale. What is solid is also kept in the world around bodies, as [Ground under bodies](#ground-under-bodies) describes. The physics plugin declares these:
 
 | Component | Streams when |
 |---|---|
-| `ColliderComponent` | It is a box, sphere, capsule, cylinder or cone and not a trigger. Its reach is its shape's, with its offset. |
+| `ColliderComponent` | It is a box, sphere, capsule, cylinder or cone, is not a trigger and does not have `scale_with_object` on. Its reach is its shape's, with its offset. |
 | `RigidBodyComponent` | Its body type is Static. A dynamic or kinematic body stays, and its colliders and children stay with it. |
 
-A convex hull or triangle mesh collider keeps its object in the world. It is built from meshes that are still loading when the object arrives, so it could not be solid in time. A trigger stays because kinematic objects can enter it wherever the viewer is.
+A convex hull or triangle mesh collider keeps its object in the world. It is built from meshes that are still loading when the object arrives, so it could not be solid in time. A trigger stays because kinematic objects can enter it wherever the viewer is. A collider with `scale_with_object` stays because the reach function sees the component without its object, so it does not know how large the collider is.
 
 A class without a reach says what it is with `role`:
 
