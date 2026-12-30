@@ -24,6 +24,7 @@ Screenshots still work, because the windows are real and keep drawing, whether o
 - Every window of the process goes through the same opening path, so pop-outs, dialogs and the loading screen are covered too.
 - The switches live in wgpui, so they apply to any process built on it, including a game started by Build & Run, which inherits the editor's environment.
 - Sending a window to the back works only on Windows. On other systems, background mode only skips activation and focus, while off-screen mode still places the window at x = -20000.
+- On macOS, an editor started with either switch does not ask for the Accessibility permission. It only logs that the permission is missing.
 
 ## Companion flags for scripted runs
 
