@@ -88,7 +88,6 @@ The same command reads a Linux program. The offsets are ready to use: the engine
 - A game on Android, iOS or the web writes neither file. Android's own log has the game's output.
 - A crash before the content is found leaves no report unless it is a panic or an error.
 - The names in the stack of a Release or Shipping build have no line numbers. A panic always names its source file and line.
-- The macOS handler was not tried.
 
 ## Related pages
 
