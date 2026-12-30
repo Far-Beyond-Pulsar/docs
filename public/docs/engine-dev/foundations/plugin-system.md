@@ -418,6 +418,8 @@ A project can add to the engine without changing it, by placing a plugin folder 
 
 A plugin is native code: building it runs its build script, and the game runs it with the user's rights. For this reason the user must allow it. `TrustStore` (in the application data folder, in `project_plugin_trust.json`, keyed by the canonical project folder; nothing inside the project counts) records which projects the user has allowed. Until a project is allowed, the generated game does not name its plugins, so Cargo never reads them. Permission is given once per project folder, and later changes to the plugins are not asked about again. You allow or stop it in the Extensions window. `pulsar package` refuses to build without permission unless it is given `--allow-project-plugins`.
 
+The same permission covers the libraries of a project's native extension crates (`native/<crate>/`). A game that runs from the project loads them only once the project is allowed, and its log says when it left some out. The list itself is in the crate `pulsar_project_trust`, so that the editor and the game read the same one.
+
 ### In a game
 
 `sync` adds each usable, enabled plugin to the game crate as a path dependency (`use root as _;`), so Play, Build & Run and packaging link it, using the project's own target directory. `Pulsar.toml` `[plugins]` turns one off, and `requires` pulls in the engine providers it needs. Take engine crates with `{ workspace = true }`.

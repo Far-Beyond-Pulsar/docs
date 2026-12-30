@@ -12,7 +12,7 @@ A model file from a 3D tool has to be turned into engine assets before you can u
 
 ## 1. Add the files to the project
 
-A glTF model can keep its data in separate files. Copy the model, with its `.bin` and textures, into your project, for example into `assets/models`. The editor notices the file and offers to import it.
+A glTF model can keep its data in separate files. Copy the model, with its `.bin` and textures, into your project, for example into `assets/models`. The editor notices the file and offers to import it. Keep the `.bin` files in the folder of the model or in a folder inside it, because the editor does not read them from anywhere else.
 
 ![The import notification](/docs/assets/importing-models/01-import-toast.png)
 
