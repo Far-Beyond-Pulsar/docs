@@ -22,6 +22,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 7. [Voxel worlds](./voxel-worlds): ground and planets that players can dig into
 8. [Fluids](./fluids): ponds, pumps, buckets and fire
 9. [Paths and splines](./splines): lifts, patrol routes and other movement along a path
+10. [Tilemaps](./tilemaps): paint a 2D level from small pictures
 
 ## Scripting and game systems
 
