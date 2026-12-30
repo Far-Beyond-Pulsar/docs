@@ -284,8 +284,25 @@ The event **On Show Finished** runs when the animation comes to its end. To reac
 
 From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`.
 
+## Make your own loading screen
+
+While a level loads, the game shows a dark picture with a progress bar. You do not have to do anything for it. To show your own picture instead, put a widget on the **game instance**, the object that stays while levels change. Its widgets are drawn over the built-in loading screen, and all other widgets are hidden.
+
+1. Make a Blueprint class, implement the **Game Instance** trait in it, and choose the class under **Project Settings > Game > Game Instance**.
+2. Make a widget that fills the screen, with a number parameter named `progress` that drives your progress bar.
+3. Add a **WidgetComponent** with that widget to the class. Leave **Enabled** off.
+4. In the class's Blueprint, add the event **On Loading Progress**. The engine raises it while a level loads, with the level and a **progress** from 0 to 1.
+5. From the event, turn **Enabled** on when **progress** is less than 1 and off when it is 1. Then set the parameter `progress` with **Set Number**.
+
+The last call always has a progress of 1, also when the level could not be loaded, so your screen never stays by mistake. Nothing else in the game runs while the level comes in: **On Tick**, timers and buttons wait. Change your loading screen only in **On Loading Progress**.
+
+Other Blueprints can read the same number with **Get Load Progress**, and **Is Loading Level** says whether a level is loading.
+
+To turn the built-in loading screen off, open **Project Settings > Game** and turn off **Loading Screen**. The game then shows the level while it fills up, and no longer waits for its meshes and textures.
+
 ## Known limits
 
+- Your own loading screen appears after the game has prepared its renderer. Before that, a packaged game shows the built-in dark picture with a bar, and a game you run from the project shows a message about the renderer.
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
 - A scroll box cannot be scrolled by dragging its content, only by its scrollbar.
 - The mouse wheel also reaches the game when the input mode is `Game`.

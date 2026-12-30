@@ -203,15 +203,19 @@ The file `Pulsar/project.json` is the single source, read by the game, the packe
 | `startup_level` | The editor's `project.default_map` (dev builds), else `scene/default.level`, `scenes/default.level` or `scenes/default_level.json` (`pulsar_content::default_level`) | **No level**: nothing loads until a script asks, with no fallback, in the editor, packer and game | That level (a missing one falls back to the default with a warning, and the packer refuses it) |
 | `game_instance` | No game instance | No game instance | A class folder (`classes/Main.class`); cooked content names it by class id |
 
-The cooked settings keep `""` as `""`. The packer checks the game instance and fails otherwise: it must be a project class, with a compiled module, that the trait index lists as implementing `pulsar.GameInstance`. This check happens at pack time because shipped content carries no trait index, so the game could not check it itself.
+The cooked settings keep `""` as `""`. A third key, `loading_screen`, is a boolean and on when absent. It decides whether levels load behind a [loading screen](/docs/engine-dev/scene-data/level-loading#the-loading-screen).
+
+The packer checks the game instance and fails otherwise: it must be a project class, with a compiled module, that the trait index lists as implementing `pulsar.GameInstance`. This check happens at pack time because shipped content carries no trait index, so the game could not check it itself.
 
 ### The game instance
 
-The **game instance** is a Blueprint class that implements the Game Instance trait (`pulsar.GameInstance`, in `plugins/Pulsar/traits/game_instance.trait.json`). Its methods are `on_init()`, `on_level_loaded(level: String)` and `on_shutdown()`, and all of them have default bodies. It is **not** a level role: World Settings does not list it, and switching levels does not end it (`pulsar_game/src/scripting/driver/game_instance.rs`). In this way it is similar to objects that survive scene loading in other engines.
+The **game instance** is a Blueprint class that implements the Game Instance trait (`pulsar.GameInstance`, in `plugins/Pulsar/traits/game_instance.trait.json`). Its methods are `on_init()`, `on_loading_progress(level: String, progress: f32)`, `on_level_loaded(level: String)` and `on_shutdown()`, and all of them have default bodies. It is **not** a level role: World Settings does not list it, and switching levels does not end it (`pulsar_game/src/scripting/driver/game_instance.rs`). In this way it is similar to objects that survive scene loading in other engines.
 
 `TickLoop::start_game_instance` is called by every host after the project's setup has enabled scripting. It spawns the object `pulsar_game_instance` with its prefab components, and its script starts immediately (`begin_play`, then `on_init`) before any level is read. The `begin_play` of native components and the component systems (widgets and audio) start with the first tick, as for every component. While no level is in the world, the level roles and `LevelLoaded` wait (`ScriptDriver::hold_level_roles`).
 
 The game instance owns its object, everything parented under it and their components. Everything else in the world belongs to the level, **including objects that the game instance spawns at the root**. To keep an object across levels, spawn it as a child of `Get Game Instance`; root objects spawned before the first level leave with that level. The game instance's variables, timers, event subscriptions, global scripts and native script actors also persist.
+
+`on_loading_progress` runs while a level is on its way, each time at least one hundredth more of it is loaded, with a progress from 0 to 1. It is the only part of the game that runs while the level is partly in the world, so a loading screen is changed there. World changes that it asks for are applied at once, while requests to the host, such as Load Level or Quit Game, wait for the next script phase. The last call has a progress of 1, also when the level could not be loaded. A blocking load does not call it.
 
 `on_level_loaded` runs in the new level's first script phase, after the `begin_play` of its objects and the roles' hooks (possession completes a frame later). The startup level raises it too.
 
@@ -223,7 +227,7 @@ The same flow (`pulsar_game/src/tick/levels.rs`) serves every host: the windowed
 
 1. **Prepare**, on the `level-prepare` worker, while the current level keeps running. The file is read, parsed, migrated and **validated** (`PreparedLevelFile::validate` checks the version, ids and parent order, and that every registered component's data decodes), classes are scanned, and roles and the render pipeline are resolved. A failure leaves the current level as it is; it is logged and reported as a script problem (`Load Level 'x' failed: ...`, in the PIE Problems panel or a headless run's `problems`).
 2. **Commit**, at the start of a tick. `TickLoop::end_level` performs, in order: unpossession, `GameMode.on_game_end`, `GameEnded`, level scripts' `end_play` (while components are still live), removal of role entities, the level components' `end_play` (`Session::end_owned`), removal of objects (sublevels and GPU rows go with them), and the plugins' level state (`game_hooks::LevelEndRegistration`: physics drops its simulation and thread, and audio stops what the level's objects play while the game instance's sounds continue). It never calls `end_session`. Requests to the world made by the leaving scripts' `end_play` are dropped. Then the new pipeline is selected and the hosts follow it (`SceneRenderer::follow_level_pipeline`). The same pipeline is not rebuilt, and the old one keeps drawing until a new one is built.
-3. **Hydrate**, which means building the level's objects, at `HYDRATION_BUDGET` (4 ms) per tick. While the level is only partly loaded, **no gameplay ticks**: no system, component, script or timer runs, and the game instance is paused too (input is still flushed to the hub and rendering continues). Then the level's roles and `world_settings` become the session's, so that gravity is set before any physics component begins, and the next tick runs. Physics starts a fresh simulation for the level, so it again waits for mesh collider geometry (`holds_for_geometry`).
+3. **Hydrate**, which means building the level's objects, at `HYDRATION_BUDGET` (4 ms) per tick. While the level is only partly loaded, **no gameplay ticks**: no system, component, script or timer runs, and the game instance is paused too, but for its `on_loading_progress` (input is still flushed to the hub and rendering continues). Behind a [loading screen](/docs/engine-dev/scene-data/level-loading#the-loading-screen), gameplay then also waits for the level's meshes and textures. Then the level's roles and `world_settings` become the session's, so that gravity is set before any physics component begins, and the next tick runs. Physics starts a fresh simulation for the level, so it again waits for mesh collider geometry (`holds_for_geometry`).
 
 Headless runs and tests load in a blocking way: the whole switch happens in the tick that finds the request, so a run behaves the same on any machine. A failure of hydration after the commit, which validation cannot foresee, is reported, and the game runs with whatever loaded.
 
@@ -248,8 +252,10 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
 | Quit Game | `game::quit` | None |
 | Get Game Instance | `game::instance` | Result: the game instance's entity (null without one) |
+| Get Load Progress | `game::load_progress` | Result: how much of the level on its way is loaded, from 0 to 1. It is 1 while no level is on its way |
+| Is Loading Level | `game::is_loading` | Result: whether a level is on its way, also while the one before it is still played |
 
-All of these except Get Game Instance are queued like `world::spawn` and applied by the tick loop after the script phase. Blueprint pin editors honour any native function's `pin_type.<pin>` attribute, which names a reflected type that has a property editor. The rest of the gameplay nodes (roles, respawning, match and finding objects, score and interaction) are on the [gameplay framework page](/docs/engine-dev/gameplay/gameplay-framework).
+All of these except Get Game Instance, Get Load Progress and Is Loading Level are queued like `world::spawn` and applied by the tick loop after the script phase. Blueprint pin editors honour any native function's `pin_type.<pin>` attribute, which names a reflected type that has a property editor. The rest of the gameplay nodes (roles, respawning, match and finding objects, score and interaction) are on the [gameplay framework page](/docs/engine-dev/gameplay/gameplay-framework).
 
 #### Frame rate cap
 
@@ -321,7 +327,7 @@ The test `plugins/installed/tests/game_instance.rs` covers these behaviors with 
 
 ### Not built
 
-- There is no loading screen while a level hydrates. The game instance cannot tick during hydration, and its widgets stay on screen unchanged.
+- The game instance does not tick while a level hydrates or waits for its assets. Its widgets change only in `on_loading_progress`, and nobody can click them.
 - There is no seamless or additive travel. Sublevels are provided by `SubLevelDisplayComponent`, but a second level cannot be streamed in beside the current one.
 - The input mode's `Game` state has no option to capture the cursor without a click at the start.
 
@@ -374,7 +380,7 @@ A blend follows these rules:
 - A camera that is destroyed while the view leaves it stays where a tick saw it last.
 - A blend to the target that the view already has changes nothing, so a script may ask for it in every tick.
 - Blends advance by game time at the start of the component phase (`ViewTargets::advance`). They stop while the game is paused.
-- A perspective and an orthographic camera cannot be mixed, and neither can cameras in two coordinate spaces. The view then cuts halfway.
+- A perspective and an orthographic camera cannot be mixed. The view then cuts halfway.
 - The host's free camera is not a camera of the level, so the view cuts when it is on either side.
 
 The renderer drops what it keeps from frame to frame when the view changes to another camera. It does not do so during a blend, because the picture moves continuously: `engine_backend::scene::Shots` counts the cuts, and the renderer is given that count instead of the camera. A sequence that blends to or from the player's view with `ViewOverride` follows the same rule.
