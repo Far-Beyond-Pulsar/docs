@@ -36,6 +36,14 @@ To see how these parts work together, try this in any level:
 
 All three panels show the same object. You can work in whichever is most practical: the viewport to place things by eye, the Hierarchy to find something, Properties for exact values.
 
+## Finding an object by name
+
+A large level has too many objects to scroll through. To find one, type a part of its name in the search field at the top of the Hierarchy. Upper and lower case do not matter.
+
+The Hierarchy then shows only the objects whose names contain the text, under the folders and objects they are in. Click a row to select the object, and press **F** to move the camera to it. When you clear the field, the whole tree returns and the selected object stays in view.
+
+While you search, the arrows of the rows do not open or close anything.
+
 ## Tool modes
 
 The mouse has a different job in the viewport depending on what you are editing. The first menu of the level toolbar switches between these **tool modes**:
