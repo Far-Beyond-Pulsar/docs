@@ -16,10 +16,25 @@ Streaming is chosen per level in its `world_settings`, shown in the World Settin
 | Key | Default | Meaning |
 |---|---|---|
 | `level_streaming` | `false` | Whether this level streams. |
-| `streaming_cell_size` | 64 m | The side of the smallest cell. |
-| `streaming_load_range` | 256 m | How near a source must be to bring in a smallest cell. |
+| `streaming_cell_size` | 64 m | The side of the smallest cell, or `auto`. |
+| `streaming_load_range` | 256 m | How near a source must be to bring in a smallest cell, or `auto`. |
+| `streaming_picked_cell_size` | none | The cell size the engine picked. The editor writes it. |
 
 Values below 1 m or non-finite values fall back to the defaults.
+
+### Sizes the engine picks
+
+An empty field in World Settings is stored as `auto`, and the engine picks that size from the level's objects:
+
+- With both fields empty, it takes the largest cells of 64, 128 or 256 m that have at most about 2,000 objects in range at the median of 32 places spread over the land. The range is four cells.
+- With only the range empty, the range is four of the given cells, and never under 256 m.
+- With only the cell size empty, the cells are a quarter of the given range.
+
+The empty field shows the number that was picked. New levels start with both fields empty. A level without a value has the defaults above, so it plays as it always did.
+
+A level near the limit must not get other cells for one lamp more, because then every cell is made again. With both fields empty, the editor therefore writes the picked size into the level. When the level is opened and after each save, it counts the objects in the file. The size changes only when more than 2,500 objects are in range, or when larger cells would have 1,500 or fewer. The next save writes the new size. A game goes by the size in the file, and picks one itself only when the file has none.
+
+The limit counts objects and not what they cost, so it is a guess. Most of the land decides, so a very dense town in a wide country may load nearly whole. Give such a level numbers.
 
 ## Which objects may stream
 
@@ -277,6 +292,7 @@ What the server replicates is outside of streaming on both sides. An object that
 | Part | Where |
 |---|---|
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
+| The sizes the engine picks | `engine_backend::scene::level_streaming::plan::sizes`; `WorldSettingsData::keep_picked_sizes` in the editor |
 | Saying why objects stay | `PreparedLevelFile::streaming_report` (`plan/report.rs`), which runs the same analysis as the split and changes nothing |
 | Listing the reasons in the Problems panel | `ui_level_editor`, in `ui/streaming_findings.rs` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
