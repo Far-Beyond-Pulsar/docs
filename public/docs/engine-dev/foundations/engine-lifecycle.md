@@ -52,7 +52,7 @@ flowchart TB
   boot["dev_bootstrap::run_if_requested()<br/>developer bootstrap commands exit here"]
   subgraph prep["prepare_process()"]
     direction TB
-    p1["Rustls crypto provider"] --> p2["dialog helper placement"] --> p3["DXC requirement (Windows ARM64)"] --> p4["macOS accessibility permission"]
+    p1["Rustls crypto provider"] --> p2["dialog helper placement"] --> p3["DXC requirement (Windows ARM64)"]
   end
   thread["Register the main thread; route wgpui frame scopes to the flamegraph<br/>(profiling itself stays off until the Flamegraph panel records)"]
   args["Parse args (dotenv, pipeline cache path, clap)"]
@@ -70,6 +70,7 @@ flowchart TB
     s10["10. URI_REGISTRATION<br/>Register pulsar:// URL scheme"]
     s1 --> s2 --> s3 --> s4 --> s5 --> s6 --> s7 --> s8 --> s9 --> s10
   end
+  ax["Ask for the Accessibility permission (macOS)<br/>(after logging, so it can log)"]
   gpu["GPU policy check<br/>(discrete GPU enforcement; after logging, so it can log)"]
   app["startup::build_gpui_application()"]
   subgraph run["app.run(move |cx| ...)"]
@@ -86,10 +87,10 @@ flowchart TB
     open["startup::open_startup_project<br/>the loading screen of the project given by<br/>--project-path or a pulsar:// link; without one it quits"]
     ui --> open
   end
-  main --> boot --> prep --> thread --> args --> init --> gpu --> app --> run
+  main --> boot --> prep --> thread --> args --> init --> ax --> gpu --> app --> run
 ```
 
-In words, the process first handles developer bootstrap commands and prepares itself (the cryptography provider, the dialog helper, the DXC shader compiler requirement on Windows ARM64, and the macOS accessibility permission). It then parses its arguments and runs the `InitGraph`. After that it enforces the GPU policy, which requires a discrete GPU, and finally builds the GPUI application and opens the project. The project comes from the `--project-path` argument or from a `pulsar://` link. If neither is given, the editor quits.
+In words, the process first handles developer bootstrap commands and prepares itself (the cryptography provider, the dialog helper and the DXC shader compiler requirement on Windows ARM64). It then parses its arguments and runs the `InitGraph`. On macOS it then asks for the Accessibility permission if that is missing, without waiting for the answer. After that it enforces the GPU policy, which requires a discrete GPU, and finally builds the GPUI application and opens the project. The project comes from the `--project-path` argument or from a `pulsar://` link. If neither is given, the editor quits.
 
 ## Dynamic plugin libraries
 
