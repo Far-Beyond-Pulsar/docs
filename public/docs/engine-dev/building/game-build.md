@@ -2,7 +2,7 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [Rust game code](/docs/guides/rust-game-code) instead.
@@ -183,6 +183,20 @@ The format is defined in `pulsar_content::pak`. A set consists of `Content/game.
 - Shipping builds use no record.
 
 The effect was measured with `pulsar package --skip-build` on 2,423 files totalling 4.2 GB on Windows, with the files in the disk cache. An unchanged project packed in 4.2 seconds before and 2.0 seconds after. Peak memory was 8.9 GB before and 0.05 GB after (0.2 GB for a first pack, which takes as long as before).
+
+### Textures ready for the GPU
+
+A graphics card reads a texture fastest in a block-compressed format, with a chain of smaller copies (mips). Making that form from a PNG or JPEG file is slow, and a game that does it on the player's computer has a long first start. A shipping build therefore does it while it packs (`pulsar_package`, `content/textures.rs`), and the game reads the result.
+
+- **When.** Textures are prepared when the build's profile is shipping, or when `pulsar package` runs with `--optimization optimized`, which is its default. A development build from the editor leaves the work to the game. So does a build for a phone or the web, because those devices may not be able to sample the BC formats, and a server build, which draws nothing.
+- **What.** Each shipped image is cooked for every size that the project's texture quality can ask for, including the small first version. With the `auto` preset, that covers all three device tiers. A size that is a mip of a larger one needs no file. An image whose sides are not multiples of 4 is stored uncompressed, as the game would hold it.
+- **For which use.** A normal map is cooked differently from a colour. A plugin whose assets sample textures says which is which through a `TextureUseReader`, as the materials plugin does for material graphs. An image that no reader mentions is cooked as a colour.
+- **Where.** The files are in `assets/.textures/` in the package. A name is a hash of the image's path and length, the size, the format, the use and the version of the cook, so there is no index. `helio_component::shipped_textures` owns both the names and the lookup.
+- **When a file is missing.** The game cooks the texture from the image, as a game run from the project does. This also happens for a file that is damaged, and for a use that packaging did not foresee, such as a decal's roughness texture. The images therefore still ship, and a shipping package is larger than one without prepared textures.
+
+The packer reads what the editor already cooked from the project's derived-data cache (`.pulsar/cache/derived`), so only textures that nobody has opened are cooked during the build.
+
+A package does not carry `.pulsar/texture_groups.json`, the project's overrides for single textures, so neither the game nor the prepared textures follow it.
 
 ## What is not built
 
