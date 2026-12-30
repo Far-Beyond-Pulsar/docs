@@ -2,7 +2,7 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [Rust game code](/docs/guides/rust-game-code) instead.
@@ -202,7 +202,7 @@ The effect was measured with `pulsar package --skip-build` on 2,423 files totall
 - **A remote project** has no local folder for its SDK copy, and where that copy should live is undecided.
 - **Android's `[package.metadata.android]`** section has no replacement now that `Cargo.toml` is generated.
 - A `--target-dir` or `--profile` in a build configuration's extra arguments is not seen by the pack step, which then writes `Content/` to the wrong folder.
-- `PakSet::read` holds one lock while it reads an entry, so parallel readers of different containers wait on each other. Cooked levels stay in memory until they are packed.
+- `PakSet::read` locks the container it reads from, so parallel readers of one container wait on each other. Cooked levels stay in memory until they are packed.
 
 ## Related pages
 
