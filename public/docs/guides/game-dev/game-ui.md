@@ -86,6 +86,8 @@ The widget does not look at your game by itself. Your Blueprint tells it when a 
 
 **Set Number** does the same for a number, such as how full a health bar is. The [racing tutorial](./racing-tutorial) builds a lap counter this way and shows the finished graph.
 
+Every parameter has a **Set** and a **Get** node in the palette of a Blueprint, under **Parameters** and the parameter's name. A two-number parameter, such as a position or a size, reads as a **Vec2**. A margins parameter holds four numbers, such as the padding of a panel. **Set** takes them as **left**, **top**, **right** and **bottom**, and **Get** returns a **Vec4** in the same order. For corner radii and the offsets of a canvas slot, the four numbers are in the order that **Details** lists them.
+
 The texts of a widget can be shown in several languages without changing the widget. See [Translate your game](./translate-your-game).
 
 ## Sliders, check boxes and text inputs
