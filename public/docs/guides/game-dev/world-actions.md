@@ -25,6 +25,16 @@ The questions are about the water at rest and do not include its waves. A water 
 | Set Wind | Blows this water with its own wind, in place of the level's |
 | Follow Level Wind | Gives the water back to the level's wind |
 
+## Making rivers and sizing water
+
+Draw a spline along the river's course with the Spline tool, select it and choose the **Water** tool in the mode
+picker. The banks of the river are shown along the curve. Set its width and depth with the toolbar, or drag the handles
+at its middle, and press **Make River**. The object gets a water volume that draws the river. After moving the
+spline's points, press **Rebuild River**.
+
+With a water volume that has a box (a lake or pool), the same tool shows handles on the box to size it and one on the
+surface to raise or lower the water.
+
 ## Decal
 
 | Node | What it does |
