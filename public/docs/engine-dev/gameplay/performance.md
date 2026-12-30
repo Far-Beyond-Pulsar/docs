@@ -14,7 +14,7 @@ A short guide to reading the numbers: at 60 frames per second a frame may take 1
 ## How to measure
 
 - Profiler MCP tools: `profile_start`, `profile_gpu`, `profile_top_scopes`, `profile_threads`, `profile_frame_times`, `profile_latency`, `profile_query_sql`.
-- `PULSAR_FRAME_STATS=<seconds>` (`pulsar_game::frame_stats`) prints the frame rate, a whole frame and each CPU stage of it (mean and worst), the render graph's CPU and GPU pass times and, every fifth report, wgpu's allocations by name. A second line, `TICK_STATS`, gives the same for the simulation's tick: a tick can stall while the frames stay on time.
+- `PULSAR_FRAME_STATS=<seconds>` (`pulsar_game::frame_stats`) prints the frame rate, a whole frame and each CPU stage of it (mean and worst), the render graph's CPU and GPU pass times and, every fifth report, wgpu's allocations by name. A second line, `TICK_STATS`, gives the same for the simulation's tick: a tick can stall while the frames stay on time. Each report is followed by `PASS_STATS` lines, what the render passes say of themselves.
 - `HELIO_FINISH_BREAKDOWN=1` splits the cost of `CommandEncoder::finish` by pass.
 - `RUST_LOG=pulsar_game::latency=debug` shows the input latency probe.
 - The profiler's `uncap_frame_rate` does nothing to a game; set `window.present_mode` to `immediate` to turn vsync off.
