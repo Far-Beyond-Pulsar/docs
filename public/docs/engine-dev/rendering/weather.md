@@ -246,7 +246,7 @@ The values go smoothly from one cell of the simulation to the next. The clouds d
 
 `rain`, `snow`, `lifts` and `settles` count for each second of the weather. When you add them up over the frames of a game, multiply the seconds of the frame by `runs`. Otherwise a level whose weather goes 100 times as fast gets a hundredth of its rain.
 
-`soaked` and `lies` are the mean of a wide land, about 200 km on Earth. Use them for how a place is when players first come there. From then on, add what falls on that place yourself, from `rain` and `snow`, because a single cloud wets one valley and not the next.
+`soaked` and `lies` are the mean of a wide land, about 200 km on Earth. Use them for how a place is when players first come there. From then on, add what falls on that place yourself, from `rain` and `snow`, because a single cloud wets one valley and not the next. [Loose ground](/docs/engine-dev/gameplay/loose-ground) works this way: its snow lies where it is cold, its mud dries, and its tracks fill up.
 
 The level's wind follows the weather as well, unless the `WindComponent` says otherwise. The sea follows that wind: a storm builds up its waves over hours, and a swell stays when it has passed. [Waves and the wind](/docs/engine-dev/rendering/waves) explains how.
 
@@ -267,9 +267,40 @@ The project setting **Rain and Snow** of the particles says how many drops, and 
 
 To know where rain can fall, the renderer keeps a map of the 64 by 64 metres round the camera. For each square of 25 cm the map has the height of the first thing that something falling straight down meets. The renderer finds it with rays through the scene, so everything that rays meet counts: meshes, terrain and trees, whatever plugin draws them. Each frame asks for a sixteenth of the map, so a door that opens in a roof lets the rain in about a third of a second later. When rain begins, and when the camera is put somewhere else, there is no map of the place yet. For that first quarter of a second nothing falls round the camera, so it never rains in a house.
 
-The haze of the rain and of the snow reads the same map, so a house is clear inside while it pours outside. Your own pass can read it as well. Call `helio_frame_api::shelter::request` while the graph is built, declare the inputs `shelter::FRAME` and `shelter::MAP`, and call `shelter_open` or `shelter_over` in the shader. `shelter::request_while` does the same for a pass that needs the map only in some frames.
+The haze of the rain and of the snow reads the same map, so a house is clear inside while it pours outside.
+
+Wet ground is seen from farther away than drops are, so there is a second, coarser map. It covers 512 by 512 metres with squares of 2 m, and it costs as many rays as the first one. Each map is only made while something reads it.
+
+Your own pass can read them as well. Call `shelter::Level::Near.request` (from `helio_frame_api`) while the graph is built, declare the inputs that `Level::frame` and `Level::map` give, and call `shelter_open` or `shelter_over` in the shader. For both maps, ask for `Level::Far` as well and call `shelter_open_far`, which reads the fine map where there is one. `request_while` does the same for a pass that needs a map only in some frames.
 
 Reflections and other rays that cross the fog do not read the map, so a mirror under a roof can show some haze.
+
+## Wet surfaces and puddles
+
+Rain wets what it reaches: rock, roads, roofs, terrain and meshes. You do not add a component for it. The plugin `pulsar.loose_ground` does it in every level that has a weather, and also under clouds that rain by the setting `rain_mm_per_hour`.
+
+- **A film of water covers the surface within minutes.** Rough material such as stone or earth gets darker, because the water in its pores keeps light in. All of it gets smoother, so it mirrors the sky and the lamps. A wall gets less of it than the ground, and the underside of a bridge gets none.
+- **Puddles fill the hollows of level ground.** What the film cannot hold runs into them, and after about an hour of ordinary rain they are full. While it rains, the drops make rings in them near the camera.
+- **It dries again.** Film and puddles dry as open water does in the same warmth, wind and damp air. On a mild day the film is gone within an hour or two, and the puddles last for half a day.
+- **Puddles freeze.** Below 0 °C a layer of ice grows on them from the top. With 6 degrees of frost and a light wind it grows by about 1 mm an hour, so a full puddle is solid after about seven hours. The ice is white where it holds air, has straight cracks and shows no rings. Above 0 °C it melts at the same speed.
+- **Melting snow fills puddles too**, where the weather has snow on the ground. Such puddles freeze again at night. When you arrive in frost, the puddles that yesterday's thaw left are already ice.
+- **What is under a roof stays dry**, up to 256 m from the camera. Farther away, everything counts as open.
+
+Characters and vehicles notice the water too, in the same puddles that you see. The table shows how much grip a tire keeps there, compared with the same road when it is dry.
+
+| Ground | Grip that is left |
+|---|---|
+| Wet | 70% |
+| In a puddle | 60% |
+| On ice | 12% |
+
+A character walks as usual on wet ground, but it slides on ice. It can only speed up, turn and stop slowly there, so it needs about 8 m to stop from a speed of 4 m/s. To change how much a character slides, set `slides_on_ice` (**Slides On Ice**) of its `CharacterControllerComponent`. With 0 it walks on ice as on any other ground. For a tire with its own values, add surfaces with the names `water` and `ice` to the wheel file.
+
+Snow, mud and sand that lie on the ground are drawn over it and get wet in their own way, as [Loose ground](/docs/engine-dev/gameplay/loose-ground) describes.
+
+The engine does not simulate each puddle. It keeps three amounts for the country round the camera: the film, up to 0.4 mm, the water in the hollows, up to 8 mm, and how much of that water is ice. Where the hollows are comes from a pattern that depends only on the place, so a puddle is in the same place for every player and after a saved game is loaded. When the camera goes to a place more than 5 km away, the amounts begin again with what an hour of the weather there would leave.
+
+Two passes draw it (`Geometry: Wet Ground Mask` and `Geometry: Wet Ground`). They change the colour, the roughness and the direction of the surfaces before the light is computed, so every light and every reflection takes part. In dry weather neither pass runs.
 
 ## Thunderstorms
 
@@ -376,7 +407,7 @@ From high above, the weather of one place says nothing about the rest of the pla
 - The high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons. The latitude where the sun is overhead is a setting of the climate, and the level's sun does not change it.
 - The level has one wind at a time, that of the weather where the game is seen from. The plants on the other side of a planet move in it too.
-- On a graphics card without ray queries nothing answers the rays that look for roofs. It then rains indoors.
+- On a graphics card without ray queries only voxel terrain answers the rays that look for roofs. A house of blocks stays dry inside, but under a roof of meshes it rains and the floor gets wet.
 - Rays go through glass, so rain does too. A glass roof keeps nothing out.
 - Whether rain reaches a place is judged straight up from it. Rain that comes in at a slant does not enter through an open door.
 - The haze of the rain shows also under a roof that is more than 32 m from the camera, and your own fog and mist show under every roof.
@@ -391,6 +422,9 @@ From high above, the weather of one place says nothing about the rest of the pla
 - Every substance that rains makes lightning in the same way as water, and all of it has the same colour. Ash and dust make none.
 - A storm is round and does not split, and none grows out of another. Cold air that flows out from under it does not reach the wind.
 - Falling dust and hail are not drawn, and drops run down no window.
+- Mirrors and the light that bounces between surfaces still see wet ground as dry. Decals stay dry on a wet wall.
+- Feet and wheels make no splash in a puddle, and its ice does not break under them.
+- A tire that drives fast through a puddle does not float on the water. It only has less grip, at every speed.
 
 ## Related pages
 

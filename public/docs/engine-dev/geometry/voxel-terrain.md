@@ -15,7 +15,7 @@ The first menu of the level toolbar has two tool modes for voxels. **Terrain** c
 
 1. Choose **Terrain** and click one of the eight ready-made worlds. The editor adds the ground with its sky, sun, haze, plants, wind and look, and moves the camera over it. One undo takes all of it back.
 2. If the panel shows **Add Ground Textures**, click it to download the textures of the ready-made worlds. Until then the ground has plain colours.
-3. To put a second planet in the sky of the first, use **Add a Planet**. It has its own ground, gravity and air. **Add Asteroids** adds a field of 500 rocks that can be dug.
+3. To put a second planet in the sky of the first, use **Add a Planet**. It has its own ground, gravity and air. **Add Asteroids** adds a field of 500 rocks that can be dug. Its rocks are made of blocks. To round them, select the field and set **Blocks or smooth** to `Smooth`.
 
 The ready-made Earth has an ocean, if the project has the plugin for water. An Earth that you add as a second planet has only its ground, gravity and air.
 
@@ -38,14 +38,32 @@ A level has one sky, sun and wind. A new world from step 1 therefore replaces th
 | Features | What grows and lies on the ground, such as trees, bushes, boulders and arches |
 | Environment | The planet's gravity and how far it reaches, and its air |
 | Materials | The terrain's own materials, the shapes of its blocks and how strong the colours vary |
+| Dunes | How fast storms move the dunes, and how far they have come |
 | Editing | Whether the ground can be dug |
 | Falling | Whether loose pieces fall, how large they may be and how long they stay |
 
-The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same edits. Smooth ground is drawn and walked on as a rounded surface.
+The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same edits. Smooth ground is drawn and walked on as a rounded surface. A piece that breaks off smooth ground is smooth too.
 
 ### The layers of the ground
 
-The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters and rivers. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
+The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters, rivers and dunes. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
+
+### Dunes
+
+The **Dunes** layer heaps sand or snow into **dunes**: hills with a long gentle side that faces the wind and a steep side behind a sharp crest. They are part of the ground, so they can be climbed, dug and seen from far away. They lie on gentle and dry ground, in regions whose size and share of the land you set. The layer also sets how high they are, how far apart they stand and which way the wind blows over them. The ready-made desert, ice and Earth worlds have dunes. A world that was made before this layer existed keeps its own list of layers, so add the layer to it if you want dunes there.
+
+While the game runs, wind moves the dunes. The wind comes from the weather at the player, or from the wind of the level. The table shows what it does.
+
+| Wind and ground | What happens |
+|---|---|
+| Less than 6 m/s | Nothing moves |
+| 20 m/s, a storm | The dunes move by **Dune speed**, 2 metres a minute unless you change it |
+| Stronger still | They move much faster |
+| Across the dunes | Nothing moves |
+| Against the dunes | They move back |
+| Wet sand | It stays where it is until it has dried |
+
+The dunes move only where a player is among them. The level keeps how far they have come, and in a multiplayer game the server moves them for everyone. To lay them somewhere else by hand, change **Dunes moved**. Set **Dune speed** to 0 to keep them still.
 
 ### What grows on the ground
 
@@ -187,6 +205,8 @@ The design is written down beside the code. Start with [the renderer's README](h
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
 - A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
 - A wood in the distance shows its grown trees only, so it has slightly more leaves up close, where the young trees are drawn too.
-- Smooth worlds have no block shapes, and asteroids are always made of blocks.
+- All dunes of a world move together and lie across one wind direction. Objects and plants that you placed on a dune stay where they are when it moves on, and a hole that was dug stays a hole.
+- Smooth worlds have no block shapes, such as slabs and stairs.
+- The first time something comes near a very large asteroid, physics has to prepare its surface. For a smooth one that is 256 voxels across, this can take a few tenths of a second. Smaller asteroids take much less, because the cost follows the area of the surface.
 - A level has one sun direction, so the sun is overhead at only one place of a planet.
 - The Forward pipeline does not draw voxel terrain.
