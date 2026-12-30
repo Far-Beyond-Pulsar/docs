@@ -74,6 +74,8 @@ requires = [                      # contracts it uses: never another plugin's id
 
 A project lists what it turns on or off in its `Pulsar.toml`, for example `[plugins] "pulsar.fog" = false`. The function `pulsar_plugins::resolve` combines that list with the descriptors to produce the set of enabled plugins (see [Contracts](#contracts)), and `activate_project` makes it the set used by the running process.
 
+A mistake in `Pulsar.toml` makes the whole file unreadable, and with it the list. Without the list, a plugin that the project turned off would come on, and could change the level or the project's files. The editor therefore reads what it still can, line by line (`pulsar_plugins::UnreadableList`). A plugin follows its own line if that line is still clear. It stays off if the file names it in any other way, and follows its default if the file does not name it. If the file cannot be read at all, every plugin stays off. The Problems panel shows the line with the mistake, and a build stops with the same message.
+
 Every registration names the plugin it came from, which is called its **origin**, using `pulsar_plugins::origin!()` (the submitting package). Registries are read with `pulsar_plugins::registered::<T>()`, which skips any registration whose origin is the root crate of a disabled plugin. A disabled plugin is therefore absent: its classes, features, settings and editors are not registered.
 
 ### What a dedicated server leaves out

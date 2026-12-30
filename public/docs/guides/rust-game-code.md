@@ -311,7 +311,8 @@ pub struct Rotator { /* .. */ }
 ```
 
 Keep `renamed_from` from then on. If you rename the class again, `renamed_from`
-still holds the first name.
+still holds the first name. Do not give the first name to another class: placed
+objects could not tell the two apart.
 
 ## 9. Using crates from crates.io
 
@@ -357,6 +358,7 @@ The table below lists common symptoms and their likely causes.
 |---|---|
 | the class is not in `.pulsar/build/classes` | the game has not been built since you added it |
 | `no method named get_mut` or a missing type | a missing `use pulsar::scene::..` |
+| `two Rust classes have the same name` | two files each have a class with that name; the game does not start until you rename one |
 | a warning about a module name | the file or folder name is not a Rust identifier |
 | your edit to a generated file vanished | generated files are rewritten; edit `src/` only |
 
