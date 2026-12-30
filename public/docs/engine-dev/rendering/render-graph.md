@@ -241,8 +241,6 @@ A pass that forgets the factor looks right until the exposure changes, and then 
 
 The rule covers `SCENE_COLOR`, the glare texture and every texture between the lighting and post-processing. All other light stays in the units of the scene: emission in the G-buffer, reflections, light probes, fog and anything that a pass keeps for a later frame. A pass that does keep a copy of the scene colour must multiply it by the new pre-exposure and divide it by the old one when the two differ.
 
-The pre-exposure is held at 1 at present, because TSR does not yet rescale its history. The functions then return the light unchanged.
-
 ## Rules for code that builds graphs
 
 - A graph builder returns a **locked** graph (`graph.lock(w, h)`); `compile` locks it.
