@@ -2,7 +2,7 @@
 title: "NPCs (pulsar.npcs)"
 description: "This page explains how computer-controlled characters are built from behavior trees, a navigation mesh and senses, and what they cost to run."
 order: 6
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A **non-player character** (NPC) is a character that the computer plays. To behave convincingly it must decide what to do, find a way to where it wants to go, and notice what is around it. This page explains how the `pulsar.npcs` plugin provides these things: behavior trees and tasks for decisions, a navigation mesh for movement, and senses for perception. It covers the components an author uses, how the runtime works, the file formats, the editors, performance at large scale and what is still missing.
@@ -580,5 +580,5 @@ The following decisions were made on 2026-12-22.
 
 - A task graph's live wires are not shown while its task runs. Watching a game on another device is not possible, since the connection works only on this machine.
 - Class macros are not offered inside task graphs.
-- A collider that names a mesh file is not ground (physics does not simulate it either); Problems names it.
+- A collider whose mesh file cannot be read is not ground; Problems names it.
 - The editor's text comes in seven languages, whereas other plugins ship 16.
