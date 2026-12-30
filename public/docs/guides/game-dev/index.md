@@ -41,6 +41,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Project settings](./project-settings): choose what the game starts with
 - [Upscaling and frame rate](./upscaling): make it run faster
 - [Build and package your game](./build-and-package): make something that others can run
+- [Upgrading your project](./upgrading): move to another version of Pulsar safely
 
 ## Driving and physics
 

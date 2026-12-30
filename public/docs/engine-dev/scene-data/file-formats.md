@@ -1,0 +1,66 @@
+---
+title: "File format versions"
+description: "How the files of a project are versioned, how older ones are migrated and what stops a newer one from being overwritten."
+order: 9
+lastUpdated: "2026-12-30"
+---
+
+The files of a project outlive the engine version that wrote them. This page explains how those files carry a version, how the engine reads an older one and why it refuses a newer one. Read it before you change what any project file holds. What game makers are told is on the [Upgrading your project](/docs/guides/game-dev/upgrading) page.
+
+## The three rules
+
+A reader that meets a file it does not fully know can lose data without a word. It skips the fields it does not know, or falls back to defaults, and the next save writes the loss to disk. Three rules prevent that.
+
+1. **Every file format has a version number.** A file without the number is version 1.
+2. **An older file is migrated while it is read.** A **migration** turns the old shape into the one the engine uses. It changes the data in memory, and the file changes at the next save.
+3. **A newer file is refused.** The engine does not read past a higher number, and does not write over it.
+
+## When to raise a version
+
+Raise the version when an older engine would lose or misread something in a file that the newer one writes. A new field counts, unless the reader of that format keeps fields it does not know.
+
+To raise a version, do these steps in the same change.
+
+1. Raise the number the writer writes and the highest number the reader accepts.
+2. Write the migration from the previous shape.
+3. Add a test that reads a file of the previous shape, written out in the test as text.
+4. Keep every earlier migration.
+
+## Refuse a newer file
+
+`engine_fs::format_version` has the check. A reader calls `check_json` on the bytes before it parses them, because a newer shape may fail to parse with no reason why. A writer calls `check_replaced_json` on the file it is about to replace. The writer needs its own check where the reader falls back to defaults, as the import database and the build configurations do.
+
+```rust
+use engine_fs::format_version::{check_json, check_replaced_json};
+
+// Reading.
+check_json(&path, &bytes, "version", VERSION.into())?;
+// Writing.
+check_replaced_json(&path, "version", VERSION.into())?;
+```
+
+A level's version is `"<major>.<minor>"` and has its own check, `pulsar_scene_model::level_version::check_level_version`. To raise it, change the accepted versions there and the version that the writers put into the file.
+
+## Formats of the engine repository
+
+The table lists the files whose checks are in the engine repository. Plugins check their own formats.
+
+| File | Number | Older files | A newer file |
+|---|---|---|---|
+| Level (`.level`) | `version`, `2.2` | 1.x to 2.1 are migrated: parented transforms, classes and component records | Is not opened |
+| `prefab.json` | `prefab_version`, 1 | Component records and slot ids are migrated | Is not read and not saved over |
+| `*.trait.json` | `schemaVersion`, 1 | Legacy keys are renamed | Is not saved over |
+| `.pulsar/import_db.json` | `version`, 1 | Legacy import options are folded in | Reads as empty and is not saved over |
+| `.pulsar/import_presets.json` | `version`, 1 | No older shape exists | Is not changed |
+| `.pulsar/asset_ids.json` | `version`, 1 | No older shape exists | Is an error |
+| `.pulsar/texture_groups.json` | `version`, 1 | No older shape exists | Is not applied and not saved over |
+| `.pulsar/build_configurations.toml` | `version`, 1 | No older shape exists | Defaults are used and the file is kept |
+| `.pulsar/multiplayer_settings.toml` | `version`, 1 | No older shape exists | Defaults are used and the file is kept |
+
+## Known limits
+
+- A newer `.widget` or `.physmat` file opens with a note or a warning, and keeps the fields that the engine does not know.
+- `.meshinstances` files of an older version are not migrated. You must import the source again.
+- A newer `prefab.json` that appears while its class is open in the Blueprint editor is not protected. The editor writes that file without the check.
+- `Pulsar/project.json`, `Pulsar/scripting.json` and `class.json` have no version number.
+- The formats of the plugins were surveyed by reading their code, and the survey did not cover every file.
