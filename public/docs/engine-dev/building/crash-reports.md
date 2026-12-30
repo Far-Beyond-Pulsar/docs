@@ -69,17 +69,17 @@ The log also holds what the game's scripts print and the address of a server tha
 
 ## Read a report
 
-To turn offsets into function names, you need the debug symbols of the exact build that crashed. On Windows they are in a `.pdb` file, which a build puts beside the program that Cargo made, at `target/release/<project>_game.pdb`. The package does not include this file, and the next build overwrites it. Keep a copy for every version that you release.
+To turn offsets into function names, you need the debug symbols of the exact build that crashed. On Windows they are in a `.pdb` file, which a build puts beside the program that Cargo made, at `target/release/<project>_game.pdb`. The package does not include this file, and the next build overwrites it. For every version that you release, keep a copy of the `.pdb` file and of the `.exe` file next to it, together in one folder.
 
 A Shipping build makes the `.pdb` file too. On Linux and macOS the symbols are inside the program, and a Shipping build removes them, so its offsets cannot be read. A Release build keeps them.
 
-The tool `llvm-symbolizer`, which is part of LLVM, answers with a function name for each offset. This command asks about one offset of a Windows game:
+The tool `llvm-symbolizer`, which is part of LLVM, answers with a function name for each offset. It takes the `.exe` file and finds the `.pdb` file beside it. This command asks about one offset of a Windows game:
 
 ```
-llvm-symbolizer --obj=star_fall_game.pdb --relative-address 0x1a2b3c
+llvm-symbolizer --obj=star_fall_game.exe --relative-address 0x1a2b3c
 ```
 
-For a Linux game, name the program itself in place of the `.pdb` file. The offsets are ready to use: the engine has already moved each one from the return address to the call.
+The same command reads a Linux program. The offsets are ready to use: the engine has already moved each one from the return address to the call.
 
 ## Known limits
 

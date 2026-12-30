@@ -117,7 +117,7 @@ To say where players should send a report:
 
 The same page has switches that turn off the log, the reports and the message.
 
-A report says where in the program the crash happened, as numbers. Only the symbols of the same build turn the numbers into names. After each build that you share, copy `target/release/<project>_game.pdb` to a safe place, because the next build replaces it. [Logs and crash reports of released games](/docs/engine-dev/building/crash-reports) explains how to read a report.
+A report says where in the program the crash happened, as numbers. Only the symbols of the same build turn the numbers into names. After each build that you share, copy `<project>_game.exe` and `<project>_game.pdb` from `target/release/` to a safe place, because the next build replaces it. [Logs and crash reports of released games](/docs/engine-dev/building/crash-reports) explains how to read a report.
 
 The files leave out the name of the player's own folder. They do hold what your scripts print, so do not print anything private about a player.
 
