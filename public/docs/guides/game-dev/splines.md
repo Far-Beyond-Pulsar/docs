@@ -47,6 +47,17 @@ A **SplineComponent** has functions that answer questions about its path. Distan
 
 A distance past the end of an open path gives the end. On a closed loop it goes round again.
 
+## Build a wall or a road along it
+
+The Geometry tool can make level geometry from a spline. A wall, a kerb or a road then follows the curve without you shaping it by hand.
+
+1. Select the object with the spline.
+2. Choose the **Geometry** tool.
+3. Set **Sweep width** and **Height**. A road is wide and low, a wall is narrow and tall.
+4. Click **Sweep along spline**.
+
+The result is an ordinary shape that you can edit and give materials. It does not change when you change the spline. To follow a new curve, delete it and sweep again.
+
 ## Limits
 
-The engine cannot yet bend a mesh along a spline, build a road from one or scatter objects along one.
+The engine cannot yet bend a model along a spline or scatter objects along one.
