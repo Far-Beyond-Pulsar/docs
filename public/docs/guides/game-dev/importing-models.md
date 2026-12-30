@@ -12,7 +12,7 @@ A model file from a 3D tool has to be turned into engine assets before you can u
 
 ## 1. Add the files to the project
 
-A glTF model can keep its data in separate files. Copy the model, with its `.bin` and textures, into your project, for example into `assets/models`. The editor notices the file and offers to import it.
+A glTF model can keep its data in separate files. Copy the model, with its `.bin` and textures, into your project, for example into `assets/models`. The editor notices the file and offers to import it. Keep the `.bin` files in the folder of the model or in a folder inside it, because the editor does not read them from anywhere else.
 
 ![The import notification](/docs/assets/importing-models/01-import-toast.png)
 
@@ -51,6 +51,16 @@ Open **Files** and go to the folder. You see the `.mesh` and `.material` files n
 ![The imported assets](/docs/assets/importing-models/04-files-models.png)
 
 The screenshot also shows a second copy of the model, `crate_small`, which was imported separately.
+
+### If something is missing
+
+A model can name a texture that is not there, or use a kind of surface that the engine does not have. The import then still finishes, and the result shows a warning sign with a list of what is missing. Rest the pointer on the line to read the whole list.
+
+Put the missing texture beside the model, or in a folder named `textures` there, and import the model again.
+
+## Change the model and import it again
+
+When you save a new version of the source file, right-click it in Files and reimport it. The materials that you assigned stay on their parts. The engine finds each one by the **name** of the material in the modelling program, so you can add materials there or change their order. If you rename a material, the engine takes it for a new one, and you assign its material asset again.
 
 ## 4. Place it in the level
 

@@ -2,7 +2,7 @@
 title: "Settings"
 description: "This page explains how settings are declared, stored, shown in the settings windows and read by code, and lists the engine's texture and plant settings."
 order: 8
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A setting is a value that a person can change to alter how the editor or a game behaves. Pulsar keeps all settings in one database and builds its settings windows from their declarations, so that adding a setting does not require writing any interface code. This page explains who may declare settings and where they are saved, how to declare and read them, how the two settings windows work, and what the larger groups of settings do.
@@ -177,6 +177,8 @@ The editor state of a text, number or color control is kept per setting (namespa
 
 The packager ships `<project>/.pulsar/project/*.toml` (`pulsar_content::ENGINE_SETTINGS_DIR`), and a game loads these files in `pulsar_game::standalone::prepare_engine`. Project Settings therefore apply to the game exactly as they do in the editor. Values in the `editor` and `plugin` namespaces are not shipped, so a setting that a game reads must be a `project` setting.
 
+A `project` setting that only concerns the developer, such as a folder on their machine or the account they upload builds with, carries the tag `pulsar_settings::project::TAG_NOT_SHIPPED`. The packager leaves its value out of the files it ships.
+
 When a `project` setting is of type `FieldType::PathSelector { directory: false }`, the file it names ships too (physics' `collision_layers` is an example). It is cooked in the same way as a level's assets, with a warning if there is no such file (`pulsar_package`, `saved_settings`).
 
 Before it cooks, the packaging step saves the project (`ProjectSettings::save_changed`, in `ui_build::runner::pack`). Settings that were edited but not yet saved therefore still reach the game, and a build in which nothing changed writes nothing.
@@ -194,20 +196,33 @@ Both offer the graphics backend, GPU preference, hardware ray queries, static BL
 
 When Hardware Ray Queries differs between the two, the editor and a build do not look alike. Without it, no ray meets a mesh, so sky light passes through walls and interiors come out brighter. The Problems panel lists the difference (`ui_core/src/app/findings/device.rs`).
 
+A computer may not offer the graphics backend that is set, for example Direct3D 12 on Linux or a project's choice on a player's computer. `DevicePolicy::choose_backends` then answers what Automatic would give, and names the missing backend. A game writes this to its log. The editor also lists it in the Problems panel, because the setting no longer describes what is drawn.
+
+### When no graphics card can be used
+
+A card can also lack a feature that the renderer needs, or there may be no card at all. Then no window can open, so the editor and a game show a message of the system's own instead, and end. The message says what to do, such as installing the newest driver (`render_runtimes::no_gpu_advice`), and names the reason, such as the card, its driver and the features it lacks.
+
+| Program | Where the reason comes from | Who shows the message |
+|---|---|---|
+| The editor | `gpui::Application::gpu_error`, which `engine::startup` asks before it runs the application | The dialogue helper, or the system's message box |
+| A packaged game | `GpuError` in `pulsar_game::windowed_app::gpu` | A second copy of the game, through `pulsar_crash::tell` ([crash reports](/docs/engine-dev/building/crash-reports)) |
+
 ## The startup compatibility notice
 
 The editor may show a notice about known compatibility issues when it starts. The setting `editor.compatibility.dismissed_issues` (a comma-separated list of issue IDs, on the Startup page) is what the notice's "Don't show this again" option writes. An issue from `ui_loading_screen/data/known_issues.json` that is listed there no longer opens the notice, while any other still does. A scripted run can skip the notice without saved settings by using `--skip-compatibility-notice` or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`; the matched issues are then logged.
 
 ## The Game page
 
-The first page of the Project Settings window, **Game**, is different from the others. It edits four keys of the project file `Pulsar/project.json`, which the game reads, rather than the settings database.
+The first page of the Project Settings window, **Game**, is different from the others. It edits five keys of the project file `Pulsar/project.json`, which the game reads, rather than the settings database.
 
 - **Default Level** (`startup_level`). When the key is absent, the page shows the level that would load, marked "(default)". Choosing None writes `""`, meaning no level, and reset removes the key.
 - **Game Instance** (`game_instance`, a class folder). Choosing None, or reset, removes the key.
+- **Loading Screen** (`loading_screen`). Whether levels load behind a [loading screen](/docs/engine-dev/scene-data/level-loading#the-loading-screen). It is on when the key is absent, and turning it off writes `false`.
 - **Included Levels** (`levels`, a list of paths). The levels that the game ships besides the default level. The packager cooks only these.
 - **Ship Only Used Package Files** (`only_used_package_files`). Whether a packaged game leaves out the files of [packages](/docs/engine-dev/foundations/packages) that it does not use.
+- **Always Include** (`always_include`, a list of paths and patterns). Files that the game ships although nothing the packager can read names them. [What a build includes](/docs/engine-dev/building/cook-reference-graph) has the rules.
 
-The first three use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
+Default Level, Game Instance and Included Levels use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
 
 ## Viewport settings
 
@@ -261,7 +276,7 @@ These settings belong to the engine. They appear on the pages Textures, Asset Lo
 | Key | Default | Range | Reader | Applies |
 |---|---|---|---|---|
 | `texture_vram_budget_mb` | 3072 | 0 to 65536 (0 = none) | `texture_detail::rebalance` (bias), `texture_report`, eviction pressure | Live, within a frame (`apply_budget_change`; no publish needed) |
-| `asset_bind_budget_ms`, `asset_bind_max_per_frame` | 2, 8 | 0 to 50, 0 to 1024 (0 = none) | `texture_assets::frame_budget` (reconcile), `engine_backend::scene::frame_asset_budget` | Live (see [Not yet cached](#not-yet-cached)) |
+| `asset_bind_budget_ms`, `asset_bind_max_per_frame` | 2, 8 | 0 to 50, 0 to 1024 (0 = none) | `texture_assets::frame_budget` (reconcile), `engine_backend::scene::frame_asset_budget` | Live |
 | `texture_upload_budget_kb`, `texture_upload_budget_ms` | 4096, 1 | 0 to 262144, 0 to 50 | Reconcile's upload backlog limit, `engine_backend::scene::frame_upload_budget` | Live |
 | `load_budget_mb` | 0 (a sixteenth of the machine's memory, from 256 MB to 4 GB) | | `engine_backend::scene::load_budget`, SceneDB's `set_load_budget` | Live |
 | `cpu_cache_mb`, `derived_cache_mb` | 1024, 32768 | | SceneDB's residency cache, `engine_backend::scene::helio_bridge::install_derived_cache` | On load |
@@ -489,10 +504,6 @@ The meaning and cost of each setting are given in its description in the source,
 The bake options form part of an impostor atlas's identity, so changing one bakes every atlas again. `near_pixel_error` and `plane_cards_double_sided` are not registered, because nothing implements them.
 
 ## Limits and tests
-
-### Not yet cached
-
-`engine_backend::scene::frame_asset_budget` and `frame_upload_budget` (in `scene/mod.rs`) read their four keys from the database with `global_config().get` on every frame that has asset work. They are correct and live, but they cost a database read per frame. Replacing the reads with `helio_component::texture_policy::current()`, which returns an `Arc` without reading the database, is a change of about four lines that has not yet been made.
 
 ### The old settings file
 

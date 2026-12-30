@@ -77,7 +77,7 @@ If the build fails, the status says **Failed** and the log says why.
 
 ## 3. Run
 
-The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a loading screen.
+The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a message about it. Then it loads the first level behind a progress bar.
 
 ![The game loading](/docs/assets/build-and-package/07-game-loading.png)
 
@@ -96,6 +96,8 @@ target/release/package/<project>_entry/
 The folder holds the `.exe`, the DLLs that it needs and a `Content` folder with your packed assets. A DLL is a library file that the program loads when it runs. If a plugin of your project brings files from another company, those files and a `Licenses` folder are there too. Share the whole folder, because the `.exe` does not work without the rest. A small test project came to about 156 MB.
 
 The build packs only the default level and the levels under **Included Levels**. A level that is not listed is missing from the game. See [Project settings](./project-settings).
+
+If a picture, sound or other file works in the editor but not in the finished game, read the warnings of the build first. A file that a script finds by a name it puts together has no warning, because the build cannot see it. Add such files to **Always Include** in the project settings.
 
 ## 5. Prepare for crash reports
 
