@@ -51,6 +51,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Graphics options menu](./graphics-options): let players choose window and quality
 - [Build and package your game](./build-and-package): make something that others can run
 - [Steam](./steam): achievements, the overlay and cloud saves
+- [Upgrading your project](./upgrading): move to another version of Pulsar safely
 
 ## Driving and physics
 
