@@ -2,7 +2,7 @@
 title: "Multiplayer in a game"
 description: "How a networked Pulsar game works, from replication and prediction to dedicated servers, zones, browsers and voice chat."
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page explains how a networked game built with Pulsar works: who decides what happens, what information is sent, how players join, how a dedicated server runs and what has been measured. Read it if you are making a multiplayer game or working on the networking code. Measurements at large scale are in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). Several people working together in one *editor* session is a different feature, described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
@@ -540,15 +540,42 @@ Not built: every other gateway receives every packet that is spoken, even one wi
 
 ## Logs: what a component keeps that only grows
 
-Some data only grows, such as the edits made to a voxel terrain, and there are too many to send again as a property every time one is added. For this, a component's crate registers a **log** (`pulsar_class::replication::ReplicatedLogRegistration`). Its `news` function hands over what has not been sent yet, as pieces of at most 48 KB, and `hear` takes a piece in on a player's machine. The crate defines what a piece contains.
+Some data only grows, such as the edits made to a voxel terrain, and there are too many to send again as a property every time one is added. For this, a component's crate registers a **log** (`pulsar_class::replication::ReplicatedLogRegistration`). The networking code carries the log to every server and player, and does not know what is in it.
 
-On the server, `capture` asks every log at each send (`net/logs.rs`), and a log with nothing new costs one comparison. The network thread keeps the encoded pieces for the level and how many each player has been sent, so that a late joiner receives the same sequence from the start. It sends them on the bulk channel, with at most 512 KB in flight to a player at once.
+A log consists of **entries**. Each entry has an **author**, which is one run of one server, and the entries of an author are numbered 1, 2, 3 and so on. A copy of the log always has the first so many entries of each author. These counts are called its **heads** (`Heads`). Comparing the heads of two copies shows exactly what each one lacks, however long they were apart. The component's crate provides these functions:
+
+- **`each`** lists the components in the world that have a log.
+- **`base`** identifies what the log was before anyone wrote to it, which is what the level brought. Copies with a different base do not exchange entries.
+- **`heads`** returns the counts. It is asked every tick, so it must cost almost nothing.
+- **`since`** hands over what a copy with given heads lacks, in pieces of at most 48 KB.
+- **`hear`** takes in entries that others wrote. All entries of one call are one change.
+- **`digest`** returns a number for what the log amounts to. Copies with the same base and heads must have the same digest, and a difference between two servers is logged as an error.
+
+The crate also decides in which order the entries of several authors take effect. That order must be the same on every copy, whatever arrived first.
+
+### From a server to its players
+
+On the server, `capture` compares the heads of every log at each send (`net/logs.rs`). The network thread keeps the encoded pieces for the level and how many each player has been sent, so that a late joiner receives the same sequence from the start. It sends them on the bulk channel, with at most 512 KB in flight to a player at once.
 
 On the client, each piece names its object by stable id, the class and which instance of it is meant, and the level by the tick at which it started. A piece waits until its object exists, and one from an earlier level is dropped. Everyone in the level receives the whole log, wherever they are.
 
-A piece of terrain log (`journal/pieces.rs` in `helio_voxel_data`) says how many edits it follows and gives their hash, so that a level that differs from the server's is noticed, and an undo is a piece that continues from an earlier point. Edits in the level's own edit file are not sent, because players already have it.
+When a server loads an older save while players stay in the level, the log loses entries that the players have. The server then starts the log again for them. Their copies keep what they show until all of the older log has arrived, and change to it in one step.
 
-Not built: logs with zones (a server running a single zone sends none and says so once), prediction of a player's own edit and keeping only what is near a player.
+### Between the servers of a world in zones
+
+In a world with [several servers](#how-zones-work), every server has a copy of every log, and each can write to it at any time. The rules are in `logs/rules.rs`, which knows nothing of networks or worlds:
+
+- A server tells all others at once what it wrote itself.
+- It also tells its heads to each server that it meets, and to all of them at most once a second while they change.
+- A server that lacks entries asks one server that has them. If no answer comes for 5 seconds, it asks another one if it can. A server that was away therefore receives what it missed once, and not from everyone.
+
+A gateway keeps a copy of each log as well, and tells its players from that copy. Players therefore keep receiving the whole log when a zone's server is away. A gateway never writes to a log.
+
+### The log of a voxel terrain
+
+The edits of a voxel terrain are a log (`journal/entries.rs` in `helio_voxel_data`). Each edit has a name made of an order number and its author, and a new edit gets a higher order number than all edits that its server knows of. All copies sort the edits by name. An edit that arrives late is put in its place among the others, so every copy ends with the same ground. Edits in the level's own edit file are not sent, because players already have it.
+
+Not built: logs of asteroid fields in a world in zones, prediction of a player's own edit and keeping only what is near a player.
 
 ## States: what a plugin simulates for the whole level
 
@@ -562,7 +589,7 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
-The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, as with logs, and telling a player only about what is near is not built either.
+The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
 
 ## Shared states: what is the same in every zone
 
