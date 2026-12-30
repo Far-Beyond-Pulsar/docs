@@ -708,7 +708,7 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 - **The plugin decides how much to send.** `news` is asked at every send and knows best what is worth the bytes. The fluid system says what is new or at rest at once, and sends what keeps moving within 64 KB a second.
 - **On the client**, data that no plugin has taken yet, because the level has only just loaded, waits, keeping the newest version of each key.
 
-The engine tells the match this way too, as the state `game.match` (`pulsar_game/src/scripting/match_state.rs`), for which clients have no game mode to mirror.
+The engine tells the match this way too, as the state `game.match` (`pulsar_game/src/scripting/driver/match_state.rs`), for which clients have no game mode to mirror.
 
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
