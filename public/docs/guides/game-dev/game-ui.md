@@ -1,10 +1,10 @@
 ---
 title: "Game UI and HUD Widgets"
-description: "Design a widget, give it a parameter and show it on screen"
+description: "Design a widget, show it on screen and make menus with buttons, sliders, check boxes and text inputs"
 category: "game-dev"
 position: 22
 icon: "LayoutDashboard"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Game UI and HUD widgets
@@ -86,7 +86,111 @@ The widget does not look at your game by itself. Your Blueprint tells it when a 
 
 **Set Number** does the same for a number, such as how full a health bar is. The [racing tutorial](./racing-tutorial) builds a lap counter this way and shows the finished graph.
 
+The texts of a widget can be shown in several languages without changing the widget. See [Translate your game](./translate-your-game).
+
+## Sliders, check boxes and text inputs
+
+An options menu needs parts that hold a value, such as the volume or the name of the player. Three parts in the Palette do this. This page calls them **controls**.
+
+| Control | What the player does | Its value |
+|---|---|---|
+| **Slider** | Drags the handle, or clicks where it should go | A number between **Minimum** and **Maximum** |
+| **Check Box** | Clicks it | Ticked or not |
+| **Text Input** | Clicks it and types | Text |
+
+A slider moves smoothly by default. To make it stop at round values, set its **Step** in **Details**. With a step of `5`, a slider from 0 to 100 stops at 0, 5, 10 and so on. To limit how much a player can type, set **Longest text** on the text input. The value `0` means no limit.
+
+A text input supports the usual editing: selecting with the mouse or with Shift, moving by words, and copying, cutting and pasting. A text input with **Password** ticked shows dots, and its text cannot be copied.
+
+### React to a change
+
+Each control has its own events in the palette of a Blueprint, under the WidgetComponent. The name of the control comes first, for example **Volume Changed**.
+
+| Event | When it runs | What it carries |
+|---|---|---|
+| **Changed** | Each time the player changes the value: all along a drag, and at each character | The new value |
+| **Committed** | Once, when the player is done: lets go of the slider, presses Enter in the text input, or leaves it after a change | The value |
+
+Use **Changed** for something the player should hear or see at once, such as the volume. Use **Committed** for work that should not run many times, such as saving a file. A check box has only **Changed**, because a tick is a single step.
+
+If you set an **Action** on a control, the WidgetComponent also raises **On Action** when a slider or text input is committed and when a check box changes, as it does for a clicked button.
+
+### Read and set the value
+
+The same palette group has a **Set** and a **Get** node for each control. Use **Set** when the menu opens, to show the options that the player has now. It raises no event, so your Blueprint does not react to its own change.
+
+You can also link the value of a control to a [parameter](#3-add-a-parameter): **Value** of a slider, **Checked** of a check box or **Text** of a text input. The control then sets the parameter, and everything else that the parameter drives follows. For example, a number parameter linked to both a slider and a progress bar makes the bar follow the slider.
+
+### From Rust
+
+A Rust class calls the same functions on the WidgetComponent, with the name of the control as it is in the **Hierarchy**. The class below shows the volume it knows when the game starts, and then reads the slider each frame. See [Writing game code in Rust](../rust-game-code) for how a class is made.
+
+```rust
+use crate::plugins::WidgetComponent;
+use pulsar::prelude::*;
+
+#[pulsar::class(requires(WidgetComponent))]
+pub struct OptionsMenu {
+    #[property]
+    pub volume: f64,
+}
+
+impl Class for OptionsMenu {
+    fn begin_play(&mut self, cx: &mut Cx) {
+        let Some(menu) = cx.component::<WidgetComponent>() else {
+            return;
+        };
+        let _ = WidgetComponent::set_slider_value(cx.world, menu, "Volume".into(), self.volume);
+    }
+
+    fn tick(&mut self, cx: &mut Cx, _delta_seconds: f32) {
+        let Some(menu) = cx.component::<WidgetComponent>() else {
+            return;
+        };
+        if let Some(widget) = cx.world.get::<WidgetComponent>(menu) {
+            self.volume = widget.get_slider_value("Volume".into());
+        }
+    }
+}
+```
+
+The functions for the other controls are `set_checked` and `is_checked` for a check box, and `set_input_text` and `get_input_text` for a text input. A value that you set before the widget has loaded is kept until it has.
+
+## Menus with a keyboard or gamepad
+
+A player without a mouse needs to see which button or control is chosen and to move between them. The **focus** is that choice. At most one button or control has it at a time, and a ring is drawn around it.
+
+To make a menu work with a keyboard or gamepad:
+
+1. In the widget editor, select the button or control that the menu starts on. In **Details**, tick **Navigation > Focused first**.
+2. In your Blueprint, call **Set Input Mode** with `UI` when the menu opens, and with `Game` when it closes. In `UI` mode the game does not read the controls, so moving through the menu does not also move your character.
+3. Handle each button's **Clicked** event. A mouse click and a press of the focused button raise the same event.
+
+| Keyboard | Gamepad | What it does |
+|---|---|---|
+| Arrow keys | D-pad or left stick | Moves to the nearest button or control in that direction |
+| Left and right arrow keys, on a slider | D-pad or left stick, left and right | Moves the slider by its **Step**, or by a twentieth of its range without one |
+| Tab and Shift+Tab | | Moves to the next or previous button or control |
+| Enter or Space | Bottom face button | Presses the focused button, or ticks the focused check box |
+| Escape | Right face button | Raises **On Back** on the widget |
+
+A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it.
+
+**On Back** is where you close a menu or return to the one before it.
+
+The engine picks the nearest button or control for each direction. To choose yourself, set **Up**, **Down**, **Left** or **Right** under **Details > Navigation** to the name of a button or control. The value `stop` keeps the focus where it is, and `wrap` goes round to the far side. To change how the focus looks, set **Style > Focused** and the **Focus ring** colour and width. Choose **Focused** in the designer toolbar to preview them.
+
+A script can also move the focus. **Set Focus** takes the name of a button or control, and an empty name means the first one. **Clear Focus** removes the focus, and **Get Focus** returns the name of what has it. Outside `UI` mode nothing takes the focus unless a script sets it or the player clicks a text input.
+
+Gamepads are read by the input plugin. A project without that plugin has keyboard navigation only.
+
 ## Known limits
 
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
-- Buttons, sliders, world-space widgets and screen anchoring of the component are not covered here.
+- A **Combo Box** and a **Scroll Box** do not respond to the player.
+- The value of a control that is not linked to a parameter is not saved with the level, and it is lost when the object is removed.
+- There is no on-screen keyboard, so a player with only a gamepad cannot type.
+- Text that needs an input method editor (IME), such as Chinese or Japanese, cannot be typed into a text input.
+- Copy and paste work on Windows, macOS and Linux only.
+- The **Set** node of a slider does not limit the value to **Minimum** and **Maximum**. The handle stops at the end, but **Get** returns the number that you set.
+- World-space widgets and screen anchoring of the component are not covered here.

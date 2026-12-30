@@ -2,7 +2,7 @@
 title: "Plugin system"
 description: "This page explains how plugins are identified, written, connected to one another and to the engine, built into libraries, and loaded."
 order: 4
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Almost everything that makes Pulsar useful is a plugin: every kind of object in a scene, physics, animation, input, and the editor tools. This page explains how the plugin system works. It starts with how a plugin is described and written, goes on to how plugins use one another and meet the core of the engine, and ends with how plugins are built into libraries and loaded at run time. To follow a concrete recipe for creating one, see [add a plugin](/docs/engine-dev/how-to/add-plugin).
@@ -750,16 +750,19 @@ All of them must be compiled with the same `rustc` version as the engine binary.
 
 ### Import companions
 
-A plugin can offer extra work to be done during an asset import, without the engine knowing what that work is. `plugin_editor_api::import_companion` defines `ImportCompanion`, with two functions:
+A plugin can offer extra work to be done during an asset import, without the engine knowing what that work is. `plugin_editor_api::import_companion` defines `ImportCompanion`, with three functions:
 
 - `offer(&ImportProbe)` is shown as a checkbox in the import window, only when the plugin has something to say about the sources.
 - `run(&ImportCompanionContext)` runs after the native asset exists.
+- `components(&[SourceLamp])` answers with the components the plugin makes of the source's lamps. A plugin that makes none leaves it out.
 
 The data passed in both directions is neutral. The host passes `SourceSurface`s: a mesh slot, its name and the image files found for it, by role. Each `SourceImage` comes with the UV set and UV transform through which its source slot reads it (`SourceUvTransform`, following glTF's `KHR_texture_transform` convention, and identity for an image found beside the model). The plugin returns `CompanionOutput`s: files written, optionally marked "default for slot N".
 
 The meshes plugin fills the transform from the converted material (`helio_asset_compat::MaterialImage`). The materials plugin's companion samples a transformed image through a `texture_transform` graph node holding the transform (one node per distinct transform), so that the `.material` tiles as the source does and the tiling can be edited in the graph. A material graph reads only UV set 0 (`MaterialInput::tex_coords`), so an image on another set is read from set 0, with a warning.
 
 A plugin adds an `asset_import::ImportCompanionRegistration` in its root's `build`, so it reaches the host the same way whether linked or loaded from a library. The materials plugin adds `materials_graph_editor::MATERIAL_IMPORT_COMPANION`, which writes one `.material` graph for each surface that has images. The IDs of accepted companions are stored in `ImportRecord::companions`, so a re-import runs them again. A companion never overwrites an existing file, and its outputs only fill mesh slots that have no default material.
+
+Lamps travel the same neutral way. The mesh importer describes each lamp of the file as a `SourceLamp`: its place, direction, cone and colour, and its strength in candela (lux for a sun). The lights plugin's companion (`lights_editor::model_lights`) answers with a `ModelComponent` for each, which is a class name, the component's saved data and a place in the model. The importer describes the components that show its meshes in the same form. The host writes them all as [one class](/docs/engine-dev/foundations/crates#models-with-lamps), so neither plugin names the other's component.
 
 ### Dependencies between plugins
 

@@ -102,6 +102,10 @@ The **Viewport** tab shows what an instance of the class looks like in a level, 
 
 Click a component in the view to select it, and drag its handles to place it. The buttons switch between **Move (W)**, **Rotate (E)** and **Scale (R)**. **Snap** moves in steps of 0.25 m and turns in steps of 15 degrees. **Frame (F)** points the camera at the selection. **Ctrl+Z** takes a move back.
 
+**Ctrl+Z** also takes back other changes to the components: a value in Properties, adding or removing a component, turning one off, and nesting. Changes to variables, events and macros go back too: adding, renaming, editing and removing them. When you bring back a removed event, its nodes and their wires in the open graphs come back with it. Undo covers all of these and the graph you have open together, and takes back the latest change first. **Ctrl+Y** makes the change again. While you type in a field, both act on the text in that field.
+
+Press **Ctrl+F** to open **Find** and search the class.
+
 ### Shape the object with On Construct
 
 **On Construct** is an event that runs each time an object of the class is built. That happens when you place it, when its level loads and when the game spawns it. It also runs in the Viewport after you compile. Use it to set up components from variables, such as a fence whose length is a variable.
@@ -123,6 +127,21 @@ Click **Play in Editor**. A **Game** tab opens. Click the view to control the ga
 ![Playing in the editor](/docs/assets/blueprint-basics/15-playing.png)
 
 The test project has no visible scene, so the view is black. The printed output of this run was not checked.
+
+## 11. Stop at a node
+
+A **breakpoint** is a mark on a node that pauses the game before the node runs. It shows you whether the node runs at all, and with which values. Right-click a node and choose the breakpoint entry. A red badge appears on the node.
+
+Click **Play in Editor**, or use **Build and Run**. When the node is about to run, the game pauses and the graph shows where it stopped. A panel at the bottom lists the values wired into the node and the variables of the object. It has four buttons:
+
+- **Continue** runs on until the next breakpoint.
+- **Step Over** runs to the next node.
+- **Step Into** also stops inside a function that the node calls.
+- **Step Out** runs until the current function returns.
+
+A class can have many objects in a level. The toolbar button with the bug icon chooses which object stops. **All objects** stops in any of them.
+
+The editor must have the Blueprint of the class open, because the breakpoints belong to the open editor. A game that was built to Rust code instead of VM bytecode cannot stop. This feature was not tried in a running editor when the page was written.
 
 ## Known limits
 
