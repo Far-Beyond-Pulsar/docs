@@ -524,7 +524,9 @@ A player's number lasts for one session, but their **identity** lasts. It is 32 
 
 **The identity is a key pair on the player's machine** (`pulsar_net::player`, using Ed25519 signatures), created the first time they host or join and stored in `player.key` beside the game's saves. The identity is the start of the SHA-256 hash of the public key. There is no account and no service to contact, so it works on a local network and on any server.
 
-**It is proved, not just claimed.** Both ends of a connection derive the same 32 bytes from its handshake, different for every connection. The first thing a client says is its public key and its signature over those bytes. The server checks this once, with no extra round trip, and what one server learns cannot be used to pose as the player on another. A wrong proof, a second proof or no proof before joining ends the connection, and the reason appears in the player's log.
+**It is proved, not just claimed.** Both ends of a connection derive the same 32 bytes from its handshake, different for every connection. The first thing a client says is its public key and its signature over those bytes. The server checks this once, with no extra round trip, and what one server learns cannot be used to pose as the player on another. A wrong proof, a second proof or no proof within 10 seconds ends the connection, and the reason appears in the player's log. With the proof, the client says which version of the network protocol it speaks. If the server speaks another one, it turns the player away and says so.
+
+**One internet address has a limited number of places.** Otherwise one person could fill a server on their own. The limit is 8 players for each IPv4 address or IPv6 `/64` network, and players on the server's own machine do not count. People in one home, school or office often share an address, so if more of them play together, raise **Max Players per Address** in Project Settings, **Multiplayer**.
 
 **Several games on one machine are different players.** A game holds a lock on its key while it runs. A second instance of the same project takes `player 2.key`, and so on. Testing with three windows therefore gives three players, and the same three next time.
 
@@ -843,7 +845,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 | Page | Setting | Default |
 |---|---|---|
 | Connection | Port and timeout | 7777 and 10 s |
-| Session | Maximum players, how often a kept world is written, lag compensation and server log limit | 16, 5 s, 400 ms and 50 MB |
+| Session | Maximum players, maximum players per address, how often a kept world is written, lag compensation and server log limit | 16, 8, 5 s, 400 ms and 50 MB |
 | Rates | Sends per second and server ticks per second | 30 and 30 |
 | Bandwidth | Budget and burst per player | 64 kB/s and 16 kB |
 | Interest | Radius, exit margin, cell size and most objects per player | 150 m, 20 m, 50 m and no limit |
