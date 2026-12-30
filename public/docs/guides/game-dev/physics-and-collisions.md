@@ -4,7 +4,7 @@ description: "Make objects fall, collide and rest, and give surfaces friction an
 category: "game-dev"
 position: 30
 icon: "Box"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Physics and collisions
@@ -78,6 +78,28 @@ Set the value once. The physics simulation takes it at its next step, and gravit
 
 To hold an object at a speed, such as a character on a jetpack, set the value in every frame. Gravity then has almost no effect, because each frame replaces what gravity changed.
 
+## 8. Knock a character down and get it up
+
+A **ragdoll** is a character whose bones move as physics bodies, so that it falls and lies the way its limbs and the floor allow. The bodies and joints come from the mesh's **physics asset**, a `.physasset` file that names the mesh. Without a RagdollComponent, a mesh with a physics asset is always simulated. A **RagdollComponent** on the same object lets your game choose when.
+
+Add the component to the character and set these properties.
+
+| Property | What it does |
+|---|---|
+| Ragdoll | On, the character is a ragdoll. Off, it shows its animation. It starts off |
+| Blend Weight | How much of what you see comes from physics: 1 is all of it, 0 is the animation |
+| Full Body | Also lets go of the bones that the asset holds on the animation, such as the pelvis |
+| Get Up Seconds | How long the character takes to blend back to its animation. 0 snaps |
+
+A script or Blueprint on the character then does the following.
+
+1. To knock the character down, call `set_ragdoll` with `true`. Each bone keeps the speed that the animation gave it, so a running character tumbles forwards. To throw it, also call `physics::radial_impulse` next to it.
+2. Wait for as long as the character stays down.
+3. The object stays where it was while the ragdoll falls. To get up where the character fell, move the object to `ragdoll_position`, and keep the object's own height.
+4. Call `set_ragdoll` with `false`. To show the character standing up, also play a get-up Montage. The character blends from where it lay into the animation.
+
+`is_ragdoll` tells you whether the ragdoll is on, and `set_blend_weight` changes the blend weight while the game runs. While the ragdoll is off, its bones have no colliders, so rays and projectiles cannot hit single limbs.
+
 ## Reference
 
 The table lists the physics components.
@@ -89,6 +111,7 @@ The table lists the physics components.
 | JointComponent | Fixed, hinge, slider, ball socket or spring |
 | CharacterControllerComponent | A capsule that walks, with step height and slope limit, and pushes dynamic bodies it walks into |
 | ForceFieldComponent | Pushes bodies in a volume |
+| RagdollComponent | Turns a skeletal mesh's ragdoll on and off, and blends it back to its animation |
 
 A **collision layer** is the group that a collider belongs to. You set up collision layers in **Project Settings** under Physics.
 
