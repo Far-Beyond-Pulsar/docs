@@ -134,6 +134,18 @@ The parameter's **Default** is 0 here, which is the Idle end of the blend space,
 
 A number parameter can also fill itself. In the graph editor, **Filled by** can take the value from how fast the object moves or which way it moves, so no script is needed. Speed is measured in centimetres per second, so the blend space axis must then use that scale too: put Walk at the character's walking speed rather than at 1.
 
+## Animate a face
+
+A character's face usually moves with **morph targets** (also called blend shapes or shape keys): second shapes of the mesh, such as a smile or closed eyelids. Each has a **weight**, where 0 is the face as it was modelled and 1 is the whole shape.
+
+Morph targets come with the model. When you import a `.glb` or `.fbx` file that has them, they are part of the `.skmesh`, and the movements of the face are part of each clip. The robot of this guide has none, so use a character of your own.
+
+To try them, open the `.skmesh`. Each morph target has a slider under **Morph targets** on the right. The sliders are for looking only, and nothing of them is saved.
+
+A clip moves a morph target with a curve of the same name. If the clip has no such curve, add a float curve in the sequence editor and give it the exact name of the morph target.
+
+A script can hold a morph target at a weight with `hold_morph_target` on the **SkeletalMeshComponent**, for example to close the eyes of a sleeping character. It then ignores the clip until the script calls `release_morph_target`.
+
 ## Known limits
 
 - This guide does not walk through setting the parameter from a Blueprint, and **Filled by** was not tried with this robot.

@@ -27,6 +27,16 @@ async function scan(directory) {
 await scan(path.join(root, "public", "docs"));
 await fs.mkdir(path.dirname(output), { recursive: true });
 
+// Diagrams compiled before stay in the file: the site is built once for each documentation version, and
+// most versions share their diagrams. Delete .generated/ after a change to the diagram theme.
+let results = {};
+try { results = JSON.parse(await fs.readFile(output, "utf8")); } catch { /* nothing compiled yet */ }
+for (const hash of Object.keys(results)) diagrams.delete(hash);
+if (!diagrams.size) {
+  console.log("All Mermaid diagrams are already compiled.");
+  process.exit(0);
+}
+
 const dist = path.join(root, "node_modules", "mermaid", "dist");
 const server = createServer(async (req, res) => {
   try {
@@ -62,7 +72,6 @@ try {
       return { svg: result.svg, width: Number(element.getAttribute("viewBox").split(/\s+/)[2]) };
     };
   }, mermaidConfig);
-  const results = {};
   const failures = [];
   for (const [hash, { code, file }] of diagrams) {
     try {
@@ -77,7 +86,7 @@ try {
     }
   }
   await fs.writeFile(output, JSON.stringify(results));
-  console.log(`\nCompiled ${Object.keys(results).length}/${diagrams.size} unique Mermaid diagrams.`);
+  console.log(`\nCompiled ${diagrams.size - failures.length}/${diagrams.size} new Mermaid diagrams.`);
   if (failures.length) {
     console.warn("Fix the invalid diagrams before deploying.");
     process.exitCode = 1;

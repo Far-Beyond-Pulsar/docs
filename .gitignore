@@ -51,3 +51,6 @@ public/search-index.json
 
 # redirect shims for moved pages
 /public/guides/
+
+# The site with every version (scripts/build-versions.mjs)
+/site/
