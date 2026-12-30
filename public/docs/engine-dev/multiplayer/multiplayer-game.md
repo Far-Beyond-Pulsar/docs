@@ -92,7 +92,7 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 
 ### Prediction
 
-**Prediction** means that a client acts on its own input immediately instead of waiting for the server. A client predicts the character its player controls and corrects it from the server's answer, as described in [Players, calls and control](#players-calls-and-control). Everything else is shown slightly in the past. Predicting the bodies that a character touches, or a whole class of bodies, is not built.
+**Prediction** means that a client acts on its own input immediately instead of waiting for the server. A client predicts the character its player controls and corrects it from the server's answer, as described in [Players, calls and control](#players-calls-and-control). It also predicts what a plugin moves for its player, such as the car they drive ([Control of vehicles and other things](#control-of-vehicles-and-other-things)). Everything else is shown slightly in the past. Predicting the bodies that a character or a car touches, or a whole class of bodies, is not built.
 
 ## Interest: what each player is told about
 
@@ -367,7 +367,7 @@ It works in three steps.
 2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. An object that has not moved is not kept again.
 3. While the server runs the call, physics queries made with `Filter::as_seen(world)` treat each object that has moved since as standing where it stood then. The `physics::` functions of scripts all do so. Rust code that decides what a player hit must call `as_seen` itself.
 
-No object is moved for this, so nothing else in the tick sees the past. The query is carried to each such object instead. The player's own character stays where the server has it, and so does whatever that character stands on, because a player sees these without delay. In [a world on several servers](#one-world-on-several-servers), the gateway translates the moment into the time of the server that runs the call.
+No object is moved for this, so nothing else in the tick sees the past. The query is carried to each such object instead. The player's own character stays where the server has it, and so do whatever that character stands on and the vehicle the player drives, because a player sees these without delay. In [a world on several servers](#one-world-on-several-servers), the gateway translates the moment into the time of the server that runs the call.
 
 There is a price, which every game with lag compensation pays. A player who has already reached cover can still be hit, because the shooter saw them outside it. The setting limits how long this lasts: when a shot is older than the limit, the server looks as far back as the limit and no further. With 100 ms of delay each way, a shot is about 350 ms old when the server judges it. If its message was lost once and sent again, it is about 700 ms old, and at the default limit it can miss a runner. It is **Lag Compensation (ms)** in the project settings, 400 by default, and 0 turns lag compensation off. A client can lie about the moment it saw, but it cannot reach further back than the setting.
 
@@ -400,19 +400,41 @@ Everything that the server moves carries `pulsar_scene_model::motion::Mirrored` 
 
 ### Control of vehicles and other things
 
-A plugin can let a player steer something that is not a character. It puts `pulsar_scene_model::helm::Helm` on the object on both machines. On the player's machine the plugin writes what the player holds down into it, in at most 48 bytes that only the plugin understands. The network sends that 60 times a second, whether it changed or not, and the newest one counts. The server takes it only from the player who owns the object, and the plugin there reads it. In a world on several servers, a gateway passes it on to the zone that has the object.
+A plugin can let a player steer something that is not a character. It puts `pulsar_scene_model::helm::Helm` on the object on both machines. On the player's machine the plugin writes what the player holds down into it, in at most 200 bytes that only the plugin understands. The network sends that at least 60 times a second, whether it changed or not, and up to 120 times when it did. The newest one counts. The server takes it only from the player who owns the object, and the plugin there reads it. In a world on several servers, a gateway passes it on to the zone that has the object.
 
-There is no prediction in this: the server alone decides how the thing moves, and its player sees that as everyone else does.
+The server alone decides how the thing moves, but its player does not have to wait for that. Two more parts of `Helm` let a plugin predict:
+
+- **`go_ahead`**, on the player's machine, says that the plugin moves the object itself. The network then does not put the object where the server had it.
+- **`answer`**, on the server, holds at most 128 bytes about how the object really moved. The network brings them to the owner only, and the plugin there reads them with `take_answer` and corrects what it had wrong.
+
+A plugin that uses neither shows the object to its owner as to everyone else, with the delay of the network.
 
 The vehicles plugin (`vehicles_component::online`) is the example:
 
 | Machine | What it does with a vehicle |
 |---|---|
 | The server | Simulates it. The pedals are those of the player who owns the object, or of the server's scripts and NPCs if nobody does. After 0.25 seconds without a word from its player, the throttle, brake and steering are released. When the player stops owning it, the server applies the brake. |
-| The owner's machine | Sends the pedals, steering, handbrake, clutch and gear, and shows the vehicle. Its wheels and engine follow the player's own pedals at once. |
+| The owner's machine | Simulates it too, at once, with the player's own pedals. It sends the pedals, steering, handbrake, clutch and gear of each physics step, and corrects the vehicle from the server's answers. |
+| Every other player's machine | Shows it where the server has it. |
+
 | Every other machine | Shows the vehicle. |
 
-To show a vehicle, a player's machine makes its body kinematic, so that only the server's transforms move it. It runs the same tire, suspension and engine simulation under the body without applying any force. Wheels, skid marks, sounds and readouts come out of that, and only the pedals, the gear and whether the engine is on are sent for them.
+Both machines that simulate a vehicle play the same numbered asks, one for each physics step. `vehicles_component::course` holds the rules:
+
+1. The owner's machine keeps how the vehicle stood before each ask: its position, rotation and velocities. It sends the asks that the server has not answered, up to 32, so a lost datagram does no harm.
+2. The server plays one ask per physics step, in order, so sending more of them does not make anybody faster. When one is late it goes on with the last one. If asks are late repeatedly, it waits one step longer for them from then on, and if they always wait, it waits one step less.
+3. The server answers with how the vehicle stood before the ask it played.
+4. The owner's machine compares that with what it kept for the same ask. A difference of more than 5 mm, 0.003 radians, 0.05 m/s or 0.05 rad/s is moved into the vehicle over about 0.1 seconds. One of more than 3 m or 1 radian is corrected at once.
+
+A character goes back and plays its later steps again. A vehicle does not, because that would take the whole physics scene back with it. Instead, everything that it did since the compared ask is moved and turned together with the place where it was then. On the same ground, this gives the place that playing the steps again would give. If the ground differs, the next answers correct the rest.
+
+Physics applies the correction before a step, through `BodyDriver::place` in `physics_api::drive`, so the wheels find the ground where the vehicle now is.
+
+Some vehicles are not predicted, and their driver sees them with the delay of the network. This applies to a vehicle that a joint holds to another body, such as one with a trailer, and to a vehicle in a physics grid, such as one aboard a ship. Two machines have the other body or the ship at different places, so their results never agree. `StepScene::is_free` says whether a body is one of these.
+
+**Limit.** What a predicted vehicle hits is not predicted. The owner's machine has other cars where they were a moment ago, so a collision between two moving cars looks different there at first and is then corrected.
+
+To show a vehicle, another player's machine makes its body kinematic, so that only the server's transforms move it. It runs the same tire, suspension and engine simulation under the body without applying any force. Wheels, skid marks, sounds and readouts come out of that, and only the pedals, the gear and whether the engine is on are sent for them.
 
 ### Measurements
 
