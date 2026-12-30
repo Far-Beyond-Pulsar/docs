@@ -216,7 +216,7 @@ A package does not carry `.pulsar/texture_groups.json`, the project's overrides 
 - **A remote project** has no local folder for its SDK copy, and where that copy should live is undecided.
 - **Android's `[package.metadata.android]`** section has no replacement now that `Cargo.toml` is generated.
 - A `--target-dir` or `--profile` in a build configuration's extra arguments is not seen by the pack step, which then writes `Content/` to the wrong folder.
-- `PakSet::read` holds one lock while it reads an entry, so parallel readers of different containers wait on each other. Cooked levels stay in memory until they are packed.
+- `PakSet::read` locks the container it reads from, so parallel readers of one container wait on each other. Cooked levels stay in memory until they are packed.
 
 ## Related pages
 
