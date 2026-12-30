@@ -263,7 +263,7 @@ These settings belong to the engine. They appear on the pages Textures, Asset Lo
 | Key | Default | Range | Reader | Applies |
 |---|---|---|---|---|
 | `texture_vram_budget_mb` | 3072 | 0 to 65536 (0 = none) | `texture_detail::rebalance` (bias), `texture_report`, eviction pressure | Live, within a frame (`apply_budget_change`; no publish needed) |
-| `asset_bind_budget_ms`, `asset_bind_max_per_frame` | 2, 8 | 0 to 50, 0 to 1024 (0 = none) | `texture_assets::frame_budget` (reconcile), `engine_backend::scene::frame_asset_budget` | Live (see [Not yet cached](#not-yet-cached)) |
+| `asset_bind_budget_ms`, `asset_bind_max_per_frame` | 2, 8 | 0 to 50, 0 to 1024 (0 = none) | `texture_assets::frame_budget` (reconcile), `engine_backend::scene::frame_asset_budget` | Live |
 | `texture_upload_budget_kb`, `texture_upload_budget_ms` | 4096, 1 | 0 to 262144, 0 to 50 | Reconcile's upload backlog limit, `engine_backend::scene::frame_upload_budget` | Live |
 | `load_budget_mb` | 0 (a sixteenth of the machine's memory, from 256 MB to 4 GB) | | `engine_backend::scene::load_budget`, SceneDB's `set_load_budget` | Live |
 | `cpu_cache_mb`, `derived_cache_mb` | 1024, 32768 | | SceneDB's residency cache, `engine_backend::scene::helio_bridge::install_derived_cache` | On load |
@@ -491,10 +491,6 @@ The meaning and cost of each setting are given in its description in the source,
 The bake options form part of an impostor atlas's identity, so changing one bakes every atlas again. `near_pixel_error` and `plane_cards_double_sided` are not registered, because nothing implements them.
 
 ## Limits and tests
-
-### Not yet cached
-
-`engine_backend::scene::frame_asset_budget` and `frame_upload_budget` (in `scene/mod.rs`) read their four keys from the database with `global_config().get` on every frame that has asset work. They are correct and live, but they cost a database read per frame. Replacing the reads with `helio_component::texture_policy::current()`, which returns an `Arc` without reading the database, is a change of about four lines that has not yet been made.
 
 ### The old settings file
 
