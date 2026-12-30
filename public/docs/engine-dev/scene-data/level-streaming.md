@@ -44,6 +44,34 @@ The grid only knows the level's own range, doubled or halved a number of times, 
 
 A large object or a sound still comes in from as far as its size or its reach asks for, even when that is further than the panel says. Objects that come and go together take the furthest range among them, and count as having the level's range when one of them sets none.
 
+### Scenery distance
+
+**Scenery Distance** in the Project Settings, under **Streaming** and then **Levels**, is how much of the load range the level's scenery gets. Low is half of it, Medium three quarters, High all of it, and Ultra one and a half times as much. High is the default. A change goes for a level that is running too, without a new cook.
+
+Scenery is an object that is only there to be seen: everything on it and under it belongs to classes that say so, and nothing in it or above it is solid. A mesh without a collider or a lamp is scenery. These are not, and come in from as far as before, whatever is chosen:
+
+- a wall with a collider, a sound, or anything that acts by itself. A class that says nothing counts as such. A component that only adds data to an object (`StreamingRole::Passive`) does not count.
+- an object that has a [range of its own](#a-range-for-one-object), or is in a group with one that is not scenery. Objects that come and go together are scenery only if all of them are.
+- an object that is always loaded.
+
+Once play has changed something in a cell of scenery, that cell comes and goes as far as the rest of the level, so what a player did is seen from the same distance on every machine. It leaves once at the shorter distance and comes back at once. A script finds an object by its name or id only while that is in the world, so give scenery that scripts look for a load range of its own.
+
+Scenery has cells of its own in every level, whether or not the distance is lowered. The setting changes only from how far these cells come in, so machines with different choices divide a level the same way.
+
+How much a lower distance saves depends on how much of the level is loose. In a generated town of 1.2 km, with solid houses of eight parts every 20 m and one lamp for each house, Low took two thirds of the lamps out of the world, but only 12% of all objects. With eight loose things for each house in place of two it was 33%. The houses stay, because they are solid. A project that needs far fewer objects in a dense town should lower the level's load range.
+
+A plugin's class says that it is scenery in its `ClassSpec`, beside its reach:
+
+```rust
+.class::<LightComponent>(ClassSpec {
+    streams: Some(LightComponent::streaming_reach),
+    scenery: true,
+    ..Default::default()
+})
+```
+
+Say it only when the game goes on the same without the object. Static meshes, with the components for their level of detail and virtual geometry, and lights say it. Skinned meshes do not.
+
 ## Which objects may stream
 
 A plugin class opts in by declaring a reach in its `ClassSpec`:
