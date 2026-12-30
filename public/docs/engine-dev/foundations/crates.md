@@ -557,7 +557,7 @@ All of these are marked `editor_only`.
 | [`platform_android`](https://github.com/Far-Beyond-Pulsar/Plugin_Android) | `pulsar.platform_android` | Android as a target. Its `api` crate (`platform_android_api`) has the SDK, NDK, JDK and `cargo-apk` checks, NDK build settings, the `android_main` entry point, APK packaging, the `project.android` settings, and `adb` devices and installation |
 | [`platform_quest`](https://github.com/Far-Beyond-Pulsar/Plugin_Quest) | `pulsar.platform_quest` | Meta Quest headsets, built on `platform_android_api` |
 | [`platform_web`](https://github.com/Far-Beyond-Pulsar/Plugin_Web) | `pulsar.platform_web` | The web (WebAssembly) target; it reports that web games cannot be built yet |
-| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Publishes packaged builds to Steam through SteamCMD, with app, depot and branch settings in Project Settings > Plugins > Steam |
+| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Steam in a running game (the `steam::` functions for achievements, stats and the overlay, and saves in Steam Cloud) through Valve's library, which is loaded at run time and never in a repository. In the editor it publishes packaged builds through SteamCMD. The settings are in Project Settings > Plugins > Steam |
 
 ### The installed set and continuous integration
 

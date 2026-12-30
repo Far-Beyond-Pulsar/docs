@@ -45,6 +45,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Upscaling and frame rate](./upscaling): make it run faster
 - [Graphics options menu](./graphics-options): let players choose window and quality
 - [Build and package your game](./build-and-package): make something that others can run
+- [Steam](./steam): achievements, the overlay and cloud saves
 
 ## Driving and physics
 

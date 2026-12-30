@@ -4,7 +4,7 @@ description: "Make a save point, load the game again and offer a Continue button
 category: "game-dev"
 position: 24
 icon: "Save"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Save games
@@ -99,6 +99,8 @@ Everything is saved unless you say otherwise. **SaveGameComponent** on an object
 ![SaveGameComponent nodes](/docs/assets/save-games/03-savegame-component.png)
 
 The page [Saved games](/docs/engine-dev/gameplay/save-games) explains the rules in full, including what a server keeps in a multiplayer game.
+
+A game on Steam can keep its saves in Steam Cloud, for the player's other computers. The [Steam guide](./steam) shows how.
 
 ## Known limits
 
