@@ -98,7 +98,17 @@ A stroke is one undo step (`foliage.stroke`). A volume accepts only the plant ty
 
 Saving the level writes a volume's edits back to its file (save hook `foliage.plants`). The file is replaced atomically, or left as it was. A layer too large to load is refused. If the file changed on disk, the unsaved edits are dropped with a warning. If two volumes edited one file apart, only the first is saved, with a warning. 
 
-In a shared project only the machine that owns the files writes them, and plant edits are not replicated. Editing plants is therefore refused on every other machine, and the Foliage panel says so. The host's plants reach the others as the saved file.
+In a shared project only the machine that owns the files writes them. While a level session is on, everyone's plant edits reach everyone (below) and the host saves them. A machine that does not own the files and has no level session refuses plant edits, because they would be lost, and the Foliage panel says so.
+
+### In a shared session
+
+A level session ([shared editing](/docs/engine-dev/multiplayer/shared-editing)) carries plant edits through the `SharedEdits` extension point (`foliage.plants`). Painting, scattering, replacing, erasing, planting along a spline, adding a mesh, and moving or deleting selected plants are all shared, and each is one step of the own undo list of the person who made it.
+
+A change does not name plants by number, because every machine numbers its own. It says which places must hold a plant of a mesh and which must not (`stored/edit/shared.rs`), with 1 cm of tolerance over the ground and 5 cm in height. Applying a change twice is the same as applying it once, so two people who paint the same spot with the same brush get one plant in each place, and an undo is the opposite change. Brushes at different densities that paint a spot at the same time each add their own plants, the same for everyone.
+
+A volume remembers the latest word on every place changed since its file was loaded, and someone who joins is told all of it. The result is the same whether they were given the file as it was at the start or as the host last saved it. Changes that arrive before the file has loaded are applied when it does. Someone who does not own the files keeps their arrays when the host's saved file reaches them, since those already hold the changes.
+
+One stroke of more than 8,000 plants is sent in several parts, each its own undo step. A new volume can only be made by the machine that owns the files, because it writes a file.
 
 The level editor's recovery copies (autosave) and the hand-over to an editor that starts again also hold the unsaved plant edits, through the level editor's `KeptEdits` extension point. Each edited layer is kept whole, with the content key of the file it was made on, and is taken back only while the file is still that. A volume's undo history is not kept.
 
@@ -124,4 +134,4 @@ The older classes `FoliageComponent` and `StoredFoliageComponent` were replaced 
 
 ## Not built
 
-Storing plant records inside the level, replicating edits between collaborators as they are made, per-volume bounds, render and wind settings, and the ray scene or selection mask for stored plants are not built.
+Storing plant records inside the level, per-volume bounds, render and wind settings, and the ray scene or selection mask for stored plants are not built.
