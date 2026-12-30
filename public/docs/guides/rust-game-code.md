@@ -143,9 +143,14 @@ which is your way to reach it:
 | `cx.entity` | the object this class instance is on |
 | `cx.edit::<T, _>(..)` | change this object's component `T`; `None` if it has none |
 | `cx.component::<T>()` | the entity holding this object's `T` |
+| `cx.set_view_target(..)` | choose the camera the player looks through |
 | `cx.world` | the whole world, for everything else |
 
 An **entity** is the identifier of one thing in the world.
+
+`cx.set_view_target(Some(camera), ViewBlend::over(1.5))` moves the player's view to the
+camera on the object `camera` in 1.5 seconds, and `ViewBlend::CUT` switches at once. See
+[Switching cameras](./game-dev/switching-cameras) for what happens in between.
 
 Read and write your own fields through `self`. While a method runs, the class's
 data is taken out of the world, so looking it up through `cx.world` finds a
@@ -354,6 +359,9 @@ The table below lists common symptoms and their likely causes.
 
 ## Current limits
 
+- A class with `requires(StaticMeshComponent)` can make **Build & Run** fail while it
+  packs the content. If that happens, take `requires` out and add the mesh to the object
+  in the level instead.
 - **Play in Editor** cannot run a project's own Rust code inside the editor.
   Pressing Play builds the game and runs it in a window of its own, starting on
   the level you have open, with your unsaved changes. Press **Stop** to close
