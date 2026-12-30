@@ -2,7 +2,7 @@
 title: "Voxel terrain"
 description: "Worlds made of small blocks that can be dug anywhere: how to add one, how edits are saved, how scripts and physics use it, how it is drawn and what its limits are."
 order: 41
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A **voxel** is a small cube of material, and voxel terrain is ground made of voxels. Every part of it can be dug, built on and painted, both in the editor and while the game runs. A world can be a flat plane, an endless plane or a whole planet the size of the Earth, with voxels between 0.1 m and 1 m wide. This page explains how to add such a world, how it fits into the engine and where its limits are. The code is in the plugin `pulsar.voxel`.
@@ -63,7 +63,7 @@ While the game runs, wind moves the dunes. The wind comes from the weather at th
 | Against the dunes | They move back |
 | Wet sand | It stays where it is until it has dried |
 
-The dunes move only where a player is among them. The level keeps how far they have come, and in a multiplayer game the server moves them for everyone. To lay them somewhere else by hand, change **Dunes moved**. Set **Dune speed** to 0 to keep them still.
+The dunes move only where a player is among them. The level keeps how far they have come, and in a multiplayer game the server moves them for everyone. In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game#how-zones-work) they stand still, because each server has its own wind. To lay them somewhere else by hand, change **Dunes moved**. Set **Dune speed** to 0 to keep them still.
 
 ### What grows on the ground
 
@@ -123,6 +123,8 @@ The plugin's page [Voxel worlds in a level](https://github.com/Far-Beyond-Pulsar
 ### In a multiplayer game
 
 Only the server digs. All players see its edits, including those who join later. On a player's machine the methods that change the ground return an error. To let players dig, give their character an event that runs on the server and dig there. The server must check what the player sent: how far away the place is, how large the hole is and how long ago the last one was.
+
+In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game#how-zones-work), each zone's server digs at once and tells the others. All servers and players put the edits in the same order, so they all have the same ground. A zone's server sends block events only for the edits it made itself, so that a drop given in such an event is given once. The exception is two servers that dig the same blocks at the same moment, before either has heard of the other: both then send an event for those blocks.
 
 ## What other systems see
 
@@ -200,7 +202,8 @@ The design is written down beside the code. Start with [the renderer's README](h
 ## Known limits
 
 - The first start after an install, an engine update or a driver update can take up to a couple of minutes, because the shaders of the generator have to be compiled. The ground appears when they are ready. Later starts take some seconds.
-- A player's own dig shows only after the server has answered. In a game that is split into [zones](/docs/engine-dev/multiplayer/multiplayer-game), edits are not sent to the players.
+- A player's own dig shows only after the server has answered. In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game), digging in asteroid fields is not shared between the servers and is not sent to the players.
+- In a world split into zones, block shapes are not shared between the servers. Two servers can give the same number to different shapes. A falling piece can also jump back to its start when another server found it earlier.
 - After a dig wider than 512 cells, the terrain does not look for loose pieces.
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
 - A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
