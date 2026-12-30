@@ -234,6 +234,7 @@ The core and editor crates, together called the *kernel*, know nothing about any
 - **`LookSourceRegistration`** (same module) says what value a pawn's input action takes for pointer motion alone, when this can be told ahead of the tick that evaluates it (linear modifiers, no trigger and no other device). The input plugin uses it (`InputSystem::pointer_value`).
 - **`GameQuestionRegistration`** (`engine_backend::services::game_line`) defines what a running game can answer about its world to the editor that started it with Build & Run. `answer` receives the world between two ticks, whether or not the game is paused. A panel lists the `games()` and calls `ask`. Only a run started by the editor gives a game such a line.
 - **`GameSessionRegistration`** (`engine_backend::scene::game_hooks`) is a plugin's part in a game session (`begin`, before classes link, and `end`) and in the local player's possession of a pawn (`possess` returns the instance it attached, and the driver detaches it). The input plugin uses it for its mapping.
+- **`SessionServiceRegistration`** (`pulsar_sessions`) is a service that brings the players of a game together: it announces a hosted game, finds and joins those of others, brings invitations and may carry the traffic. The Join Codes plugin uses it, and a store's plugin offers its lobbies through it. See [session services](/docs/engine-dev/multiplayer/multiplayer-game#session-services).
 
 ### Scene, files and assets
 
