@@ -2,7 +2,7 @@
 title: "Object groups, rigid frames and sublevels"
 description: "How an object's position is resolved through its parents, and how rigid frames and sublevels move large groups cheaply."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Objects in a level can contain other objects. When you move a container, everything inside it has to move with it, and the renderer has to do this cheaply. This page explains how Pulsar resolves those positions, what a *rigid frame* is, how sublevels are shown, and what the limits are.
@@ -146,7 +146,8 @@ The renderer hands it to render-host parts before a frame is drawn, so something
 - The changed-ancestor scan is proportional to the number of rows in a frame with a change, although rewriting is proportional to the number that moved.
 - When the frame origin moves in a camera-relative scene, every row is resolved again.
 - A moving frame still advances the placement buffer's generation, so the join runs its moved path with an empty list.
-- On some GPUs the compiler drops the low half of the origin (`(position - hi) - lo` loses `lo`), giving up to about 0.25 m of error at planet radius. The test `camera_relative_frames_get_positions_relative_to_the_world_origin` showed it. The hierarchy resolve and the function that the joins share (`less_origin`) guard their sums, so that the low half stays whatever order a compiler adds in; `pair_order.rs` in `helio-scene-derivations` tests both. Other shaders that do this subtraction themselves have not been checked.
+- On some GPUs the compiler drops the low half of the origin (`(position - hi) - lo` loses `lo`), giving up to about 0.25 m of error at planet radius. The hierarchy resolve and the function that the joins, voxels, foliage interactors and mesh instance sets share (`less_origin`) guard their sums, so that the low half stays whatever order a compiler adds in; `pair_order.rs` in `helio-scene-derivations` tests both. Use `less_origin` in a new shader that takes the origin off a position. Fog and sky subtract by themselves, but only to find the distance to a planet's centre, which is too large for the low half to matter.
+- Stored foliage takes a rounded origin off an `f32` position. Its plants lie on a flat grid, so this shows only far from the middle of a level: up to about 1 cm at 100 km and 6 cm at 1,000 km.
 - `Transform` cannot express shear. A rotated, non-uniformly scaled parent over a rotated child resolves to the nearest shear-free result, and the editor does not warn.
 - Rigid bodies, character controllers and scripts that read the raw `Transform` see parent-relative values. Use `world_transform_of` for world poses. [Colliders without a body follow their parents](/docs/engine-dev/gameplay/gameplay#colliders-under-other-objects).
 - A voxel world requires a scale that is positive and the same along all three axes. It may be parented and rotated.
