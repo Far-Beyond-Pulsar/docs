@@ -2,7 +2,7 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
@@ -11,7 +11,7 @@ Continuous integration (CI) is the set of automated jobs that check every change
 
 You open a draft pull request. Almost nothing runs, because a draft is not finished and machines cost money. The workflows themselves are checked, and that is all.
 
-You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. While the engine's version is below 1.0.0, most tests do not run here (see [Tests below version 1.0.0](#tests-below-version-100)), so run the tests of what you changed on your own computer.
+You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
 
 It is merged. The same checks run once more on `main`, and every night.
 
@@ -65,11 +65,11 @@ The Linux job also runs `cargo run -p todo_check`. It scans the source and confi
 
 The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. Every version below 1.0.0 is an alpha by policy, but it is released normally: a full release that is marked Latest, with the `:latest` image and the normal Discord post. A suffix such as `0.4.0-beta.1` is only for a declared beta. In that case `release.yml` publishes a pre-release that is not Latest, pushes no `:latest` image and posts a pre-release message. The Hub and the update check follow the Latest release.
 
-## Tests below version 1.0.0
+## Tests
 
-While the engine version is 0.x.y, only two tests run. `ci.yml` skips its test steps (the SceneDB test gates and both nextest steps) and the packaging smoke test job, and `release.yml` skips the unit tests. Formatting, clippy, the guards, the compile checks, the lockfile check and the audit still run and block as always, and `package-engine.yml` still checks that the packaged editor loads. From 1.0.0 onwards, everything runs, and the unit tests block a release.
+Tests run at every engine version. The Linux job of `ci.yml` runs the SceneDB GPU layout tests and then `scripts/run-tests.sh`, and the packaging smoke test job follows it. `release.yml` runs `scripts/run-tests.sh` on Linux, Windows and macOS, and a failing test blocks the release. The crates that come from submodules are left out, because their own repositories test them.
 
-The two tests that do run share the job `plugin-costs`, which runs on `main` and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
+Two more tests make up the job `plugin-costs`, which runs on `main` and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
 
 The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
