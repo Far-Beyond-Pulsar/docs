@@ -4,7 +4,7 @@ description: "Build a car from boxes and cylinders, set its controls, drive it a
 category: "game-dev"
 position: 32
 icon: "Car"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Vehicles
@@ -105,6 +105,16 @@ On an open plain without obstacles, you can set **Mover Path** on the Nav Agent 
 
 When the NPC stops driving, it leaves the handbrake on. To let the car roll, turn off **Parks For Npcs** on the VehicleComponent.
 
+## Edit the car
+
+A `.vehicle` file holds the mass, axles, suspension, steering, brakes, seats and body shapes of one kind of car. Double-click the file to edit it. To edit your own copy of an example, put the file in your project.
+
+The chart shows the car from above and from the side. Drag a wheel, the centre of mass, a seat or a body shape to move it. **Mirror** keeps the left and right side alike. The **3D** view shows the same car in space.
+
+The panel on the right holds every number. It shows one **axle**, which is a pair of wheels, at a time. The strip at the bottom drives the car and says what your change did.
+
+To start a new car, create a new vehicle file. It begins as a hatchback. **Start from** replaces it with a sports car, an off-roader, a truck, an electric car or a trailer.
+
 ## Tune the wheels and engine
 
 A `.vwheel` file describes one kind of wheel, including its **grip curve**, which sets how strongly the tire holds the ground as it slips. Double-click a `.vwheel` file. Drag the grip curve or change the values on the right.
@@ -119,10 +129,25 @@ A `.vengine` file describes an engine and its gearbox. Its editor has the torque
 
 **Project Settings > Vehicles** sets the wheel contact type (how the simulation finds where a wheel touches the ground), the simulation rate (how often vehicles are calculated) and km/h or mph.
 
+## Hear the car
+
+The example cars make sound while you drive. The engine sounds higher as it turns faster and louder as you press the throttle. You also hear the tires skid, the gears change and the car hit something.
+
+The sound files are stand-ins that were computed, not recorded. To use your own, set these fields in your copies of the files:
+
+| File | Field | What plays |
+|---|---|---|
+| `.vengine` | `sound.sound_asset` | a loop of the engine at the speed in `sound.rpm` |
+| `.vengine` | `gearbox.shift_asset` | once as a gear goes in |
+| `.vwheel` | `tire.skid_asset` | a loop while a tire skids |
+| `.vehicle` | `impact_asset` | once when the car lands hard or loses or gains speed suddenly |
+
+The **AudioSourceComponent** of the car sets the bus, the volume and how far away the car can be heard.
+
 ## Known limits
 
-- No engine or tire sound yet.
-- No editor for the `.vehicle` file itself; it is JSON.
+- The engine is one loop played higher and lower, so it sounds thin far from the speed it was recorded at.
+- NPCs do not hear vehicles.
 - No multiplayer support.
 - An NPC that drives does not keep clear of NPCs that walk, and does not cross nav links.
 - A parked car does not go to sleep, and creeps slightly on a slope with the brake held.
