@@ -426,7 +426,7 @@ Both machines that simulate a vehicle play the same numbered asks, one for each 
 
 A character goes back and plays its later steps again. A vehicle does not, because that would take the whole physics scene back with it. Instead, everything that it did since the compared ask is moved and turned together with the place where it was then. On the same ground, this gives the place that playing the steps again would give. If the ground differs, the next answers correct the rest.
 
-An answer is as old as the way to the server and back, and the springs and tyres may have put the difference right by then. This is why only a part is corrected: 80% of the place on the ground and of the heading, and 40% of the height, the lean and the speeds. Correcting all of it made a parked car bounce half a metre high, because each correction pushed against a swing that was already over.
+An answer is as old as the way to the server and back, and the springs and tyres may have put the difference right by then. This is why only a part is corrected: 80% of the place on the ground and of the heading, and 40% of the speeds along the ground. Of the height and the lean, which swing on the springs, it is a smaller part the older the answer is: 25% for an answer that is 0.2 seconds old, and 10% for one that is 0.5 seconds old. Correcting all of it made a parked car bounce half a metre high, because each correction pushed against a swing that was already over.
 
 Physics applies the correction before a step, through `BodyDriver::place` in `physics_api::drive`, so the wheels find the ground where the vehicle now is.
 
@@ -455,11 +455,11 @@ The test `a_driver_does_not_wait_for_the_server` in `plugins/installed/tests/int
 
 | What was measured | Result |
 |---|---|
-| Ticks from the pedal until the car moves for its driver | 13. Without a network it is 12, and before vehicles were predicted it was 42 to 43. |
+| Ticks from the pedal until the car moves for its driver | 12 to 13. Without a network it is 12, and before vehicles were predicted it was 42 to 43. |
 | The same on the server, and for another player | 23 to 24, and 42 to 43. |
-| The driver's way from the server's in 8 seconds of bends, up to 11 m/s | Within 7 mm in 3 of 4 runs, and 54 mm in the other. |
-| The most the driver's car changed its step from one tick to the next in those bends | 2.2 to 2.8 mm in 3 of 4 runs, and 22 mm in the other. On the server it was 2.2 mm. |
-| The driver's car and the server's, once it stands after a push that only the server knew of | 1 mm apart. |
+| The driver's way from the server's in 8 seconds of bends, up to 11 m/s | Within 3 mm in 3 of 4 runs, and 58 mm in the other. |
+| The most the driver's car changed its step from one tick to the next in those bends | 2.2 to 2.3 mm in 3 of 4 runs, and 20 mm in the other. On the server it was 2.2 mm. |
+| The driver's car and the server's, once it stands after a push that only the server knew of | 4 to 5 mm apart. |
 
 ### What is not built, and what is known
 
