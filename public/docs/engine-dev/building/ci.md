@@ -104,6 +104,8 @@ The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. 
 
 Tests run at every engine version. The Linux job of `ci.yml` runs the SceneDB GPU layout tests and then `scripts/run-tests.sh`, and the packaging smoke test job follows it. `release.yml` runs `scripts/run-tests.sh` on Linux, Windows and macOS, and a failing test blocks the release. The crates that come from submodules are left out, because their own repositories test them.
 
+Some plugins, such as physics and input, have a repository without a workflow that runs their tests. The job `untested-plugins` of `ci.yml` runs those tests every night and when you start `ci.yml` by hand, and `release.yml` runs them before a release. The script finds these plugins by itself: a plugin leaves the list when a workflow in its repository runs `cargo test` or `cargo nextest`. To run the same tests on your machine, use `scripts/run-tests.sh --untested-plugins`.
+
 Two more tests make up the job `plugin-costs`, which runs on `main` and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
 
 The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
@@ -134,6 +136,7 @@ The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`
 - Rust's standard library for the target;
 - `DirectML.dll` on Windows;
 - the engine SDK in an `sdk/` folder beside the editor, which holds the sources that games are built from (see [Game build](/docs/engine-dev/building/game-build));
+- `THIRD-PARTY-NOTICES.txt` and `RUST-STD-COPYRIGHT.html`, the licences of what the package contains;
 - `manifest.json`, which records the version, target, commit and `entry`, and lists every file with its size and hash. An installer checks this file and runs from it.
 
 The layouts are chosen so that Hubs released before the packages existed can still install them, so keep them.
@@ -146,11 +149,29 @@ The layouts are chosen so that Hubs released before the packages existed can sti
 
 An old Hub accepts any asset whose name contains its operating system and architecture words when nothing else matches. No other asset may therefore carry both words, and so the relay is named `pulsar-relay-{win-x64,gnu-x64,gnu-arm64,darwin-arm64}`.
 
-The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere. It checks that the editor loads and that every package the SDK lists is there. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A release requires the Windows x64 build.
+The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere, checks that every package the SDK lists is there, and opens a small project in the editor. It fails when the editor ends by itself, panics, or does not have the project's level open within five minutes. It runs for every platform except Windows on arm64, because GitHub builds that package on an x86_64 machine. The machines have no graphics card, so the editor draws with a software driver, slowly but completely. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A platform whose package fails this check is left out of the release. Without the Windows x64 package the release stays a draft, and the relay's image is not pushed.
 
 The editor is released for Windows and Linux on x86_64 and arm64, and for macOS on arm64. There is no editor for 32-bit Windows, 32-bit Linux or Intel Macs, although you can still select those platforms when you build a game.
 
 A release build also fails when the dialog helper (`pulsar_dialog_embed`) cannot be built, so a package never ships without it. To build without the helper, set `PULSAR_SKIP_DIALOG_HELPER=1`.
+
+### Licence notices
+
+Most open source licences require their text to travel with the program. The script `scripts/third-party-notices.py` writes `THIRD-PARTY-NOTICES.txt` from `cargo metadata`, and `scripts/package-release.sh` runs it for each target. A crate that ships no licence file gets the standard text from `crates/core/pulsar_platforms/licenses/`. That folder also holds the terms of DirectML and ONNX Runtime, which Cargo does not know about. A packaged game gets its own file from `pulsar_platforms::notices`. The About window of an installed editor has a **Third-party licences** button that opens the file.
+
+`ci.yml` runs `scripts/third-party-notices.py --check`. The step fails when a crate has a licence that is not in the `ALLOWED` list of the script. Before you add a licence to the list, make sure that the engine and every game made with it can meet its terms.
+
+### Code signing
+
+An operating system warns about, or refuses to start, a download that is not signed. `scripts/sign-release.sh` signs the Windows and macOS packages when the repository secrets below are set. Without them the packages stay unsigned and the build prints a warning. When only some of the secrets of one method are set, the build fails.
+
+| Platform | Secrets |
+|---|---|
+| Windows, Azure Artifact Signing | `ARTIFACT_SIGNING_ENDPOINT`, `ARTIFACT_SIGNING_ACCOUNT`, `ARTIFACT_SIGNING_PROFILE`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` |
+| Windows, certificate file | `WINDOWS_CERTIFICATE` (a `.pfx` file, as base64), `WINDOWS_CERTIFICATE_PASSWORD` |
+| macOS | `MACOS_CERTIFICATE` (a Developer ID certificate as a `.p12` file, as base64), `MACOS_CERTIFICATE_PASSWORD`, `MACOS_SIGN_IDENTITY`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` |
+
+A signed macOS app differs from an unsigned one in two ways. The engine sources move to `Contents/Resources/sdk`, with a link where they were. `manifest.json` leaves out the app's executable, because signing the app changes that file after the manifest is written. Signing has not run yet, because the certificates do not exist. The Hub has not been checked against a signed app.
 
 ### Linux packages are built in a container
 
@@ -158,13 +179,17 @@ A Linux program needs at least the version of glibc, the C library of the system
 
 The package carries ONNX Runtime and OpenSSL 3, because not every distribution has them in the version the editor needs. The `README.txt` in the package lists what the system must still provide.
 
+### The macOS package finds its libraries beside the editor
+
+On macOS a program looks for a library at the path where the library was built, and no other Mac has that path. The script `package-release.sh` therefore changes every library's path to the folder of the editor, and adds OpenSSL, which otherwise comes from Homebrew. The smoke test fails when a package still loads a library from outside itself, because on the Mac that built it such a package starts without a problem.
+
 ### Nightly builds
 
 The [Nightly repository](https://github.com/Far-Beyond-Pulsar/Nightly) calls `package-engine.yml` from `main` every night, so a nightly holds the same files as a release. A platform whose build fails is left out of that night's release, and the others are still published.
 
 The macOS package is built separately. GitHub often has no free Mac, and a job that never gets a machine fails its whole run. The nightly therefore calls `package-engine.yml` with `build_macos: false`, and `mac.yml` in the Nightly repository builds the package afterwards from the same commit and adds it to the release. If the package is still missing, `mac.yml` tries again every three hours, until the nightly is two days old. A failed run of `mac.yml` means either that no Mac was free or that the commit does not build on macOS, and the log of the run says which.
 
-On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. A Windows nightly already has them beside the editor's executable. For a release, which leaves them out to stay small, download them from its run within seven days and put them there.
+On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. A Windows nightly already has them beside the editor's executable. A release has them as separate files, `pulsar-symbols-win-x64.zip` and `pulsar-symbols-win-arm64.zip`: unpack the one you need beside the editor's executable. For a package from `staging`, download them from its run within 30 days.
 
 ## Shared library releases
 

@@ -95,6 +95,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `pulsar_localization` | A game's translation files, its language, and the fonts of its languages (see [Translated games](/docs/engine-dev/gameplay/localization)) |
 | `pulsar_project` | Every file that the engine generates in a game project (see [Building a game](/docs/engine-dev/building/game-build)) |
 | `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
+| `pulsar_project_trust` | Which projects' own native code the user allowed on this machine: their plugins and their native extension crates (see [plugins in a project](/docs/engine-dev/foundations/plugin-system)) |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
 
 `engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
@@ -135,6 +136,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_air` | The level's wind, and how much water its clouds hold, take, give and rain |
 | `pulsar_treads` | What comes down on the ground, such as feet and wheels, and how deep it sinks into soft ground |
 | `pulsar_timeline` | Clips on a timeline: plugins play, scrub and bake their assets at the time a sequence says |
+| `pulsar_keyframes` | Keys on a timeline: their file format, the value between them, their easing and the edits of a list of keys. Sequences and widget animations use it |
 | `pulsar_movie` | Offline movie rendering without the renderer: the job, the driver a plugin registers, the image files and the progress lines |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
@@ -559,7 +561,7 @@ All of these are marked `editor_only`.
 | [`platform_android`](https://github.com/Far-Beyond-Pulsar/Plugin_Android) | `pulsar.platform_android` | Android as a target. Its `api` crate (`platform_android_api`) has the SDK, NDK, JDK and `cargo-apk` checks, NDK build settings, the `android_main` entry point, APK packaging, the `project.android` settings, and `adb` devices and installation |
 | [`platform_quest`](https://github.com/Far-Beyond-Pulsar/Plugin_Quest) | `pulsar.platform_quest` | Meta Quest headsets, built on `platform_android_api` |
 | [`platform_web`](https://github.com/Far-Beyond-Pulsar/Plugin_Web) | `pulsar.platform_web` | The web (WebAssembly) target; it reports that web games cannot be built yet |
-| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Publishes packaged builds to Steam through SteamCMD, with app, depot and branch settings in Project Settings > Plugins > Steam |
+| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Steam in a running game (the `steam::` functions for achievements, stats and the overlay, and saves in Steam Cloud) through Valve's library, which is loaded at run time and never in a repository. In the editor it publishes packaged builds through SteamCMD. The settings are in Project Settings > Plugins > Steam |
 
 ### The installed set and continuous integration
 

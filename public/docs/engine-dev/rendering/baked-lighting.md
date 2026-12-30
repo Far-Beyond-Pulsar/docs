@@ -29,6 +29,8 @@ Lights stay dynamic. Their direct light and their shadows are computed in every 
 
 Only what never moves takes part: meshes and lights whose **Movability** is Static or Stationary. An object that moves neither blocks light nor bounces it in a bake, because its stored shadow would stay behind when it leaves. It is lit by the frame's other indirect light, for example the GI probes.
 
+A light's **Indirect Intensity** counts in a bake as it does in the frame: it scales the light that bounces on from the surfaces that the light shines on.
+
 ## How a bake is made
 
 The light is traced by the renderer's own path tracer, the crate `helio-pass-reference`, which is also behind the path-traced debug view. A **path tracer** follows light from surface to surface at random and averages many paths. Using it means that a bake sees the same materials, lights, sky and fog as the frame does, and that nothing has to be translated for a separate baker.

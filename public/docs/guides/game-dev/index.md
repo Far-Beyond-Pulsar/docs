@@ -23,11 +23,15 @@ If you are new, read the first two guides under "Building levels", then [Physics
 8. [Voxel worlds](./voxel-worlds): ground and planets that players can dig into
 9. [Fluids](./fluids): ponds, pumps, buckets and fire
 10. [Paths and splines](./splines): lifts, patrol routes and other movement along a path
+11. [Tilemaps](./tilemaps): paint a 2D level from small pictures
 
 ## Scripting and game systems
 
+- [Sample games](./sample-projects): three small finished games to read and start from
 - [Blueprint basics](./blueprint-basics): make a class without writing code
 - [Gameplay with Blueprints](./blueprint-gameplay): health, score and respawning
+- [Structs and enums](./structs-and-enums): your own data types for scripts
+- [Scripts in TypeScript](./typescript-scripts): make a class in TypeScript, with arrays, maps and shared code
 - [Writing game code in Rust](../rust-game-code): the same as code
 - [Hot reload](./hot-reload): change that code while the game runs
 - [Input actions and mappings](./input-actions): connect keys and buttons to your game
@@ -47,6 +51,8 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Upscaling and frame rate](./upscaling): make it run faster
 - [Graphics options menu](./graphics-options): let players choose window and quality
 - [Build and package your game](./build-and-package): make something that others can run
+- [Steam](./steam): achievements, the overlay and cloud saves
+- [Upgrading your project](./upgrading): move to another version of Pulsar safely
 
 ## Driving and physics
 
