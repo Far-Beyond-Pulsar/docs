@@ -69,7 +69,7 @@ To split a level into cells, the engine must know how far each object matters an
 | Key | What it holds |
 |---|---|
 | `props` | The object's settings that the split into cells depends on, as the object has them: `always_loaded`, `layer`, `load_range`, `content_space` and `rigid_frame`. |
-| `reach` | How far the object's components matter, by class, in the unit the class declares: the object's own units or metres. When an object has several components of a class, it is the furthest of them. |
+| `reach` | How far the object's components matter, by class, in the unit the class declares: the object's own units or metres. When an object has several components of a class, it is the furthest of them. Something solid is only in it when its reach is in metres (`HowFar::Metres`). |
 | `assets` | By class, the assets that its reach was read from, such as a mesh and its skeleton, each with a stamp of the version that was read. The stamp is made from the content of the file, so it is the same on every machine. |
 
 A key with nothing to say is left out. A class is left out of `reach` when one of its components on the object has no known reach, or when an asset the reach comes from cannot be read. The object's `classes` still name it, so a reader can tell that something is missing and has to look at the component itself. What a class declares as its `role` is not in the head, because it is the same for all its objects and belongs to the plugin.

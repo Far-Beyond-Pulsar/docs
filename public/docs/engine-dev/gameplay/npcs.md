@@ -253,7 +253,7 @@ Each body type says what it does **In deep water**: it *Swims* (the default), *S
 
 A tile holds the water that it was built with, and its stamp includes that water, so a saved level loads as it is. The builder looks at still liquids five times a second (`component/src/waters.rs`). When the surface of a pool rises or sinks by about 0.1 m, or the pool moves, the tiles in it are built again. Where a liquid is simulated, the tiles around each NPC are looked at every 4 seconds, and are built again when the surface there has changed by about 0.25 m.
 
-Between two builds a swimmer follows the real surface, up to 1 m from where the navmesh has it. When the water runs out from under a swimmer, it sinks with the surface and goes on walking on the bed.
+Between two builds a swimmer follows the real surface, up to 1 m from where the navmesh has it. Whoever has to go lower than the navmesh says stops at the bed, which it looks for in the ground and among the colliders below (`component/src/agent/bed.rs`). When the water runs out from under a swimmer, it sinks with the surface and goes on walking on the bed.
 
 ### Swim
 
