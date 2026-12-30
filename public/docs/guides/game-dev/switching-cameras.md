@@ -63,6 +63,14 @@ Both cameras stay live. When the character runs or the other camera rides on a c
 
 The position, direction and field of view change gradually. The player can still control the character while the view is elsewhere. To stop that, switch the input mode with **Set Input Mode**.
 
+## Cut after a teleport
+
+The picture is drawn with help from the frames before it, which keeps edges steady and noise low. After a cut to another camera the engine starts fresh by itself. It cannot know this when the same camera jumps, for example when you teleport the character that the player looks through. Then the old picture can smear over the new one for a moment.
+
+Call **Camera Cut** (in the **Game** group) right where you teleport. In Rust, call `cx.cut_camera()`. Do not call it for ordinary fast movement, because each cut makes the picture noisier for a moment.
+
+In a multiplayer game, call it on the machine of the player whose view jumped.
+
 ## Known limits
 
 - Depth of field, exposure and the other picture settings on a camera change at once, halfway through the blend.
