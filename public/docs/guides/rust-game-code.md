@@ -359,6 +359,9 @@ The table below lists common symptoms and their likely causes.
 
 ## Current limits
 
+- A class with `requires(StaticMeshComponent)` can make **Build & Run** fail while it
+  packs the content. If that happens, take `requires` out and add the mesh to the object
+  in the level instead.
 - **Play in Editor** cannot run a project's own Rust code inside the editor.
   Pressing Play builds the game and runs it in a window of its own, starting on
   the level you have open, with your unsaved changes. Press **Stop** to close
