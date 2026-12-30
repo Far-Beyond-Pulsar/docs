@@ -382,10 +382,12 @@ There are no Blueprint helper nodes such as Get Control Rotation, Get Actor Forw
 
 ## Collision with a level's geometry
 
-A `ColliderComponent` with the shape `TriangleMesh` (or `ConvexHull`) and an empty `mesh` field is built from the geometry that its object shows **and that of every object under it** (`physics_plugin/src/components/collider_geometry.rs`). One collider on a level folder therefore makes everything in it solid. It reads the engine's content geometry (`content_triangles`, which meshes register), places each object's triangles through the hierarchy (`world_matrix_of`), and builds the shape on the physics thread. For the Bistro level, that is 2.8 million triangles in 0.8 s.
+A `ColliderComponent` with the shape `TriangleMesh` (or `ConvexHull`) and an empty `mesh` field is built from the geometry that its object shows **and that of every object under it** (`physics_plugin/src/components/collider_geometry.rs`). One collider on a level folder therefore makes everything in it solid. It reads the engine's content geometry (`engine_backend::scene::content`, which meshes register with), places each object's triangles through the hierarchy (`world_matrix_of`), and goes through the triangles and builds the shape on the physics thread. For the Bistro level, that is 2.8 million triangles in 0.8 s.
 
 - The simulation does not start while such a collider's level is still loading assets (`holds_for_geometry`, capped at 30 s), because the packaged game streams meshes in after play begins.
-- Geometry that appears later (a sublevel, or a streamed or spawned mesh) does not rebuild the collider until the collider itself changes.
+- A collider that appears during play, spawned or [streamed in](/docs/engine-dev/scene-data/level-streaming#ground-under-bodies), is made once everything under its object is loaded. Bodies wait for a streamed one. They do not wait for a spawned one, so a body that lands there first falls through.
+- Geometry that appears after that does not rebuild the collider until the collider itself changes.
+- An object under another one that has such a collider of its own belongs to its own collider only.
 - Every triangle collides, including foliage.
 
 A collider that names a `.mesh` file in `mesh` is made from that file instead, placed by `center` and `rotation` and as large as the object's scale makes it (`physics_plugin/src/components/collider_asset.rs`).

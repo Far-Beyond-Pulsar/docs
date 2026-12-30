@@ -61,7 +61,7 @@ A scale that differs between X, Y and Z can stretch a box, but a sphere stays a 
 | Sphere | Takes the largest of the three. |
 | Capsule, cylinder, cone | The length takes the scale along the shape, and the radius takes the larger of the other two. The length of a capsule counts from tip to tip. |
 
-The setting is off in every collider that you add and in levels saved before it existed, so nothing in them changes. An object whose collider has it on always stays loaded in a level that streams.
+The setting is off in every collider that you add and in levels saved before it existed, so nothing in them changes.
 
 You cannot judge the size of a collider from the object alone, so the editor draws it. Select an object and its collider appears in the viewport as orange lines. A selected object also shows the capsule of its CharacterControllerComponent, and its joints. A joint shows its two anchors (the points it holds together) and its axis in magenta. A hinge or a slider with limits shows in yellow how far the object can travel.
 
