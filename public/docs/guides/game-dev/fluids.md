@@ -29,6 +29,24 @@ You need ground that can hold fluid. Fluid lies on voxel terrain and on objects 
 
 For this guide, make a basin. Place a floor and four walls around it, all with colliders. The inside of the basin is 10 m wide, and its walls are 2 m high.
 
+## Place and shape fluids in the viewport
+
+The **Create** menu has four fluid entries. **Pond** adds a FluidBodyComponent 1 m above the place you choose, **Fluid Spring** and **Fluid Drain** add a port, and **Fluid Fire** adds a fire.
+
+Pick **Fluid** in the tool mode picker to see them in the level. Bodies show as boxes, ports and fires as rings, and a pump has a line to its target. Select one to get orange dots:
+
+- On a body, drag a side dot to change its **size**, and the bottom dot to change its **depth**. To raise or lower the surface, move the object.
+- On a port or a fire, drag the dot to change its **radius**.
+
+One drag is one undo step, and Escape cancels it.
+
+The mode also shows where the liquid will come to rest, before you play:
+
+- For a body, a light blue line marks the shore. A red line marks where the liquid gets out, for example through a gap in a wall.
+- For a spring, a blue tint marks the hollow that it fills, and the red line is the edge that it spills over.
+
+The preview reads the height of the ground in columns. It can miss a wall that is thinner than a column, and it does not show how long the liquid takes to get there. It has no preview for gases, for planets or for seas.
+
 ## 1. Fill a pond
 
 1. Choose **Create > Empty** and set the **Name** of the object to `Pond`.
