@@ -157,6 +157,8 @@ The graphics card and the processor work out the same ground from the same recip
 
 [Bounced light](/docs/engine-dev/rendering/bounced-light), reflections and [shadows](/docs/engine-dev/rendering/shadows) follow rays through the same chunks. This needs no ray tracing hardware.
 
+Water reflections, camera captures and [portals](/docs/engine-dev/scene-data/portals) show the terrain too.
+
 ## Settings
 
 The page **Voxels** in the project settings (group `voxels`) holds what a computer can afford, while the component holds what the world is.

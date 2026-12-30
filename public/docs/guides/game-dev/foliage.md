@@ -4,7 +4,7 @@ description: "Grow grass across a level with a foliage volume"
 category: "game-dev"
 position: 6
 icon: "Leaf"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Foliage
@@ -61,6 +61,19 @@ The table lists the main settings of a plant type.
 | Width Min / Max | Range of blade widths |
 | Slope Min Degrees | Limits plants by ground slope |
 
+## Trees and rocks are solid
+
+Trees and rocks that you paint are in the way: players and cars run into trunks, shots end on them, and NPCs walk round them. You do not add colliders. Leaves, grass and thin twigs let everything through.
+
+Two settings of the FoliageVolume change this:
+
+| Setting | What it does |
+|---|---|
+| **solid** | Turn it off and nothing of the volume is in the way |
+| **solid_kinds** | Add an entry with a mesh to choose for that kind of plant alone |
+
+A game cannot cut a painted tree down yet. For a tree that falls, place an object with a mesh and a collider instead.
+
 ## Let the wind move it
 
 Choose **Create > Wind** to add wind to the level. Its gusts travel: you can watch one bend the grass as it crosses a field. The same wind also moves the clouds, the cables, the waves of water volumes, drifting ray fog and [smoke](./fluids) that is outside, so everything in the level leans the same way.
@@ -68,6 +81,14 @@ Choose **Create > Wind** to add wind to the level. Its gusts travel: you can wat
 **Gust Frequency** sets how often a gust passes one place. A larger **Turbulence Scale** makes the gusts smaller.
 
 If the sky has [simulated weather](./lighting-and-sky), the wind follows it: when a storm comes, the grass bends more and the wind turns. To keep the direction and the speed that you set, turn off **Follows Weather** in the wind's settings.
+
+## Settings of one volume
+
+Three settings belong to the whole volume. They are in Properties, on the FoliageVolume component.
+
+- **Wind Strength** is how much the volume's plants move in the wind. Set it to 0 and they stand still. Trees and other painted plants only move if **stored sway** is above 0 in the project's foliage settings.
+- **Casts Shadows** turns off the shadows of painted plants. Traced reflections stop showing them too.
+- **Bounds Half Extent** keeps the volume's plants in a square around the object. It is half the side of the square in metres, and 0 means no bounds. The brush puts no plant outside it.
 
 ## Let feet and wheels press it down
 

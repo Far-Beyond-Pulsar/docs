@@ -6,7 +6,7 @@ order: 54
 
 A character who walks about a ship in flight should feel a deck, not the flight. Simulated in the world, everything aboard has to be dragged along by the floor under it: friction must supply each change of speed, a sharp turn throws crates through walls, and a jump across the map leaves them behind. A **physics grid** removes the problem by changing what is simulated. What is inside the grid is stepped in the frame of the ship, where the ship stands still.
 
-A grid is a component, `PhysicsGridComponent`, on the object that moves. It names a box in that object's axes, a margin and a direction of fall. The object may be moved by its transform (a script, an animation) or by a dynamic rigid body of its own.
+A grid is a component, `PhysicsGridComponent`, on the object that moves. It names a volume in that object's axes, a margin and a direction of fall. The volume is a box, or the convex hull of up to 64 points, and several components on one object join their volumes into one grid. The object may be moved by its transform (a script, an animation) or by a dynamic rigid body of its own.
 
 ## What is inside
 
@@ -46,7 +46,21 @@ Scripts can ask which grid an object or a point is in, and convert points and di
 
 Each grid chooses how things fall in it. With its own gravity, down is a direction fixed to the ship, whichever way the ship is turned. With the outer gravity, whatever pulls at the ship's position is turned into the ship's axes, which suits trains and lifts. A grid can also be weightless.
 
-The inertia of the grid's own motion is not applied. A lift that starts, or a train that brakes, moves nothing inside it.
+By default, the inertia of the grid's own motion is not applied. A lift that starts, or a train that brakes, moves nothing inside it. Two settings change that. `feel_motion` makes the speeding up and turning of the grid's object felt inside, up to `feel_limit`. `push_back` puts the weight and the blows of the bodies aboard on the object's own body.
+
+## Grids in grids
+
+A rover with a cabin can stand in the hangar of a ship. A thing belongs to the smallest volume that holds it. The object of a grid enters only a grid with a larger volume than its own, so two grids can never be inside each other.
+
+## Joints
+
+Bodies joined to each other cross the boundary as one, decided by their common centre of mass. This includes ragdolls. If one of them is joined to something that stands outside, such as a bollard on the dock, all of them stay outside. The README of the physics plugin has the full rules.
+
+## Between servers
+
+In a world on [several servers](/docs/engine-dev/multiplayer/multiplayer-game#how-zones-work), a ship and everything aboard always belong to one zone. The ship's place alone decides which one. When it crosses an edge, its contents leave with it in the same save, however many there are, and players aboard go along. Whoever boards a ship of another zone goes to that zone.
+
+The zones do not know what a physics grid is. They ask through `pulsar_scene_model::aboard`, where a plugin registers what is inside something that moves (`RoomsRegistration`). The physics plugin answers for its grids in `src/grids/aboard.rs`.
 
 ## Cost
 
@@ -56,10 +70,10 @@ Parenting the contents to the ship would avoid those writes, but would change th
 
 ## Limits
 
-- Grids do not nest. A thing inside two overlapping boxes belongs to the grid it is already in, or else to one of them.
-- Jointed bodies and ragdolls stay in the outer world.
-- A kinematic body that is not under the ship in the hierarchy stays in the outer world, even inside the box.
+- A kinematic body that is not under the ship in the hierarchy stays in the outer world, even inside the volume.
+- A joint between two grids does not leave each end on its own deck: both ends are simulated in one place.
+- The weight of characters is not passed on to the ship.
 - The interior ignores the ship's scale for collision.
 - Water, streamed terrain and other plugins' solid ground stop at the boundary, and other plugins do not see interior colliders as solid ground.
 - A character's camera turns with the ship through its stance, but the character's own mesh is not rolled with it.
-- The volume is one box.
+- The volume cannot be edited in the viewport.

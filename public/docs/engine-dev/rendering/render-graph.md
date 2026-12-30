@@ -2,7 +2,7 @@
 title: "Render pipelines and render graphs"
 description: "How a level chooses a render pipeline, how render graph files are built from pass nodes, and how the editor and engine work with them."
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A **render pipeline** is the whole recipe for turning a scene into a picture. In Pulsar, a pipeline is usually a **render graph**: a graph of **pass nodes**, where each node builds one rendering pass (one step of GPU work), and the pins of a node come from what its pass declares. 
@@ -292,6 +292,7 @@ The tables below are a map of the frame and not the registry. The render graph e
 | particles | `corona_feedback` | Feedback: Particle Textures | `Feedback` 60 |
 | voxel | `voxel_chunks` | Voxel: Chunk Terrain | `GBuffer` drawer 40, once per frame: residency, generation, G-buffer, the cut that ray streams walk and the sun pages |
 | voxel | `voxel_capture` | Voxel: Terrain in Views | `GBuffer` drawer 41, secondary views only; draws from the chunk node's world |
+| voxel | `voxel_portals` | Voxel: Terrain through Portals | `GBuffer` drawer 70, primary view only, a member only while the frame has portal chains; draws from the chunk node's world |
 | voxel | `voxel_bodies` | Voxel: Bodies | `GBuffer` drawer 30 |
 | voxel | `voxel_feedback` | Feedback: Voxel Textures | `Feedback` 30. Records texture demand of the terrain on screen, one pixel of each 4x4 block |
 | post | `camera_capture` | Views: Camera Captures | `Display` 0. See "Camera captures" in [Render runtimes](/docs/engine-dev/rendering/render-runtimes). |
@@ -335,6 +336,15 @@ Every pass that the default deferred pipeline can hold from these plugins is a n
 Light that crosses a glass body bends, so the pass follows the bent ray through the depth buffer to find what is behind the glass. Thin glass (thickness 0) does not bend light. What is behind it is read at the same pixel, without that search, so a window or a light bulb skips that work.
 
 `helio.pass.transparent_composite` takes the opaque scene behind, refracts it and blurs it behind rough glass (the blur levels are made only while the scene has glass), multiplies it by the transmittance, adds the radiance of the transparent layers and writes the result into the advancing scene colour. Its settings are in the group `transparency` (refraction, blur levels and opaque glass sun shadows).
+
+#### Particles, water and glass
+
+The `Transparent` drawers run in this order: the transparent meshes (their accumulation, then their composite), the water (50) and the particles (60). What a particle hides behind is decided by the depth buffer alone, and this gives two limits:
+
+- **Particles behind glass are drawn over it.** Transparent meshes write no depth, so smoke behind a window shows in front of the pane, without its tint, its refraction or its blur.
+- **Particles under water are not seen.** The water surface writes depth, so everything under it fails the particles' depth test, for example bubbles in a pond seen from above.
+
+To avoid them, place effects in front of glass and above water. Drawing the particles earlier would not mend this, because the particles in front of a pane would then be tinted and refracted by it. A correct picture needs the particles to be part of the order-independent transparency of the meshes, which is not built.
 
 #### Multi-pass nodes
 
@@ -390,7 +400,7 @@ The editor outlines selected objects in yellow, and Helio draws the outline from
 - **Meshes.** The scene join publishes `static_object_owners` (`helio_mesh_api::STATIC_OBJECT_OWNERS`: each object row's owner entity plus one), along with the structure of the rows. `mesh_selection_select` turns this frame's culled draws of selected objects into one indirect draw per instance (one invocation per visible draw). `mesh_selection_mask` draws them depth only, placed as the G-buffer places them but without the TSR jitter. A change of selection never reruns the join or sorts the batch again.
 - **The outline.** `selection_outline` draws a 2-pixel line around the mask over the final image. It is at full strength where the selected surface is in front of the scene and dimmed where the scene hides it.
 - **Editor only.** Every selection pass reads `RenderPass::set_editor_mode` and records nothing outside the editor.
-- **Not yet drawn into the mask:** kinds other than meshes (light icons, sprites, voxels and foliage), and cut-out materials, which outline as their whole quad.
+- **Not yet drawn into the mask:** kinds other than meshes and stored foliage plants (light icons, sprites and voxels), and cut-out materials, which outline as their whole quad.
 
 The tests are `a_selected_mesh_is_outlined_in_the_editor_and_the_outline_leaves_with_the_selection` in `plugins/installed/tests/render_acceptance.rs`, `plugins/vendor/meshes/feature/gbuffer/tests/selection_shaders.rs` and the shader test of `helio-pass-selection-outline`.
 
