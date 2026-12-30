@@ -1,0 +1,87 @@
+---
+title: "World component actions"
+description: "Drive water, decals, portals, 2D lights, sprites, fluid volumes and the wind from scripts"
+category: "game-dev"
+position: 32
+icon: "Wand"
+lastUpdated: "2026-12-30"
+---
+
+# World component actions
+
+Every property of a component has a Get node and a Set node in a Blueprint. Some components also have **actions**, which do something a single property cannot, and **questions**, which answer something about the level. This guide lists them for the components that dress a level. Each one is called on a reference to the component. See [Blueprint basics](./blueprint-basics) for how to get one.
+
+A point is always a place in the world. Actions that take a number of seconds run while the game plays, and a second call takes the place of the first.
+
+## Water volume
+
+The questions are about the water at rest and do not include its waves. A water surface given as a mesh, such as a river, has no depth to ask about.
+
+| Node | What it does |
+|---|---|
+| Contains | Says whether a point is under this water |
+| Depth At | Gives the metres a point is under the surface, negative over it and 0 beside the water |
+| Surface Point | Gives the place on the surface straight over or under a point |
+| Set Wind | Blows this water with its own wind, in place of the level's |
+| Follow Level Wind | Gives the water back to the level's wind |
+
+## Decal
+
+| Node | What it does |
+|---|---|
+| Place On | Moves the decal to a point and lays it on the surface there. Give it the point and normal of a raycast hit |
+| Fade To | Brings the opacity to a value over some seconds |
+| Fade By | Lowers the opacity by an amount and returns what is left |
+| Contains | Says whether a point is inside the box the decal projects through |
+
+## Portal
+
+| Node | What it does |
+|---|---|
+| Link To | Makes this portal and the portal on another object partners |
+| Unlink | Unlinks this portal and its partner |
+| Is Linked | Says whether the portal has a partner |
+| Linked Object | Gives the partner's object |
+| Point Through | Gives where something at a point is once it has gone through |
+| Direction Through | Gives which way a velocity or a facing points once it has gone through |
+
+To teleport an object, set its position to Point Through of its position, and turn its velocity with Direction Through.
+
+## 2D lights
+
+| Node | What it does |
+|---|---|
+| Light: Fade To | Brings the intensity to a value over some seconds |
+| Light: Reaches | Says whether a point is within the light's radius. Occluders are not looked at |
+| Environment: Fade To | Brings the ambient light and the exposure to new values over some seconds, as a day turns to night |
+
+## Sprites
+
+| Node | What it does |
+|---|---|
+| Play Sheet | Plays a 2D sprite's sheet at a number of frames a second |
+| Show Frame | Holds one frame of the sheet |
+| Contains | Says whether a point of the 2D world is on a 2D sprite. Parallax is not taken into account |
+| Contains Screen Point | Says whether a screen point is on a sprite drawn over a 3D scene, in pixels from the centre of the view |
+
+To play a named tag of an animation, use the sprite animator's Play and Stop.
+
+## Fluid volume
+
+This is the box of smoke, cloud or simulated fluid that **FluidVolumeComponent** draws. Fluids that flow over the ground have nodes of their own, described in [Fluids](./fluids).
+
+| Node | What it does |
+|---|---|
+| Set Emitting | Starts or stops the emitter |
+| Move Emitter To | Moves the emitter to a point, or to the side of the box nearest to it |
+| Contains | Says whether a point is inside the box |
+
+## Wind
+
+The level has one wind, which you edit in World Settings.
+
+| Node | What it does |
+|---|---|
+| Set Wind | Sets which way the wind blows and how fast. It no longer follows the weather |
+| Gust | Sends one gust over the whole level, which rises and falls away over some seconds |
+| Wind At | Gives the wind at a point, with its gusts |

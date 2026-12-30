@@ -35,6 +35,7 @@ The import window holds the settings.
 | Flip textures vertically | For textures that appear upside down. |
 | Import animations | Turn off to leave animations out. |
 | Generate materials | Creates a material for each surface and assigns it to the mesh. |
+| Create lights | Creates a light for each lamp in the file. See [Models with lamps](#models-with-lamps). |
 | Keep the source files / Convert once | Keep the originals so you can import again after changing them, or convert them one time. |
 
 Click **Import 1 file**.
@@ -58,6 +59,16 @@ Drag the `.mesh` from Files into the viewport and release it where you want it. 
 ![The crate in the level](/docs/assets/importing-models/05-crate-placed.png)
 
 The component shows the **Mesh Asset** and one **Material Slots** entry per surface.
+
+## Models with lamps
+
+A model file can hold lamps as well as shapes, for example a room with a ceiling light. A `.mesh` holds only the shape. For a file with lamps, the import therefore also makes a **class**, which is an asset that places several parts together. A file named `room.gltf` gives `room.mesh` and `room.class`.
+
+Drag `room.class` into the viewport instead of the `.mesh`. The model appears with a light where each lamp stands in the file, with its direction, colour and strength.
+
+To change a lamp, open `room.class` and edit it there. When you change the source file and import it again, your changes stay and the rest follows the file. A lamp that you removed does not come back.
+
+An FBX file does not say in which unit its lamps are measured. If a light from an FBX file is too dark or too bright, change its **Intensity** in the class.
 
 ## Next
 

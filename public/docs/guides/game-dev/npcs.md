@@ -111,7 +111,7 @@ The list shows what comes with NPCs and where to set the time budget.
 ## Known limits
 
 - Only ground that stands still is walkable. Triggers, and anything carried by a moving body or a character, are not ground.
-- A collider that names a mesh file is not ground.
+- A collider whose mesh file cannot be read is not ground.
 - **Test path** shows the length of the way and not the travel time.
 - Crossing a nav link plays an animation only if you set **Montage Asset** on the link.
 - An idle NPC that is pushed aside does not go back, unless **Returns To Place** is on.
