@@ -102,7 +102,7 @@ A script or Blueprint on the character then does the following.
 3. The object stays where it was while the ragdoll falls. To get up where the character fell, move the object to `ragdoll_position`, and keep the object's own height.
 4. Call `set_ragdoll` with `false`. To show the character standing up, also play a get-up Montage. The character blends from where it lay into the animation.
 
-`is_ragdoll` tells you whether the ragdoll is on, and `set_blend_weight` changes the blend weight while the game runs. While the ragdoll is off, its bones have no colliders, so rays and projectiles cannot hit single limbs.
+`get_ragdoll` tells you whether the ragdoll is on, and `set_blend_weight` changes the blend weight while the game runs. While the ragdoll is off, its bones have no colliders, so rays and projectiles cannot hit single limbs.
 
 ## Reference
 
