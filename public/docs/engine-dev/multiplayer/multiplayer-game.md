@@ -536,6 +536,34 @@ This system has limits. Whoever has the key file is that player, and whoever los
 
 Not built: platform tickets (such as Steam's), which prove ownership of an account. These would come from a plugin and stand beside this system.
 
+### Removing and refusing players
+
+A server can have a player leave, so that one person cannot spoil the game for the others. The player's `SessionEnded` event has the reason as its error text, which the game can show.
+
+- **Remove Player** (`session::remove_player`) ends a player's session. They may join again.
+- **Refuse Player** (`session::refuse_player`) does the same, and the server does not let them in again.
+- **Allow Player** (`session::allow_player`) takes an identity off the list of refused players.
+
+The nodes work on the server only, and the player who hosts a game cannot be removed. In Rust, call `TickLoop::remove_player`.
+
+A dedicated server that was started with `--stdin` also takes these lines on its standard input, and answers in its log:
+
+| Line | What it does |
+|---|---|
+| `players` | Lists the players, by number and identity |
+| `remove 12 Reason` | Removes player 12 |
+| `refuse 12 Reason` | Removes player 12 and refuses them from now on. An identity can take the place of the number |
+| `allow IDENTITY` | Lets a refused player join again |
+| `refused` | Lists who is refused, and why |
+
+The list is the file `refused_players.json` in the folder of the game's saves, or the file given with `--refused-players FILE`. It holds one line for each identity, with the reason. A server reads it again every 2 seconds, so several servers can share one file and a person can edit it. If it cannot be read when a server starts, the server does not start, because it would otherwise let everyone in. If it becomes unreadable later, those who were refused stay refused and the log has an error.
+
+An identity is a file on the player's computer. A player who deletes it is a new player to every server, so refusing someone does not stop a person who knows this. Use a password for a game among friends.
+
+In a world on several servers, the gateways hold the connections and the list. The two nodes that remove a player also work on the server of a zone, which passes the request on, but the lines and Allow Player belong to a gateway. Gateways on one computer share the file. On several computers, copy it.
+
+The code is `net/refused.rs` (the list), `net/door.rs` (the lines) and `net/delivery.rs` (who is turned away).
+
 ## What stays of a player
 
 A player who leaves and comes back finds their character, with what it was carrying, where they left it, and finds their script variables. The server keeps a record for each identity, in memory while it runs and in every saved game. How this works, and what a game's scripts need to know, is described in [Saved games](/docs/engine-dev/gameplay/save-games) under "Players on other machines" and "Players who left". Keeping these records when a dedicated server stops or crashes is covered next.
@@ -585,7 +613,8 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 ```text
 <project>-server [--port N] [--level LEVEL] [--max-players N] [--tick-rate HZ]
-                 [--password-file FILE] [--session-service NAME] [--world WHERE] [--content DIR]
+                 [--password-file FILE] [--refused-players FILE] [--session-service NAME]
+                 [--world WHERE] [--content DIR]
                  [--log FILE] [--stdin] [--ticks N]
                  [--browsers | --certificate FILE --certificate-key FILE]
                  [--zones FILE (--zone NAME | --gateway N | --host ADDRESS | --director)
