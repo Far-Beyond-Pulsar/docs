@@ -1,11 +1,11 @@
 ---
 title: "Waves and the wind"
-description: "How the wind raises waves on an ocean, a lake or a pond, how they calm down in shallow water, how gusts and whitecaps show, how boats ride the waves, and which settings change them."
+description: "How the wind raises waves on an ocean, a lake or a pond, how they calm down in shallow water and break on the shores of a planet, how gusts and whitecaps show, how boats ride the waves, and which settings change them."
 order: 5
 lastUpdated: "2026-12-30"
 ---
 
-The wind makes the waves on a water. Where a sky has [simulated weather](/docs/engine-dev/rendering/weather), each water volume has the waves that this wind would raise on it: a storm needs hours to build up its sea, a pond never has the waves of an ocean, and a swell rolls on after the storm. This page explains how the waves grow, how they calm down near a shore, what a gust does to the water, how boats ride the waves, what the players of an online game see and which settings you can change.
+The wind makes the waves on a water. Where a sky has [simulated weather](/docs/engine-dev/rendering/weather), each water volume has the waves that this wind would raise on it: a storm needs hours to build up its sea, a pond never has the waves of an ocean, and a swell rolls on after the storm. This page explains how the waves grow, how they calm down and break near a shore, what a gust does to the water, how boats ride the waves, what the players of an online game see and which settings you can change.
 
 ## Terms
 
@@ -53,6 +53,18 @@ This works for the sea of a planet and for flat water, and there is nothing to s
 The loss of height follows Kitaigorodskii (1975), as the TMA spectrum uses it (Bouws and others, 1985), and the limit follows Thornton and Guza (1983).
 
 A game can ask how deep a water is at a place with `water_component::depths::depth_at`, and what waves keep over that depth with `helio_water_api::shallow::kept`. Neither needs a graphics card.
+
+## Waves that break on a shore
+
+On the shores of a planet, the waves also roll over. A **breaker** is a wave that has become too high for the water under it. It rises towards the beach, turns white at its crest, and leaves a trail of foam behind it.
+
+The breakers belong to the sea that the wind has raised. They are as high as its waves are, they come as often, and a shore that faces away from the wind gets a quarter of their height. A calm sea has none that you can see. There is nothing to set, and they follow the ground: a few seconds after somebody digs at the beach, the waves break where it is shallow now.
+
+A wave runs slower the shallower the water is. For each place near a shore, the engine therefore works out how many seconds a wave still needs to reach the beach, and which way it goes. All places with the same number of seconds are on one crest, so the crests bend along the coast.
+
+The engine works this out from the same map of the ground that calms the waves down, which reaches at least 384 m from the camera on each side. The breakers therefore fade with distance: they are whole up to 240 m from the camera and gone at 370 m. Beyond that, the sea only calms down towards its shores.
+
+Flat water calms down, and it breaks only where the level's code gives it a map of its shore with `set_shore_map`. The page `feature/SHORELINE.md` in the water plugin describes that map, and the breakers of round water.
 
 ## What a gust does
 
@@ -107,7 +119,7 @@ The field is flat, and a planet is round. A planet's sea is therefore divided in
 
 While hills hide a water, its waves rest. The graphics card reports whether any pixel of the surface was in front, and while the answer is no, the field moves in one frame of eight. On a planet the sea lies under all of the land, so this saves about half a millisecond a frame inland. The waves never rest while the camera is under water, or beside a tank whose side is made of glass.
 
-The renderer needs the depth of all of the water that it shows. It keeps two square maps of the ground around the camera, which are 1 km and 8 km wide. A background task makes them. When the camera moves on, only the new part is asked for, and where the ground changes, only that part is made again. Beyond the wider map all water counts as deep. A wave of 5 m is about a pixel high from there. A map is dropped while the camera is higher above the water than the map is wide. At most four waters have maps at a time.
+The renderer needs the depth of all of the water that it shows. It keeps two square maps of the ground around the camera, which are 1 km and 8 km wide. A background task makes them, and from the narrower one also how the waves run to the shore. When the camera moves on, only the new part is asked for, and where the ground changes, only that part is made again. Beyond the wider map all water counts as deep. A wave of 5 m is about a pixel high from there. A map is dropped while the camera is higher above the water than the map is wide. At most four waters have maps at a time.
 
 From far away one pixel covers more of a beach than the waves run up. The ground is then drawn as it is, until the water over it is deeper than the waves are high. Without this rule, low land behind a distant coast is covered in white specks.
 
@@ -121,6 +133,7 @@ From far away one pixel covers more of a beach than the waves run up. The ground
 | The time of the waves, and what players are told | `water_component::clock` and `water_component::online` |
 | What shallow ground leaves of the waves | `helio_water_api::shallow`, and `water_waves_kept` in `water_surface_shared.wgsl` |
 | How deep the water is | `water_component::depths` |
+| How waves run to a shore, and break there | `helio_pass_water_sim::surf`, and `shore_wave` in `water_surface_shared.wgsl` |
 | Gusts, ripples and whitecaps | `water_blow` and `water_breaking` in `surface.wgsl` |
 | Whether anybody sees the water | `helio_pass_water_sim::surface_seen` |
 | The shore from far away | `water_shown` in `surface.wgsl` |
@@ -132,10 +145,12 @@ From far away one pixel covers more of a beach than the waves run up. The ground
 - In a dead calm the ripples of rivers disappear as well.
 - The wind is that of the place that the game is seen from. No swell arrives from a storm beyond the horizon.
 - Things that float do not feel ripples shorter than about two metres, or anything on a river whose surface is a mesh.
-- Close to a shore the depth of the water under a floating thing comes from points 8 m apart, so there it can be off from the drawn wave by more than on the open sea.
+- Close to a shore the depth of the water under a floating thing comes from points 8 m apart, so there it can be off from the drawn wave by more than on the open sea. It does not feel breakers at all.
 - At the border between two cells of a planet's sea the pattern of the waves changes at once. Somebody who looks at a boat in the next cell sees it on other waves than those that carry it.
 - In an online world of several zones, each zone's server has its own time and its own waves.
-- The waves do not become shorter, turn towards the beach or roll over as the water becomes shallow. A real swell also rises a little before it breaks, and here it only becomes lower.
+- The breakers on a shore keep a time of their own on each machine, so two players see them roll in at different moments.
+- Only breakers become shorter, turn towards the beach and rise before they roll over. Farther from a planet's shore than about 180 m, and near the shores of flat water without a shore map, waves only become lower.
+- Breakers near a planet's shore throw no spray, and do not wet the sand.
 - A water whose surface is a mesh, such as a river, does not feel its ground.
 - The narrowest map has a point every 8 m, so the waves do not feel a rock or a pier that is narrower than that.
 - Waves behave as they do under the gravity of the Earth, on every planet.
