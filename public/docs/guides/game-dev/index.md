@@ -33,6 +33,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Input actions and mappings](./input-actions): connect keys and buttons to your game
 - [Game UI and HUD widgets](./game-ui): show a score or a health bar
 - [Translate your game](./translate-your-game): show it in several languages
+- [Switching cameras](./switching-cameras): move the view smoothly from one camera to another
 - [World component actions](./world-actions): drive water, decals, portals and wind
 - [Audio](./audio): play sounds that vary
 - [Save games](./save-games): save points and a Continue button

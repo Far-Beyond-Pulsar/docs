@@ -62,7 +62,9 @@ Two components make "press a key to use this" work. `InteractableComponent` (wit
 
 `On InteractionFocusChanged` (with entity, target and prompt) drives the "press E" text, and the prompt is empty when nothing is in reach. `On Interacted` (with entity and instigator) is raised `Self`-scoped on the thing used, and globally.
 
-To wire it up, define an input action in your project, handle `On <action>` on the character, and call `InteractorComponent.interact` from there. The default character has neither the component nor the action.
+The default character has both the component and the key: `IA_Interact` (E, or the left face button of a gamepad) calls `interact`. For a character of your own, add an `InteractorComponent`, handle `On IA_Interact` or an action of your project, and call `InteractorComponent.interact` from there.
+
+The interactor can show the prompt itself. Its `prompt_widget` names a widget with a text parameter called `Prompt`. While something is in reach, the widget is on the screen of the player who owns the character, and the parameter holds the text of the object. The default character uses `plugins/Gameplay/widgets/InteractPrompt.widget`. To change how it looks, copy the widget into your project and choose the copy. With no widget set, nothing is shown and the events are raised all the same. The gameplay plugin contains no widget code: it places a `WidgetComponent` on the character by its class name when something comes into reach and removes it afterwards, so without the UI plugin there is no prompt.
 
 ### Match time
 
@@ -119,6 +121,6 @@ The gaps are listed with the largest first.
 
 - **Templates.** The sample games in `assets/examples` (see [Sample games](/docs/guides/game-dev/sample-projects)) are whole game loops with a HUD, but the Hub offers none of them as a project template yet.
 - **Object to object.** A trait method's default body does not run when a class places no node for it, and a trait return value is not available as a pin of the call node (that would need the virtual machine to call into another instance).
-- **Interaction.** The default character has no `Interactor` or Interact action, and there is no ready-made prompt widget.
+- **Interaction.** The key drawn in the default prompt widget is fixed text (its `Key` parameter, "E"). It does not follow the player's own key bindings or a gamepad.
 - **State.** There is no match phase, and a multiplayer client receives no match clock or result.
 - **Multiple players.** Other players' own checkpoints are not stored in saved games.
