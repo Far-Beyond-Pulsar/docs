@@ -76,6 +76,12 @@ Tick **Enabled**, which is off on a new component. The label appears in the view
 
 ![The label in the viewport](/docs/assets/game-ui/12-hud-in-viewport.png)
 
+## Sticks and buttons for touch screens
+
+A phone has no keys, so a widget can draw them. Select a widget node and set **Touch key** to an input key such as `Touch.ButtonA` or `Touch.LeftStick`. A button holds the key down while a finger is on it. Any other widget, such as a round border, is a stick. Then bind the same key in your [input mapping](./input-actions).
+
+On the **WidgetComponent**, tick **Touch Only** to show the widget on Android and iOS only. The default player character already comes with a stick and three buttons. These controls have not been tried on a device yet.
+
 ## Changing it from a game
 
 The widget does not look at your game by itself. Your Blueprint tells it when a value changed:
@@ -85,6 +91,8 @@ The widget does not look at your game by itself. Your Blueprint tells it when a 
 3. Connect it to the node **Set Text** of the WidgetComponent. Its **name** is the parameter, here `score`, and its **value** is the new text.
 
 **Set Number** does the same for a number, such as how full a health bar is. The [racing tutorial](./racing-tutorial) builds a lap counter this way and shows the finished graph.
+
+Every parameter has a **Set** and a **Get** node in the palette of a Blueprint, under **Parameters** and the parameter's name. A two-number parameter, such as a position or a size, reads as a **Vec2**. A margins parameter holds four numbers, such as the padding of a panel. **Set** takes them as **left**, **top**, **right** and **bottom**, and **Get** returns a **Vec4** in the same order. For corner radii and the offsets of a canvas slot, the four numbers are in the order that **Details** lists them.
 
 The texts of a widget can be shown in several languages without changing the widget. See [Translate your game](./translate-your-game).
 
@@ -335,6 +343,15 @@ The last call always has a progress of 1, also when the level could not be loade
 Other Blueprints can read the same number with **Get Load Progress**, and **Is Loading Level** says whether a level is loading.
 
 To turn the built-in loading screen off, open **Project Settings > Game** and turn off **Loading Screen**. The game then shows the level while it fills up, and no longer waits for its meshes and textures.
+## Pause the game
+
+A pause menu is a menu that stops the world behind it. To make one:
+
+1. When the player presses the pause key, call **Set Game Paused** with the box ticked.
+2. Call **Set Input Mode** with `UI`, and show the menu.
+3. When the player resumes, untick **Set Game Paused**, call **Set Input Mode** with `Game` and hide the menu.
+
+To read the pause key, use a raw key event such as **On KeyDown**. Input actions do not fire in `UI` mode. Sounds go on playing while the game is paused. Only the server can pause a multiplayer game.
 
 ## Known limits
 
