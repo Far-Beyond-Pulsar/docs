@@ -113,6 +113,10 @@ The editor is released for Windows and Linux on x86_64 and arm64, and for macOS 
 
 A release build also fails when the dialog helper (`pulsar_dialog_embed`) cannot be built, so a package never ships without it. To build without the helper, set `PULSAR_SKIP_DIALOG_HELPER=1`.
 
+### Checking that a release works
+
+`smoke-release.sh` does not open a project. Two scripts in our Pulsar-Benchmarks repository (`jobs/release-check`) drive a built editor through its [MCP server](/docs/engine-dev/building/mcp) for that. `release.py` opens each project given, renders it, plays it, builds the game and runs it, packages it and closes the editor, and writes a report. `soak.py` repeats opening, editing, Play and closing for hours and fails on a crash, a lost save or memory that keeps growing. Both work on a copy of the project. Run them on a machine with a graphics card before a release.
+
 ### Linux packages are built in a container
 
 A Linux program needs at least the version of glibc, the C library of the system, that it was built against. A package built directly on a new Ubuntu would therefore not start on older distributions. The script `scripts/in-linux-container` runs a command in a container with glibc 2.28, which `scripts/linux.Dockerfile` describes, and both the editor and the relay are built through it. You need Podman or Docker to run it.
