@@ -76,6 +76,12 @@ Tick **Enabled**, which is off on a new component. The label appears in the view
 
 ![The label in the viewport](/docs/assets/game-ui/12-hud-in-viewport.png)
 
+## Sticks and buttons for touch screens
+
+A phone has no keys, so a widget can draw them. Select a widget node and set **Touch key** to an input key such as `Touch.ButtonA` or `Touch.LeftStick`. A button holds the key down while a finger is on it. Any other widget, such as a round border, is a stick. Then bind the same key in your [input mapping](./input-actions).
+
+On the **WidgetComponent**, tick **Touch Only** to show the widget on Android and iOS only. The default player character already comes with a stick and three buttons. These controls have not been tried on a device yet.
+
 ## Changing it from a game
 
 The widget does not look at your game by itself. Your Blueprint tells it when a value changed:
