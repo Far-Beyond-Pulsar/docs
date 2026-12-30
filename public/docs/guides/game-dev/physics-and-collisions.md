@@ -51,6 +51,10 @@ The body needs a shape to touch the floor with. Press **+** again and add **Coll
 
 > **Object scale does not change a collider.** Set the size of the collider in metres to match what you see.
 
+You cannot judge the size of a collider from the object alone, so the editor draws it. Select an object and its collider appears in the viewport as orange lines. A selected object also shows the capsule of its CharacterControllerComponent, and its joints. A joint shows its two anchors (the points it holds together) and its axis in magenta. A hinge or a slider with limits shows in yellow how far the object can travel.
+
+To draw the colliders and joints of every object, open **Project Settings**, choose **Physics** and then **Viewport**, and turn on **Show All Colliders**. Other solid colliders are then green, and **triggers** (colliders that report what enters them but block nothing) are blue. A mesh collider of more than 20,000 triangles is drawn as a box around it. You cannot drag the lines to resize a shape.
+
 ## 5. Play
 
 Press **Play in Editor**. The cube falls and rests with its centre at Y 0.5.
