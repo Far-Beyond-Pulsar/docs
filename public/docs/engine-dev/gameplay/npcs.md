@@ -274,7 +274,7 @@ A collider that appears or goes while a level is played is followed for open spa
 
 ### Follow doors and lifts
 
-Open space also follows a collider that a script moves, such as a door or a lift (`component/src/build/moving.rs`). The collider can be on an object without a body or on a *Kinematic* one. The builder looks five times a second at which objects moved, and builds the tiles around those colliders again. A closed door therefore blocks the way, and an open one frees it.
+Open space also follows a collider that a script moves, such as a door or a lift (`component/src/build/moving.rs`). The collider can be on an object without a body or on a *Kinematic* one. The builder looks five times a second at which objects moved, and builds the tiles around those colliders again. A closed door therefore blocks the way, and an open one frees it. An NPC that is already on its way round keeps that way when a door opens, because its way is still free.
 
 A tile is a moment old when it is ready, so a moving collider also stands where it will be at the next look. That keeps an NPC out of the place that a door is about to take. If a collider still reaches an NPC, the NPC moves out of it at its own speed, or at 1 m/s if that is faster.
 
@@ -569,7 +569,7 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 
 | Test | What it covers |
 |---|---|
-| `npcs.rs` | A navmesh over real colliders, saved and read back; a cart, a character and a link; 50 agents through one 2.4 m door both ways; senses |
+| `npcs.rs` | A navmesh over real colliders, saved and read back; a cart, a character and a link; 50 agents through one 2.4 m door both ways; a bird and a door that a script opens; senses |
 | `npcs_behaviors.rs` | A guard patrols, chases, sets and clears memory, goes back and reloads a saved file |
 | `npcs_level.rs` | Spawners, squads, schedules with the day clock, spot searches, and 50 people through one door with and without bodies, each in a whole level that the game's own loop plays |
 | `npcs_package.rs` | Packaging |
