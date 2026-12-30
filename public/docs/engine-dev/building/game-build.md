@@ -65,6 +65,7 @@ The sections below follow the same order. If you want to know why a build was sl
 | `extensions/<plugin>/` | User | Yes | The project's own plugins (see [Plugin system](/docs/engine-dev/foundations/plugin-system)) |
 | `Cargo.toml` | Generator | Yes | The workspace; every path is relative, so it is the same on every machine |
 | `Cargo.lock` | Generator seeds it, then Cargo | Yes | Starts from the engine's lockfile |
+| `rust-toolchain.toml` | Generator, or you | Yes | The Rust version the game is built with |
 | `.pulsar/sdk/` | Generator | No | The engine's crates that a game links, copied here on each machine |
 | `.pulsar/build/code/` | Generator | No | The package `game_code`, which compiles `src/` (only when it has sources) |
 | `.pulsar/build/game/` | Generator | No | The game: its library (setup) and executable |
@@ -73,6 +74,8 @@ The sections below follow the same order. If you want to know why a build was sl
 | `.pulsar/build/generated.json` | Generator | No | What was generated, with hashes |
 
 Generated files have no marker comments and there is no way to opt out. A user who wants a different build setting sets it in `Pulsar.toml`. The file drawer hides the generated files (`pulsar_project::generated`), and compiling `src/` skips them. The generator adds its folders to the project's `.gitignore` once.
+
+**The Rust version.** A newer Rust can reject code that the engine compiled cleanly with. The generator therefore writes the engine's version to `rust-toolchain.toml`, and `rustup` builds the game with that version. The first build downloads it if your machine does not have it. A compile target that you added to another version, such as Android or the web, must be added to this one too; the build settings show the command. To choose another version, replace the file with your own, without the generated comments, or run `rustup override set <version>` in the project folder. The generator leaves your own `rust-toolchain.toml` or `rust-toolchain` file alone. Without `rustup`, the file has no effect.
 
 **Module rule.** Each `.rs` file directly in `src/`, and each folder with a `mod.rs`, is a module of the game's crate. Below that level, ordinary Rust rules apply.
 
@@ -96,7 +99,7 @@ When the generator applies its result, it follows these rules:
 
 No Cargo file in a project holds a path that is specific to one machine. The engine crates that a game links are copied into `.pulsar/sdk/`, and every Cargo path points there. Three things are involved.
 
-**The SDK index** (`sdk::SdkIndex`) lists the engine's local packages that a game's dependency graph activates, each with its directory relative to the SDK. It also holds the name of every crate in that graph; the engine workspace's `[workspace.package]`, `[workspace.dependencies]`, `[patch]` and `[profile]` tables; the descriptors of the installed plugins; and the engine's `Cargo.lock`. A fingerprint (a hash of all of this) identifies the engine that a project was generated from.
+**The SDK index** (`sdk::SdkIndex`) lists the engine's local packages that a game's dependency graph activates, each with its directory relative to the SDK. It also holds the name of every crate in that graph; the engine workspace's `[workspace.package]`, `[workspace.dependencies]`, `[patch]` and `[profile]` tables; the descriptors of the installed plugins; the engine's `Cargo.lock`; and the Rust version that the engine pins. A fingerprint (a hash of all of this) identifies the engine that a project was generated from.
 
 - Cargo itself computes the graph, rather than a reimplementation of its resolver: the index runs `cargo tree --locked -e normal,build --target all` from the engine dependencies of the game crate and every installed runtime plugin root. Features, targets, optional dependencies and `[patch]` redirects are therefore Cargo's own answer. It was verified first that Cargo reads no manifest of an *inactive* optional path dependency of a package that is not a workspace member, which every mirrored package is, so the editor-only side of a plugin (the crates of its `editor` feature) is never mirrored.
 - Each package inherits from its own workspace, found the way Cargo finds it (`package.workspace`, or else the nearest `[workspace]` at or above it that does not exclude it). This is not always the engine's workspace. Helio is a workspace of its own, excluded from the engine's, and its crates inherit from it. The index carries the tables of every such workspace (`SdkIndex::workspaces`) and of each package (`SdkPackage::workspace`).
