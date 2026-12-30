@@ -48,6 +48,21 @@ A **high dynamic range (HDR)** display can show lamps, fire and the sun brighter
 3. When the player changes the option, call **Set HDR**.
 
 To have HDR on from the first start, set `"hdr_output": true` under `"window"` in `Pulsar/project.json`. On other displays the game still shows its usual picture.
+## Quality presets
+
+**Quality Preset** (`rendering.quality_preset`) sets the quality settings of the renderer and of every plugin together. Its values are `low`, `medium`, `high`, `ultra` and `custom`. For a simple menu, call **Set Graphics Choice** with `rendering.quality_preset`.
+
+A new project has `custom`, where each setting keeps its own value. If you change one setting while a preset is chosen, the preset turns to `custom` and the other settings keep the values that the preset gave them.
+
+The project also chooses a preset for each platform, in **Project Settings**, on the **Quality by Platform** page. A game takes the preset of its platform as it starts, before the choices of the player.
+
+| Platform | Preset at first |
+|---|---|
+| Windows, Linux, macOS | The project's settings |
+| Android, iOS, Meta Quest | Low |
+| Web | Medium |
+
+The presets do not change texture quality, bloom, or the limits that depend on your content, such as the number of decals or sprites.
 
 ## Change the quality
 
