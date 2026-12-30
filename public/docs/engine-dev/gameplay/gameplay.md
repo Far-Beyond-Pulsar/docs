@@ -393,9 +393,23 @@ Rapier has no ellipsoid and no slanted box, so each shape stays the kind it is. 
 - The axis of a capsule, cylinder or cone goes where the scale takes it. The length takes the scale along the axis, and the radius takes the largest scale across it. A capsule is measured from tip to tip and is never shorter than it is wide.
 - A negative scale mirrors the shape, which turns a cone over.
 
-The scale is that of the object's own `Transform`. Physics does not read parents yet, except under a physics grid. `Description::placed` takes the scale as an argument, so whoever adds parents passes another one.
+The scale is that of the object in the world, so the scales of its parents count too.
 
 A new scale makes the Rapier collider again, so scaling an object every frame costs more than moving it. For the graphics card, a [collision source row](/docs/engine-dev/scene-data/collision-sources) says that it follows the scale, and the placement applies it.
+
+### Colliders under other objects
+
+A collider is where its object is in the world, under any number of parents, and it goes along when one of them moves. The simulation decides what takes it along (`carriers::holder` in the physics plugin). It is the nearest of these:
+
+- **A body** on the collider's own object or on an object above it. The collider becomes a part of that body. It adds to the mass, unless the body sets one, and it never collides with the other colliders of the body. A character controller counts as a body.
+- **An object without a body that something moves**, such as a folder that a script slides or a planet. The simulation gives that object a kinematic body of its own (`carriers.rs`) and hangs the colliders under it on that body. What stands on them is taken along.
+- **A physics grid**. The collider belongs to the grid's interior. See [physics grids](/docs/engine-dev/scene-data/physics-grids).
+
+A collider under objects that never move stays fixed scenery.
+
+The game thread keeps a list of the colliders under each object (`hierarchy.rs`). An object that moves is one message to the simulation, however many colliders are under it. The colliders are read again only when an object gets another parent or another scale. The simulation thread still updates every collider under a parent that moves, so its work grows with their number.
+
+Rigid bodies, character controllers and force fields do not follow parents. They use the `Transform` of their own object as if it were in the world, except under a physics grid.
 
 ## Input latency
 
