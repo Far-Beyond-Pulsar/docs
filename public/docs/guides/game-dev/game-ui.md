@@ -357,4 +357,5 @@ To turn the built-in loading screen off, open **Project Settings > Game** and tu
 - The Designer does not turn single letters, and it stretches them evenly. The game draws both as they are.
 - A widget follows only a path of the same `.widget` file.
 - Moving, turning, scaling and fading a widget costs little. Animating its size, its text or its number lays the widget out again on every frame.
+- A widget in the world cannot be pressed through a collider or the ground of the physics plugin. The collider of the widget's own object, triggers and a collider around the camera do not count. Something without a collider hides the widget but does not stop the press.
 - World-space widgets and screen anchoring of the component are not covered here.
