@@ -72,6 +72,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `pulsar_findings` | What the [Problems panel](/docs/engine-dev/foundations/problems) lists besides code errors |
 | `pulsar_mcp` | The [MCP server](/docs/engine-dev/building/mcp): the registration of tools and the transport |
 | `pulsar_error` | The shared error type |
+| `pulsar_crash` | Catching a native crash and naming the code it happened in, without a memory dump (see [crash reports](/docs/engine-dev/building/crash-reports)) |
 | `pulsar_secrets` | A user's secrets, kept in the operating system's own store |
 | `pulsar_dialog_embed` | The dialog helper program that the engine carries inside itself |
 | `pulsar_settings` | The [settings](/docs/engine-dev/foundations/settings) store, wrapping `pulsar-config` |
