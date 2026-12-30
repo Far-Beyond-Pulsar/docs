@@ -71,6 +71,10 @@ From `fade_start` to `draw_distance` the plants of a kind leave one by one, each
 
 ## Editing stored plants
 
+### The file and its meshes
+
+The Foliage panel's **New foliage volume** button adds a volume with an empty file, `<level>_foliage.foliage` beside the level (numbered where that exists), so the level has to have been saved once. **Add mesh** adds a native `.mesh` to the file of the selected volume, or of the first shown one when none is selected. The type's radius and height come from the mesh's bounds, and materials are the mesh's own. Each of the two is one undo step. Undoing a new volume leaves its file on disk. An added mesh is written with the level, like painted plants, and can be taken back by undo while it is the last type of the file and no plant is of it. The editor gives a file at most 256 types.
+
 The stored file on disk is never modified in place while you edit. The volume keeps the layer it loaded plus the edits made over it (`helio_foliage_api::PlantEdits`): removed, moved and added plants. Only the cells an edit touches are packed again, and every other cell's records stay at the same place. The GPU copy is updated in 1 KiB blocks (`#[gpu(patch)]`), so an edit uploads only the edited cells. The first edit of a file that several volumes share uploads this volume's own copy whole, so shared data is never changed.
 
 Each plant has a number that no edit or save changes (`PlantNumbers`), which keeps selections and undo steps valid. An undo step stores which plants were removed rather than the plants themselves, and the undo history holds 32 steps. One volume can hold at most 1,000,000 edited plants.
@@ -88,11 +92,15 @@ The Foliage tool mode has these brushes, shown as a green ring:
 | Replace type | Changes the type of plants under the brush |
 | Erase | Removes plants |
 
-A stroke is one undo step (`foliage.stroke`). A volume accepts only the plant types its file already holds, so a volume with no file cannot be painted. The brush uses `brush_rules`, one per mesh: plants per 100 m² (default 4), minimum and maximum uniform scale (0.8 to 1.2), random yaw, align to the ground's normal, and height offset from the ground. The record states that `align_to_normal` and slope are currently ignored by the placement. The ground is found along world Y.
+A stroke is one undo step (`foliage.stroke`). A volume accepts only the plant types its file holds, so a volume with no file, or a file with no types, cannot be painted. The brush uses `brush_rules`, one per mesh: plants per 100 m² (default 4), minimum and maximum uniform scale (0.8 to 1.2), random yaw, align to the ground's normal, and height offset from the ground. The record states that `align_to_normal` and slope are currently ignored by the placement. The ground is found along world Y.
 
 ### Saving
 
-Saving the level writes a volume's edits back to its file (save hook `foliage.plants`). The file is replaced atomically, or left as it was. A layer too large to load is refused. If the file changed on disk, the unsaved edits are dropped with a warning. If two volumes edited one file apart, only the first is saved, with a warning. In a shared project only the machine that owns the files writes them.
+Saving the level writes a volume's edits back to its file (save hook `foliage.plants`). The file is replaced atomically, or left as it was. A layer too large to load is refused. If the file changed on disk, the unsaved edits are dropped with a warning. If two volumes edited one file apart, only the first is saved, with a warning. 
+
+In a shared project only the machine that owns the files writes them, and plant edits are not replicated. Editing plants is therefore refused on every other machine, and the Foliage panel says so. The host's plants reach the others as the saved file.
+
+The level editor's recovery copies (autosave) and the hand-over to an editor that starts again also hold the unsaved plant edits, through the level editor's `KeptEdits` extension point. Each edited layer is kept whole, with the content key of the file it was made on, and is taken back only while the file is still that. A volume's undo history is not kept.
 
 Unsaved edits are carried over when the component value is re-created (the `carry_over` hook on `WorldComponentRegistration`). Two cases are not covered: a viewport delete or move step taken after a file change on disk, and undoing the deletion of a child volume of a placed class, which loses the edits.
 
@@ -116,4 +124,4 @@ The older classes `FoliageComponent` and `StoredFoliageComponent` were replaced 
 
 ## Not built
 
-Storing plant records inside the level, autosave of edits, sharing edits between collaborators, per-volume bounds, render and wind settings, and the ray scene or selection mask for stored plants are not built.
+Storing plant records inside the level, replicating edits between collaborators as they are made, per-volume bounds, render and wind settings, and the ray scene or selection mask for stored plants are not built.
