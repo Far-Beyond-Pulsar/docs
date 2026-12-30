@@ -2,7 +2,7 @@
 title: "Animation"
 description: "This page explains how animation assets are stored and checked, how they run, and how the animation editors work."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page describes the engine's skeletal animation system. It explains how animation assets are stored, linked and checked; how they run (compiled graphs, state machines, Montages, inverse kinematics, retargeting and Pose Search); how notifies, events, root motion and physics ownership behave; and what the animation editors offer. Read it before you work on anything that poses a character.
@@ -381,9 +381,15 @@ Precedence is decided per Montage: `montage` replaces the graph's motion by blen
 
 ### Networked root motion
 
-The inspector property `root_motion_authority` (`RootMotionAuthoritySetting`) states who owns root motion. The default, `Standalone`, is the behavior described above. `Authority` (the server) and `AutonomousProxy` (the owning client) apply the movement and log each advance as a `RootMotionMove` (with `sequence`, `delta_seconds`, the `delta` after the policy, the `montage_delta`, and the id and position of the playing Montage), which `drain_root_motion_moves()` returns. The same input gives identical logs on both sides, so the server can replay or verify, and the client can reconcile by sequence number. `SimulatedProxy` never moves its owner by animation (the transform arrives through replication), although the pose still animates. Root motion owned by a Montage works the same way: its part is separated, and the Montage playback it came from is named so the server can start the same Montage at the same position.
+In a multiplayer game the server decides what plays and where things are.
 
-This is **not connected** yet. A networked game replicates transforms, values and calls (see [the multiplayer game page](/docs/engine-dev/multiplayer/multiplayer-game)), but nothing sends these moves or starts a Montage on another machine. The moves described here are the data that such a connection would carry.
+**Montages.** What the server asks of a Montage (play, stop, rate, pause, jump and next section) is written to `AnimationComponent::net_montages`, a replicated property, and every player's machine does the same (`component/src/montage_net.rs`). Each machine runs its own clock, so positions are not sent every frame; they are said again twice a second for a player who joins while something plays. A player's machine that started a Montage itself, before the server answered, takes the server's word for that one and does not start it again. A Montage the server never plays keeps playing on that machine only. Graph parameters are not sent this way; replicate the variables that drive them.
+
+**Root motion.** An object the server moves (`motion::Mirrored`, on players' machines) is not moved by its animation too. A character that a player controls ([control of characters](/docs/engine-dev/multiplayer/multiplayer-game#control-of-characters)) is turned by its root motion at once, but how far it goes is left in `motion::Drawn` on the character. The character plugin shares that out among its next movement steps (`piloted::Step::drawn`), and the physics plugin walks it with the rest of the step. So the movement collides like walking, the player's own character does not wait for the server, and a correction plays it again. Both machines play the Montage on their own clocks, so during it the two can differ by a few frames of movement, which the usual soft correction evens out. They agree once it ends.
+
+A Montage that only the server starts (a hit reaction) begins on the player's machine one trip later, so their character is pulled along until it catches up. To have it start at once, play it on the player's machine as well as on the server.
+
+`root_motion_authority` (`RootMotionAuthoritySetting`) is not needed for any of this and stays `Standalone`. Its other values make the component log each advance as a `RootMotionMove` (`drain_root_motion_moves()`), or, for `SimulatedProxy`, never move its owner. Nothing in the engine reads the log.
 
 ### Physics authority
 
@@ -433,7 +439,7 @@ The mesh holds whatever it showed when a rig first drove it: the skeleton's rest
 
 - Notify state ticks happen once per update, not once per `tick_interval` sub-step inside an update, so a large step gives one tick with the whole `delta`.
 - In a looping Montage segment, a notify state that covers the whole trimmed range keeps running across each loop seam as one activation (ticks continue), while states that do not span the seam begin and end each cycle as authored. A segment can opt out (`restart_states_on_loop`, the inspector toggle *Notify states on loop*) to end and begin every state each cycle. An instant notify exactly at the cycle start is still not fired again at the restart.
-- Root motion between processes is not connected (see "Networked root motion").
+- A Montage that a player's machine plays and the server refuses is not taken back there (see "Networked root motion").
 
 ## The animation editors
 

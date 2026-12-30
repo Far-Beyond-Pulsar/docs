@@ -318,6 +318,8 @@ A correction is not seen as a jump: what is shown glides to the corrected positi
 
 Any nine bytes are asks that a player could make. An ask contains no speed or position and does not say which character it is for. Speeds are the server's: a client that changes `walk_speed` itself is corrected. For that reason, sprinting is expressed as `sprint` and a `sprint_speed` on the character.
 
+An animation that moves its character (root motion) is part of the same steps: each machine puts what its own animation did into the step it makes, and a correction plays it again. The server's Montages play on every machine. See [networked root motion](/docs/engine-dev/gameplay/animation#networked-root-motion).
+
 Input events run only on the player's own machine. If the server published them again, a Blueprint graph would run its input twice for one key press. What a key does for everyone goes through an event that runs on the server, while walking, looking, jumping, crouching and sprinting travel as asks.
 
 Everything that the server moves carries `pulsar_scene_model::motion::Mirrored` on players' machines, along with the speed at which it appears to move. A character controller with this mark does not fall or walk there. It only takes on its size and reports whether it stands on something, and the character plugin tells the animation how it is moving. `CharacterComponent.crouching` is replicated, so others see a crouch. `PlayerInputComponent` listens to this machine's input devices only on objects owned by the local player and on objects owned by nobody.
