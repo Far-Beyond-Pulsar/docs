@@ -20,6 +20,8 @@ A few words are used throughout this page:
 
 Helio's own upscaler is **TSR** (temporal super resolution), in the crate `helio-pass-tsr`. It runs on every graphics card, so it is the upscaler of every graph that does not ask for another one. In each frame it moves the history to where its surfaces are now, blends the new samples in and drops the history where that no longer fits. History that is kept wrongly shows as a trail, and history that is dropped needlessly shows as noise.
 
+A motion vector does not say how far away a surface was. For an object that moves by itself, TSR therefore accepts history at the depth that the camera's motion gives and at the depth the object has now, so an object that the camera follows keeps its history.
+
 ## The upscaler contract
 
 An upscaler from another vendor does the same job as TSR with the same inputs. For this reason the frame has one place for an upscaler, described in `helio_frame_api::upscale`, and no other part of the renderer names one. The contract has these parts:
