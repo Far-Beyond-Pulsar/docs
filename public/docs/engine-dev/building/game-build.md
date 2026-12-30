@@ -196,7 +196,7 @@ A graphics card reads a texture fastest in a block-compressed format, with a cha
 
 The packer reads what the editor already cooked from the project's derived-data cache (`.pulsar/cache/derived`), so only textures that nobody has opened are cooked during the build.
 
-A package does not carry `.pulsar/texture_groups.json`, the project's overrides for single textures, so neither the game nor the prepared textures follow it.
+The project's settings for single textures (`.pulsar/texture_groups.json`) ship too, and the prepared sizes follow them. The packager writes a file for the game, because an image has another path there: `textures/ui/a.png` in the project is `assets/textures/ui/a.png` in the game, and a rule for `textures/ui/**` would match nothing. The game's file therefore has one entry for each shipped texture that an entry or a rule of the project applies to, and no rules. The build gives a warning when the project's file cannot be read, or when the game's file is over the limit in **Streaming > Texture Overrides File Limit**.
 
 ## What is not built
 
