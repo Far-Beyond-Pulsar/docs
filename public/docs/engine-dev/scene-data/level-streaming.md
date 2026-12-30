@@ -80,7 +80,7 @@ A plugin class opts in by declaring a reach in its `ClassSpec`:
 .class::<StaticMeshComponent>(ClassSpec { streams: Some(reach), ..Default::default() })
 ```
 
-The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static meshes, LOD groups, virtual geometry and lights declare themselves.
+The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static and skinned meshes, LOD groups, virtual geometry and lights declare themselves. A skinned mesh counts as twice as large as it is at rest, because a pose can stretch it. One with an animator stays in the world, because the animator does.
 
 A class whose reach does not follow its object's scale declares `streams_metres` in place of `streams`. The audio plugin uses it, because a sound is heard as far from a small object as from a large one:
 
@@ -96,7 +96,7 @@ Every other sound stays. One that plays once would play again each time it retur
 
 Water stays in the world. Nothing is drawn in place of what is out, so a lake would vanish in plain sight, and what floats on it would fall.
 
-A class whose reach is read from assets, such as a mesh and its skeleton, should also declare `reach_assets`, beside `streams` or `streams_metres`. It returns the paths of all of them in the project, or an empty list when the component has none. The reach must be that of the files as they are when it is asked for, not one that the plugin remembered for a while. The files of a split level [repeat each object's reach](/docs/engine-dev/scene-data/level-files#what-the-head-says-for-streaming), and with `reach_assets` they also say which versions of the assets it came from. Without it, nothing shows that the reach in the file is old once an asset has changed. No built-in class declares it yet, so the reach of a mesh is written without a version.
+A class whose reach is read from assets, such as a mesh and its skeleton, should also declare `reach_assets`, beside `streams` or `streams_metres`. It returns the paths of all of them in the project, or an empty list when the component has none. The reach must be that of the files as they are when it is asked for, not one that the plugin remembered for a while. The files of a split level [repeat each object's reach](/docs/engine-dev/scene-data/level-files#what-the-head-says-for-streaming), and with `reach_assets` they also say which versions of the assets it came from. Without it, nothing shows that the reach in the file is old once an asset has changed. Static and skinned meshes declare it. It also tells the streaming that asking for this reach may read files, so [the game never asks for it during a tick](#what-play-changes).
 
 A class that bodies stand on or run into declares `solid` in place of `streams`:
 
@@ -248,6 +248,8 @@ A plugin that streams data of its own follows `sources::streaming_sources(world)
 - An object destroyed by play is remembered and left out when its cell returns.
 - A unit whose objects were moved, renamed, hidden or changed in their components leaves with those changes written down and comes back with them. A save compares what was written down with the level, as it does the objects in the world, so a game saves the same with streaming on and off.
 - Such a unit stays in the world until the level ends if what is written down would not be all there is to know: something in it has a class that does not stream or got a parent or child from outside, or it is no longer about where the level has it.
+- How far a mesh goes is read from its file, and a tick does not wait for that. The worker that splits the level has read it for every component, and that answer counts for as long as the component keeps its value, so an object that was only moved leaves with its cell. When play gave such a component another value, such as another mesh or material, it is measured in the background. The unit stays in the world until the streaming next looks at it, every 5 seconds of game time. A unit whose value changes before every look stays for as long as it does.
+- A layer that is turned off does not wait for this. It takes its units out wherever they are and however far they go. Once the layer is on again, such a unit is asked for both before it leaves by distance.
 - A unit stays while a script holds one of its objects or their components, whether or not play changed it. A script holds what its variables refer to, also inside lists, maps and tuples, and what the locals of a waiting call refer to. Every 5 seconds of game time the streaming looks again and takes out what no script holds any more. A script that keeps a list of many objects therefore keeps all of them in the world. References inside a native object are not seen.
 - In a multiplayer session and in a kept world (a server's persistent world), every changed unit stays until the level ends.
 - A unit in which play changed a component's own value (such as a light's colour) has changed too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
@@ -343,6 +345,7 @@ What the server replicates is outside of streaming on both sides. An object that
 | Which bodies wait for ground on disk | `LevelStreaming::hold_bodies`, which reports it through `pulsar_solids`; for physics `physics_plugin::ground` and `holds` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
+| How far a changed mesh goes | `engine_backend::scene::level_streaming::measured` |
 | What play changed, while it is out | `engine_backend::scene::level_streaming::changed`; for saves `pulsar_game::save::track` and `capture` |
 | What scripts hold | `LevelStreaming::ask_what_is_held`, `ScriptRuntime::each_entity_held` |
 | Layers | `engine_backend::scene::level_streaming::layers` |
