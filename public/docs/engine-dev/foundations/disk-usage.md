@@ -135,6 +135,12 @@ The files of a project's [packages](/docs/engine-dev/foundations/packages) are i
 
 A file named `<level>.bak` may appear beside a level. It is the level as it was before the first editor save that put into it a class that older editors cannot read (`pulsar_class::records::NewerFormatClassRegistration`). There is at most one per level file, it is the size of that file, and it is never rewritten, so in kind it does not accumulate (the gate does not see project files). It belongs to the user, and nothing deletes it.
 
+## Project backups
+
+When a different engine version opens a project than the one in `.pulsar/engine.toml`, or the project has no such record, the loading screen first copies the project into `.pulsar/backups/<from>-to-<to>-<time>/` (`pulsar_project::engine_record`). The copy leaves out what the engine can make again (build output, the SDK mirror, caches, packages), version control folders and earlier backups. The newest three are kept, up to 20 GiB together, and the newest one stays whatever its size. Nothing inside the folder is indexed, watched or shared in a session.
+
+A newer record also triggers a backup, because an older engine can drop what a newer one saved. Cloud projects are not checked. Two builds of one version number count as the same engine. Command-line tools that generate a project's files (`pulsar_package`) do not check the record.
+
 ## Generated files beside assets
 
 Some generated files are written next to the assets they were made from, so that they can ship with them.

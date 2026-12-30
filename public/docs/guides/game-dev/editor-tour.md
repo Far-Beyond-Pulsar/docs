@@ -97,6 +97,14 @@ If you delete something that other files still use, the editor lists those files
 
 The editor reads the files of your project to build these lists. A file name that a script puts together while the game runs is not found. Changes that you have not saved yet are not seen either.
 
+## Opening a project with another version of Pulsar
+
+Pulsar notes in the project which version last opened it, in `.pulsar/engine.toml`. Commit that file with the project.
+
+When you open the project with a different version, Pulsar asks before it does anything. **Back up and open** copies the project to `.pulsar/backups/` and then opens it. **Don't open** leaves the project as it is. A project that has no note yet is copied without asking.
+
+To go back to a backup, close Pulsar and copy the files from the backup folder over your project. Files that the newer version added stay until you delete them. A project with a linked folder cannot be backed up: Pulsar says so and lets you open it without a backup. The three newest backups are kept. A large project needs that much free disk space for each one.
+
 ## Viewport overlays
 
 An **overlay** is information or a control drawn on top of the 3D view. The **Overlays** menu turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
