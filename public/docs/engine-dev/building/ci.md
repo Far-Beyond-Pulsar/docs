@@ -94,6 +94,7 @@ The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`
 - the implementation libraries `profiling_impl` and `scenedb_impl`;
 - Rust's standard library for the target;
 - `DirectML.dll` on Windows;
+- the engine SDK in an `sdk/` folder beside the editor, which holds the sources that games are built from (see [Game build](/docs/engine-dev/building/game-build));
 - `manifest.json`, which records the version, target, commit and `entry`, and lists every file with its size and hash. An installer checks this file and runs from it.
 
 The layouts are chosen so that Hubs released before the packages existed can still install them, so keep them.
@@ -106,7 +107,7 @@ The layouts are chosen so that Hubs released before the packages existed can sti
 
 An old Hub accepts any asset whose name contains its operating system and architecture words when nothing else matches. No other asset may therefore carry both words, and so the relay is named `pulsar-relay-{win-x64,gnu-x64,gnu-arm64,darwin-arm64}`.
 
-The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere and checks that the editor loads. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A release requires the Windows x64 build.
+The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere. It checks that the editor loads and that every package the SDK lists is there. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A release requires the Windows x64 build.
 
 The editor is released for Windows and Linux on x86_64 and arm64, and for macOS on arm64. There is no editor for 32-bit Windows, 32-bit Linux or Intel Macs, although you can still select those platforms when you build a game.
 
