@@ -2,7 +2,7 @@
 title: "Render runtimes"
 description: "Who owns each renderer in the engine, when it draws, and how to create one."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A **render runtime** is a renderer together with the rules for when it draws. The engine owns every Helio renderer it runs. Helio itself is a library: it builds a renderer, runs a pipeline and draws a frame into a view, and it knows nothing about threads, tasks or plugins. The service `engine_backend::services::render_runtimes` owns the renderers and draws them. It does not depend on GPUI (the editor's user interface library), and it sits behind the `render` feature, so a game build has it too.
@@ -186,7 +186,7 @@ A game draws its frame as the last step of its tick: it simulates, then draws wh
 
 The Game tab (`game_viewport` in `ui_level_editor`) ticks the game once per window frame from `Window::on_next_frame` (`game_viewport/pump.rs`), on the user interface thread. The pump renders no view. It calls `Window::refresh_buffers` when a frame was published, so cached views are replayed, and notifies only when something the tab shows as elements changed: whether a game is running, the events overlay or the window's size, and every 2.5 seconds so that the surface element notices a new size. It does not use `request_animation_frame`, which notifies the tab and so re-renders every view above it on every frame.
 
-A running game changes the world every frame. The World Settings panel, which watches the world for edits, rebuilds for those changes at most four times a second while a game plays, because a rebuild of a docked panel rebuilds every view above it.
+A running game changes the world every frame. The World Settings panel, which watches the world for edits, does not rebuild for those changes while a game plays, because a rebuild of a docked panel rebuilds every view above it. It shows your own edits, and reads the world again once the editor is back in edit mode (see [Inspector](/docs/engine-dev/editor/inspector)).
 
 While the tab is hidden (the dock's `set_active` for it and for the level editor's tab) the pump stops, and after 50 ms a timer on the same thread calls the game about 60 times a second (`drive_unpainted`), so that every call keeps the one-thread contract of `pie_host.rs`. A minimized window runs no frame callbacks, so the timer takes over there too.
 
