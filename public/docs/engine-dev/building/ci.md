@@ -122,6 +122,8 @@ The package carries ONNX Runtime and OpenSSL 3, because not every distribution h
 
 The [Nightly repository](https://github.com/Far-Beyond-Pulsar/Nightly) calls `package-engine.yml` from `main` every night, so a nightly holds the same files as a release. A platform whose build fails is left out of that night's release, and the others are still published.
 
+The macOS package is built separately. GitHub often has no free Mac, and a job that never gets a machine fails its whole run. The nightly therefore calls `package-engine.yml` with `build_macos: false`, and `mac.yml` in the Nightly repository builds the package afterwards from the same commit and adds it to the release. If the package is still missing, `mac.yml` tries again every three hours, until the nightly is two days old. A failed run of `mac.yml` means either that no Mac was free or that the commit does not build on macOS, and the log of the run says which.
+
 On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. A Windows nightly already has them beside the editor's executable. For a release, which leaves them out to stay small, download them from its run within seven days and put them there.
 
 ## Shared library releases
