@@ -95,4 +95,5 @@ An audit on 2026-12-21 looked at every system that touches colliders or physics 
 - **Fluids** (`pulsar.fluids`) simulate on the CPU and take the ground from `pulsar_solids`, which includes voxel terrain and thin walls.
 - **`physics2d`** has its own 2D world and no coupling to 3D colliders.
 - **Particles** consume this contract under `POINT_SIMULATIONS` (built after the audit). Each step first lists the colliders within reach of a component, and its particles test only those. An emitter that does not have `Collide` set pays nothing.
-- **Foliage, decals, audio, AI and character** code do not consume colliders today. Each would add a table under its own bit.
+- **Foliage** gives solids and takes none: the trunks and rocks of a [foliage volume](/docs/engine-dev/geometry/foliage-volumes) are a source of `pulsar_solids`, not rows of this contract.
+- **Decals, audio, AI and character** code do not consume colliders today. Each would add a table under its own bit.
