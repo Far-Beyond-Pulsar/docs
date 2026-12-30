@@ -184,6 +184,10 @@ The format is defined in `pulsar_content::pak`. A set consists of `Content/game.
 
 The effect was measured with `pulsar package --skip-build` on 2,423 files totalling 4.2 GB on Windows, with the files in the disk cache. An unchanged project packed in 4.2 seconds before and 2.0 seconds after. Peak memory was 8.9 GB before and 0.05 GB after (0.2 GB for a first pack, which takes as long as before).
 
+### Secrets in what ships
+
+`pulsar_package` looks for private keys and access tokens (`secrets.rs`). `ShippedFile` records what each file seems to hold as its bytes are hashed, and `hashes.json` keeps that for files that are not read again. `cook_content` refuses a Shipping game that is not a server with `PackageError::Secrets`, and warns otherwise. After `package` builds the program, it also reads the output folder, apart from `Content/`, and only warns, since an engine library is not the project's to change. The editor's build runs the content check, not the output check.
+
 ## What is not built
 
 - **A single owner of the whole order.** The three callers share generation and packing, but not the sequence.
