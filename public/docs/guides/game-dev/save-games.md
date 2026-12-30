@@ -102,6 +102,19 @@ The page [Saved games](/docs/engine-dev/gameplay/save-games) explains the rules 
 
 A game on Steam can keep its saves in Steam Cloud, for the player's other computers. The [Steam guide](./steam) shows how.
 
+## Files of your own
+
+A saved game holds the state of the world. For anything else, such as a list of high scores or a level that the player built, a Blueprint can read and write files. Search for `file` to find the nodes in the **File I/O** category, such as **File Write**, **File Read** and **Dir List**.
+
+Each game has one folder for these files, and every path starts there. The path `scores/easy.txt` is a file in the folder `scores` in it. **File Write** makes folders that are missing.
+
+- While you play in the editor, the folder is `.pulsar/files/` in your project. Version control ignores it.
+- In a packaged game, the folder is `files/` in the player's data folder, next to `saves/`.
+
+A node refuses a path that leaves the folder, and its error says so. This protects the player's other files. It also means that these nodes cannot read the assets of your project. Use `/` between folders, and avoid names that Windows does not allow, such as `aux.txt` or a name with a colon: the nodes refuse them on every system, so that a game that works on yours also works on others.
+
+The engine does not limit how much a game writes there and never deletes these files. Delete what your game no longer needs with **File Delete** and **Dir Remove**.
+
 ## Known limits
 
 - Waits and timers in a script are not saved. A door that was due to close in 5 seconds does not close after loading.

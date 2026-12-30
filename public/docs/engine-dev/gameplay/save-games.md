@@ -163,6 +163,12 @@ Games made in folders with the same name shared that old folder, so the game lea
 
 The engine never deletes a player's saves. The declared limit of `.pulsar/saves` only warns. The file `player.key` next to the saves is what identifies the player to servers (see the multiplayer game page, "Who a player is").
 
+## Files that Blueprints write
+
+The File I/O nodes (`pulsar_std`, `engine/nodes/file_io`) read and write in one folder, `files/` beside the folder of the saves: `<project>/.pulsar/files/` for a game run from its project, and the player's data folder for a packaged one. A game sets it when it makes its script driver (`file_io::set_files_folder`). A program that sets none, such as the editor before the first Play, gets an error from every node.
+
+`file_io/place.rs` decides which file a path is. It refuses a path by its words before it asks the disk, so a path to another computer or a device is never opened: a path that leads above the folder, an absolute one that is not in it, and a name that Windows does not allow or takes for a device. Then it refuses a path with a symbolic link in it. A project can turn the nodes off by leaving `fs` out of `scripting.allowed_capabilities` in its settings.
+
 ## Cost
 
 The following was measured on a 4-core cloud machine with a release build and no renderer, for a world of 20,000 objects with one component each (medians of 50 ticks). A "change" is a move plus one property write.
