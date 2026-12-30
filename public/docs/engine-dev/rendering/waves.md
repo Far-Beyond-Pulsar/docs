@@ -1,11 +1,11 @@
 ---
 title: "Waves and the wind"
-description: "How the wind raises waves on an ocean, a lake or a pond, how they calm down in shallow water and break on a shore, how gusts and whitecaps show, and which settings change them."
+description: "How the wind raises waves on an ocean, a lake or a pond, how they calm down in shallow water and break on a shore, how gusts and whitecaps show, how boats ride the waves, and which settings change them."
 order: 5
 lastUpdated: "2026-12-30"
 ---
 
-The wind makes the waves on a water. Where a sky has [simulated weather](/docs/engine-dev/rendering/weather), each water volume has the waves that this wind would raise on it: a storm needs hours to build up its sea, a pond never has the waves of an ocean, and a swell rolls on after the storm. This page explains how the waves grow, how they calm down and break near a shore, what a gust does to the water and which settings you can change.
+The wind makes the waves on a water. Where a sky has [simulated weather](/docs/engine-dev/rendering/weather), each water volume has the waves that this wind would raise on it: a storm needs hours to build up its sea, a pond never has the waves of an ocean, and a swell rolls on after the storm. This page explains how the waves grow, how they calm down and break near a shore, what a gust does to the water, how boats ride the waves, what the players of an online game see and which settings you can change.
 
 ## Terms
 
@@ -70,7 +70,7 @@ The level's code can give flat water a map of its shore with `set_shore_map`. Th
 
 ### Crests that curl
 
-Near the camera a high crest curls over. Its top is thrown forward as a **lip**, which arches over the hollow front of the wave and falls into the water before it. The curl begins where the water is three to five times as deep as the crest is high. Waves lower than about 40 cm from the rest to the crest do not curl fully, and those below 20 cm do not curl at all.
+Near the camera a high crest curls over. Its top is thrown forward as a **lip**, which arches over the hollow front of the wave and falls into the water before it. The curl begins where the water is three to five times as deep as the crest is high. Waves lower than about 65 cm from the rest to the crest do not curl fully, and those below 20 cm do not curl at all.
 
 Only the picture has the lip. Under it there is water over water, so "how high is the water here" would have two answers. The camera, the sand and everything else that asks for the height get the wave without its lip.
 
@@ -85,6 +85,27 @@ A wave that has broken runs up the beach. It leaves a film of water with foam at
 A gust crosses the water as it crosses a field of grass, and the same gust does both. Where it is, the small ripples stand steeper. They scatter the light, so the water looks darker and its reflections are blurred. Sailors call this a cat's paw.
 
 The wind also decides how much of the water is white. There are no whitecaps below about 4 m/s. At 9 m/s about 1 % of the sea is white, at 16 m/s about 5 % and at 25 m/s about a quarter. These shares follow the measurements of Monahan and Muircheartaigh (1980), and stay the same however far away you look at the sea.
+
+## What floats rides the waves
+
+While a game runs, everything with a dynamic body and a collider feels the waves: a boat, a crate or a swimming character. It rises on a crest, sinks into a trough and leans as the water under it slopes. The water in a wave also moves to and fro, and carries things along with it. There is nothing to set, and a dedicated server does the same without a graphics card.
+
+Waves are weaker below the surface, and short ones reach less far down than long ones. A stone that rests deep on the ground does not feel them.
+
+What floats feels the waves that are drawn, at the same time and place. The ripples shorter than about two metres are left out. A test compares the two surfaces. In a storm they are apart by about 3 % of the height of the waves, and in a short sea of half a metre by about 6 cm.
+
+The default sea of a level without simulated weather is a high one. Its significant height is about 13 m. Boats move a lot on it, so lower the `wave_amplitude` of the water when a level needs a calmer sea.
+
+A plugin reads the surface with the waves on it from `pulsar_liquids::Liquids::with_waves`. `Liquids::of` gives the water at rest, for code that asks where the water is and not where it is at this moment. The navigation of characters uses it.
+
+## In an online game
+
+All players see the same wave at the same time. The height of the sea follows from two things alone: the waves that the wind raised, and the time. The server tells its players both, and each machine makes the same surface from them. The surface itself is never sent.
+
+- The server tells the time every 10 seconds and to everybody who joins. Between two messages each machine counts on by itself. The picture catches up smoothly when it is a little off, and jumps when it is more than half a second off.
+- The server tells the waves of each water that follows the weather, when they changed by enough to see. The weather at the player's own place then no longer decides the waves.
+
+A player's time is late by as long as a message takes to arrive. The places of the boats arrive just as late, so a boat still fits the wave under it.
 
 ## Settings
 
@@ -104,7 +125,11 @@ The weather raises waves only while a game runs. While you edit a level, a water
 
 Each water keeps its own sea. The system `pulsar.water.sea` in `water_component::sea` moves them on each frame, and it asks the weather once a second. Nothing here needs a graphics card, so a dedicated server knows the height of the waves as well.
 
+Two parts of the engine make the surface from the same numbers. The renderer makes it on the graphics card. The crate `helio_water_api` makes it on the processor, for the physics and for a server, eight times a second and only while something is in or near the water. The waves of the moments between lie on straight lines.
+
 The renderer has one field of waves for the whole level. It takes the waves of the water where they are highest, and each water shows its own share of that height. The field is made of two parts with a direction and a period each, one for the wind sea and one for the swell.
+
+The field is flat, and a planet is round. A planet's sea is therefore divided into cells about 300 km wide, and each cell lays the field flat around its own middle. Which cell a place is in follows from the place alone, so all machines agree on it. The system `pulsar.water.sea` also keeps the time of the waves, which stands still while the game is paused.
 
 While hills hide a water, its waves rest. The graphics card reports whether any pixel of the surface was in front, and while the answer is no, the field moves in one frame of eight. On a planet the sea lies under all of the land, so this saves about half a millisecond a frame inland. The waves never rest while the camera is under water, or beside a tank whose side is made of glass.
 
@@ -115,7 +140,11 @@ From far away one pixel covers more of a beach than the waves run up. The ground
 | Part | Where it is |
 |---|---|
 | How waves grow and leave | `water_component::sea` |
-| The field of waves | `helio_pass_water_sim::ocean_fft` |
+| The field of waves on the graphics card | `helio_pass_water_sim::ocean_fft` |
+| The field of waves without one | `helio_water_api::waves`, from the numbers in `helio_water_api::spectrum` |
+| Where on the field a place of a planet is | `helio_water_api::chart` |
+| The waves for what floats | `water_component::swell` |
+| The time of the waves, and what players are told | `water_component::clock` and `water_component::online` |
 | What shallow ground leaves of the waves | `helio_water_api::shallow`, and `water_waves_kept` in `water_surface_shared.wgsl` |
 | How deep the water is | `water_component::depths` |
 | How waves run to a shore, and break there | `helio_pass_water_sim::surf`, and `shore_wave` in `water_surface_shared.wgsl` |
@@ -132,7 +161,11 @@ From far away one pixel covers more of a beach than the waves run up. The ground
 - A water whose `follows_weather` is off has the shape of those waves too while another water follows the weather. Only its height is its own.
 - In a dead calm the ripples of rivers disappear as well.
 - The wind is that of the place that the game is seen from. No swell arrives from a storm beyond the horizon.
-- Things that float feel the level of the water and not its waves.
+- Things that float do not feel ripples shorter than about two metres, or anything on a river whose surface is a mesh.
+- Close to a shore the depth of the water under a floating thing comes from points 8 m apart, so there it can be off from the drawn wave by more than on the open sea. It does not feel breakers at all.
+- At the border between two cells of a planet's sea the pattern of the waves changes at once. Somebody who looks at a boat in the next cell sees it on other waves than those that carry it.
+- In an online world of several zones, each zone's server has its own time and its own waves.
+- The breakers on a shore keep a time of their own on each machine, so two players see them roll in at different moments.
 - Only breakers become shorter, turn towards the beach and rise before they roll over. Farther from a shore than about 180 m, waves only become lower.
 - The water does not splash up again where a lip lands. The spray stands for that.
 - Breakers end at 370 m from the camera where the ground is not loaded farther. On a planet with a radius below about 20 km the maps are narrower, and the breakers end nearer to the camera.

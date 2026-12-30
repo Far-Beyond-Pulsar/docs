@@ -100,6 +100,8 @@ Everything is saved unless you say otherwise. **SaveGameComponent** on an object
 
 The page [Saved games](/docs/engine-dev/gameplay/save-games) explains the rules in full, including what a server keeps in a multiplayer game.
 
+A game on Steam can keep its saves in Steam Cloud, for the player's other computers. The [Steam guide](./steam) shows how.
+
 ## Known limits
 
 - Waits and timers in a script are not saved. A door that was due to close in 5 seconds does not close after loading.

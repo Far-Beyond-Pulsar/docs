@@ -4,7 +4,7 @@ description: "Choose what your game starts with and how it renders"
 category: "game-dev"
 position: 23
 icon: "Settings"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Project settings
@@ -29,6 +29,7 @@ The **Game** page has these settings:
 - **Included Levels**: other levels to ship. Only the listed levels and the assets they use are packaged, so add every level that a script loads.
 - **Game Instance**: a Blueprint class that the game creates before any level. It stays when the game loads another level, so it can hold data that must survive a level change.
 - **Ship Only Used Package Files**: leave out the files of your [packages](/docs/engine-dev/foundations/packages) that the game's levels, classes and assets do not use. It is off at first, so every file of every package ships. Turn it on for a smaller game, unless a script loads a package file by its name.
+- **Always Include**: files that ship even if no level, class or asset names them. The build finds a file by its name in your levels, assets and scripts. It cannot find a name that a script puts together, such as `"door_" + number`, or one that is only in Rust code, and the file is then missing from the finished game. Type the path of a file or folder, or a pattern, and click **Add**. For example, `assets/doors/door_*.png` ships all door pictures, and `assets/ui/**` ships a folder with everything in it.
 
 ![The Game page](/docs/assets/project-settings/02-game-page.png)
 
