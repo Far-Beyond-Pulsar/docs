@@ -39,6 +39,16 @@ Call **Set Window** with these pins:
 
 For vsync, call **Set VSync**. For the frame rate, call **Set Frame Rate Cap**, where `0` means no limit. **Set Unfocused Frame Rate Cap** saves power while the player is in another program.
 
+## Offer HDR
+
+A **high dynamic range (HDR)** display can show lamps, fire and the sun brighter than the white of a page. Your game looks the same on it as on any other display, except that these highlights go on above white.
+
+1. When the menu opens, call **Is HDR Available**. It is true while the window is on a display that has HDR on. If it is false, disable the option in your menu. The player may first have to turn HDR on in the settings of their system.
+2. Call **Get HDR** to show the current choice.
+3. When the player changes the option, call **Set HDR**.
+
+To have HDR on from the first start, set `"hdr_output": true` under `"window"` in `Pulsar/project.json`. On other displays the game still shows its usual picture.
+
 ## Change the quality
 
 Each quality setting has a name such as `rendering.tsr_quality`. The `setting` pin of the nodes shows the names in a list.
@@ -56,6 +66,6 @@ Some settings rebuild the renderer. The picture does not change until the rebuil
 ## Keep the choices
 
 1. When the player confirms the menu, call **Save Graphics Options**. The game applies the choices again at the next start.
-2. For a **Reset to defaults** button, call **Reset Graphics Options**. The quality settings return to the values of your project at once. The window, vsync and frame rate caps return at the next start.
+2. For a **Reset to defaults** button, call **Reset Graphics Options**. The quality settings return to the values of your project at once. The window, vsync, HDR and frame rate caps return at the next start.
 
 A wrong window choice can leave a player with a picture that they cannot see. Therefore, a good menu asks "Keep these settings?" after **Set Window**. It calls **Save Graphics Options** only after a yes, and sets the old window again after a few seconds without an answer.
