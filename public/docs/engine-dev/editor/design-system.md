@@ -83,6 +83,8 @@ Margins, padding and gaps use the scale (`p_2`, `px_3`, `gap_2`), never `px(..)`
 | `text_base` | 14 | the title of a panel |
 | `text_lg` | 15.75 | the title of a window or a dialog, and a figure to read at a glance |
 
+A pane's `titled_header` is `text_sm`, because the tab above it already names the panel. A panel whose header would only repeat its tab, with no control or count beside the name, has no header.
+
 There are no other sizes. Titles are semibold, the selected item is medium, and nothing is bold. Numbers in columns, paths, addresses and code use `tokens::MONO`.
 
 ## Icons
