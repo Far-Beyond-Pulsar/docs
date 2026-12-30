@@ -24,6 +24,8 @@ The goal the stored path was built towards is: full lighting as the project conf
 | `plants` | Up to 8 procedural plant types |
 | `brush_rules` | How the brush scatters each stored mesh |
 | `draw_distances` | Where each stored kind stops being drawn |
+| `solid` | Trunks and rocks are in the way of what moves. On unless you turn it off, also in older levels |
+| `solid_kinds` | Which stored kinds are solid, where not all of them are to be |
 
 ![A FoliageVolume component selected in the editor, with its plant settings in the Properties panel and grass in the viewport](/docs/assets/foliage/05-grass.png)
 
@@ -68,6 +70,37 @@ The shader is `foliage_sway.wgsl` in the foliage plugin's `api` crate. A drawer 
 `draw_distances` is a list of entries `{ "mesh", "fade_start", "draw_distance" }`, in whole metres from the camera to the plant's middle. `mesh` names the plant as the foliage file does (for example `assets/meshes/fern.mesh`). An entry with an empty `mesh` applies to every kind without its own. Without an entry, or with a `draw_distance` of 0, a kind is drawn at any distance. The list belongs to the volume, not the file, so two volumes of one file can end their plants at different distances.
 
 From `fade_start` to `draw_distance` the plants of a kind leave one by one, each at its own distance that every consumer computes the same way (`stored_draw_end`, `plant_draw_end`). A plant's Clade, impostor or point, its shadow and its share of the traced canopy therefore go together. Cached shadow faces and the sun tracer's grid measure from a point that follows the eye in steps of 16 m (`LIMITS_EYE_STEP`) and cast one step farther. They are rebuilt at each step, but only while a shown volume has a draw distance. The statistic `foliage.stored.past_draw_distance` counts plants in view that were left out. Picking ignores draw distance, so a plant beyond it can still be selected.
+
+## Solid plants
+
+Stored trees and rocks stop characters, vehicles, loose bodies and shots, and NPCs walk round them. No plant is an object or has a collider of its own. The volume is a source of `pulsar_solids`, as a voxel terrain is, and physics asks it only for what is near something that moves. Leaves, grass and thin twigs are never solid, and neither are procedural plants.
+
+`solid` turns this on or off for the whole volume. `solid_kinds` is a list of entries `{ "mesh", "solid" }` for single kinds, with `mesh` as in `draw_distances`. An entry with an empty `mesh` applies to every kind without its own.
+
+### What of a mesh is solid
+
+`PlantShape` (`component/src/solid/shape.rs`) works it out from the mesh once for each kind. It cuts the mesh into level slices. A closed outline at least 8 cm thick is solid, and an open or thinner one, such as a leaf card, is not. Outlines above each other become one tube with 8 sides, or 12 when it is wider than a metre. A trunk that forks becomes one tube for each branch. A plant has at most 8 tubes, and the largest ones are kept.
+
+The shape is as wide as the mesh is, so a fallen or scaled plant is right too. A mesh that cannot be read gives a warning in the log, and its plants are not solid.
+
+### What it costs
+
+The layer is read in the background whenever its file or its settings change. Until that is done the volume answers as before. A 128 m cell is split into 8 m blocks when something first comes near it, and a block becomes triangles when physics asks for it. These are the times on one core of a cloud machine, for 4 million trees 5 m apart (`cargo test --release -p foliage_component --lib forest -- --ignored --nocapture`):
+
+| Question | Time |
+|---|---|
+| Blocks around a body on new ground | 0.18 ms |
+| The same ground again | 0.004 ms |
+| A shot that ends on a trunk within 1 km | 0.08 ms |
+| A shot of 1 km over all the trees | 0.54 ms |
+| One tile of a navigation mesh | 0.07 ms |
+
+### Limits
+
+- A game cannot cut a tree down yet.
+- All solid plants have the default friction and no surface type, so a hit does not say whether it met wood or stone.
+- Water, fluids and snow go through them (`columns` stays empty). NPCs and physics do not.
+- NPCs on a planet do not know the trees.
 
 ## Editing stored plants
 
