@@ -69,6 +69,14 @@ Choose **Create > Wind** to add wind to the level. Its gusts travel: you can wat
 
 If the sky has [simulated weather](./lighting-and-sky), the wind follows it: when a storm comes, the grass bends more and the wind turns. To keep the direction and the speed that you set, turn off **Follows Weather** in the wind's settings.
 
+## Settings of one volume
+
+Three settings belong to the whole volume. They are in Properties, on the FoliageVolume component.
+
+- **Wind Strength** is how much the volume's plants move in the wind. Set it to 0 and they stand still. Trees and other painted plants only move if **stored sway** is above 0 in the project's foliage settings.
+- **Casts Shadows** turns off the shadows of painted plants. Traced reflections stop showing them too.
+- **Bounds Half Extent** keeps the volume's plants in a square around the object. It is half the side of the square in metres, and 0 means no bounds. The brush puts no plant outside it.
+
 ## Let feet and wheels press it down
 
 Characters and wheels press grass down where they go. You do not add anything to them. The grass springs up a little behind them and then stays down as a **trail**, which is the line of trodden grass that somebody leaves, and slowly stands again.
