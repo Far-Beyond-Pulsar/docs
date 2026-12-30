@@ -89,7 +89,7 @@ There are two rasterisers, both writing a visibility id and depth:
 - **Hardware.** The vertex shader fetches clusters itself (vertex pulling) through indirect draws. Bins are a surface family (one-sided, two-sided, cut-out) times a triangle class of 32, 64, 96 or 128 triangles.
 - **Compute.** A cluster whose longest triangle edge on screen is under `compute_edge` pixels is rasterised in a compute shader with 64-bit `atomicMax`. Without 64-bit atomics a tiled shared-memory kernel is used instead, and masked clusters fall back to the hardware path. An edge over 128 pixels is never sent to compute. Along each row of pixels, a triangle's thread visits only the span that the triangle can cover.
 
-Alpha testing happens at raster time, before a pixel can compete for depth, with the same rule as classic drawing (`helio_mats::vg_alpha`). Two-sided materials skip the backface cone test.
+Alpha testing happens at raster time, before a pixel can compete for depth, with the same rule as classic drawing (`helio_mats::vg_alpha`). The hardware rasteriser and the shadow maps only read the leaf texture. They do not note its mip level for texture streaming, because a fragment shader that writes memory loses early depth rejection, and hidden leaves would then be shaded too. The shading of the visible pixels notes it, and so does the compute rasteriser, where each pixel takes its turn once in sixteen frames. Two-sided materials skip the backface cone test.
 
 ### Shading
 
