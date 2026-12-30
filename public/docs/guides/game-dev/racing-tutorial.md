@@ -4,7 +4,7 @@ description: "Build a loop of plain boxes, then add a car, a chase camera, a lap
 category: "game-dev"
 position: 34
 icon: "Flag"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Racing game tutorial
@@ -26,7 +26,7 @@ Each wall is a cube with a **ColliderComponent**. A **collider** is the invisibl
 You set the size of each wall in two places:
 
 - The **scale** sets how large the cube looks. The cube is 200 m across at scale 1, so the scale is the size in metres × 0.005.
-- The collider ignores scale. Set its **half extents**, the distances from its centre to its sides, to half the size in metres.
+- The collider ignores scale while its **Scale With Object** is off, as it is when you add it. Set its **half extents**, the distances from its centre to its sides, to half the size in metres.
 
 For example, the outer west wall is 0.5 m wide, 0.6 m high and 100 m long. Its scale is 0.0025, 0.003, 0.5, and the half extents of its collider are 0.25, 0.3, 50.
 

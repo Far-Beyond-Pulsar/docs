@@ -4,7 +4,7 @@ description: "Fill a pond, move water with springs, pumps and buckets, light a f
 category: "game-dev"
 position: 31
 icon: "Droplets"
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-30"
 ---
 
 # Fluids
@@ -115,6 +115,8 @@ Lava gives light without a fire. A dark crust covers it and breaks up where it f
 
 You do not need a FluidBodyComponent for a sea or a lake that is a **WaterVolumeComponent**. It takes part by itself when the level plays. A canal that you dig to it fills, a boat makes waves in it, and a bucket can take water from it.
 
+A cave below the level of the sea is dry unless it is open to the sea. If you dig from the sea into a dry cave, the cave fills through the hole.
+
 The clouds of the sky hold water too. The container methods `fill_from_clouds` and `pour_into_clouds` take water from the clouds over a place and give water back to them. The clouds thin or grow where you do this.
 
 It does not rain until you set **rain_mm_per_hour** on the **AtmosphereComponent**. A shower has about 10 and a downpour about 50. Clouds that were thinned rain less. If you set **Simulated Weather Speed** instead, it rains where the weather of the planet brings rain. See [Lighting and sky](./lighting-and-sky#let-the-weather-change).
@@ -167,5 +169,6 @@ In a multiplayer game the server decides where the fluid is. Call the methods th
 - At most 96 blocks of 8 × 8 × 8 m can hold gas at the same time. Gas beyond them goes with the wind.
 - Different liquids mix evenly. Oil does not rise to the top of water.
 - A lake that is a WaterVolumeComponent must reach into the shore on every side. One that ends over open ground stays as you placed it, without waves.
+- Caves below the level of the sea look flooded in the viewport while you edit a level. They are right when the level plays.
 - A script that names a `.fluid` file does not make the build include that file. The file must also be named by a component in the level.
 - The steps of this guide were not followed in the released editor for this page. They describe the components and settings as the source defines them.
