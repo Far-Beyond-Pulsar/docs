@@ -2,7 +2,7 @@
 title: "Writing game code in Rust"
 description: "Write your game's classes in Rust, place them in a level and change them"
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Blueprints are practical for small behaviour. When a graph grows to fill the screen, or when you prefer to write code, you can make the same classes in Rust. This guide shows how. Put `.rs` files in
@@ -354,9 +354,6 @@ The table below lists common symptoms and their likely causes.
 
 ## Current limits
 
-- A class with `requires(StaticMeshComponent)` can make **Build & Run** fail while it
-  packs the content. If that happens, take `requires` out and add the mesh to the object
-  in the level instead.
 - **Play in Editor** cannot run a project's own Rust code inside the editor.
   Pressing Play builds the game and runs it in a window of its own, starting on
   the level you have open, with your unsaved changes. Press **Stop** to close
