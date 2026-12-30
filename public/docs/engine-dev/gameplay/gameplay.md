@@ -2,7 +2,7 @@
 title: "Gameplay: Build & Run, role spawning, the player character"
 description: "This page explains how a game is built and launched, how a level's roles become actors, how the game instance and level switching work, and how the default player character and input latency behave."
 order: 3
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page follows a game from the editor's Build & Run button to a character walking around in a level. It explains how the editor packages and launches a game, how the gameplay roles that a level names become actors and what their scripts hear, how the game instance persists across levels, how the default player character works, and how long it takes for input to appear on screen. It ends with the problems that are known and not fixed.
@@ -261,7 +261,7 @@ A standalone game can change its window while it runs through `GameControl`: `se
 
 #### Input mode
 
-The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
+The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. Widgets also take the keyboard and the gamepad to move the focus between their buttons (`widget_component::interaction`). The input runtime publishes every controller change as `ControllerChanged` in every mode for this. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
 
 #### Pointing with the mouse
 
@@ -324,8 +324,14 @@ There are no Blueprint helper nodes such as Get Control Rotation, Get Actor Forw
 A `ColliderComponent` with the shape `TriangleMesh` (or `ConvexHull`) and an empty `mesh` field is built from the geometry that its object shows **and that of every object under it** (`physics_plugin/src/components/collider_geometry.rs`). One collider on a level folder therefore makes everything in it solid. It reads the engine's content geometry (`content_triangles`, which meshes register), places each object's triangles through the hierarchy (`world_matrix_of`), and builds the shape on the physics thread. For the Bistro level, that is 2.8 million triangles in 0.8 s.
 
 - The simulation does not start while such a collider's level is still loading assets (`holds_for_geometry`, capped at 30 s), because the packaged game streams meshes in after play begins.
-- Geometry that appears later (a sublevel, or a streamed or spawned mesh) does not rebuild the collider until the collider itself changes, and a mesh named by path in `mesh` is not simulated.
+- Geometry that appears later (a sublevel, or a streamed or spawned mesh) does not rebuild the collider until the collider itself changes.
 - Every triangle collides, including foliage.
+
+A collider that names a `.mesh` file in `mesh` is made from that file instead, placed by `center` and `rotation` and as large as the object's scale makes it (`physics_plugin/src/components/collider_asset.rs`).
+
+- Physics names no kind: the plugin that owns a file format registers an `AssetGeometryRegistration` (`engine_backend::scene::asset_geometry`) for its extension, and the meshes plugin does so for `.mesh`. The navmesh reads the same registration, so such a collider is also ground for NPCs.
+- Every collider of one file, kind and scale holds the same Rapier shape. The shape is keyed by the file's content id, so a re-imported file gives a new shape to the next collider that is made.
+- The first use of a file reads it and builds its shape on the physics thread, which holds up that step. Nothing is cooked at import yet.
 
 ## Input latency
 
@@ -390,7 +396,7 @@ Two further improvements are not done. Interpolating the character's pose betwee
 These problems have been found and not fixed.
 
 - **A large static floor may still let the capsule fall through** (`installed tests character`). A box collider with half extents 500 × 0.5 × 500 under a capsule falling from 1.5 m let it pass the floor and end at y = -0.3. Half extents of 150 left it resting 0.4 m low. The character controller used the sweep of the physics library, which loses precision against large faces. It now uses `sweep::Sweeps`, as queries and wheels do. The test for floors of many sizes (`a_character_stands_on_a_floor_of_any_size` in the physics plugin) has not been run, so the fix is not confirmed.
-- **A mesh collider named by path is not simulated**, only an object's own geometry (see "Collision with a level's geometry"). The voxel project's default level still uses one flat box.
+- **The voxel project's default level uses one flat box** for its floor rather than the geometry it shows (see "Collision with a level's geometry").
 - **Each plugin library has its own `engine_fs` mount state** (`engine_fs/src/virtual_fs/mounts/projects.rs:36` and `tree.rs`), so code in a plugin library that reads under `plugins/<Name>/` must mount the project first. Three call sites do so now. The structural fix would be an attach hook (`_plugin_attach_engine_fs`), like the engine-state and settings hooks, so that the mounts are the host's.
 - **The input plugin reports "the input mapping is not in this project"** while a Blueprint compile discovers asset events for `plugins/Gameplay/input/mappings/IMC_Default.inputmap` (`blueprint_editor_plugin::features::events::asset_events`), with a warning on every pack. The compile still succeeds and the events resolve at run time. This has not been traced.
 - **The game's file watcher floods the game log** with "Applying file changes" for the asset cache folder (thousands of lines per second at startup, `editor_task_queue::shared`), pushing real lines out of the 20000-line live log buffer. For now, filter with `exclude_text`.
