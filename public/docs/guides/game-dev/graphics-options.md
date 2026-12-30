@@ -39,6 +39,22 @@ Call **Set Window** with these pins:
 
 For vsync, call **Set VSync**. For the frame rate, call **Set Frame Rate Cap**, where `0` means no limit. **Set Unfocused Frame Rate Cap** saves power while the player is in another program.
 
+## Quality presets
+
+**Quality Preset** (`rendering.quality_preset`) sets the quality settings of the renderer and of every plugin together. Its values are `low`, `medium`, `high`, `ultra` and `custom`. For a simple menu, call **Set Graphics Choice** with `rendering.quality_preset`.
+
+A new project has `custom`, where each setting keeps its own value. If you change one setting while a preset is chosen, the preset turns to `custom` and the other settings keep the values that the preset gave them.
+
+The project also chooses a preset for each platform, in **Project Settings**, on the **Quality by Platform** page. A game takes the preset of its platform as it starts, before the choices of the player.
+
+| Platform | Preset at first |
+|---|---|
+| Windows, Linux, macOS | The project's settings |
+| Android, iOS, Meta Quest | Low |
+| Web | Medium |
+
+The presets do not change texture quality, bloom, or the limits that depend on your content, such as the number of decals or sprites.
+
 ## Change the quality
 
 Each quality setting has a name such as `rendering.tsr_quality`. The `setting` pin of the nodes shows the names in a list.
