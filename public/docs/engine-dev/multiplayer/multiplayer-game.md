@@ -272,12 +272,8 @@ This section covers what an object tells clients about itself besides where it i
 ### What is replicated
 
 - A class variable with "Replicated" set in the variable details of the Blueprint editor, or `@replicated()` on a TypeScript field. "When it changes" (`@onChange("method")`) names an event that runs on clients when a new value arrives. It runs at most once a frame, after all of the frame's values are in place, and does not run on the server.
-<<<<<<< Updated upstream
-- A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, a light's `enabled`, `intensity` and `color`, and what a `VehicleComponent` is made of and how its pedals, gear and engine are.
-=======
 - The match: its phase, clock and result, which the server tells every player ([match phases](/docs/engine-dev/gameplay/gameplay-framework#match-phases)). Nothing has to be marked.
-- A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, and a light's `enabled`, `intensity` and `color`.
->>>>>>> Stashed changes
+- A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, a light's `enabled`, `intensity` and `color`, and what a `VehicleComponent` is made of and how its pedals, gear and engine are.
 
 An object replicates when its class has a replicated variable, when it has a `ReplicationComponent`, or when Rust code called `TickLoop::replicate`. The component can also turn replication off, and it says who receives the object: nearby players or everyone. The game state is always replicated to everyone, and a client mirrors it rather than spawning its own.
 
