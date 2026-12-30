@@ -49,6 +49,27 @@ An audit of every place that loads a level led to the following behaviour.
 - **The render-graph preview** (`render_bps` `preview.rs`) used to block the UI thread for the load and up to 120 seconds of assets. It now calls `prepare` and `apply_prepared` and does not wait for assets.
 - **Refreshing the hierarchy** for a sublevel that arrives during a frame is handled by the level editor's 50 ms loop, which polls `sublevel_display::applied_generation` and bumps the scene revision. This did not exist before, when loading was synchronous.
 
+## The loading screen
+
+A game with a picture covers a level that is on its way with a **loading screen**: a dark picture with a progress bar. Without it, the player would see an empty world that fills up piece by piece. The windowed game, a headset and Play-in-Editor show it. The code is in `pulsar_game/src/tick/levels/loading.rs`.
+
+- **When it shows.** If no level is in the world, the screen shows from the request on. If a level is being played, that level stays in view while the worker reads the next one, and the screen shows once the old level has ended.
+- **What it waits for.** When the level is whole, gameplay still waits for its meshes and textures, in every quality tier and up to their copy to the GPU. After 30 seconds the level begins without the rest, which appears as it arrives. A level that streams waits only for the cells around its start.
+- **What the window shows.** In the windowed game, gameplay also waits until the window shows the level whole. A render pipeline that is still building is waited for without a limit, because nothing of the game can be seen before it is there. After that, three frames in a row must need nothing more: no shader compiles, no texture that still sharpens and no content that is still settling (`SceneRenderer::picture_pending`). This part ends after 5 seconds at the latest, or when the window draws no frames. The window tells the tick of its frames through `GameControl`.
+- **Who draws it.** The tick asks for the screen through `Presentation::show_loading` in `pulsar_scene_model::presentation`, and the UI plugin draws it. The other screen widgets are hidden meanwhile, except those of the game instance, which draw over the screen. A game makes a loading screen of its own that way.
+- **How far it is.** `TickLoop::level_load_progress` goes from 0 to 1 and never back within one load. Creating the objects is the first half and the assets are the second. Without a loading screen, creating the objects is all of it.
+
+Nobody else binds assets while the wait runs. In the windowed game that is the render loop, and a minimised window draws no frames. When the render loop has bound nothing for half a second, the tick calls `scene::pump_assets` itself (`scene::asset_pumps` counts the calls).
+
+The key `loading_screen` in `Pulsar/project.json` turns the screen off, and with it the waits for the assets and the window. Blocking loads (headless runs, dedicated servers and recorded movies) never show the screen.
+
+These limits are known:
+
+- The screen appears only after the render pipeline is built. Until then the renderer shows its own status screen, which names the pipeline's asset, also to players.
+- A headset does not tell the tick of its frames, so a level there can begin before the first picture.
+- A pipeline without the node `Output: Screen Widgets` does not draw the screen. Gameplay waits all the same.
+- The levels that a sublevel display shows are asked for during the wait, but the wait does not include reading their files.
+
 ## Asking about assets ahead
 
 Attaching a component asks about the files it names: where a mesh is, which file carries an asset id, which skeleton a skinned mesh is bound to. The thread that attaches is the one that writes the world, so a level's loader thread asks first.
@@ -142,7 +163,6 @@ This was not measured on a real level, where components, their GPU rows and `end
 - `level_pipeline::select_level_pipeline` still reads the startup level, and may build render graphs on the event loop before the first renderer exists, because the renderer takes its pipeline when it is constructed. A level switch does this on the prepare worker.
 - Headless level loads block by design, since there is no user interface.
 - Not yet audited: capturing the Play in Editor snapshot (`enter_play_mode`), the `class_reload_events` scan in `pie.rs` and the startup tasks in `ui_loading_screen`.
-- A windowed game has no loading screen. It renders an empty world until the level arrives.
 
 ## Tests
 
