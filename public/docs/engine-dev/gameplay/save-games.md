@@ -2,7 +2,7 @@
 title: "Saved games"
 description: "This page explains how games are saved and loaded, what a server keeps, and how the saving system works."
 order: 5
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page explains the engine's saved game system: how a script saves and loads a game, how levels the player has left are remembered, how multiplayer players and dedicated servers keep their state, how a save is stored, and what is not saved. Read it if your game needs saving, or if you are changing the code that does it.
@@ -76,6 +76,31 @@ A **Save Game component** (`SaveGameComponent { saved }`) on an object or in a c
 Three things are never saved: objects marked `Transient`, objects belonging to a level instance made during play without a file, and the game instance's own objects. The variables of the game instance and of global scripts are saved.
 
 The rules' own state is saved too: the checkpoint (`game::set_spawn_point`), the match clock and the match result (see the [gameplay framework page](/docs/engine-dev/gameplay/gameplay-framework)). This had not been verified by a run when it was written.
+
+## Waits, timers and variables left out
+
+A script often has something pending when the player saves, such as a door that closes in five seconds. A save holds these pending things, so that they happen after a load as they would have without it. The features in this section had not been run when it was written.
+
+A save holds three kinds of pending work for each script:
+
+- Calls that are waiting, including what their local values hold.
+- Latent timers, which are the ones that the `schedule` functions make.
+- The timers of `timer::set` that belong to an object.
+
+A load puts the saved ones in place of whatever `begin_play` started. It restores all of them or none. If a class changed and a saved call no longer fits its code, the script keeps what `begin_play` started. The same happens when a save holds nothing about pending work. That is the case for a save from an older version and for a script that was stopped at a breakpoint.
+
+Component references in variables and waiting calls are saved like object references. A reference to an object that is not saved is empty after the load.
+
+### Leave a variable out
+
+Some values belong to one run of the game, such as the time of the last click. A variable that is left out keeps the value that the class gives it at the start.
+
+| Language | How to leave a variable out |
+|---|---|
+| Blueprint | Select the variable and set **Saved with the game** to **No** |
+| TypeScript | Put `@dontSave` on the field |
+
+A variable whose name starts with `__` is never saved. A compiler records the other choice in the module, in `Module.unsaved`.
 
 ## How saving works
 
@@ -171,9 +196,9 @@ The following was measured on a 4-core cloud machine with a release build and no
 
 - Multiplayer **clients** cannot save or load, although the server can.
 - An object of the level that is not replicated and that a returning player brings back exists on the server but not on the players' machines.
-- **Script waits and timers** in progress. A script that was waiting five seconds starts over with its next event.
+- **Timers of global scripts** that were set with `timer::set`. Their waiting calls and `schedule` timers are saved.
+- **Variables that are left out** (see "Leave a variable out").
 - **What physics keeps for itself**: contacts, stored joint impulses and sleep state. A rigid body's velocity is a field of its component and is saved, so a falling body keeps falling.
-- **Component references** in script variables. References to objects are saved.
 - Fields of a **Rust class** that are not `#[property]` and not serialized.
 - The position in the component tree of a component **added during play**. It comes back on its object.
 
@@ -227,5 +252,4 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 ## Not built
 
 - Saving a multiplayer client's game.
-- A "don't save" tick box for individual script variables.
 - State that is not in a component, on servers with several zones.
