@@ -2,7 +2,7 @@
 title: "Video memory: the VRAM tracker and the VRAM Map"
 description: "How every allocation of video memory is tagged with its owner, and how to see the result in the VRAM Map."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 *VRAM* is the memory on the graphics card. It is usually the scarcest memory a game has, and it is hard to see from ordinary tools. This page explains how Pulsar records who owns every allocation of it, and how to look at the result. It covers GPU memory only; process memory (the heap, the address space and the residency cache) is covered by [Memory](/docs/engine-dev/memory/memory) and the Memory Explorer.
@@ -59,15 +59,27 @@ Resources share memory blocks obtained from the graphics driver. The space that 
 
 The setting **Video Memory Blocks** (`memory_blocks`, in the Renderer Device settings; it takes effect after a restart) controls how much is taken at a time. The default is Small (16 MiB, doubling up to 64 MiB, with system memory taking half of that), and the alternative is Large (128 to 256 MiB). The environment variable `PULSAR_MEMORY_BLOCKS=small` or `large` chooses for one run of the editor and saves nothing. A resource larger than the block size gets its own memory either way. The MCP tool `memory_heap` with `report` lists, by block size, how many blocks there are and how much of them is unused.
 
-## A budget for ray-tracing structures (design, not built)
+## A limit on ray-tracing structures
 
-The test slice holds 891 MiB of compacted BLASes (the ray-tracing structures for individual meshes), one per mesh geometry in the ray-traced scene, for as long as the mesh is in the level. A larger level would grow this without limit. The following design has been proposed but is not built.
+A *BLAS* is the structure that lets a ray find the triangles of one mesh. By default every static mesh in the level keeps its BLAS for as long as it is loaded. On the test slice that is 891 MiB, and a larger level takes more. Two project settings on the Ray Tracing page change this, and both apply while the game runs:
 
-- There would be one budget, in MiB, covering all BLASes on a device, as a setting. Leaving it unset keeps today's behaviour.
-- Above the budget, the structures that matter least would be removed first, ordered by the angular size of their bounding sphere as seen from the nearest camera rather than plain distance, because a distant mountain matters more to reflections and shadows than a nearby pebble. A band between removing and restoring would stop flickering at the edge.
-- An instance whose BLAS had been removed would be left out of the TLAS. Its reflection would fall back to screen space and the global illumination cache, and its ray-traced shadow would be lost, so objects that cast a visible shadow would need more weight.
-- Rebuilding on return would be limited per frame by number of triangles, as builds during loading are.
-- Before choosing a default, it must be decided what a missing shadow caster looks like next to one that is present, by measuring on the test slice.
+| Setting | Key | What it does |
+|---|---|---|
+| Stream Ray Structures | `ray_tracing.stream_structures` | Drops the BLASes of meshes that the ray-tracing culling leaves out anyway (past `culling_radius`, and smaller than `culling_angle`), and builds them again shortly before they are needed. What rays see stays the same. Off by default. |
+| Ray Structures Memory (MiB) | `ray_tracing.structure_memory_mb` | The most memory the BLASes of all static meshes may take together. It turns streaming on as well. 0, the default, means no limit. |
+
+When the meshes within reach need more than the limit, some of them are left out of the ray-traced scene until there is room. They are still drawn, but they are missing from ray-traced reflections, bounced light and ray-traced shadows. `meshes_component::ray_budget` chooses them as follows.
+
+- **By size in the view, not by distance.** Each BLAS counts by the largest angle that one of its instances spans, because a distant mountain matters more to a reflection than a nearby pebble. The largest that fit are kept. One that does not fit is passed over, and smaller ones behind it may still fill the space.
+- **Once for the device.** Views share their BLASes, so they share one limit too, and a mesh counts by the view it looks largest in.
+- **Without flicker.** A BLAS that is kept counts for 1.25 times its angle, so a mesh at the edge does not come and go.
+- **When something changed.** The choice is made again after the eye has moved 1.25% of the culling radius (3.75 m by default), after new meshes arrive, and when the exact size of a BLAS becomes known. The exact size is only known once the BLAS has been compacted, so until then it is estimated from the number of triangles.
+
+New BLASes wait to be built while older ones are still being compacted or dropped, so the limit also holds while a level loads. A single BLAS can take the total over the limit for a few frames.
+
+The limit does not cover skinned meshes and meshes that change shape, whose BLASes belong to one view, nor the instances' top-level structure. The nearest instances of mesh instance sets always keep theirs. A view that is no longer drawn keeps what it holds.
+
+If meshes are left out for more than five seconds, the Problems panel says so and gives the memory that is missing. The frame statistics are `rays.blas_bytes`, `meshes.ray_structures_left_out`, `meshes.ray_structures_left_out_bytes` and `meshes.ray_structures_limit_bytes`. The last three are the same for every view of the device.
 
 ## The VRAM Map
 
