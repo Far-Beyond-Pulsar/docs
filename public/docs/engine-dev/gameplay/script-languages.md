@@ -2,7 +2,7 @@
 title: "Script languages"
 description: "This page explains how a text or visual language becomes a scripting language of the engine, including its language server."
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 The engine lets game developers write behavior in more than one language. This page explains how a language, whether textual or visual, becomes a scripting language of the engine. It covers the registration a language plugin makes, the contract its compiler implements, language servers in the editor, what the engine's virtual machine can express, and the builder that helps a compiler produce modules. Read it before adding a language or changing how languages work.
@@ -62,7 +62,7 @@ A language's plugin lists classes with `pulsar_class::is_owned_by(dir, id)`, so 
 
 A compiled class lives in the project's module store (`pulsar_class::ModuleStore`, keyed by class id). Calling `store.write(&entry, language_id, source_hash, module_json)` writes the module last, so a reader never sees a module with another source's record, together with a `language` marker file naming the writer. `ModuleStore::for_class_dir(dir)` gives the entry and store of a class directory.
 
-`pulsar_class::modules::source_hash(files)` is the key for detecting that a module is out of date, so include every file the module depends on. The TypeScript plugin hashes `class.ts` and `class.schema.json`. `source_hash_with(files, inputs)` also includes what else the module was compiled against, such as the events that a Blueprint's components' assets declare. When a class fails to compile, call `store.remove(&entry.id)`, because no module built from an older source may be left to run.
+`pulsar_class::modules::source_hash(files)` is the key for detecting that a module is out of date, so include every file the module depends on. The TypeScript plugin hashes `class.ts`, `class.schema.json` and every file that the class imports. `source_hash_with(files, inputs)` also includes what else the module was compiled against, such as the events that a Blueprint's components' assets declare. When a class fails to compile, call `store.remove(&entry.id)`, because no module built from an older source may be left to run.
 
 There is **one language per class**, and the host enforces it (`pulsar_class::language`). A class belongs to the one language whose `class_markers` are present in it. Two markers raise `ClassProblem::MultipleLanguages` at scan time, and a module written by a language other than the one the registry resolved is `ModuleFromOtherLanguage`. Both appear in the Problems drawer (source `Classes`), in the validation before Play and in the packager, which fails the build. A language never checks another language's markers and never names another language.
 
@@ -155,7 +155,7 @@ A module takes nothing else from the assets, so a packaged game does not read th
 
 ### The TypeScript mapping as an example
 
-The TypeScript subset (see the crate documentation of `plugins/vendor/typescript/compiler`) is the reference for how a text language maps onto the machine: one class per file, typed fields as variables, methods as functions, `async` with `await wait(s)` as `Wait`, `await this.m()` as a call that may wait, `let` and `const` as registers, `if`, `while`, `for`, `break` and `continue`, `x as int|number|string` as unary conversions, `ns.fn(..)` and `v.method(..)` as native calls, and `T.new_(..)` constants as `Constant::Value`. It rejects with a message everything the machine cannot express (closures, generics, imports, object literals, `switch` and `try`) instead of ignoring it.
+The TypeScript subset (see the crate documentation of `plugins/vendor/typescript/compiler`) is the reference for how a text language maps onto the machine: one class per file, typed fields as variables, methods as functions, `async` with `await wait(s)` as `Wait`, `await this.m()` as a call that may wait, `let` and `const` as registers, `if`, `while`, `for`, `for..of`, `break` and `continue`, arrays and maps as `Instr::Collection` operations on lists and maps (a change is written back to the variable or element that holds the value, because they are values), imported and top-level functions as private functions of the class's own module, non-empty array and map initialisers as `Constant::List` and `Constant::Map`, `x as int|number|string` as unary conversions, `ns.fn(..)` and `v.method(..)` as native calls, and `T.new_(..)` constants as `Constant::Value`. It rejects with a message everything the machine cannot express (closures, generics, imports from packages, object literals, `switch` and `try`) instead of ignoring it.
 
 ## Building a module with `ModuleBuilder`
 
