@@ -55,19 +55,20 @@ A game with a picture covers a level that is on its way with a **loading screen*
 
 - **When it shows.** If no level is in the world, the screen shows from the request on. If a level is being played, that level stays in view while the worker reads the next one, and the screen shows once the old level has ended.
 - **What it waits for.** When the level is whole, gameplay still waits for its meshes and textures, in every quality tier and up to their copy to the GPU. After 30 seconds the level begins without the rest, which appears as it arrives. A level that streams waits only for the cells around its start.
+- **What the window shows.** In the windowed game, gameplay also waits until the window shows the level whole. A render pipeline that is still building is waited for without a limit, because nothing of the game can be seen before it is there. After that, three frames in a row must need nothing more: no shader compiles, no texture that still sharpens and no content that is still settling (`SceneRenderer::picture_pending`). This part ends after 5 seconds at the latest, or when the window draws no frames. The window tells the tick of its frames through `GameControl`.
 - **Who draws it.** The tick asks for the screen through `Presentation::show_loading` in `pulsar_scene_model::presentation`, and the UI plugin draws it. The other screen widgets are hidden meanwhile, except those of the game instance, which draw over the screen. A game makes a loading screen of its own that way.
 - **How far it is.** `TickLoop::level_load_progress` goes from 0 to 1 and never back within one load. Creating the objects is the first half and the assets are the second. Without a loading screen, creating the objects is all of it.
 
 Nobody else binds assets while the wait runs. In the windowed game that is the render loop, and a minimised window draws no frames. When the render loop has bound nothing for half a second, the tick calls `scene::pump_assets` itself (`scene::asset_pumps` counts the calls).
 
-The key `loading_screen` in `Pulsar/project.json` turns the screen and the wait for assets off. Blocking loads (headless runs, dedicated servers and recorded movies) never show the screen.
+The key `loading_screen` in `Pulsar/project.json` turns the screen off, and with it the waits for the assets and the window. Blocking loads (headless runs, dedicated servers and recorded movies) never show the screen.
 
 These limits are known:
 
-- The screen appears only after the render pipeline is built. Until then the renderer shows its own status screen.
+- The screen appears only after the render pipeline is built. Until then the renderer shows its own status screen, which names the pipeline's asset, also to players.
+- A headset does not tell the tick of its frames, so a level there can begin before the first picture.
 - A pipeline without the node `Output: Screen Widgets` does not draw the screen. Gameplay waits all the same.
 - The levels that a sublevel display shows are asked for during the wait, but the wait does not include reading their files.
-- The screen has not been looked at in a window yet. Tests cover when it shows, what it covers and the wait.
 
 ## Asking about assets ahead
 
