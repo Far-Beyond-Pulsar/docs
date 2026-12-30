@@ -579,6 +579,8 @@ A change that spans a dependency and Pulsar-Native is merged in this order:
 
 Pinning a dependency's feature branch is acceptable while a pull request is in review, but not on `main`. Pins that are still waiting for an upstream pull request are listed, with that pull request, in `.github/submodule-pin-exceptions.txt`. The check marks a line as stale once its pin has landed upstream, and the line should then be deleted.
 
+On the release branches `staging` and `prod`, a pin may also be on a branch `release/<version>` of the submodule, which holds a fix for that version only (see "Release branches" in [Continuous integration](/docs/engine-dev/building/ci)).
+
 ## Mesh bounds
 
 The native mesh format, PMSH, from version 5 onwards stores a validated axis-aligned bounding box (AABB) in local space, computed from the final converted vertex data. The geometry content ID still hashes only the vertex and index bytes. Version 6 lays out vertices and indices as the GPU reads them, so the file is memory-mapped instead of copied (see rule 7 on the [memory page](/docs/engine-dev/memory/memory)). Versions 1 to 5 remain readable, and versions 1 to 4 derive the same bounding box while decoding. The component's GPU culling sphere is derived from the box. The level editor picks objects in the viewport using resident CPU geometry and a bounding volume hierarchy keyed by content ID, which is exact to the triangle; the bounds serve only as a first coarse test.
