@@ -40,6 +40,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Profiling and the Problems panel](./profiling-and-problems): find out what is wrong or slow
 - [Project settings](./project-settings): choose what the game starts with
 - [Upscaling and frame rate](./upscaling): make it run faster
+- [Graphics options menu](./graphics-options): let players choose window and quality
 - [Build and package your game](./build-and-package): make something that others can run
 
 ## Driving and physics
