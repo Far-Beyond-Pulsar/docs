@@ -38,10 +38,10 @@ The path tracer normally starts its paths at the camera. For a bake, the host gi
 1. It lays the lightmap regions out in the atlas. If the wanted number of texels a metre does not fit, it takes the largest number that does.
 2. It sorts the texels into groups that are close to each other, and gives the tracer one group at a time. The camera of the bake stands in the middle of the group, because meshes far from the camera can have less detail.
 3. It reads each group's light back from the graphics card without waiting for it.
-4. It removes noise. Each texel is traced in two halves, and the difference between the halves says how noisy it is. A texel is blended with its neighbours only as far as that noise explains their difference, so a real shadow edge stays sharp.
+4. It removes noise. Each texel is traced in two halves, and the difference between the halves says how noisy it is. A texel is blended with its neighbours only as far as that noise explains their difference, so a real shadow edge stays sharp. Now and then a single path finds a small bright patch, such as a spot of sunlight behind stained glass. Its texel would become a bright dot, although the light belongs to the whole surface. The bake finds such light, because only one of the two halves saw it, and spreads it over the surface around it.
 5. It fills the texels around each region from their neighbours, so that no dark seam appears at an edge.
 
-Texels that start inside another object are dark for no visible reason. The bake recognises them because most of their paths meet the back of a surface, and fills them from their neighbours.
+Texels that start inside another object are dark for no visible reason. The bake recognises them because most of their paths meet the back of a surface, and fills them from their neighbours. Where a wall runs through a ceiling, the neighbours on one side are in a room and those on the other side are in daylight. The texels between them take the light of the darker side, so that no daylight leaks into the room.
 
 ### Lightmap layouts
 
@@ -87,9 +87,9 @@ Three qualities exist. The editor offers them by the names in the first column.
 
 | Quality | Constant | Texels a metre | Paths for each texel | Surfaces a path meets | Side of a cube face |
 |---|---|---|---|---|---|
-| Preview | `BakeQuality::PREVIEW` | 2 | 64 | 4 | 64 |
-| Medium | `BakeQuality::MEDIUM` | 5 | 256 | 6 | 128 |
-| High | `BakeQuality::HIGH` | 10 | 1024 | 10 | 256 |
+| Preview | `BakeQuality::PREVIEW` | 2 | 64 | 8 | 64 |
+| Medium | `BakeQuality::MEDIUM` | 5 | 256 | 8 | 128 |
+| High | `BakeQuality::HIGH` | 10 | 1024 | 12 | 256 |
 
 A bake is kept between runs only if the program gives it a store (`BakeStore`), which reads and writes bytes by name. `disk_store` keeps the file `<scene>_bake.bin` in the folder that you name. The file begins with a hash of the scene and the settings. When either changes, the scene is baked again.
 
