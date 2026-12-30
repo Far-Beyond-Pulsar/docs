@@ -2,7 +2,7 @@
 title: "Settings"
 description: "This page explains how settings are declared, stored, shown in the settings windows and read by code, and lists the engine's texture and plant settings."
 order: 8
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A setting is a value that a person can change to alter how the editor or a game behaves. Pulsar keeps all settings in one database and builds its settings windows from their declarations, so that adding a setting does not require writing any interface code. This page explains who may declare settings and where they are saved, how to declare and read them, how the two settings windows work, and what the larger groups of settings do.
@@ -176,6 +176,8 @@ The editor state of a text, number or color control is kept per setting (namespa
 ## Settings in a built game
 
 The packager ships `<project>/.pulsar/project/*.toml` (`pulsar_content::ENGINE_SETTINGS_DIR`), and a game loads these files in `pulsar_game::standalone::prepare_engine`. Project Settings therefore apply to the game exactly as they do in the editor. Values in the `editor` and `plugin` namespaces are not shipped, so a setting that a game reads must be a `project` setting.
+
+A `project` setting that only concerns the developer, such as a folder on their machine or the account they upload builds with, carries the tag `pulsar_settings::project::TAG_NOT_SHIPPED`. The packager leaves its value out of the files it ships.
 
 When a `project` setting is of type `FieldType::PathSelector { directory: false }`, the file it names ships too (physics' `collision_layers` is an example). It is cooked in the same way as a level's assets, with a warning if there is no such file (`pulsar_package`, `saved_settings`).
 
