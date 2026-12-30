@@ -24,6 +24,8 @@ The goal the stored path was built towards is: full lighting as the project conf
 | `plants` | Up to 8 procedural plant types |
 | `brush_rules` | How the brush scatters each stored mesh |
 | `draw_distances` | Where each stored kind stops being drawn |
+| `solid` | Trunks and rocks are in the way of what moves. On unless you turn it off, also in older levels |
+| `solid_kinds` | Which stored kinds are solid, where not all of them are to be |
 
 ![A FoliageVolume component selected in the editor, with its plant settings in the Properties panel and grass in the viewport](/docs/assets/foliage/05-grass.png)
 
@@ -69,7 +71,51 @@ The shader is `foliage_sway.wgsl` in the foliage plugin's `api` crate. A drawer 
 
 From `fade_start` to `draw_distance` the plants of a kind leave one by one, each at its own distance that every consumer computes the same way (`stored_draw_end`, `plant_draw_end`). A plant's Clade, impostor or point, its shadow and its share of the traced canopy therefore go together. Cached shadow faces and the sun tracer's grid measure from a point that follows the eye in steps of 16 m (`LIMITS_EYE_STEP`) and cast one step farther. They are rebuilt at each step, but only while a shown volume has a draw distance. The statistic `foliage.stored.past_draw_distance` counts plants in view that were left out. Picking ignores draw distance, so a plant beyond it can still be selected.
 
+## Solid plants
+
+Stored trees and rocks stop characters, vehicles, loose bodies and shots, and NPCs walk round them. A collider on every tree would need an object for every tree, which stored plants exist to avoid. Instead, the volume registers as a source of `pulsar_solids`, the contract through which a voxel terrain also says where it is solid. Physics then asks the volume only for what is near something that moves.
+
+Leaves, grass and thin twigs are never solid, and neither are procedural plants.
+
+`solid` turns this on or off for the whole volume. `solid_kinds` is a list of entries `{ "mesh", "solid" }` for single kinds, with `mesh` as in `draw_distances`. An entry with an empty `mesh` applies to every kind without its own.
+
+### What of a mesh is solid
+
+The meshes do not say which part is trunk and which is leaf, so `PlantShape` (`component/src/solid/shape.rs`) works it out once for each kind. It cuts the mesh with 8 to 20 level planes and looks at the outlines that each cut leaves:
+
+- A closed outline at least 8 cm thick is solid, because a trunk or a rock is closed all the way round.
+- An open or thinner outline is not solid. The card that shows a leaf is open.
+
+Closed outlines above each other become a **tube**, a closed shape with 8 sides, or 12 when it is wider than a metre. A trunk that forks becomes one tube for each branch. A plant has at most 8 tubes, and the widest ones are kept. Corners up to 0.2 mm apart count as one place, because an exporter can round the two sides of a texture seam differently.
+
+Each plant uses the shape of its kind at its own place, turn and scale. A mesh that cannot be read gives a warning in the log, and its plants are not solid.
+
+### What it costs
+
+Whenever the file or the settings of a volume change, the volume is read again in the background. Until that is done, it answers as before. A 128 m cell is split into 8 m blocks when something first comes near it, and a block becomes triangles when physics asks for it. The table gives the times on one core of a cloud machine, for 4 million trees 5 m apart (`cargo test --release -p foliage_component --lib forest -- --ignored --nocapture`):
+
+| Question | Time |
+|---|---|
+| Blocks around a body on new ground | 0.18 ms |
+| The same ground again | 0.004 ms |
+| A shot that ends on a trunk within 1 km | 0.08 ms |
+| A shot of 1 km over all the trees | 0.54 ms |
+| One tile of a navigation mesh | 0.07 ms |
+
+### Limits
+
+Solid plants do not do everything that a collider does:
+
+- A game cannot cut a tree down yet.
+- All solid plants have the default friction and no surface type, so a hit does not say whether it met wood or stone.
+- Water, fluids and snow go through them, because the source adds nothing to `columns`, which those simulations read.
+- NPCs on a planet do not know the trees.
+
 ## Editing stored plants
+
+### The file and its meshes
+
+The Foliage panel's **New foliage volume** button adds a volume with an empty file, `<level>_foliage.foliage` beside the level (numbered where that exists), so the level has to have been saved once. **Add mesh** adds a native `.mesh` to the file of the selected volume, or of the first shown one when none is selected. The type's radius and height come from the mesh's bounds, and materials are the mesh's own. Each of the two is one undo step. Undoing a new volume leaves its file on disk. An added mesh is written with the level, like painted plants, and can be taken back by undo while it is the last type of the file and no plant is of it. The editor gives a file at most 256 types.
 
 The stored file on disk is never modified in place while you edit. The volume keeps the layer it loaded plus the edits made over it (`helio_foliage_api::PlantEdits`): removed, moved and added plants. Only the cells an edit touches are packed again, and every other cell's records stay at the same place. The GPU copy is updated in 1 KiB blocks (`#[gpu(patch)]`), so an edit uploads only the edited cells. The first edit of a file that several volumes share uploads this volume's own copy whole, so shared data is never changed.
 
@@ -88,11 +134,25 @@ The Foliage tool mode has these brushes, shown as a green ring:
 | Replace type | Changes the type of plants under the brush |
 | Erase | Removes plants |
 
-A stroke is one undo step (`foliage.stroke`). A volume accepts only the plant types its file already holds, so a volume with no file cannot be painted. The brush uses `brush_rules`, one per mesh: plants per 100 m² (default 4), minimum and maximum uniform scale (0.8 to 1.2), random yaw, align to the ground's normal, and height offset from the ground. The record states that `align_to_normal` and slope are currently ignored by the placement. The ground is found along world Y.
+A stroke is one undo step (`foliage.stroke`). A volume accepts only the plant types its file holds, so a volume with no file, or a file with no types, cannot be painted. The brush uses `brush_rules`, one per mesh: plants per 100 m² (default 4), minimum and maximum uniform scale (0.8 to 1.2), random yaw, align to the ground's normal, and height offset from the ground. The record states that `align_to_normal` and slope are currently ignored by the placement. The ground is found along world Y.
 
 ### Saving
 
-Saving the level writes a volume's edits back to its file (save hook `foliage.plants`). The file is replaced atomically, or left as it was. A layer too large to load is refused. If the file changed on disk, the unsaved edits are dropped with a warning. If two volumes edited one file apart, only the first is saved, with a warning. In a shared project only the machine that owns the files writes them.
+Saving the level writes a volume's edits back to its file (save hook `foliage.plants`). The file is replaced atomically, or left as it was. A layer too large to load is refused. If the file changed on disk, the unsaved edits are dropped with a warning. If two volumes edited one file apart, only the first is saved, with a warning. 
+
+In a shared project only the machine that owns the files writes them. While a level session is on, everyone's plant edits reach everyone (below) and the host saves them. A machine that does not own the files and has no level session refuses plant edits, because they would be lost, and the Foliage panel says so.
+
+### In a shared session
+
+A level session ([shared editing](/docs/engine-dev/multiplayer/shared-editing)) carries plant edits through the `SharedEdits` extension point (`foliage.plants`). Painting, scattering, replacing, erasing, planting along a spline, adding a mesh, and moving or deleting selected plants are all shared, and each is one step of the own undo list of the person who made it.
+
+A change does not name plants by number, because every machine numbers its own. It says which places must hold a plant of a mesh and which must not (`stored/edit/shared.rs`), with 1 cm of tolerance over the ground and 5 cm in height. Applying a change twice is the same as applying it once, so two people who paint the same spot with the same brush get one plant in each place, and an undo is the opposite change. Brushes at different densities that paint a spot at the same time each add their own plants, the same for everyone.
+
+A volume remembers the latest word on every place changed since its file was loaded, and someone who joins is told all of it. The result is the same whether they were given the file as it was at the start or as the host last saved it. Changes that arrive before the file has loaded are applied when it does. Someone who does not own the files keeps their arrays when the host's saved file reaches them, since those already hold the changes.
+
+One stroke of more than 8,000 plants is sent in several parts, each its own undo step. A new volume can only be made by the machine that owns the files, because it writes a file.
+
+The level editor's recovery copies (autosave) and the hand-over to an editor that starts again also hold the unsaved plant edits, through the level editor's `KeptEdits` extension point. Each edited layer is kept whole, with the content key of the file it was made on, and is taken back only while the file is still that. A volume's undo history is not kept.
 
 Unsaved edits are carried over when the component value is re-created (the `carry_over` hook on `WorldComponentRegistration`). Two cases are not covered: a viewport delete or move step taken after a file change on disk, and undoing the deletion of a child volume of a placed class, which loses the edits.
 
@@ -116,4 +176,4 @@ The older classes `FoliageComponent` and `StoredFoliageComponent` were replaced 
 
 ## Not built
 
-Storing plant records inside the level, autosave of edits, sharing edits between collaborators, per-volume bounds, render and wind settings, and the ray scene or selection mask for stored plants are not built.
+Storing plant records inside the level, per-volume bounds, render and wind settings, and the ray scene or selection mask for stored plants are not built.

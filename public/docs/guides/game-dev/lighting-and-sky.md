@@ -4,7 +4,7 @@ description: "Light a level with a directional light and add a sky"
 category: "game-dev"
 position: 5
 icon: "Sun"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Lighting and sky
@@ -42,13 +42,27 @@ The light's component also has the following settings:
 
 | Setting | Meaning |
 |---|---|
-| Enabled, Affects World | Whether the light is on |
+| Enabled | Whether the light is on |
 | Light Type | Directional, point and so on |
 | Movability | Whether it can change while the game runs |
-| Light Channels | Which objects it lights |
 | Intensity Units | The unit of Intensity (Lumens by default) |
 | Editor Icon | Whether the editor draws an icon where the light is. Without its icon, you cannot select the light by clicking it in the viewport. It still lights the level |
-| Exposure Compensation | Adjusts its brightness relative to the camera exposure |
+| Exposure Compensation | Makes the light brighter or darker in steps. Each step up doubles its brightness, and each step down halves it |
+| Indirect Intensity | How much of the light bounces on from the surfaces it lights. `1` is what happens in the real world, and `0` gives no bounced light. The surfaces that the light shines on stay as bright as before |
+| Use Temperature | Colours the light by its temperature, on top of its **Color** |
+
+### Make a light warmer or colder
+
+A lamp's colour is often easier to describe by its temperature than by picking it. Open the light's **Color** settings, turn on **Use Temperature** and set **Temperature Kelvin**:
+
+| Light | Kelvin |
+|---|---|
+| Candle | 1900 |
+| Warm light bulb | 2700 |
+| Sun at noon | 5500 |
+| Blue sky | 10000 and more |
+
+A low value gives a red light and a high value gives a blue one. The brightness stays the same. **Temperature Tint** then moves the colour towards green, below `0`, or towards magenta, above `0`. Keep **Color** white if you want only the colour of the temperature.
 
 ## Add a sky
 

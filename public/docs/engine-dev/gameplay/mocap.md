@@ -2,14 +2,14 @@
 title: "Motion capture (pulsar.mocap)"
 description: "This page explains how the motion capture plugin records performances from cameras and devices, how cameras are calibrated, and how a take becomes an animation."
 order: 8
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Motion capture records how a person moves so that a character can move the same way. This page describes the engine's motion capture plugin: how it captures from cameras and devices, the file format it records into, how several cameras are calibrated and fused into one body, and how a recording (a **take**) becomes an animation.
 
 The plugin is `pulsar.mocap`, a project plugin at `plugins/vendor/mocap`. It lives in its own repository (`Plugin_Mocap`) and is included in the engine as a submodule. It provides camera and device capture, a streaming take file format (`.mocap`) and an editor for it.
 
-The goal is a performance capture session that an animator can trust: low latency live preview, no samples dropped on disk, calibration done once, retargeting to the project's skeletons, and clean up and baking to `.animseq`. It is not meant to be a demo. The following is built: the file format, the recorder, the editor, body tracking from cameras, calibrating several cameras and triangulating what they see, fusing sources into one body, and turning a take into an animation. The following is **not built**: hands and face, IMU suits (suits built from motion sensors), several people at once, clean-up tools (foot locking and outlier rejection), a take browser, timecode synchronization and streaming to a character in a level.
+The goal is a performance capture session that an animator can trust: low latency live preview, no samples dropped on disk, calibration done once, retargeting to the project's skeletons, and clean up and baking to `.animseq`. It is not meant to be a demo. The following is built: the file format, the recorder, the editor, body tracking from cameras, calibrating several cameras and triangulating what they see, fusing sources into one body, and turning a take into an animation. The following is **not built**: hands, reading a face from a camera, IMU suits (suits built from motion sensors), several people at once, clean-up tools (foot locking and outlier rejection), a take browser, timecode synchronization and streaming to a character in a level.
 
 ## From a jump in a room to a jump in a game
 
@@ -242,6 +242,10 @@ The bundled character is a stand-in, a smooth mannequin built by `editor/tools/m
 ## From a take to an animation
 
 `mocap_capture::take_to_bvh` writes the posed bones of the character as a `.bvh` file, and the project's importer turns it into a skeleton and an `.animseq` (which you can retarget with an `.ikretarget`). Using one format in between keeps the handling of the root bone, key reduction and the skeleton in one place, the importer (see [animation](/docs/engine-dev/gameplay/animation)).
+
+A performer that streams over VMC can send the face too, as blendshape values that the take records in its `blend.*` channels. A `.bvh` has no place for a face, so `take_to_bvh` writes each value that is not 0 all along as a joint of its own under the hips, named `blend.` and the shape's name, with the value as its X position. The importer turns such a joint into an animation curve with the shape's name and not into a bone. A character with a [morph target](/docs/engine-dev/gameplay/animation) of the same name then moves its face, also after the animation is retargeted. Other tools still open the file, and show a small extra bone for each shape.
+
+The names must match exactly: the recorded ones are the 17 presets of VRM, such as `Blink`, `Joy` and `A`. Other shapes that a sender streams are not recorded.
 
 ## Design decisions
 

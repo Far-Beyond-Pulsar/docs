@@ -2,7 +2,7 @@
 title: "Level loading: what blocks, and the rule"
 description: "How a level loads without freezing the editor or the game, and the rule every new load must follow."
 order: 5
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Opening a level means reading files, parsing them, creating thousands of objects and fetching textures and meshes. If any of that happened on the thread that draws the screen, the program would freeze. This page explains how Pulsar loads levels and assets without stalling, what it costs and what is still unfinished. Read it before you add any new kind of load.
@@ -48,6 +48,16 @@ An audit of every place that loads a level led to the following behaviour.
 - **Dragging a class into the viewport** (`helio_viewport/assets.rs`) reads the class on an editor task, not on the user interface thread. The preview appears when the class has been read. If you release the mouse before that, the object is placed at the point of release once the read finishes, as one undo step. It is not placed if another level has been opened, if a game is playing or the level is loading, or if the class changed in the meantime. This has not been compiled or run.
 - **The render-graph preview** (`render_bps` `preview.rs`) used to block the UI thread for the load and up to 120 seconds of assets. It now calls `prepare` and `apply_prepared` and does not wait for assets.
 - **Refreshing the hierarchy** for a sublevel that arrives during a frame is handled by the level editor's 50 ms loop, which polls `sublevel_display::applied_generation` and bumps the scene revision. This did not exist before, when loading was synchronous.
+
+## Asking about assets ahead
+
+Attaching a component asks about the files it names: where a mesh is, which file carries an asset id, which skeleton a skinned mesh is bound to. The thread that attaches is the one that writes the world, so a level's loader thread asks first.
+
+- A plugin registers an `AssetReadAheadRegistration` (`scene::game_hooks`). It is handed each component record, including those of placed classes, and calls the same functions that attaching calls. It runs on workers with no world.
+- Those functions keep what they find. An answer that stays true until the asset links change is kept for good (`engine_fs::asset_path_for_id` and `asset_file_for_id`, the lookup of an id in the file index). One about a file that may be written again is kept only for the level being brought in (`engine_fs::read_ahead::remembered`).
+- What was not asked ahead, or was not found, is asked at the attach as before, so a missing or late asset is handled where it always was.
+
+`PreparedLevelFile::read_classes` and the editor's `PreparedLevel::read_classes` run it, and the reader of a streamed level's cells does for each cell. Ask ahead for a new kind of component that looks at the disk when it is attached.
 
 ## Asset streaming
 

@@ -4,7 +4,7 @@ description: "Grow grass across a level with a foliage volume"
 category: "game-dev"
 position: 6
 icon: "Leaf"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Foliage
@@ -23,7 +23,7 @@ The panel on the left has the brushes **Paint**, **Scatter**, **Replace type** a
 
 ![The Foliage mode](/docs/assets/foliage/02-foliage-mode.png)
 
-These brushes place **stored** plants, such as trees, one by one. That is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
+These brushes place **stored** plants, such as trees, one by one. The panel can also place them along a spline (see [Paths and splines](./splines#plant-trees-and-rocks-along-it)). Painting is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
 
 ## Grow grass
 
@@ -60,6 +60,19 @@ The table lists the main settings of a plant type.
 | Height Min / Max | Range of blade heights |
 | Width Min / Max | Range of blade widths |
 | Slope Min Degrees | Limits plants by ground slope |
+
+## Trees and rocks are solid
+
+Trees and rocks that you paint are in the way: players and cars run into trunks, shots end on them, and NPCs walk round them. You do not add colliders. Leaves, grass and thin twigs let everything through.
+
+Two settings of the FoliageVolume change this:
+
+| Setting | What it does |
+|---|---|
+| **solid** | Turn it off and nothing of the volume is in the way |
+| **solid_kinds** | Add an entry with a mesh to choose for that kind of plant alone |
+
+A game cannot cut a painted tree down yet. For a tree that falls, place an object with a mesh and a collider instead.
 
 ## Let the wind move it
 

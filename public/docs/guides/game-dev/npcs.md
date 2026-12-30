@@ -16,7 +16,7 @@ Two things work together. A **behaviour** is a tree of choices that picks what t
 
 You need a level with a flat floor that has a collider and does not move. Without such a floor there is no ground for the navmesh to cover.
 
-If you build the floor from a cube, check the size of the collider, because **half_extents** does not follow the scale of the object. The half extents of a box are half of its width, height and depth. For a cube scaled to `0.1, 0.0025, 0.1` and placed at Y `-0.25`, set **ColliderComponent > half_extents** to `10, 0.25, 10`.
+If you build the floor from a cube, check the size of the collider, because **half_extents** does not follow the scale of the object unless **Scale With Object** is on. The half extents of a box are half of its width, height and depth. For a cube scaled to `0.1, 0.0025, 0.1` and placed at Y `-0.25`, set **ColliderComponent > half_extents** to `10, 0.25, 10`.
 
 ## 1. Add a guard
 
@@ -79,7 +79,7 @@ A bird, a drone or a fish uses the same behaviours as a guard on foot. Only its 
 3. Set **Walk Speed** and **Run Speed** to how fast it should fly or swim, in metres per second.
 4. Put the points of its patrol route in the air or under water, and press **Play**.
 
-The NPC goes over and round what is in its way and keeps clear of others. A swimmer stays completely under the surface of the water. **Leans** says how many degrees its nose goes up and down with its way; 0 keeps it level, which suits a drone.
+The NPC goes over and round what is in its way and keeps clear of others. It also sees doors and lifts that a script moves, so it looks for another way when a door is closed and goes through when the door is open. A swimmer stays completely under the surface of the water, and the current of a simulated fluid carries it: it is faster down a river than up it. **Leans** says how many degrees its nose goes up and down with its way; 0 keeps it level, which suits a drone.
 
 ## 6. Let an NPC cross water
 
@@ -89,6 +89,8 @@ An NPC on foot walks into a lake, swims where it cannot stand, and walks out on 
 2. In Navigation mode, look at the navmesh. Deep water has a colour of its own.
 3. Use **Test path** from one shore to the other. The way goes through the water when walking round it is more than three times as far.
 4. On the **Nav Agent**, set **Swim Speed** in metres per second.
+
+Where a simulated fluid flows, the current carries the NPC while it swims. If the current is faster than its **Swim Speed**, the NPC drifts away and gives up its trip.
 
 To change how much NPCs avoid water, open **Bodies and ground** in the Navigation panel and change the cost of **Deep water**. For each body you can also choose what it does **In deep water**: it swims, stays out, or walks along the bed. Choose **Stays out** for vehicles.
 

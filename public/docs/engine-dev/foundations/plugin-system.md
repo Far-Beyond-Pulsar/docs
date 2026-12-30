@@ -2,7 +2,7 @@
 title: "Plugin system"
 description: "This page explains how plugins are identified, written, connected to one another and to the engine, built into libraries, and loaded."
 order: 4
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Almost everything that makes Pulsar useful is a plugin: every kind of object in a scene, physics, animation, input, and the editor tools. This page explains how the plugin system works. It starts with how a plugin is described and written, goes on to how plugins use one another and meet the core of the engine, and ends with how plugins are built into libraries and loaded at run time. To follow a concrete recipe for creating one, see [add a plugin](/docs/engine-dev/how-to/add-plugin).
@@ -218,7 +218,7 @@ A *component class* is a type of data that can be attached to an object in a sce
 
 **`streams`** set to `Some(reach)` lets a streaming level remove an object carrying the class from the world while it is far away. `reach` is how far the component matters around its object; `None` means this is not known, and the object stays. Leave the field out for a class with state or behaviour that must continue while unseen ([Level streaming: ordinary objects by distance](/docs/engine-dev/scene-data/level-streaming)).
 
-**`solid`** takes the place of `streams` for a class that bodies stand on or run into. Its reach is in metres, whatever the object's scale, and a streaming level keeps such an object in the world wherever a body is or is going. A plugin whose own objects fall or walk registers them with a `StreamingBodiesRegistration`.
+**`solid`** takes the place of `streams` for a class that bodies stand on or run into. Its reach is in metres, whatever the object's scale, and a streaming level keeps such an object in the world wherever a body is or is going. A plugin that moves falling or walking objects itself, without the physics plugin, registers them with a `StreamingBodiesRegistration`, and holds them still where ground is still to come (`SolidSource::all_coming`, see [Ground under bodies](/docs/engine-dev/scene-data/level-streaming#ground-under-bodies)).
 
 **`presentation`** controls how the class appears in the editor. `Facade` shows one card in the inspector and one entry in the component tree for the class and its nested members, with each member's properties forming a section of the card. The members remain real components of their own plugins, and the script interface consists of the facade's properties and methods. `Internal` is for a class that the plugin creates itself on objects of its own, which the editor does not offer (such as the saved state of `pulsar.fluids`).
 
@@ -234,6 +234,7 @@ The core and editor crates, together called the *kernel*, know nothing about any
 - **`LookSourceRegistration`** (same module) says what value a pawn's input action takes for pointer motion alone, when this can be told ahead of the tick that evaluates it (linear modifiers, no trigger and no other device). The input plugin uses it (`InputSystem::pointer_value`).
 - **`GameQuestionRegistration`** (`engine_backend::services::game_line`) defines what a running game can answer about its world to the editor that started it with Build & Run. `answer` receives the world between two ticks, whether or not the game is paused. A panel lists the `games()` and calls `ask`. Only a run started by the editor gives a game such a line.
 - **`GameSessionRegistration`** (`engine_backend::scene::game_hooks`) is a plugin's part in a game session (`begin`, before classes link, and `end`) and in the local player's possession of a pawn (`possess` returns the instance it attached, and the driver detaches it). The input plugin uses it for its mapping.
+- **`SessionServiceRegistration`** (`pulsar_sessions`) is a service that brings the players of a game together: it announces a hosted game, finds and joins those of others, brings invitations and may carry the traffic. The Join Codes plugin uses it, and a store's plugin offers its lobbies through it. See [session services](/docs/engine-dev/multiplayer/multiplayer-game#session-services).
 
 ### Scene, files and assets
 
@@ -249,7 +250,7 @@ The core and editor crates, together called the *kernel*, know nothing about any
 - **`RoleRegistration`** (`pulsar_traits::roles`) declares a gameplay role: its trait, its World Settings key and its spawn order. See "Roles" on the [traits page](/docs/engine-dev/gameplay/traits).
 - **`TraitImplementerSource`** (`pulsar_traits::sources`) is a kind of trait implementer: which files it reads and what they declare, or the implementers it lists (as Blueprints do).
 - **`NativeTraitImpl`** (`pulsar_traits::implements!`, in `pulsar_traits::sources`) says that a component class implements a trait through its registered methods.
-- **`ScriptFunctionsRegistration`** (`pulsar_world_registry`) adds functions for scripts and Blueprints that belong to no component, such as physics' `physics::raycast`, as `NativeFn`s under the plugin's namespace. A disabled plugin's functions are absent. A component's own functions are its `#[component_methods]`.
+- **`ScriptFunctionsRegistration`** (`pulsar_world_registry`) adds functions for scripts and Blueprints that belong to no component, such as physics' `physics::raycast`, as `NativeFn`s under the plugin's namespace. A disabled plugin's functions are absent. To give a function several outputs, return a tuple and name each element in the `outputs` attribute, such as `"hit,object,point"`. The Blueprint node then has one output pin for each name. A component's own functions are its `#[component_methods]`.
 - **`Language`** (`pulsar_language`) registers a language once: its ID and display name, file extensions, the marker files of its classes (`class_markers`, which make a directory a class of this language), an optional `ScriptLanguage` compiler and an optional `LanguageServerSpec`. The host routes files, classes, compilers and servers through `LanguageRegistry` and names no language. The rule of one language per class is `pulsar_class::language`, and a standard server settings group is derived from the registration. A disabled plugin's language, markers and server are absent. This registration replaces `LinkedScriptLanguage`, `EditorPluginScripting` and a no-editor provider. To write a language plugin, including the `ScriptLanguage` contract and `ModuleBuilder`, see [script languages](/docs/engine-dev/gameplay/script-languages) and the `/add-language` skill.
 
 ### Editor tools, AI and platforms
@@ -417,6 +418,8 @@ A project can add to the engine without changing it, by placing a plugin folder 
 
 A plugin is native code: building it runs its build script, and the game runs it with the user's rights. For this reason the user must allow it. `TrustStore` (in the application data folder, in `project_plugin_trust.json`, keyed by the canonical project folder; nothing inside the project counts) records which projects the user has allowed. Until a project is allowed, the generated game does not name its plugins, so Cargo never reads them. Permission is given once per project folder, and later changes to the plugins are not asked about again. You allow or stop it in the Extensions window. `pulsar package` refuses to build without permission unless it is given `--allow-project-plugins`.
 
+The same permission covers the libraries of a project's native extension crates (`native/<crate>/`). A game that runs from the project loads them only once the project is allowed, and its log says when it left some out. The list itself is in the crate `pulsar_project_trust`, so that the editor and the game read the same one.
+
 ### In a game
 
 `sync` adds each usable, enabled plugin to the game crate as a path dependency (`use root as _;`), so Play, Build & Run and packaging link it, using the project's own target directory. `Pulsar.toml` `[plugins]` turns one off, and `requires` pulls in the engine providers it needs. Take engine crates with `{ workspace = true }`.
@@ -431,7 +434,7 @@ This is handled by `pulsar_project::local_plugins::editor` and `ui_core::app::pr
 
 **Opening a project never builds anything.** After the editor's plugins are installed (and after Allow or Refresh in the Extensions window), an editor task loads each enabled plugin whose library was already built from the same key: the files in its folder, the engine version, the toolchain and the profile (`library_key`; the key is stored in a file beside the library). Any other plugin shows "needs building" in the Extensions window and the Problems panel.
 
-**Building** happens only through "Build for the editor" in the Extensions window, because it temporarily edits the checkout's `Cargo.toml` and `Cargo.lock`. An unchanged plugin is not built again. Building is refused while either file has uncommitted changes or while a Cargo build holds a lock on the target directory (a different target directory is not seen).
+**Building** happens only through "Build for the editor" in the Extensions window, because it temporarily edits the checkout's `Cargo.toml` and `Cargo.lock`. The window names the plugins that the button would build. A plugin that cannot be built is listed apart, with the reason and the step that helps. An unchanged plugin is not built again. Building is refused while either file has uncommitted changes or while a Cargo build holds a lock on the target directory (a different target directory is not seen).
 
 **If a build is killed**, the files are safe: the builder keeps copies of both in a journal in the application data folder (`engine_fs::edit_journal`), and the next editor start or build restores them. A manifest that someone else has changed since is left alone and reported.
 
@@ -750,16 +753,19 @@ All of them must be compiled with the same `rustc` version as the engine binary.
 
 ### Import companions
 
-A plugin can offer extra work to be done during an asset import, without the engine knowing what that work is. `plugin_editor_api::import_companion` defines `ImportCompanion`, with two functions:
+A plugin can offer extra work to be done during an asset import, without the engine knowing what that work is. `plugin_editor_api::import_companion` defines `ImportCompanion`, with three functions:
 
 - `offer(&ImportProbe)` is shown as a checkbox in the import window, only when the plugin has something to say about the sources.
 - `run(&ImportCompanionContext)` runs after the native asset exists.
+- `components(&[SourceLamp])` answers with the components the plugin makes of the source's lamps. A plugin that makes none leaves it out.
 
 The data passed in both directions is neutral. The host passes `SourceSurface`s: a mesh slot, its name and the image files found for it, by role. Each `SourceImage` comes with the UV set and UV transform through which its source slot reads it (`SourceUvTransform`, following glTF's `KHR_texture_transform` convention, and identity for an image found beside the model). The plugin returns `CompanionOutput`s: files written, optionally marked "default for slot N".
 
 The meshes plugin fills the transform from the converted material (`helio_asset_compat::MaterialImage`). The materials plugin's companion samples a transformed image through a `texture_transform` graph node holding the transform (one node per distinct transform), so that the `.material` tiles as the source does and the tiling can be edited in the graph. A material graph reads only UV set 0 (`MaterialInput::tex_coords`), so an image on another set is read from set 0, with a warning.
 
 A plugin adds an `asset_import::ImportCompanionRegistration` in its root's `build`, so it reaches the host the same way whether linked or loaded from a library. The materials plugin adds `materials_graph_editor::MATERIAL_IMPORT_COMPANION`, which writes one `.material` graph for each surface that has images. The IDs of accepted companions are stored in `ImportRecord::companions`, so a re-import runs them again. A companion never overwrites an existing file, and its outputs only fill mesh slots that have no default material.
+
+Lamps travel the same neutral way. The mesh importer describes each lamp of the file as a `SourceLamp`: its place, direction, cone and colour, and its strength in candela (lux for a sun). The lights plugin's companion (`lights_editor::model_lights`) answers with a `ModelComponent` for each, which is a class name, the component's saved data and a place in the model. The importer describes the components that show its meshes in the same form. The host writes them all as [one class](/docs/engine-dev/foundations/crates#models-with-lamps), so neither plugin names the other's component.
 
 ### Dependencies between plugins
 

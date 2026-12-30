@@ -12,7 +12,7 @@ A model file from a 3D tool has to be turned into engine assets before you can u
 
 ## 1. Add the files to the project
 
-A glTF model can keep its data in separate files. Copy the model, with its `.bin` and textures, into your project, for example into `assets/models`. The editor notices the file and offers to import it.
+A glTF model can keep its data in separate files. Copy the model, with its `.bin` and textures, into your project, for example into `assets/models`. The editor notices the file and offers to import it. Keep the `.bin` files in the folder of the model or in a folder inside it, because the editor does not read them from anywhere else.
 
 ![The import notification](/docs/assets/importing-models/01-import-toast.png)
 
@@ -35,6 +35,7 @@ The import window holds the settings.
 | Flip textures vertically | For textures that appear upside down. |
 | Import animations | Turn off to leave animations out. |
 | Generate materials | Creates a material for each surface and assigns it to the mesh. |
+| Create lights | Creates a light for each lamp in the file. See [Models with lamps](#models-with-lamps). |
 | Keep the source files / Convert once | Keep the originals so you can import again after changing them, or convert them one time. |
 
 Click **Import 1 file**.
@@ -51,6 +52,16 @@ Open **Files** and go to the folder. You see the `.mesh` and `.material` files n
 
 The screenshot also shows a second copy of the model, `crate_small`, which was imported separately.
 
+### If something is missing
+
+A model can name a texture that is not there, or use a kind of surface that the engine does not have. The import then still finishes, and the result shows a warning sign with a list of what is missing. Rest the pointer on the line to read the whole list.
+
+Put the missing texture beside the model, or in a folder named `textures` there, and import the model again.
+
+## Change the model and import it again
+
+When you save a new version of the source file, right-click it in Files and reimport it. The materials that you assigned stay on their parts. The engine finds each one by the **name** of the material in the modelling program, so you can add materials there or change their order. If you rename a material, the engine takes it for a new one, and you assign its material asset again.
+
 ## 4. Place it in the level
 
 Drag the `.mesh` from Files into the viewport and release it where you want it. An object appears with a **StaticMeshComponent**, the part that shows a mesh which does not bend. Set its Position in Properties. Here the crate is at X `1.5`, Y `0.5`, Z `0`.
@@ -58,6 +69,16 @@ Drag the `.mesh` from Files into the viewport and release it where you want it. 
 ![The crate in the level](/docs/assets/importing-models/05-crate-placed.png)
 
 The component shows the **Mesh Asset** and one **Material Slots** entry per surface.
+
+## Models with lamps
+
+A model file can hold lamps as well as shapes, for example a room with a ceiling light. A `.mesh` holds only the shape. For a file with lamps, the import therefore also makes a **class**, which is an asset that places several parts together. A file named `room.gltf` gives `room.mesh` and `room.class`.
+
+Drag `room.class` into the viewport instead of the `.mesh`. The model appears with a light where each lamp stands in the file, with its direction, colour and strength.
+
+To change a lamp, open `room.class` and edit it there. When you change the source file and import it again, your changes stay and the rest follows the file. A lamp that you removed does not come back.
+
+An FBX file does not say in which unit its lamps are measured. If a light from an FBX file is too dark or too bright, change its **Intensity** in the class.
 
 ## Next
 

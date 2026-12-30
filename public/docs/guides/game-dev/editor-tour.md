@@ -4,7 +4,7 @@ description: "Find your way around the level editor: panels, menus, tools and ca
 category: "game-dev"
 position: 1
 icon: "Map"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Editor tour and navigation
@@ -81,6 +81,21 @@ To show or hide the files of your project, click **Files** at the bottom left or
 ![The Files drawer](/docs/assets/editor-tour/06-files.png)
 
 You can rename and move files here while they are open in the code editor, and its tabs follow. A file that is open in another editor keeps its name. If you try to rename or move it, or a folder that contains it, a message names the file to close first.
+
+Levels, classes, assets, settings and scripts can name a file by its path. When you rename or move the file, or a folder it is in, the editor writes the new path into all of them. A message then says how many files it updated. Two cases need something from you:
+
+- **A document that uses the file is open.** A level with unsaved changes has to be saved first. In any other editor, close the tab first. Otherwise the next save would bring the old path back. A message names the document.
+- **A file could not be updated.** A message lists such files, and you change the path in them yourself.
+
+Only paths written in full are found. A path that a script puts together while the game runs keeps its old name.
+
+### Find where a file is used
+
+Before you change or delete a file, you can check what depends on it. Right-click the file or folder and choose **Show References**. **Used by** lists the files of your project that name it, and **Uses** lists the files it names. Click a file in either list to see it in the drawer.
+
+If you delete something that other files still use, the editor lists those files first. Choose **Delete Anyway** to continue, or cancel. A deleted file goes to the project's trash, and **Ctrl+Z** brings it back.
+
+The editor reads the files of your project to build these lists. A file name that a script puts together while the game runs is not found. Changes that you have not saved yet are not seen either.
 
 ## Viewport overlays
 
