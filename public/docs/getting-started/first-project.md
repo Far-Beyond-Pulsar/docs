@@ -22,6 +22,8 @@ The dialog has these parts:
 
 When both fields are set, press **Create Project**. The new project appears on the Home grid straight away.
 
+The `Pulsar.toml` of a new project records an engine version as `engine_version`, so that an older engine does not open the project by mistake. The Hub writes the newest numbered engine that you have installed. With none installed, it writes the newest release that it has found, and offers to install it when you open the project. The version is a minimum, so a newer engine also opens the project. A project from a template keeps whatever its template says.
+
 Keep the location short and outside folders that a cloud service copies, because a project with builds in it becomes large.
 
 ## Start from a template
