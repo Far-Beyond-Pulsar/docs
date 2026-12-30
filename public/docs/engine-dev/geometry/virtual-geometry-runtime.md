@@ -2,7 +2,7 @@
 title: "Virtual geometry at run time"
 description: "How virtual geometry instances are prepared, culled, rasterised, shaded and streamed each frame, and the rules that keep this correct."
 order: 51
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page describes what happens once a mesh has been cooked. For the concepts, settings and file format, read [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry) first.
@@ -123,6 +123,8 @@ Starting a cull costs the GPU about the same however little it finds. The faces 
 Clipping at the tile needs a device with clip distances (`CLIP_DISTANCES`). On a device without them each face has a cull and a draw of its own, with the tile as the viewport.
 
 A face is drawn again only when a caster or its light has moved, and only in the parts that changed, so a scene at rest costs nothing here. The `ShadowDirty` pass (`feature/shadow-dirty`) finds those parts. It lists the casters that moved, then tests each of them against each face in a GPU thread of its own. A single thread that walked the list for a whole face would make the time grow with the number of moving characters.
+
+The processor learns which faces the graphics card found only two or three frames later. When an object appears or disappears, it does not wait for that: the shadow scheduler visits the faces in the same frame, up to 192 of them, and the card still decides which ones are drawn. A new object therefore has its shadow in its first frame. A device that cannot let the graphics card count its draws (`MULTI_DRAW_INDIRECT_COUNT`) still waits.
 
 When a face had to use coarser clusters than it wanted, it asks for the missing pages. It is drawn again once more pages have arrived, after 8 frames at first and at most 256.
 
