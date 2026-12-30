@@ -1,0 +1,72 @@
+---
+title: "Sample Games"
+description: "Play three small finished games, read how they work and start your own from one"
+category: "game-dev"
+position: 3
+icon: "Gamepad2"
+lastUpdated: "2026-12-30"
+---
+
+# Sample games
+
+A finished game shows how the parts of the engine fit together. Pulsar has three small ones in the `assets/examples` folder of its repository. This page shows how to run them, how two of them work and how to start your own game from one.
+
+| Sample | Folder | What you do in it |
+|---|---|---|
+| Coin Run | `coin_run` | Collect five coins in an arena and keep off the lava |
+| First Person | `first_person` | Throw three switches to open a door, then walk out |
+| 2D Platformer | `platformer_2d` | Run and jump in a side view, collect four gems and reach the flag |
+
+The scripts of all three are written in TypeScript. You do not need to write or build Rust code to play them.
+
+## Run a sample
+
+From the folder of the Pulsar-Native repository, pass the folder of the sample to the editor. Then press **Play**.
+
+```bash
+cargo run --release -p pulsar_engine -- --project-path assets/examples/first_person
+```
+
+To start your own game, copy the folder of a sample somewhere else and open the copy. Coin Run describes itself in the `README.md` file in its folder.
+
+## First Person
+
+You walk with **W**, **A**, **S** and **D** and look with the mouse. **E**, or the left face button of a gamepad, uses the switch in front of you.
+
+Two components make a switch work. The engine's default character has an **InteractorComponent**, which finds the nearest usable object in front of it, shows its prompt and uses it when you press the key. Each switch has an **InteractableComponent**, which marks it as usable and holds the text of the prompt. The sample therefore has no character class or input files of its own.
+
+| File | What it does |
+|---|---|
+| `scene/default.level` | The room, the switches, the door and the way out |
+| `src/classes/Rules/class.ts` | Counts the switches and writes the HUD |
+| `src/classes/Switch/class.ts` | Drops the switch and stops it from being used again |
+| `src/classes/Door/class.ts` | Counts the thrown switches and slides the door up |
+| `src/classes/Exit/class.ts` | Wins the match when the player reaches it |
+
+The door moves, so its rigid body is **Kinematic**. A kinematic body follows the position that a script writes, and its collider goes with it. A **Static** body does not move.
+
+To try a change, add a fourth switch. Duplicate one in the level and set `needed` to 4 in both `Rules` and `Door`.
+
+## 2D Platformer
+
+You walk with **A** and **D** or the left stick, and jump with **Space**. Falling into the gap starts the level again.
+
+The level is a `.level2d` file, which the editor shows from the side. Every picture in it is a **sprite** (a flat image) with a tint and no image file. Nothing here uses tilemaps: each piece of ground is one sprite with a box collider.
+
+The hero is one object with several components. **Character2DComponent** walks and jumps, and keeps the camera on the hero inside the limits of the level. **PlayerInputComponent** names the input mapping of the default character, so the hero needs no input files of its own.
+
+| File | What it does |
+|---|---|
+| `scene/default.level2d` | The ground, the ledges, the gems, the flag and the hero |
+| `src/classes/Hero/class.ts` | Passes the move and jump actions to the character |
+| `src/classes/Gem/class.ts` | Gives a point to what touches it and goes away |
+| `src/classes/Mover/class.ts` | Moves the platform over the gap |
+| `src/classes/Pit/class.ts` | Starts the level again when the hero falls in |
+| `src/classes/Flag/class.ts` | Wins the match when the hero has four gems |
+| `src/classes/Rules/class.ts` | Writes the HUD and restarts after a win |
+
+To try a change, make the hero jump higher. Select it in the level and raise **Jump Speed** on its **Character2DComponent**.
+
+## What was not tried
+
+The two new samples were written without running them in the editor. An automated test packages each one and plays part of it without a window. It does not check how the samples look, and it does not reach the flag or the gap of the 2D Platformer.

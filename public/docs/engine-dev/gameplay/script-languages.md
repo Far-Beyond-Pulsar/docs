@@ -2,7 +2,7 @@
 title: "Script languages"
 description: "This page explains how a text or visual language becomes a scripting language of the engine, including its language server."
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 The engine lets game developers write behavior in more than one language. This page explains how a language, whether textual or visual, becomes a scripting language of the engine. It covers the registration a language plugin makes, the contract its compiler implements, language servers in the editor, what the engine's virtual machine can express, and the builder that helps a compiler produce modules. Read it before adding a language or changing how languages work.
@@ -62,7 +62,7 @@ A language's plugin lists classes with `pulsar_class::is_owned_by(dir, id)`, so 
 
 A compiled class lives in the project's module store (`pulsar_class::ModuleStore`, keyed by class id). Calling `store.write(&entry, language_id, source_hash, module_json)` writes the module last, so a reader never sees a module with another source's record, together with a `language` marker file naming the writer. `ModuleStore::for_class_dir(dir)` gives the entry and store of a class directory.
 
-`pulsar_class::modules::source_hash(files)` is the key for detecting that a module is out of date, so include every file the module depends on. The TypeScript plugin hashes `class.ts` and `class.schema.json`. `source_hash_with(files, inputs)` also includes what else the module was compiled against, such as the events that a Blueprint's components' assets declare. When a class fails to compile, call `store.remove(&entry.id)`, because no module built from an older source may be left to run.
+`pulsar_class::modules::source_hash(files)` is the key for detecting that a module is out of date, so include every file the module depends on. The TypeScript plugin hashes `class.ts`, `class.schema.json` and every file that the class imports. `source_hash_with(files, inputs)` also includes what else the module was compiled against, such as the events that a Blueprint's components' assets declare. When a class fails to compile, call `store.remove(&entry.id)`, because no module built from an older source may be left to run.
 
 There is **one language per class**, and the host enforces it (`pulsar_class::language`). A class belongs to the one language whose `class_markers` are present in it. Two markers raise `ClassProblem::MultipleLanguages` at scan time, and a module written by a language other than the one the registry resolved is `ModuleFromOtherLanguage`. Both appear in the Problems drawer (source `Classes`), in the validation before Play and in the packager, which fails the build. A language never checks another language's markers and never names another language.
 
@@ -139,7 +139,15 @@ The types (`Type`) are `Unit`, `Bool`, `Int` (`i64`), `Float` (`f64`), `Str`, `E
 
 ### What is missing by design
 
-The virtual machine has **no closures, no user-defined structs or classes, no references to functions, no exceptions, no recursion limit beyond its own depth cap, no dynamic dispatch and no strings as indexable sequences.** A function is either a module function (called by index) or a native function (called by import), and state is the class's variables. Engine types are used only through their native functions (`Vec3.new_`, `v.add(w)`). There are no operators on `Object` values except equality, and only when the type registers it (`script_value_ops!`).
+The virtual machine has **no closures, no user-defined classes (structs and enums are lowered to tuples and integers, above), no references to functions, no exceptions, no recursion limit beyond its own depth cap, no dynamic dispatch and no strings as indexable sequences.** A function is either a module function (called by index) or a native function (called by import), and state is the class's variables. Engine types are used only through their native functions (`Vec3.new_`, `v.add(w)`). There are no operators on `Object` values except equality, and only when the type registers it (`script_value_ops!`).
+
+### Structs and enums
+
+The structs and enums a game maker defines (`.struct.json` and `.enum.json`, the `StructAsset` and `EnumAsset` types of `ui_types_common`) exist only in the compiler. A language lowers a **struct** to a `Tuple` of its fields and an **enum** to the `Int` number of its variant. The Blueprint compiler does this in `blueprint_compiler::user_types`, and `Collection` instructions (`MakeTuple`, `TupleGet`) build and read the values. A variable default for a struct is `Constant::Tuple`.
+
+Each field has a **slot** and each variant a **number**, which its asset keeps through renames and reordering. The tuple is ordered by slot, so saved values stay with their field. Two struct types with the same field types are the same `Type`, so the compiler is what keeps them apart, by the type names on the pins. A struct that gains or loses a field is a new `Type`, and a hot reload or a saved game starts its variables at the default.
+
+A module takes nothing else from the assets, so a packaged game does not read them. Changing a type makes the modules of the classes that use it stale, and Play compiles them again.
 
 ### Waiting, events and reloading
 
@@ -147,7 +155,7 @@ The virtual machine has **no closures, no user-defined structs or classes, no re
 
 ### The TypeScript mapping as an example
 
-The TypeScript subset (see the crate documentation of `plugins/vendor/typescript/compiler`) is the reference for how a text language maps onto the machine: one class per file, typed fields as variables, methods as functions, `async` with `await wait(s)` as `Wait`, `await this.m()` as a call that may wait, `let` and `const` as registers, `if`, `while`, `for`, `break` and `continue`, `x as int|number|string` as unary conversions, `ns.fn(..)` and `v.method(..)` as native calls, and `T.new_(..)` constants as `Constant::Value`. It rejects with a message everything the machine cannot express (closures, generics, imports, object literals, `switch` and `try`) instead of ignoring it.
+The TypeScript subset (see the crate documentation of `plugins/vendor/typescript/compiler`) is the reference for how a text language maps onto the machine: one class per file, typed fields as variables, methods as functions, `async` with `await wait(s)` as `Wait`, `await this.m()` as a call that may wait, `let` and `const` as registers, `if`, `while`, `for`, `for..of`, `break` and `continue`, arrays and maps as `Instr::Collection` operations on lists and maps (a change is written back to the variable or element that holds the value, because they are values), imported and top-level functions as private functions of the class's own module, non-empty array and map initialisers as `Constant::List` and `Constant::Map`, `x as int|number|string` as unary conversions, `ns.fn(..)` and `v.method(..)` as native calls, and `T.new_(..)` constants as `Constant::Value`. It rejects with a message everything the machine cannot express (closures, generics, imports from packages, object literals, `switch` and `try`) instead of ignoring it.
 
 ## Building a module with `ModuleBuilder`
 
