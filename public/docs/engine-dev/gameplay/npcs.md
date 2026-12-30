@@ -156,7 +156,17 @@ The steps take no repeat, invert or ignore failure, and *Run Behavior* cannot be
 
 The limits are 64 Tasks, 64 methods, 64 step cards, 64 comparisons, 8 counted values, 32 steps in a plan, Tasks 16 deep and 256 methods entered in one search. A Task counts once for each set of parameters it is used with. A network keeps the last 256 plans that it found.
 
-The editor lists these cards under **Add node** and edits their names and conditions. It has no fields for the parameters of a Task, for the Task that a Do card stands for or for the effects of a step. Write those in the `.behavior` file, or let the assistant do it with `behavior_write`. **Try it** works for Plan cards only. A watched NPC shows the steps of its plan, with the current one in brackets.
+The editor lists these cards under **Add node** and shows what each one can hold when you select it. A Task has a list of parameters. A Do card has **Stands for**, which offers the Tasks of this behavior and those of other behaviors, and then one row for each parameter of that Task. A step has a list of effects. The conditions, effects and settings of a card below a Task offer the parameters of that Task beside the memory of the NPC.
+
+To see what a network would do without playing, select the Task Network card and set the values under **Try it**. The editor shows the steps of the plan. Under **Passed over** it lists each method that the planner tried first, with the reason it did not fit, such as "Attack, Shoot: needs armed is yes". While you watch an NPC, the Tasks and methods that led to its current step light up with it. Below the tree you see the steps of its plan, with the current one in brackets, and the same reasons. The assistant reads both with `npc_plan_try` and `npc_why`. A recording does not hold the reasons.
+
+The Problems panel lists these mistakes in a network, among others:
+
+- **A Task that nothing uses.** Neither the network nor a Do card leads to it.
+- **A Task that leads back to itself with nothing changed.** The planner never takes such a way, because it would not end.
+- **A compared value that nothing changes.** A method that waits for such a value never fits, or always does. If the level or a script changes the value, turn on **Set from outside** on that memory value, which is `from_outside` in the file. A value that is filled by a sense or set on each NPC is not reported.
+
+The example project `examples/locked_armoury` of the plugin shows all of these cards. A guard unlocks an armoury, fetches the weapon, fires until its magazines are empty, raises the alarm and takes cover.
 
 The search is in `behavior/src/htn.rs`, the compiled card in `behavior/src/tree/network.rs` and the running of it in `behavior/src/runner/network.rs`.
 
@@ -243,7 +253,7 @@ Each body type says what it does **In deep water**: it *Swims* (the default), *S
 
 A tile holds the water that it was built with, and its stamp includes that water, so a saved level loads as it is. The builder looks at still liquids five times a second (`component/src/waters.rs`). When the surface of a pool rises or sinks by about 0.1 m, or the pool moves, the tiles in it are built again. Where a liquid is simulated, the tiles around each NPC are looked at every 4 seconds, and are built again when the surface there has changed by about 0.25 m.
 
-Between two builds a swimmer follows the real surface, up to 1 m from where the navmesh has it. When the water runs out from under a swimmer, it sinks with the surface and goes on walking on the bed.
+Between two builds a swimmer follows the real surface, up to 1 m from where the navmesh has it. Whoever has to go lower than the navmesh says stops at the bed, which it looks for in the ground and among the colliders below (`component/src/agent/bed.rs`). When the water runs out from under a swimmer, it sinks with the surface and goes on walking on the bed.
 
 ### Swim
 

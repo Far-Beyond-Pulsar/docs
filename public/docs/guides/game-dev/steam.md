@@ -123,4 +123,3 @@ The same plugin uploads builds to Steam from the publish button in the title bar
 - Leaderboards, Workshop, friend lists, matchmaking by skill and Steam Input are not covered.
 - A server cannot check a player's Steam account. **Get Steam Player Id** is what the player's own game says, so do not trust it for anything that matters.
 - Steam runs on 64-bit Windows, Linux and macOS computers. On phones and on the web the nodes do nothing.
-- The part of the plugin that talks to Steam is tested with a stand-in for Steam's library.
