@@ -234,8 +234,9 @@ The routing goes through the `LanguageServerSpec` of the `Language` that owns th
 | `pulsar_auth` | Authentication |
 | `friends_engine` | The backend for multiplayer friends |
 | `pulsar-multiplayer-core` | The multiplayer protocol and state |
-| `pulsar-relay` | The relay server: editing sessions, and join codes for games |
+| `pulsar-relay` | The relay server for editing sessions |
 | `pulsar_studio_client` | The connection to the studio relay for sessions of several users |
+| `pulsar_sessions` | [Session services](/docs/engine-dev/multiplayer/multiplayer-game#session-services): the contract through which a plugin brings a game's players together |
 | `pulsar_net` | Networking that the editor's sessions and games share: encryption, TCP, and the UDP transport of a game |
 | `pulsar_state_sync` | Replication of what changes in every tick: compact values, differences, interpolation and prediction |
 | `pulsar_vr` | The rules of virtual reality: poses, hands, panels, the hand dock, pointers, a game's gamepad and seat |
@@ -496,6 +497,7 @@ The fluids simulation (`fluids_sim`) uses no engine types and works on whatever 
 | [`mocap`](https://github.com/Far-Beyond-Pulsar/Plugin_Mocap) | `pulsar.mocap` | [Motion capture](/docs/engine-dev/gameplay/mocap): camera and sensor sources, body tracking, multi-camera calibration, the fused scene and the `.mocap` take editor |
 | [`sprites`](https://github.com/Far-Beyond-Pulsar/Plugin_Sprites) | `pulsar.sprites` | 2D sprites drawn over the scene |
 | [`light2d`](https://github.com/Far-Beyond-Pulsar/Plugin_Light2D) | `pulsar.light2d` | 2D light and occluder components, their rows, and the radiance cascades pass (`feature/radiance-cascades-2d`, which moved there from the sprites plugin) |
+| `join_codes` (in this repository, not yet a submodule) | `pulsar.join_codes` | A session service that lets players [join a game by a code](/docs/engine-dev/multiplayer/multiplayer-game#joining-by-a-code), and the relay server for it |
 | `sprite_editor` (in this repository, not yet a submodule) | `pulsar.sprite_editor` | The `.sprite` file type, the pixel and sprite editor and `SpriteAnimatorComponent` (see [sprite editor](/docs/engine-dev/gameplay/sprite-editor)) |
 
 The physics plugin also contains the components of the first component model (`legacy`), the interface others use (`api`, `physics_api`: the simulated scene, collider shapes, and driving of bodies and character controllers) and the `.physasset` schema. In the sprites plugin, `api` (`sprites_api`) defines the picture a sprite shows, for plugins that play one. In the character plugin, `api` (`character_api`) is how other code makes a character walk, and the component includes its movement system.
