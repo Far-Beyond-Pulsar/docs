@@ -21,7 +21,7 @@ Each kind of addition has its own way in, and none of them is a line added to th
 | An editor for a file type. | A `plugin_manager::PluginEditorProvider`, from the plugin's `build`. | `crates/editor/ui_core/src/builtin_editors.rs` (the Level Editor's own) |
 | Something inside the level editor, such as a create entry, a tool mode, an overlay, a section or a panel belonging to a tool. | The types in `ui_level_editor::extend`, from the plugin's `build`. | `plugins/vendor/fog/src/editor.rs` and `crates/editor/ui_level_editor/docs/adding-a-tool-mode.md` |
 
-Interface for one kind of object, or for an optional feature, belongs in a plugin (see [Add a Plugin](/docs/engine-dev/how-to/add-plugin)). The kernel's editor crates may not depend on it, and `just arch` checks this. For the layout and conventions of UI crates, see [UI Crate conventions](/docs/engine-dev/editor/ui-crates).
+Interface for one kind of object, or for an optional feature, belongs in a plugin (see [Add a Plugin](/docs/engine-dev/how-to/add-plugin)). The kernel's editor crates may not depend on it, and `just arch` checks this. For the layout and conventions of UI crates, see [UI Crate conventions](/docs/engine-dev/editor/ui-crates). Read [Design system](/docs/engine-dev/editor/design-system) before you draw anything: it has the toolbar, header, empty message, sizes and icons a panel is built from, and `just arch` checks them.
 
 ## Background work, loading and logging
 

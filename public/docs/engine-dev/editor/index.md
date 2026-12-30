@@ -12,7 +12,7 @@ The editor is the program in which you build a Pulsar game. This section explain
 
 *The level editor. The menus and Play controls are at the top, the viewport fills the middle and the Hierarchy and Properties panels are on the right.*
 
-Start with [UI Crate conventions](/docs/engine-dev/editor/ui-crates), which describes how the editor's interface crates are organised and the rules every panel follows. [Layout persistence](/docs/engine-dev/editor/layout) then explains how the editor remembers your panels and windows, and [Theme system](/docs/engine-dev/editor/theming) covers how its colours are defined.
+Start with [UI Crate conventions](/docs/engine-dev/editor/ui-crates), which describes how the editor's interface crates are organised and the rules every panel follows. Read [Design system](/docs/engine-dev/editor/design-system) before you draw anything: it lists the shared pieces, sizes and icons that keep panels alike. [Layout persistence](/docs/engine-dev/editor/layout) then explains how the editor remembers your panels and windows, and [Theme system](/docs/engine-dev/editor/theming) covers how its colours are defined.
 
 Several shared building blocks appear throughout the editor. The [Panel Canvas](/docs/engine-dev/editor/panel-canvas) provides movable, resizable cards over the viewport. The [Inspector](/docs/engine-dev/editor/inspector) is the one properties panel that can show any amount of data. [Keybindings](/docs/engine-dev/editor/keybindings) explains keyboard shortcuts, and the [Graph canvas](/docs/engine-dev/editor/graph-canvas) is the node-graph surface that every graph editor uses.
 
