@@ -205,7 +205,7 @@ A scroll box scrolls by itself to show the button or control that gets the focus
 
 A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it.
 
-**On Back** is where you close a menu or return to the one before it.
+**On Back** is where you close a menu or return to the one before it. When a sub-menu closes, the focus goes back to the button that opened it. This works for a sub-menu drawn over the menu, one that replaces it and a panel inside the same widget. A sub-menu that you open again starts at its own **Focused first** button. The engine forgets the way back when you call **Set Input Mode** with `Game` or when no menu is left on screen.
 
 The engine picks the nearest button or control for each direction. To choose yourself, set **Up**, **Down**, **Left** or **Right** under **Details > Navigation** to the name of a button or control. The value `stop` keeps the focus where it is, and `wrap` goes round to the far side. To change how the focus looks, set **Style > Focused** and the **Focus ring** colour and width. Choose **Focused** in the designer toolbar to preview them.
 
