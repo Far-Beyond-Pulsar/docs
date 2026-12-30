@@ -253,7 +253,11 @@ All of these except Get Game Instance are queued like `world::spawn` and applied
 
 #### Frame rate cap
 
-The cap applies only to standalone windows, not the editor or Play-in-Editor. It comes from the project setting `graphics.frame_rate_cap` (Project Settings > Graphics > Frame Rate; 0, the default, means no cap, so vertical sync is the only limit) and can be replaced at run time by the node or by `GameControl::set_frame_rate_cap`. Each window's next redraw has a deadline from `host_pacing::StepPacer::frame_drawn`, and a late frame is not made up. A profiler recording with `uncap_frame_rate` lifts the cap. The unfocused throttle used when several copies run (`PULSAR_INSTANCE_COUNT`) also applies to a window that never had focus.
+The cap applies only to standalone windows, not the editor or Play-in-Editor. It comes from the project setting `graphics.frame_rate_cap` (Project Settings > Graphics > Frame Rate; 0, the default, means no cap, so vertical sync is the only limit) and can be replaced at run time by the node or by `GameControl::set_frame_rate_cap`. Each window's next redraw has a deadline from `host_pacing::StepPacer::frame_drawn`, and a late frame is not made up. A profiler recording with `uncap_frame_rate` lifts the cap. The cap is also the frame time that [dynamic resolution](/docs/engine-dev/rendering/upscaling#dynamic-resolution) aims for. The unfocused throttle used when several copies run (`PULSAR_INSTANCE_COUNT`) also applies to a window that never had focus.
+
+#### Window options
+
+A standalone game can change its window while it runs through `GameControl`: `set_window` (windowed, borderless or exclusive, the display and the size), `set_vsync` and `set_unfocused_frame_rate_cap`. `displays`, `window_display` and `has_focus` say what a menu needs to show. They apply over the project's settings until the game ends, and do nothing in Play-in-Editor. There are no Blueprint nodes for them yet.
 
 #### Input mode
 
@@ -371,7 +375,7 @@ The contract is defined in `engine_backend::scene::game_hooks`. `ControlRotation
 
 A character receives a late look only after a graph has driven it with `add_look` (`look_driven`), so a project whose own class maps the look another way keeps the tick's view. The input plugin provides a value ahead of time only when the mapping is linear (scale, negate and swizzle on the entry and action), no trigger or chord shapes it and no other device (such as a stick) moves the action; otherwise the frame shows the tick's view. The rig is turned only when the camera follows the control rotation (`use_pawn_control_rotation`), and the body (`use_controller_rotation_yaw`, `orient_rotation_to_movement`) is still updated only by the tick.
 
-**Each motion is applied exactly once.** `PointerSampler` keeps monotonic totals. The tick takes the difference at its sample point and brackets itself with a sequence number (`begin_tick` and `end_tick`, odd while it runs). What no finished tick has applied is `total - applied`. The frame reads it with the world held, and reads the world again if the sequence number changed (`read_with_pending_motion` waits at most 2 ms for a running tick, makes three attempts and then shows the tick's view). A motion is never counted by both the frame and the world, and never by neither.
+**Each motion is applied exactly once.** `PointerSampler` keeps monotonic totals. The tick takes the difference at its sample point and marks its start and its end (`begin_tick` and `end_tick`). What no finished tick has applied is `total - applied`. The frame reads it in its turn with the scene (`frame_turn::FrameTurn`), which begins between two ticks: the frame waits at most 2 ms for a running tick, and a tick starts only in a turn of its own. When the tick does not end in time, the frame shows the tick's view. A motion is never counted by both the frame and the world, and never by neither.
 
 The tests check that the pending turn equals what the tick writes, in the same units (`character`: wrapping, each pitch limit, inverted pitch and a motion split across a tick; `camera_selection`: a turned pawn camera, including one with an arm, equals the camera the tick writes); that `InputSystem::pointer_value` equals the value that evaluation reports and is `None` for smoothing, a dead zone or a pushed stick; and the sampler and tick protocol (`late_look::tests`).
 
