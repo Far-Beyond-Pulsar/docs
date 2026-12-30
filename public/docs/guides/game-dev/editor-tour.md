@@ -88,7 +88,7 @@ Pulsar notes in the project which version last opened it, in `.pulsar/engine.tom
 
 When you open the project with a different version, Pulsar asks before it does anything. **Back up and open** copies the project to `.pulsar/backups/` and then opens it. **Don't open** leaves the project as it is. A project that has no note yet is copied without asking.
 
-To go back to a backup, close Pulsar and copy the files from the backup folder over your project. The three newest backups are kept. A large project needs that much free disk space for each one.
+To go back to a backup, close Pulsar and copy the files from the backup folder over your project. Files that the newer version added stay until you delete them. A project with a linked folder cannot be backed up: Pulsar says so and lets you open it without a backup. The three newest backups are kept. A large project needs that much free disk space for each one.
 
 ## Viewport overlays
 
