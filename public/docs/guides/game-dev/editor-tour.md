@@ -4,7 +4,7 @@ description: "Find your way around the level editor: panels, menus, tools and ca
 category: "game-dev"
 position: 1
 icon: "Map"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Editor tour and navigation
@@ -81,6 +81,14 @@ To show or hide the files of your project, click **Files** at the bottom left or
 ![The Files drawer](/docs/assets/editor-tour/06-files.png)
 
 You can rename and move files here while they are open in the code editor, and its tabs follow. A file that is open in another editor keeps its name. If you try to rename or move it, or a folder that contains it, a message names the file to close first.
+
+### Find where a file is used
+
+Before you change or delete a file, you can check what depends on it. Right-click the file or folder and choose **Show References**. **Used by** lists the files of your project that name it, and **Uses** lists the files it names. Click a file in either list to see it in the drawer.
+
+If you delete something that other files still use, the editor lists those files first. Choose **Delete Anyway** to continue, or cancel. A deleted file goes to the project's trash, and **Ctrl+Z** brings it back.
+
+The editor reads the files of your project to build these lists. A file name that a script puts together while the game runs is not found. Changes that you have not saved yet are not seen either.
 
 ## Viewport overlays
 

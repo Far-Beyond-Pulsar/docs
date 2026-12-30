@@ -4,7 +4,7 @@ description: "Design a widget, give it a parameter and show it on screen"
 category: "game-dev"
 position: 22
 icon: "LayoutDashboard"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Game UI and HUD widgets
@@ -88,7 +88,34 @@ The widget does not look at your game by itself. Your Blueprint tells it when a 
 
 The texts of a widget can be shown in several languages without changing the widget. See [Translate your game](./translate-your-game).
 
+## Menus with a keyboard or gamepad
+
+A player without a mouse needs to see which button is chosen and to move between buttons. The **focus** is that choice. At most one button has it at a time, and a ring is drawn around that button.
+
+To make a menu work with a keyboard or gamepad:
+
+1. In the widget editor, select the button that the menu starts on. In **Details**, tick **Navigation > Focused first**.
+2. In your Blueprint, call **Set Input Mode** with `UI` when the menu opens, and with `Game` when it closes. In `UI` mode the game does not read the controls, so moving through the menu does not also move your character.
+3. Handle each button's **Clicked** event. A mouse click and a press of the focused button raise the same event.
+
+| Keyboard | Gamepad | What it does |
+|---|---|---|
+| Arrow keys | D-pad or left stick | Moves to the nearest button in that direction |
+| Tab and Shift+Tab | | Moves to the next or previous button |
+| Enter or Space | Bottom face button | Presses the focused button |
+| Escape | Right face button | Raises **On Back** on the widget |
+
+**On Back** is where you close a menu or return to the one before it.
+
+The editor picks the nearest button for each direction. To choose yourself, set **Up**, **Down**, **Left** or **Right** under **Details > Navigation** to the name of a button. The value `stop` keeps the focus where it is, and `wrap` goes round to the far side. To change how the focus looks, set **Style > Focused** and the **Focus ring** colour and width. Choose **Focused** in the designer toolbar to preview them.
+
+A script can also move the focus. **Set Focus** takes a button name, and an empty name means the first button. **Clear Focus** removes the focus, and **Get Focus** returns the name of the focused button. Outside `UI` mode nothing takes the focus unless a script sets it.
+
+Gamepads are read by the input plugin. A project without that plugin has keyboard navigation only.
+
 ## Known limits
 
+- Only buttons can have the focus. A check box or slider cannot be changed with a keyboard or gamepad.
+
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
-- Buttons, sliders, world-space widgets and screen anchoring of the component are not covered here.
+- Sliders, world-space widgets and screen anchoring of the component are not covered here.
