@@ -16,7 +16,7 @@ In Pulsar, the server is **authoritative**: its copy of the game is the true one
 
 A listen server is simply a dedicated server with a local player and a renderer added, so every rule is written only once.
 
-Unless a section says otherwise, everything on this page is built. The main things that are not built are host migration and prediction of anything other than the player's own character. See [Not built](#not-built) for the full list.
+Unless a section says otherwise, everything on this page is built. The main things that are not built are host migration and prediction of anything other than the player's own character and the vehicle they drive. See [Not built](#not-built) for the full list.
 
 ## One shot, seen from three machines
 
@@ -417,16 +417,16 @@ The vehicles plugin (`vehicles_component::online`) is the example:
 | The owner's machine | Simulates it too, at once, with the player's own pedals. It sends the pedals, steering, handbrake, clutch and gear of each physics step, and corrects the vehicle from the server's answers. |
 | Every other player's machine | Shows it where the server has it. |
 
-| Every other machine | Shows the vehicle. |
-
 Both machines that simulate a vehicle play the same numbered asks, one for each physics step. `vehicles_component::course` holds the rules:
 
 1. The owner's machine keeps how the vehicle stood before each ask: its position, rotation and velocities. It sends the asks that the server has not answered, up to 32, so a lost datagram does no harm.
 2. The server plays one ask per physics step, in order, so sending more of them does not make anybody faster. When one is late it goes on with the last one. If asks are late repeatedly, it waits one step longer for them from then on, and if they always wait, it waits one step less.
 3. The server answers with how the vehicle stood before the ask it played.
-4. The owner's machine compares that with what it kept for the same ask. A difference of more than 5 mm, 0.003 radians, 0.05 m/s or 0.05 rad/s is moved into the vehicle over about 0.1 seconds. One of more than 3 m or 1 radian is corrected at once.
+4. The owner's machine compares that with what it kept for the same ask. If it differs by more than 5 mm, 0.003 radians, 0.05 m/s or 0.05 rad/s, the vehicle is moved by a part of the difference over about 0.1 seconds, and the next answers tell what is left. If it differs by more than 3 m or 1 radian, all of it is corrected at once.
 
 A character goes back and plays its later steps again. A vehicle does not, because that would take the whole physics scene back with it. Instead, everything that it did since the compared ask is moved and turned together with the place where it was then. On the same ground, this gives the place that playing the steps again would give. If the ground differs, the next answers correct the rest.
+
+An answer is as old as the way to the server and back, and the springs and tyres may have put the difference right by then. This is why only a part is corrected: 80% of the place on the ground and of the heading, and 40% of the height, the lean and the speeds. Correcting all of it made a parked car bounce half a metre high, because each correction pushed against a swing that was already over.
 
 Physics applies the correction before a step, through `BodyDriver::place` in `physics_api::drive`, so the wheels find the ground where the vehicle now is.
 
@@ -451,6 +451,16 @@ The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and fo
 
 A second test in the same file has one player shoot at the middle of another, who sprints up and down 8 m away, over the same link. With `lag_compensation_ms` at 1000, 10 of 10 shots hit. With 0, none of 4 did, because the runner was at least 0.8 m further when each shot was fired.
 
+The test `a_driver_does_not_wait_for_the_server` in `plugins/installed/tests/integration/vehicles_multiplayer.rs` runs a dedicated server and two clients over the same kind of link, 100 ms each way and 5% packet loss. A tick is a 60th of a second. A car needs some ticks to get going even without a network, because the engine has to turn it first.
+
+| What was measured | Result |
+|---|---|
+| Ticks from the pedal until the car moves for its driver | 13. Without a network it is 12, and before vehicles were predicted it was 42 to 43. |
+| The same on the server, and for another player | 23 to 24, and 42 to 43. |
+| The driver's way from the server's in 8 seconds of bends, up to 11 m/s | Within 7 mm in 3 of 4 runs, and 54 mm in the other. |
+| The most the driver's car changed its step from one tick to the next in those bends | 2.2 to 2.8 mm in 3 of 4 runs, and 22 mm in the other. On the server it was 2.2 mm. |
+| The driver's car and the server's, once it stands after a push that only the server knew of | 1 mm apart. |
+
 ### What is not built, and what is known
 
 - Anything else that moves a player's character, such as a moving platform, another player or a push, is not predicted on that player's machine. It is corrected afterwards, which shows as a soft pull.
@@ -458,7 +468,7 @@ A second test in the same file has one player shoot at the middle of another, wh
 - A character that turns its body on its own (`orient_rotation_to_movement`) turns independently on each machine. It is not corrected, and ends up the same.
 - Where another player is looking is not sent, only how their body is turned.
 - Bodies moved by physics, such as crates, still run in each machine's own physics and are moved back to where the server has them.
-- A vehicle is not predicted on its driver's machine. It answers after the way to the server and back, plus the 100 ms that everything is shown in the past.
+- A vehicle with a trailer or aboard a ship is not predicted on its driver's machine. It answers after the way to the server and back, plus the 100 ms that everything is shown in the past.
 
 ## The transport
 
