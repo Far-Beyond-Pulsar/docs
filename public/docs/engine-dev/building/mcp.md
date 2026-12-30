@@ -2,7 +2,7 @@
 title: "MCP server"
 description: "How the editor serves tools to external AI clients, and how to connect one."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 The editor hosts a server for the **Model Context Protocol** (MCP), a standard way for AI applications to call tools in another program. An external AI client, such as Claude Code or an IDE, connects to the running editor and calls its tools. It can build and run the game, read the engine's log, list tasks, threads, problems and plugins, and drive the open level through the same tools that the editor's chat panel uses. This page explains the protocol and its security, how to connect a client, how tools are registered, and what the available tools do.
@@ -209,7 +209,7 @@ The call returns the path, size, format, number of bytes, number of tiles and ti
 
 `viewport_screenshot {"camera": "play"}` writes the frame of the game that Play is running (`ui_level_editor/src/ai/game_screenshot.rs`), whether the Game tab is in front, behind another tab or in a minimized window. It is the game's own picture, without the tab's status and Events chips, at the size at which the tab shows the game. `width` and `height` are therefore refused, and the `hide_*` flags do nothing. `path`, `jpeg_quality`, `viewport` (which level's game) and `timeout_seconds` work as above.
 
-The call leaves a `GameScreenshotRequest` in the play state (`PieControl::pending_screenshot`), and the Game tab takes it on the game's next tick (`game_viewport/screenshot.rs`), which draws even when nothing is showing the game. The user interface thread only submits a copy of the game's texture, under the surface's submit guard. An editor task named "Game screenshot (MCP)" waits for the GPU, encodes and writes. The texture is sRGB, so its bytes go into the file as they are. A frame larger than 256 MiB is refused. The call fails at once when no game is running or it is still being built, and also when the game stops first.
+The call leaves a `GameScreenshotRequest` in the play state (`PieControl::pending_screenshot`), and the game's thread takes it (`game_viewport/screenshot.rs`), drawing even when nothing is showing the game. That thread only submits a copy of the game's texture, under the surface's submit guard. An editor task named "Game screenshot (MCP)" waits for the GPU, encodes and writes. The texture is sRGB, so its bytes go into the file as they are. A frame larger than 256 MiB is refused. The call fails at once when no game is running or it is still being built, and also when the game stops first.
 
 The picture is a single frame, so right after pressing Play it can still show the game loading. A game that nobody is looking at first draws 90 frames (`SETTLING_FRAMES`), so that its exposure and temporal effects settle, at the size its tab last had on screen (1280 by 720 if it never had one). The hand-over is tested in `game_screenshot.rs`; the settling, row layout and size limit are tested in `game_viewport/screenshot.rs`.
 
