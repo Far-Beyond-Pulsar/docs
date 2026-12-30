@@ -22,7 +22,7 @@ The way from a project to a finished game has four stages:
 
 The build compiles your game from source code, so your machine needs two things:
 
-- A working Rust toolchain, which is the Rust compiler and its tools. The first build compiles a lot and takes a while.
+- A working Rust toolchain, which is the Rust compiler and its tools, and your system's C++ build tools. If something is missing, Build and Play open a window that names it, and an **Install** button gets it where the editor can. The first build compiles a lot and takes a while.
 - The engine software development kit (SDK), which is the copy of the engine source that your game is built with. If the editor cannot find one, the build fails with "no engine SDK". Set the `PULSAR_SDK` environment variable to an SDK and start the editor again.
 
 ![The missing SDK error](/docs/assets/build-and-package/04-build-error-dialog.png)

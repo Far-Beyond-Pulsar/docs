@@ -2,7 +2,7 @@
 title: "Disk usage"
 description: "Everything the engine writes to disk has a declared limit, and this page explains how to give a new cache, log or database one."
 order: 6
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Pulsar follows one firm rule about the disk: **everything the engine generates has a declared limit.** This page explains how that rule is applied, how it is checked, and what the limits are for the main kinds of files. Read it before you add a cache, a log, a database or anything else that writes to disk.
@@ -166,6 +166,10 @@ If a derived cook fails the fidelity gate (the check that the cooked plant still
 The Clade editor's viewport writes two files of a few kilobytes each in `.pulsar/cache/clade_preview/`: a layer containing one plant and the level that names it. They are named after the plant, rewritten in place, and held to 4 MiB and 64 files (`preview::CACHE`) after each write. The editor's layout is a single file under 200 bytes, `configs/clade_editor_view.json`, also rewritten in place.
 
 The editor also saves pictures of whole trees (`clade_editor::pictures`): the plant seen at a distance, its original mesh, and the difference between them. These are files in `.pulsar/thumbnails/` named `clade-<hash>.png`, each a few hundred kilobytes at most, and they fall under that folder's own budget of 256 MB and 20,000 entries. There are at most 38 pictures for each plant and size. Each name is a hash of the plant's bytes, its textures and its original, so a changed plant writes new pictures and the sweep removes the old ones. Pictures of individual parts are drawn faster than a file can be read, so they are never written. The file drawer's own 128-pixel thumbnail of a `.clade` or `.plantsrc` file (`clade_editor::thumbnail`) is one more file of the shared thumbnail service, under the same budget.
+
+## Assets unpacked by a packaged game
+
+A packaged game unpacks its assets once for the loaders that open files by path (`ContentRoot::asset_root`). On Linux they go to `~/.cache/pulsar-asset-cache`, one folder for each build of each game. That directory is not emptied at a restart, so a game removes all but the four used last as it starts. On Windows and macOS they stay in the system temporary directory.
 
 ## Limits not yet covered
 
