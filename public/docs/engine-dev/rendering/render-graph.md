@@ -2,7 +2,7 @@
 title: "Render pipelines and render graphs"
 description: "How a level chooses a render pipeline, how render graph files are built from pass nodes, and how the editor and engine work with them."
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A **render pipeline** is the whole recipe for turning a scene into a picture. In Pulsar, a pipeline is usually a **render graph**: a graph of **pass nodes**, where each node builds one rendering pass (one step of GPU work), and the pins of a node come from what its pass declares. 
@@ -335,6 +335,15 @@ Every pass that the default deferred pipeline can hold from these plugins is a n
 Light that crosses a glass body bends, so the pass follows the bent ray through the depth buffer to find what is behind the glass. Thin glass (thickness 0) does not bend light. What is behind it is read at the same pixel, without that search, so a window or a light bulb skips that work.
 
 `helio.pass.transparent_composite` takes the opaque scene behind, refracts it and blurs it behind rough glass (the blur levels are made only while the scene has glass), multiplies it by the transmittance, adds the radiance of the transparent layers and writes the result into the advancing scene colour. Its settings are in the group `transparency` (refraction, blur levels and opaque glass sun shadows).
+
+#### Particles, water and glass
+
+The `Transparent` drawers run in this order: the transparent meshes (their accumulation, then their composite), the water (50) and the particles (60). What a particle hides behind is decided by the depth buffer alone, and this gives two limits:
+
+- **Particles behind glass are drawn over it.** Transparent meshes write no depth, so smoke behind a window shows in front of the pane, without its tint, its refraction or its blur.
+- **Particles under water are not seen.** The water surface writes depth, so everything under it fails the particles' depth test, for example bubbles in a pond seen from above.
+
+To avoid them, place effects in front of glass and above water. Drawing the particles earlier would not mend this, because the particles in front of a pane would then be tinted and refracted by it. A correct picture needs the particles to be part of the order-independent transparency of the meshes, which is not built.
 
 #### Multi-pass nodes
 
