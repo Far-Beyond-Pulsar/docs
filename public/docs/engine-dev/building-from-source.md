@@ -82,6 +82,8 @@ just run --project-path "/path/to/MyGame"
 
 The `run` recipe first builds the engine libraries that the editor requires, sets the paths where they can be found and then starts the editor with the arguments you supplied.
 
+On macOS, the camera of the viewport needs the **Accessibility** permission, which lets a program read the held keys and hold the pointer in place. Without it, everything else works, but the camera does not react to the mouse and the keyboard. The editor asks for the permission when it is missing, at most every 12 hours. You can also give it under **System Settings > Privacy & Security > Accessibility**. If you start the editor from Terminal, allow Terminal there. That also lets every other program that you start from Terminal control the Mac. A permission for the editor itself is usually lost at the next build, because macOS recognises an unsigned program by its content.
+
 If you have no project yet, the repository contains some in `assets/examples`. Give the folder of one of them as the path.
 
 ## Build plugins

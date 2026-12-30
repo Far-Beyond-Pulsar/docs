@@ -131,9 +131,19 @@ The table lists the physics components.
 
 A **convex hull** is the smallest solid without hollows around a model, and a moving body can use it. A **triangle mesh** follows every face of the model and is meant for ground and walls that do not move under free physics. Both are made from what the object and the objects under it show. To use a simpler model instead, choose a `.mesh` file in **Mesh**.
 
+You can put colliders on objects that are under another object. Each collider stays where you see its object, and moves when the parent moves. If the parent has a **RigidBodyComponent**, all the colliders under it become one body with it. This is how you build a table from a board and four legs: add the RigidBodyComponent to the table only, and a collider to each part.
+
+You can also put a **RigidBodyComponent** on an object that is under another object, for example to keep all crates in one folder. The body starts where you see its object. When the parent moves during play, the **Body Type** decides what happens:
+
+- A **Dynamic** body does not follow its parent. It falls, rolls and rests where physics takes it.
+- A **Kinematic** or **Static** body moves with its parent. Use Kinematic for a turret on a tank or a sword in a hand. The body does not collide with the bodies it is under.
+
+To let a character pick up a crate, set the crate's Body Type to Kinematic and put the crate under the hand. To drop the crate, take it out from under the hand and set Body Type back to Dynamic.
+
+Characters and force fields can be under another object too, and both start where you see their object. When the parent moves during play, a character stays where it stands, unless it stands on something that moves. A force field moves and turns with its parent. To make a fan that blows the way it points, put the ForceFieldComponent on the fan or on an object under it.
+
 A **collision layer** is the group that a collider belongs to. You set up collision layers in **Project Settings** under Physics.
 
 ## Known limits
 
 - The first time a game uses a large mesh file for a collider, physics pauses while it reads the file.
-- Bodies ignore the scale of the object and the transforms of its parents.

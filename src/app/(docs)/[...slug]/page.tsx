@@ -44,6 +44,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return {
       title: `${doc.title} | Pulsar Docs`,
       description: doc.description,
+      // Search engines list only the newest released version.
+      ...(process.env.DOCS_NOINDEX ? { robots: { index: false } } : {}),
       openGraph: {
         title: doc.title,
         description: doc.description,

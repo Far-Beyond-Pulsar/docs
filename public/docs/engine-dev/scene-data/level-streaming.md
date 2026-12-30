@@ -16,10 +16,25 @@ Streaming is chosen per level in its `world_settings`, shown in the World Settin
 | Key | Default | Meaning |
 |---|---|---|
 | `level_streaming` | `false` | Whether this level streams. |
-| `streaming_cell_size` | 64 m | The side of the smallest cell. |
-| `streaming_load_range` | 256 m | How near a source must be to bring in a smallest cell. |
+| `streaming_cell_size` | 64 m | The side of the smallest cell, or `auto`. |
+| `streaming_load_range` | 256 m | How near a source must be to bring in a smallest cell, or `auto`. |
+| `streaming_picked_cell_size` | none | The cell size the engine picked. The editor writes it. |
 
 Values below 1 m or non-finite values fall back to the defaults.
+
+### Sizes the engine picks
+
+An empty field in World Settings is stored as `auto`, and the engine picks that size from the level's objects:
+
+- With both fields empty, it takes the largest cells of 64, 128 or 256 m that have at most about 2,000 objects in range at the median of 32 places spread over the land. The range is four cells.
+- With only the range empty, the range is four of the given cells, and never under 256 m.
+- With only the cell size empty, the cells are a quarter of the given range.
+
+The empty field shows the number that was picked. New levels start with both fields empty. A level without a value has the defaults above, so it plays as it always did.
+
+A level near the limit must not get other cells for one lamp more, because then every cell is made again. With both fields empty, the editor therefore writes the picked size into the level. When the level is opened and after each save, it counts the objects in the file. The size changes only when more than 2,500 objects are in range, or when larger cells would have 1,500 or fewer. The next save writes the new size. A game goes by the size in the file, and picks one itself only when the file has none.
+
+The limit counts objects and not what they cost, so it is a guess. Most of the land decides, so a very dense town in a wide country may load nearly whole. Give such a level numbers.
 
 ## Which objects may stream
 
@@ -41,9 +56,9 @@ A class whose reach does not follow its object's scale declares `streams_metres`
 
 Such a reach does not count as size. What is large is seen from afar and comes in from further away; a sound comes in a little before it is heard, or at the load range if that is further.
 
-Every other sound stays. One that plays once would play again each time it returns, and one that a script starts would lose its place. A looping sound starts from the beginning when it returns, also when a script had stopped it: set `enabled` to false to silence one for good. Music, sound effects and voice chat stay too.
+Every other sound stays. One that plays once would play again each time it returns, and one that a script starts would lose its place. A looping sound starts from the beginning when it returns. One that a script stopped stays silent when the player returns or a save is loaded, until it is played again. An Audio Source with a Noise Reach never leaves a streaming level, and neither does the rest of its object. Music, sound effects and voice chat stay too.
 
-Water stays in the world. It has no far stand-in, so a lake would vanish in plain sight, and what floats on it would fall.
+Water stays in the world. Nothing is drawn in place of what is out, so a lake would vanish in plain sight, and what floats on it would fall.
 
 A class whose reach is read from assets, such as a mesh and its skeleton, should also declare `reach_assets`, beside `streams` or `streams_metres`. It returns the paths of all of them in the project, or an empty list when the component has none. The reach must be that of the files as they are when it is asked for, not one that the plugin remembered for a while. The files of a split level [repeat each object's reach](/docs/engine-dev/scene-data/level-files#what-the-head-says-for-streaming), and with `reach_assets` they also say which versions of the assets it came from. Without it, nothing shows that the reach in the file is old once an asset has changed. No built-in class declares it yet, so the reach of a mesh is written without a version.
 
@@ -132,7 +147,7 @@ An ordinary object without the mark that moves does not take its children's cell
 
 The worker that splits a level then writes every cell to one file and drops the records from memory (`StreamedCells::keep_on_disk`). A thread that belongs to the level reads a cell when it is wanted, up to eight cells ahead, and the records of a cell are dropped again when it leaves the world. What stays in memory for a cell that is out is its box, its place in the file, and the ids of its objects, which a save needs to tell a streamed-out object from a destroyed one.
 
-An ordinary streaming step does not wait for the disk. While the cells it needs are being read it reports that it is not finished, and the tick does not take the world's write lock (`LevelStreaming::is_reading`). A blocking load, which has an unlimited budget, waits. Cells needed for immediate body safety must also be available before the tick ends.
+An ordinary streaming step does not wait for the disk. While the cells it needs are being read it reports that it is not finished, and the tick does not take the world's write lock (`LevelStreaming::is_reading`). A blocking load, which has an unlimited budget, waits. A body that comes to ground still on disk does not make the tick wait either: only that body waits, as [Ground under bodies](#ground-under-bodies) describes.
 
 The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the player's cache folder for a packaged game. It belongs to one load of the level, because a saved game changes what is in the cells, and its name is deleted as soon as the file is open. When it cannot be written (a full disk, a browser), the log has a warning and the cells stay in memory.
 
@@ -144,11 +159,19 @@ For each body, the cells whose solid content lies along its path are treated in 
 
 | Path of the body | What happens to a cell on it |
 |---|---|
-| The next 0.5 seconds, 4 m around the body's size | It is in the world before the tick ends, even if that takes longer than the budget. |
+| The next 0.5 seconds, 4 m around the body's size | When its content is in memory, it is in the world before the tick ends, even if that takes longer than the budget. When it is still on disk, it is read before other cells, and the body waits if it would reach it before then. |
 | The next 2 seconds, 4 m around the body's size | It is brought in on the budget, before cells that are only near a source. |
 | A quarter of a smallest cell further around | It is not brought in, but it does not leave either. |
 
-Bodies normally find their ground loaded by the second rule. The first is for a body that has just appeared, was moved by a script or is faster than the budget allows; that tick takes longer. Half a second is two of the longest steps the simulation takes at once, because a collider that arrives at the end of one tick is solid from the next tick's step.
+Bodies normally find their ground loaded by the second rule. The first is for a body that has just appeared, was moved by a script or is faster than the budget allows. If the ground is in memory, that tick takes longer. Half a second is two of the longest steps the simulation takes at once, because a collider that arrives at the end of one tick is solid from the next tick's step.
+
+The game never reads ground from the disk inside such a tick. Streaming reports the ground that is still missing as solid things that are coming (`SolidSource::all_coming` in `pulsar_solids`): for each cell, the box around its solid content and 1 m more. Physics holds a dynamic body or a character that is in such a box or would enter it in the next steps, together with the dynamic bodies that it touches or is joined to. They stay where they are, and when the ground has arrived they go on with the speed they had. All other bodies, and the rest of the game, carry on. The box is that of the whole cell, so a body can also wait beside the solid objects in it.
+
+A cell may belong to something that moves, such as a planet. Its ground is then coming at the place that the planet takes it to, and the source also says which object it goes with (`SolidSource::comes_with`) and where that object is (`SolidSource::spaces`). Physics keeps a body that waits there at its place on the planet, also while the planet flies and turns, and lets it go with the planet's speed added to its own. A source of ground in a plugin that has places to come on moving things should do the same.
+
+If the ground cannot be read, the body stays where it is, because it would otherwise fall out of the level. A piece that broke off a voxel terrain is removed after five minutes without coming to rest, as anywhere else. The cell is tried once and the log reports it once. It is tried again only when it is needed anew, after neither a body nor a source needed it.
+
+A blocking load, such as in a headless run, still waits for the disk. Convex hull and triangle mesh colliders are not covered. Their objects do not leave the world because the viewer is far away, so streaming has no ground to wait for. The collider is solid only once its mesh has loaded, and streaming holds no body until then.
 
 Only the cells' solid content counts, so a light or a mesh without a collider does not come in for a body nobody sees. A body that has not changed since the last tick is not looked up again.
 
@@ -182,28 +205,6 @@ A plugin takes part with registrations:
 Once the objects of a place are in the world, every plugin with an `AreaReadyRegistration` is asked each time code asks about that place, also while another plugin is not ready. The answer must therefore be quick. A plugin may begin its part when it is asked, so the plugins prepare a place at the same time and not one after the other.
 
 A plugin that streams data of its own follows `sources::streaming_sources(world)`, which has every source of the last tick whether or not the level streams. Cell events are only for data that belongs to the objects of a cell. A listener reads the world and does not write it: a change made there would not be saved as play's.
-
-## Far stand-ins
-
-A static mesh with `impostor` on is drawn while its cell is out, from the same [impostor atlas](/docs/engine-dev/geometry/mesh-impostors) its object is drawn from at a distance. Nothing more is baked or stored, and there is no setting: a streaming level has stand-ins for every such mesh, up to the project's `impostors.draw_distance`.
-
-A stand-in goes only once its object is in the world with its geometry, and it is back in the step that removes the object, so the two may overlap for a frame but leave no gap. An object that play destroyed has no stand-in. A hidden object, a disabled component, a mesh that is cut away and a mesh that deforms never have one.
-
-Three limits follow from drawing the level as it was saved:
-
-- A stand-in stays where the level has it, even if play moves or hides a parent that remains in the world.
-- Stand-ins cast no shadows.
-- The atlas of every distinct mesh with a stand-in stays resident while the level runs, and so does its geometry in system memory.
-
-On the GPU a stand-in takes 216 bytes, and each view's cull reads all of them. The rows are relative to the frame's origin, so all are written again when the viewer crosses into another kilometre cell. Neither cost has been measured on a large level.
-
-A class of another plugin gets stand-ins by naming a maker in its `ClassSpec`:
-
-```rust
-.class::<StaticMeshComponent>(ClassSpec { stand_ins: Some(maker), ..Default::default() })
-```
-
-While the level is split into cells, on the worker, the maker is shown every component of its class that may stream, with its object's place in the world. What it makes is put on an entity of its own when streaming starts. From then on `ObjectsOut` tells it which objects are out.
 
 ## What play changes
 
@@ -284,13 +285,14 @@ What the server replicates is outside of streaming on both sides. An object that
 - Colliders of the 2D physics plugin are not declared for streaming.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
 - The whole level is still read, parsed and split when it loads, and read and parsed again for each save, so load time and the memory peak of both grow with the level. Only the memory held while playing does not.
-- Beyond the load range only [far stand-ins](#far-stand-ins) are drawn. A mesh without an impostor, a light and a sound end there, so choose the range by what may disappear.
+- Nothing is drawn beyond the load range: a mesh, a light and a sound end there, so choose the range by what may disappear.
 
 ## The code
 
 | Part | Where |
 |---|---|
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
+| The sizes the engine picks | `engine_backend::scene::level_streaming::plan::sizes`; `WorldSettingsData::keep_picked_sizes` in the editor |
 | Saying why objects stay | `PreparedLevelFile::streaming_report` (`plan/report.rs`), which runs the same analysis as the split and changes nothing |
 | Listing the reasons in the Problems panel | `ui_level_editor`, in `ui/streaming_findings.rs` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
@@ -299,12 +301,12 @@ What the server replicates is outside of streaming on both sides. An object that
 | Sources and readiness, cell events | `engine_backend::scene::level_streaming::sources` and `events`; for scripts `pulsar_game::scripting::streaming_natives` |
 | Which objects go together | `engine_backend::scene::level_streaming::plan::groups` |
 | What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
+| Which bodies wait for ground on disk | `LevelStreaming::hold_bodies`, which reports it through `pulsar_solids`; for physics `physics_plugin::ground` and `holds` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | What play changed, while it is out | `engine_backend::scene::level_streaming::changed`; for saves `pulsar_game::save::track` and `capture` |
 | What scripts hold | `LevelStreaming::ask_what_is_held`, `ScriptRuntime::each_entity_held` |
 | Layers | `engine_backend::scene::level_streaming::layers` |
-| Far stand-ins | `engine_backend::scene::level_streaming::stand_ins`; for meshes `meshes_component::stand_ins` and `helio_pass_impostor::StandIns` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |
 | Declaring a class | `ClassSpec::streams`, `ClassSpec::solid` or `ClassSpec::role`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
@@ -324,4 +326,4 @@ Two other causes of single slow ticks were the indexes that find objects by id a
 - Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
 - Loading a saved game or a zone of a server from the cells of a package ([level files](/docs/engine-dev/scene-data/level-files)): both read the whole level.
 - Letting a changed unit leave in a multiplayer session or a kept world. It stays in the server's world instead, which is how a client that joins late hears what changed.
-- One merged stand-in for a whole cell, which meshes without impostors would need. Shadows from stand-ins.
+- Something simpler that is drawn in place of the objects of a cell that is out.
