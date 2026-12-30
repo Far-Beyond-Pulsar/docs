@@ -201,7 +201,7 @@ To make a menu work with a keyboard or gamepad:
 
 While the list of a combo box is open, up and down move through its options, Enter or the bottom face button picks one, and Escape or the right face button closes the list without a change. **On Back** is not raised then.
 
-A scroll box scrolls by itself to show the button or control that gets the focus. Page Up, Page Down and the right stick work in `UI` mode. They scroll the box that holds the focus, or the first scroll box of the topmost widget when the focus is not in one.
+A scroll box scrolls by itself to show the button or control that gets the focus. From outside the box, the directions lead only to what it shows at that moment. From inside it, they go through all of its content first. Page Up, Page Down and the right stick work in `UI` mode. They scroll the box that holds the focus, or the first scroll box of the topmost widget when the focus is not in one.
 
 A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it.
 
@@ -218,6 +218,7 @@ Gamepads are read by the input plugin. A project without that plugin has keyboar
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
 - A scroll box cannot be scrolled by dragging its content, only by its scrollbar.
 - The mouse wheel also reaches the game when the input mode is `Game`.
+- During Play in the editor's Game tab, the editor keeps Tab and Escape: Tab moves on to the next part of the editor, and Escape releases the game. Your game does not hear them there.
 - The open list of a combo box is drawn above its own widget, but under a widget that is on top of it.
 - The value of a control that is not linked to a parameter is not saved with the level, and it is lost when the object is removed.
 - There is no on-screen keyboard, so a player with only a gamepad cannot type.
