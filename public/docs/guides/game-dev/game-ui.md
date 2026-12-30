@@ -213,6 +213,19 @@ A script can also move the focus. **Set Focus** takes the name of a button or co
 
 Gamepads are read by the input plugin. A project without that plugin has keyboard navigation only.
 
+## Let players change the text size
+
+Some players cannot read small text. Give them two numbers in your options menu, one for the interface and one for subtitles.
+
+| Setting | Range | What it changes |
+|---|---|---|
+| `accessibility.interface_scale` | 0.75 to 1.5 | Every widget on screen, with its text and controls |
+| `accessibility.subtitle_scale` | 0.75 to 2 | The subtitle |
+
+Call **Set Graphics Number** with the name of the setting and the value, where 1 is the normal size. Call **Save Graphics Options** to keep the choice for the next run. **Reset Graphics Options** puts it back. The values that your game starts with are under **Project Settings > Accessibility**.
+
+The change shows in a standalone game. Play in the editor remembers the value but does not apply it. Widgets in the world keep their size. A large interface leaves less room, so check your menus at 1.5.
+
 ## Draw lines and curves
 
 Panels, images and text cover most of a menu, but not an underline that draws itself, a route on a map or a gauge of an unusual shape. For these, the Palette has **Path**: a line that you draw point by point.
