@@ -132,6 +132,8 @@ if let Some(toward) = pulsar_air::sun::toward(world) {
 
 The sun is the first directional light of the level that shines and does not show the disc of a moon. If no such light shines, the first one that is turned off counts. You can therefore turn the sun's light off for the night, and the weather still knows the hour.
 
+The lights plugin's `TimeOfDayComponent` moves that light to its place at an hour (`plugins/vendor/lights/component/src/time_of_day.rs`). A plugin that keeps the level's clock registers a `pulsar_air::clock::ClockRegistration`, as the NPCs plugin does for its day clock, and the component then shows the clock's hour. A write of either one reaches the other. `pulsar_air::clock::hour` and `set_hour` read and write that clock.
+
 ## What is computed
 
 The crate `weather_sim` (`plugins/vendor/sky/weather`) computes the weather. It depends on nothing, and names no engine type. The planet is the surface of a cube blown up to a sphere, with 48 by 48 cells on each of its six faces. On Earth, a cell is about 209 km wide. Each cell has two layers of air with their own wind, and the lower layer holds the vapour and the cloud of each substance.
