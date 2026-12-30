@@ -39,6 +39,7 @@ The sections below take these parts one by one: roles, what replicates, the serv
 | Sockets, encryption, channels and congestion control | `crates/core/pulsar_net` (the editor's sessions use its `secure`, `udp` and `stream` modules) |
 | The game's side: roles, spawning, values, remote calls and zones | `crates/core/pulsar_game/src/net` |
 | Taking a remote movement step for a character | `pulsar_scene_model::piloted` and the character and physics plugins |
+| What a player asks of something else they drive | `pulsar_scene_model::helm` and that thing's plugin, such as the vehicles plugin |
 | The server program | `pulsar_game::server`, built by `pulsar_package` |
 
 ## Roles
@@ -271,7 +272,7 @@ This section covers what an object tells clients about itself besides where it i
 ### What is replicated
 
 - A class variable with "Replicated" set in the variable details of the Blueprint editor, or `@replicated()` on a TypeScript field. "When it changes" (`@onChange("method")`) names an event that runs on clients when a new value arrives. It runs at most once a frame, after all of the frame's values are in place, and does not run on the server.
-- A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, and a light's `enabled`, `intensity` and `color`.
+- A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, a light's `enabled`, `intensity` and `color`, and what a `VehicleComponent` is made of and how its pedals, gear and engine are.
 
 An object replicates when its class has a replicated variable, when it has a `ReplicationComponent`, or when Rust code called `TickLoop::replicate`. The component can also turn replication off, and it says who receives the object: nearby players or everyone. The game state is always replicated to everyone, and a client mirrors it rather than spawning its own.
 
@@ -322,6 +323,22 @@ Input events run only on the player's own machine. If the server published them 
 
 Everything that the server moves carries `pulsar_scene_model::motion::Mirrored` on players' machines, along with the speed at which it appears to move. A character controller with this mark does not fall or walk there. It only takes on its size and reports whether it stands on something, and the character plugin tells the animation how it is moving. `CharacterComponent.crouching` is replicated, so others see a crouch. `PlayerInputComponent` listens to this machine's input devices only on objects owned by the local player and on objects owned by nobody.
 
+### Control of vehicles and other things
+
+A plugin can let a player steer something that is not a character. It puts `pulsar_scene_model::helm::Helm` on the object on both machines. On the player's machine the plugin writes what the player holds down into it, in at most 48 bytes that only the plugin understands. The network sends that 60 times a second, whether it changed or not, and the newest one counts. The server takes it only from the player who owns the object, and the plugin there reads it. In a world on several servers, a gateway passes it on to the zone that has the object.
+
+There is no prediction in this: the server alone decides how the thing moves, and its player sees that as everyone else does.
+
+The vehicles plugin (`vehicles_component::online`) is the example:
+
+| Machine | What it does with a vehicle |
+|---|---|
+| The server | Simulates it. The pedals are those of the player who owns the object, or of the server's scripts and NPCs if nobody does. After 0.25 seconds without a word from its player, the throttle, brake and steering are released. When the player stops owning it, the server applies the brake. |
+| The owner's machine | Sends the pedals, steering, handbrake, clutch and gear, and shows the vehicle. Its wheels and engine follow the player's own pedals at once. |
+| Every other machine | Shows the vehicle. |
+
+To show a vehicle, a player's machine makes its body kinematic, so that only the server's transforms move it. It runs the same tire, suspension and engine simulation under the body without applying any force. Wheels, skid marks, sounds and readouts come out of that, and only the pedals, the gear and whether the engine is on are sent for them.
+
 ### Measurements
 
 The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and four clients playing a Blueprint game over a link with 100 ms of delay each way and 5% packet loss. The players walk and sprint in four directions, jump and crouch.
@@ -342,7 +359,7 @@ The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and fo
 - A character that turns its body on its own (`orient_rotation_to_movement`) turns independently on each machine. It is not corrected, and ends up the same.
 - Where another player is looking is not sent, only how their body is turned.
 - Bodies moved by physics, such as crates, still run in each machine's own physics and are moved back to where the server has them.
-- Rust code and plugins that control something other than a character have `Piloted` available, but there is no example of it.
+- A vehicle is not predicted on its driver's machine. It answers after the way to the server and back, plus the 100 ms that everything is shown in the past.
 
 ## The transport
 
