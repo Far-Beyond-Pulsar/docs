@@ -213,6 +213,23 @@ A script can also move the focus. **Set Focus** takes the name of a button or co
 
 Gamepads are read by the input plugin. A project without that plugin has keyboard navigation only.
 
+## Draw lines and curves
+
+Panels, images and text cover most of a menu, but not an underline that draws itself, a route on a map or a gauge of an unusual shape. For these, the Palette has **Path**: a line that you draw point by point.
+
+1. Drag **Path** from the Palette onto the Designer. It starts as a small wave.
+2. Drag one of its points to move it. The points are the small squares, and they stop at the grid and in line with each other as widgets do.
+3. Double-click the line to add a point. To take one out, hold Alt and click it, or press Delete after clicking it.
+4. Hold Ctrl and drag a point to bend the line there. Two round **control points** appear, and the curve leaves the point towards them. Drag one to change the bend. Hold Alt while you drag it to move it without the other.
+
+In **Details**, under **Style**, you choose the colour, the **Width** and whether the ends are round. **Gradient to** fades the colour into another one along the path. Under **Trim**, **Start** and **End** set which part of the line is drawn, from `0` to `1`. When you [animate](#animate-a-widget) **End** from `0` to `1`, the line draws itself. A line can also mark progress: link **End** to a number parameter.
+
+If you have the shape already, paste it into **Content > Path**. It takes SVG path data, the text in the `d` attribute of an SVG file, which drawing programs export. The drawing keeps the size it was made at. To scale it to the box of the widget instead, set **Size** to **Fit**, or to **Stretch** when it should fill the box exactly.
+
+### Move a widget along a path
+
+Any widget can follow a path, such as a marker on a route. In its **Details**, set **Follow path > Path** to the name that the path has in the Hierarchy. The middle of the widget is then on the line, wherever the layout has the widget, and **Position** says how far along it is, from `0` to `1`. Animate **Position** to make the widget travel, and tick **Turn along** to make it point where the line goes. If the line itself should not be seen, set its **Width** to `0`.
+
 ## Animate a widget
 
 A menu that appears at once feels abrupt. An **animation** changes a widget over time, such as a menu that slides in and fades up. It is made of **keys**: each key says what a property is at one moment, and the engine fills in the movement between keys. A widget can have several animations, and they are saved in its `.widget` file.
@@ -256,6 +273,25 @@ With the same speed all the way, a movement looks mechanical. Select a key and c
 - **Ease in** starts slowly, **Ease out** ends slowly, and **Ease in and out** does both. **Ease out** suits something that arrives, and **Ease in** suits something that leaves.
 - **Draw back, then go** and **Overshoot, then settle** go a little past the key and return.
 - **Hold** keeps the value until the next key. Text, images, choices and check marks always do this.
+
+### Bring in letters and rows one after another
+
+A title is livelier when its letters fly in one by one, and a list is easier to read when its rows arrive in turn. Keys for every letter would be a lot of work, and they would be wrong again after a translation. One track can move all of them instead, each a little later than the one before.
+
+1. Give the text two keys for what should happen to one letter. For letters that rise into place, key **Translation** under **Render transform** with a value below the text at the start, and with `0, 0` a moment later.
+2. Click the name of the track in the Timeline. The bar now has a button that says **As a whole**.
+3. Click it and choose **Letters**, **Words** or **Lines**.
+4. Set **Delay**, the seconds between one letter and the next.
+
+The same button chooses which part goes first: the first, the last, the middle, both ends, or a mixed order that is the same each time. **Share the delay among all** makes **Delay** the time between the first part and the last. The effect then takes as long for a long word as for a short one, which suits text that is translated.
+
+You can do this with the translation, scale, angle, opacity and colour of a text. For a widget that holds others, such as a vertical box, choose **Children**: each widget inside it then goes through the keys in turn.
+
+The animation must be long enough for the last part to finish. If it is not, **Issues** says so, and its button makes the animation longer.
+
+### Count a number up
+
+A score that counts up says more than one that jumps. Tick **Content > Number** on a text and animate the number. It replaces the text, or stands where the text says `{number}`, as in `Score: {number}`. **Decimals** and **Number format** set how it is written, for example `1,234`.
 
 ### Choose how it runs
 
@@ -302,7 +338,7 @@ To turn the built-in loading screen off, open **Project Settings > Game** and tu
 
 ## Known limits
 
-- The built-in loading screen appears after the game has prepared its renderer. Before that, the game shows a message about the renderer.
+- Your own loading screen appears after the game has prepared its renderer. Before that, a packaged game shows the built-in dark picture with a bar, and a game you run from the project shows a message about the renderer.
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
 - A scroll box cannot be scrolled by dragging its content, only by its scrollbar.
 - The mouse wheel also reaches the game when the input mode is `Game`.
@@ -316,5 +352,9 @@ To turn the built-in loading screen off, open **Project Settings > Game** and tu
 - A widget cannot play the animations of a widget that is placed inside it. Animate the parameters of the inner widget instead.
 - When two animations change the same property, the one that started last is seen.
 - **Get** returns the value that was set, not the one an animation shows.
-- Moving, turning, scaling and fading a widget costs little. Animating its size or its text lays the widget out again on every frame.
+- A path is a line. It cannot be filled, and it has no dashes.
+- A key on the shape of a path changes it at once, without a movement in between. The trim, colours and width of a path move as other values do.
+- The Designer does not turn single letters, and it stretches them evenly. The game draws both as they are.
+- A widget follows only a path of the same `.widget` file.
+- Moving, turning, scaling and fading a widget costs little. Animating its size, its text or its number lays the widget out again on every frame.
 - World-space widgets and screen anchoring of the component are not covered here.

@@ -65,7 +65,7 @@ The key `loading_screen` in `Pulsar/project.json` turns the screen off, and with
 
 These limits are known:
 
-- The screen appears only after the render pipeline is built. Until then the renderer shows its own status screen, which names the pipeline's asset, also to players.
+- The screen appears only after the render pipeline is built. Until then the renderer shows its own status screen. In a packaged game it draws the same dark picture with a bar, which counts the build (`SceneRendererOptions::for_players`). Elsewhere it names the pipeline and what is being built. A pipeline that does not build is named in a packaged game too.
 - A headset does not tell the tick of its frames, so a level there can begin before the first picture.
 - A pipeline without the node `Output: Screen Widgets` does not draw the screen. Gameplay waits all the same.
 - The levels that a sublevel display shows are asked for during the wait, but the wait does not include reading their files.

@@ -115,6 +115,8 @@ Lava gives light without a fire. A dark crust covers it and breaks up where it f
 
 You do not need a FluidBodyComponent for a sea or a lake that is a **WaterVolumeComponent**. It takes part by itself when the level plays. A canal that you dig to it fills, a boat makes waves in it, and a bucket can take water from it.
 
+Boats, crates and swimming characters ride the waves of the sea. If they move too much, lower **wave_amplitude** on the WaterVolumeComponent. At 0 the sea is flat.
+
 A cave below the level of the sea is dry unless it is open to the sea. If you dig from the sea into a dry cave, the cave fills through the hole.
 
 The clouds of the sky hold water too. The container methods `fill_from_clouds` and `pour_into_clouds` take water from the clouds over a place and give water back to them. The clouds thin or grow where you do this.
