@@ -31,6 +31,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Hot reload](./hot-reload): change that code while the game runs
 - [Input actions and mappings](./input-actions): connect keys and buttons to your game
 - [Game UI and HUD widgets](./game-ui): show a score or a health bar
+- [World component actions](./world-actions): drive water, decals, portals and wind
 - [Audio](./audio): play sounds that vary
 - [Save games](./save-games): save points and a Continue button
 

@@ -4,7 +4,7 @@ description: "Make objects fall, collide and rest, and give surfaces friction an
 category: "game-dev"
 position: 30
 icon: "Box"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Physics and collisions
@@ -49,7 +49,7 @@ The body needs a shape to touch the floor with. Press **+** again and add **Coll
 
 ![Collider added](/docs/assets/physics/05-collider-added.png)
 
-> **Object scale does not change a collider.** Set the size of the collider in metres to match what you see.
+> **Object scale does not change a box, sphere, capsule, cylinder or cone collider.** Set the size of the collider in metres to match what you see. A convex hull or triangle mesh collider does take the scale of its object.
 
 You cannot judge the size of a collider from the object alone, so the editor draws it. Select an object and its collider appears in the viewport as orange lines. A selected object also shows the capsule of its CharacterControllerComponent, and its joints. A joint shows its two anchors (the points it holds together) and its axis in magenta. A hinge or a slider with limits shows in yellow how far the object can travel.
 
@@ -89,14 +89,16 @@ The table lists the physics components.
 | Component | Use |
 |---|---|
 | RigidBodyComponent | Body Type Dynamic, Kinematic or Static; mass 0 derives mass from the colliders' density; gravity scale, damping, axis locks |
-| ColliderComponent | Box, sphere, capsule, cylinder or cone; centre and rotation; **trigger** (reports overlaps, blocks nothing); layer; physics material |
+| ColliderComponent | Box, sphere, capsule, cylinder, cone, convex hull or triangle mesh; centre and rotation; **trigger** (reports overlaps, blocks nothing); layer; physics material |
 | JointComponent | Fixed, hinge, slider, ball socket or spring |
 | CharacterControllerComponent | A capsule that walks, with step height and slope limit, and pushes dynamic bodies it walks into |
 | ForceFieldComponent | Pushes bodies in a volume |
+
+A **convex hull** is the smallest solid without hollows around a model, and a moving body can use it. A **triangle mesh** follows every face of the model and is meant for ground and walls that do not move under free physics. Both are made from what the object and the objects under it show. To use a simpler model instead, choose a `.mesh` file in **Mesh**.
 
 A **collision layer** is the group that a collider belongs to. You set up collision layers in **Project Settings** under Physics.
 
 ## Known limits
 
-- Mesh colliders (convex hull and triangle mesh) are skipped.
+- The first time a game uses a large mesh file for a collider, physics pauses while it reads the file.
 - Bodies ignore the scale of the object and the transforms of its parents.
