@@ -75,6 +75,7 @@ Most code does not call a provider directly. It calls the free functions in `vir
 ```rust
 engine_fs::virtual_fs::set_provider(provider);   // swap the backend; mounts stay
 engine_fs::virtual_fs::read_file(path) / read_to_string(path) / read_file_prefix(path, n)
+engine_fs::virtual_fs::save_file(path, bytes)     // whole, or as it was: what somebody would miss
 engine_fs::virtual_fs::write_file(path, bytes) / write_file_atomically / create_file / append_file
 engine_fs::virtual_fs::change_files(write, delete)  // many files, each whole or not at all
 engine_fs::virtual_fs::open_read(path)            // Box<dyn Read + Seek>
@@ -85,6 +86,18 @@ engine_fs::virtual_fs::exists(path) / metadata(path) / is_file / is_dir / canoni
 engine_fs::virtual_fs::find_by_extension(root, ext)
 engine_fs::virtual_fs::provider()                 // the active provider, mounts composed
 ```
+
+### Save what somebody would miss with `save_file`
+
+`write_file` empties the file and then fills it. When the program is killed or the disk is full in between, the file is empty or cut, and the old content is gone too. For project settings, a class or an asset that means lost work.
+
+`save_file` writes the new content under a temporary name beside the file, waits until it is on the disk, and then gives it the file's name. At any moment the file holds all of the old content or all of the new. A link stays a link, and on Linux and macOS the file keeps its permissions. A read-only file is not replaced. A remote project and a peer-to-peer session have no such operation, so there `save_file` writes as `write_file` does.
+
+Use `write_file` only for what can be made again, such as a cache, a log or a picture that was just taken. A test, `whole_files_gate.rs` in `engine_fs`, reads the source code of the core, the editor, the subsystems and the Blueprint editor. It fails when a file calls `write_file` and is not in `architecture/plain-writes-allowed.txt`, where each line says why the written file can be lost. That list may only shrink. The other plugins are not checked.
+
+`write_file_atomically` is the same write without the fallback: it returns an error where the provider cannot replace a file in one step.
+
+### Change many files
 
 `change_files` replaces and removes many files with few flushes on a local NTFS disk. Each file is whole or as it was; the set as a whole can be half done. On Windows, anywhere but on such a disk, a removed file can come back after a loss of power.
 
