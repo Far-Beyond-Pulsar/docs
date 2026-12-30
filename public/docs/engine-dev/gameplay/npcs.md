@@ -345,6 +345,8 @@ There are limits. A way over a nav link is not driven, and the agent says that i
 
 Ground that can be dug or built on is walked on as it is right now, both in the editor and while playing. The contract crate `pulsar_solids` has one extra question for this, `SolidSource::footing`: where something could stand, including trees and rocks. The answer is columns (`Footing::Known`), not known yet (`Loading`), or "read it through its components" (`Components`, the default; physics colliders are read that way, so they are not counted twice). `component/src/ground.rs` asks the question, and `npcs_nav::Columns` fills the heightfield before the triangles of the colliders do, so ground, floors and props meet in one tile. Slope is taken from neighboring columns, and a tile's stamp mixes in its columns only where there is such ground, so older `.navmesh` files stay valid.
 
+In a game, a saved tile that is not loaded is not built from the colliders. It is checked when it loads. Only a tile whose ground changed is built while its saved tile is out, and it then stays in memory.
+
 One `NavmeshBuilder` does the building: a scene subsystem running on editor tasks in the editor, and the plugin's tick in a game (`build::play`), because a server has no scene renderer to install subsystems into. A game builds on threads that no frame waits for (`editor_task_queue::pools::spawn_background`), since building on the tick threads made each tick wait for the tiles before it. A game reads colliders once and then follows only the ground, except in a level that streams (below). A packaged level without such ground builds nothing either, unless one of its navmeshes has no saved tiles (a level made by a tool and never saved in the editor), in which case the game builds them as it starts.
 
 In a level that streams, a game also follows the colliders that come in, a few in each tick. Tiles that the game built itself are built again with them. Saved tiles have them already, so they stay as they are, also while the meshes of a collider are still loading. A collider that is made of what its object shows is taken once all of that is loaded (`engine_backend::scene::content`), so nobody walks through half a house. When a collider leaves the world, no tile changes, and a tile that is built while a collider is streamed out lacks it until it returns. A collider that leaves with a [rigid frame](/docs/engine-dev/scene-data/level-streaming#cells-that-move) that has moved on is taken out of its tiles, because it will come back elsewhere.
@@ -354,6 +356,25 @@ The world may have only part of the level: the editor leaves closed regions in t
 Tiles that have been dug are their own job, done before the rest, and the old tile stays until the new one is ready. Agents look again when their way changes, and those that lost their way look first. In the editor, Test Path and the other tools point at the navmesh as well as at colliders (`Navmesh::hit`), so they work on terrain.
 
 In a release build on four cores (`npcs_voxel.rs`), an NPC has another way 84 ms after its way is dug away, the longest frame of navigation and movement is 0.6 to 1.8 ms while digging goes on (0.4 ms otherwise), and 36 tiles of woodland are built in 4.6 s off the frame. Worlds larger than their navmesh box are not supported, although planets can be walked all the way round, as described next.
+
+## Saved tiles come and go by distance
+
+A large level has more navmesh than a game needs at one time. A game that plays a level therefore loads the saved tiles that are near somebody, and drops them when nobody is near any more. This happens in every level, whether or not it uses [level streaming](/docs/engine-dev/scene-data/level-streaming). The editor keeps every tile, because it writes them back. The code is `component/src/saved.rs`.
+
+At the start, the game reads only the header and the tile table of each `.navmesh` file, and it keeps the table. It then reads tiles one by one on a background thread, the nearest first. A source of the file layer that cannot read parts of a file keeps the packed bytes of the whole file in memory instead. SceneDB's `StreamGrid` decides which tiles are in memory. A tile is wanted:
+
+- within the range of a [streaming source](/docs/engine-dev/scene-data/level-streaming#asking-for-a-place), such as the camera or a player. The range is the setting `project.npcs.navmesh_range` (**Navmesh range** in Project Settings > Plugins > NPCs, 256 m by default);
+- within 96 m of every NPC, because an NPC stays in the world when the viewer leaves;
+- around every spawner, as far as its radius and 96 m more;
+- within 32 m of the straight way of each NPC that is going somewhere.
+
+A tile is dropped once it is 1.15 times its range away. Distances ignore height, so a source high in the air keeps the ground under it. A tile that the game built again, for example over a hole, stays in memory and the file never replaces it. A damaged tile is left out with an error in the log, and the other tiles work.
+
+The straight way of an NPC can end at a wall whose door is far to one side. When a way ends short and tiles are still out, the NPC walks as far as it can while more are loaded: first 128 m beside its way, then 512 m, then every tile of the level. It stays `Moving` meanwhile, so a behaviour does not take the short way for no way. It fails only when nothing more can be loaded. The table does not say which tiles connect, so an NPC can walk into a dead end before it finds the door.
+
+The tiles take at most 256 MiB, a limit fixed in the code. When it is reached, the furthest tiles are left out, and the log says so. A way that needs them then fails. The last step above also needs the whole file to fit: it is skipped when eight times the packed size of the file is over the limit. A teleport can wait for the tiles where it goes, because the plugin registers an `AreaReadyRegistration`.
+
+Only walking NPCs make tiles stay along a way. A script or a spot search that asks for a path to a place far from every source and NPC finds no tiles there.
 
 ## Planets
 
@@ -495,7 +516,7 @@ The tree stores no positions; its layout is computed from its structure, so a fi
 
 ### `.navmesh`
 
-The file has a header (`PNAV`, version and body ids), a tile directory and independently compressed tiles, in tile-local 32-bit coordinates with a 64-bit origin. Each tile stores a hash of its input, so opening a level rebuilds only stale tiles, and tiles load with their sublevel. The file is written by the editor and by packaging, and what a game builds again is not saved. It has not yet been checked whether asset preparers are asked about what a level's components need, as opposed to individual assets (see [asset preparation](/docs/engine-dev/rendering/asset-preparation), "Open").
+The file has a header (`PNAV`, version and body ids), a tile directory and independently compressed tiles, in tile-local 32-bit coordinates with a 64-bit origin. Each tile stores a hash of its input, so opening a level rebuilds only stale tiles, and tiles belong to their sublevel. A game loads them [by distance](#saved-tiles-come-and-go-by-distance). The file is written by the editor and by packaging, and what a game builds again is not saved. It has not yet been checked whether asset preparers are asked about what a level's components need, as opposed to individual assets (see [asset preparation](/docs/engine-dev/rendering/asset-preparation), "Open").
 
 ### Packaging
 
