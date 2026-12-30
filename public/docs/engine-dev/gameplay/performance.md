@@ -2,7 +2,7 @@
 title: "Performance of a built game"
 description: "Where a packaged game spends its frame, how to measure it, what was fixed and why, and what is still open."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page collects what was measured in packaged games in November and December 2026, what was changed because of it and what remains open. The figures come from one machine (an RTX 4090 with a 165 Hz or 144 Hz display) and the game has changed since, so measure again before relying on a number. Input latency and the raw input thread are described in [Gameplay](/docs/engine-dev/gameplay/gameplay), "Input latency"; how to use the profiler is in [Profiler](/docs/engine-dev/editor/profiler) and [MCP server](/docs/engine-dev/building/mcp).
@@ -14,7 +14,7 @@ A short guide to reading the numbers: at 60 frames per second a frame may take 1
 ## How to measure
 
 - Profiler MCP tools: `profile_start`, `profile_gpu`, `profile_top_scopes`, `profile_threads`, `profile_frame_times`, `profile_latency`, `profile_query_sql`.
-- `PULSAR_FRAME_STATS=<seconds>` (`pulsar_game::frame_stats`) prints the frame rate, a whole frame and each CPU stage of it (mean and worst), the render graph's CPU and GPU pass times and, every fifth report, wgpu's allocations by name. A second line, `TICK_STATS`, gives the same for the simulation's tick: a tick can stall while the frames stay on time.
+- `PULSAR_FRAME_STATS=<seconds>` (`pulsar_game::frame_stats`) prints the frame rate, a whole frame and each CPU stage of it (mean and worst), the render graph's CPU and GPU pass times and, every fifth report, wgpu's allocations by name. A second line, `TICK_STATS`, gives the same for the simulation's tick: a tick can stall while the frames stay on time. Each report is followed by `PASS_STATS` lines, what the render passes say of themselves.
 - `HELIO_FINISH_BREAKDOWN=1` splits the cost of `CommandEncoder::finish` by pass.
 - `RUST_LOG=pulsar_game::latency=debug` shows the input latency probe.
 - The profiler's `uncap_frame_rate` does nothing to a game; set `window.present_mode` to `immediate` to turn vsync off.
@@ -95,8 +95,6 @@ Physics runs on its own registered thread at a fixed 1/60 s. A stall where walki
 
 ## Open problems
 
-- A `RowJoin` (`helio-scene-join`) reruns and moves its output's content generation whenever any input buffer changes, including any transform, so passes that key work on it (light culling, the lights' records, the virtual-geometry BVH) redo work every frame while anything moves. A fix belongs in the join or SceneDB and changes the contract for every consumer.
 - `encoder.finish` costs about 2.2 ms per frame on worker threads, spread over many small passes (about 30 µs each). Fewer, fuller passes are the lever.
-- The hierarchical depth build copies the depth twice; a single-pass downsampler reading depth directly would remove the copies.
 - The texture detail budget does not shrink textures that were bound before the total crossed it.
 - Keys and mouse buttons still wait for the event loop (a mean of 3.7 ms) and the tick.

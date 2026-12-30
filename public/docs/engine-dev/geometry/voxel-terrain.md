@@ -2,7 +2,7 @@
 title: "Voxel terrain"
 description: "Worlds made of small blocks that can be dug anywhere: how to add one, how edits are saved, how scripts and physics use it, how it is drawn and what its limits are."
 order: 41
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A **voxel** is a small cube of material, and voxel terrain is ground made of voxels. Every part of it can be dug, built on and painted, both in the editor and while the game runs. A world can be a flat plane, an endless plane or a whole planet the size of the Earth, with voxels between 0.1 m and 1 m wide. This page explains how to add such a world, how it fits into the engine and where its limits are. The code is in the plugin `pulsar.voxel`.
@@ -15,7 +15,7 @@ The first menu of the level toolbar has two tool modes for voxels. **Terrain** c
 
 1. Choose **Terrain** and click one of the eight ready-made worlds. The editor adds the ground with its sky, sun, haze, plants, wind and look, and moves the camera over it. One undo takes all of it back.
 2. If the panel shows **Add Ground Textures**, click it to download the textures of the ready-made worlds. Until then the ground has plain colours.
-3. To put a second planet in the sky of the first, use **Add a Planet**. It has its own ground, gravity and air. **Add Asteroids** adds a field of 500 rocks that can be dug.
+3. To put a second planet in the sky of the first, use **Add a Planet**. It has its own ground, gravity and air. **Add Asteroids** adds a field of 500 rocks that can be dug. Its rocks are made of blocks. To round them, select the field and set **Blocks or smooth** to `Smooth`.
 
 The ready-made Earth has an ocean, if the project has the plugin for water. An Earth that you add as a second planet has only its ground, gravity and air.
 
@@ -38,14 +38,32 @@ A level has one sky, sun and wind. A new world from step 1 therefore replaces th
 | Features | What grows and lies on the ground, such as trees, bushes, boulders and arches |
 | Environment | The planet's gravity and how far it reaches, and its air |
 | Materials | The terrain's own materials, the shapes of its blocks and how strong the colours vary |
+| Dunes | How fast storms move the dunes, and how far they have come |
 | Editing | Whether the ground can be dug |
 | Falling | Whether loose pieces fall, how large they may be and how long they stay |
 
-The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same edits. Smooth ground is drawn and walked on as a rounded surface.
+The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same edits. Smooth ground is drawn and walked on as a rounded surface. A piece that breaks off smooth ground is smooth too.
 
 ### The layers of the ground
 
-The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters and rivers. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
+The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters, rivers and dunes. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
+
+### Dunes
+
+The **Dunes** layer heaps sand or snow into **dunes**: hills with a long gentle side that faces the wind and a steep side behind a sharp crest. They are part of the ground, so they can be climbed, dug and seen from far away. They lie on gentle and dry ground, in regions whose size and share of the land you set. The layer also sets how high they are, how far apart they stand and which way the wind blows over them. The ready-made desert, ice and Earth worlds have dunes. A world that was made before this layer existed keeps its own list of layers, so add the layer to it if you want dunes there.
+
+While the game runs, wind moves the dunes. The wind comes from the weather at the player, or from the wind of the level. The table shows what it does.
+
+| Wind and ground | What happens |
+|---|---|
+| Less than 6 m/s | Nothing moves |
+| 20 m/s, a storm | The dunes move by **Dune speed**, 2 metres a minute unless you change it |
+| Stronger still | They move much faster |
+| Across the dunes | Nothing moves |
+| Against the dunes | They move back |
+| Wet sand | It stays where it is until it has dried |
+
+The dunes move only where a player is among them. The level keeps how far they have come, and in a multiplayer game the server moves them for everyone. In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game#how-zones-work) they stand still, because each server has its own wind. To lay them somewhere else by hand, change **Dunes moved**. Set **Dune speed** to 0 to keep them still.
 
 ### What grows on the ground
 
@@ -106,6 +124,8 @@ The plugin's page [Voxel worlds in a level](https://github.com/Far-Beyond-Pulsar
 
 Only the server digs. All players see its edits, including those who join later. On a player's machine the methods that change the ground return an error. To let players dig, give their character an event that runs on the server and dig there. The server must check what the player sent: how far away the place is, how large the hole is and how long ago the last one was.
 
+In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game#how-zones-work), each zone's server digs at once and tells the others. All servers and players put the edits in the same order, so they all have the same ground. A zone's server sends block events only for the edits it made itself, so that a drop given in such an event is given once. The exception is two servers that dig the same blocks at the same moment, before either has heard of the other: both then send an event for those blocks.
+
 ## What other systems see
 
 The plugin tells the rest of the engine about its ground through shared contracts, so no other system knows what a voxel is.
@@ -154,7 +174,7 @@ The table leaves out four that only fine-tune shade and sun shadows.
 | Voxel Memory | `memory_mb` | 2 GiB | The most video memory for chunks |
 | Sky Occlusion Quality | `sky_rays` | 4 | Rays for the shade under overhangs, cast where GI does not already give it |
 
-If a view needs more chunks than the memory holds, all cells become a little larger. Nothing goes missing. A change of **Voxel Memory** makes the worlds again and keeps their edits.
+If a view needs more chunks than the memory holds, all cells become a little larger. Nothing goes missing. A change of **Voxel Memory** makes the worlds again and keeps their edits. If even the coarsest chunks of all worlds together need more than the memory holds, nothing gets finer, also near the camera. The log then has a warning with both numbers. Raise **Voxel Memory** or use fewer worlds.
 
 ## Find out what it is doing
 
@@ -182,11 +202,14 @@ The design is written down beside the code. Start with [the renderer's README](h
 ## Known limits
 
 - The first start after an install, an engine update or a driver update can take up to a couple of minutes, because the shaders of the generator have to be compiled. The ground appears when they are ready. Later starts take some seconds.
-- A player's own dig shows only after the server has answered. In a game that is split into [zones](/docs/engine-dev/multiplayer/multiplayer-game), edits are not sent to the players.
+- A player's own dig shows only after the server has answered. In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game), digging in asteroid fields is not shared between the servers and is not sent to the players.
+- In a world split into zones, block shapes are not shared between the servers. Two servers can give the same number to different shapes. A falling piece can also jump back to its start when another server found it earlier.
 - After a dig wider than 512 cells, the terrain does not look for loose pieces.
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
 - A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
 - A wood in the distance shows its grown trees only, so it has slightly more leaves up close, where the young trees are drawn too.
-- Smooth worlds have no block shapes, and asteroids are always made of blocks.
+- All dunes of a world move together and lie across one wind direction. Objects and plants that you placed on a dune stay where they are when it moves on, and a hole that was dug stays a hole.
+- Smooth worlds have no block shapes, such as slabs and stairs.
+- The first time something comes near a very large asteroid, physics has to prepare its surface. For a smooth one that is 256 voxels across, this can take a few tenths of a second. Smaller asteroids take much less, because the cost follows the area of the surface.
 - A level has one sun direction, so the sun is overhead at only one place of a planet.
 - The Forward pipeline does not draw voxel terrain.

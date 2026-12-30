@@ -2,7 +2,7 @@
 title: "Animation"
 description: "This page explains how animation assets are stored and checked, how they run, and how the animation editors work."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page describes the engine's skeletal animation system. It explains how animation assets are stored, linked and checked; how they run (compiled graphs, state machines, Montages, inverse kinematics, retargeting and Pose Search); how notifies, events, root motion and physics ownership behave; and what the animation editors offer. Read it before you work on anything that poses a character.
@@ -54,7 +54,7 @@ All files are JSON, except `.skmesh`, which is binary (the magic bytes `PSKM`, a
 | File | Kind (`AssetKind::KIND`) | Rust type | Version |
 |---|---|---|---|
 | `.skeleton` | `skeleton` | `assets::SkeletonAsset` | 1 |
-| `.skmesh` | `skmesh` | `skmesh::SkeletalMeshAsset` | 1 |
+| `.skmesh` | `skmesh` | `skmesh::SkeletalMeshAsset` | 1, or 2 with morph targets |
 | `.animseq` | `animseq` | `assets::AnimSeqAsset` | 1 to 6, written lazily |
 | `.blendspace` | `blendspace` | `blend_space::BlendSpaceAsset` | 2 |
 | `.montage` | `anim_montage` | `montage::AnimationMontageAsset` | 2 |
@@ -113,6 +113,24 @@ A **model without a skin** (a door or a landing gear, made of plain nodes with k
 `BoneTrack::sample` and `runtime::clip::CompiledClip` use the same cubic math. Linear quaternion keys use shortest-arc slerp, and legacy Euler keys keep their existing interpolation. An invalid or zero cubic quaternion holds the rotation from the start of the interval. Exact keys bypass interpolation, and sampling creates no heap objects for each bone. Parsing and saving refuse non-finite key data, and a save that is refused leaves the previous file intact.
 
 The Sequence timeline already shows compact tangent guides. Inserting a key splits a cubic using its value and derivative, editing a pose keeps the derivatives and keeps quaternion values in step with the Euler controls, and moving keys keeps derivatives in per-second units. A full component curve inspector with draggable tangents is not yet built; the dope sheet is not a curve editor. Regression coverage includes a small glTF fixture with an embedded buffer (`asset_import/tests/fixtures/cubic_spline.gltf`), checked against reference values computed independently in `f64` with de Casteljau's algorithm, through import, save and reopen, pose and skinning.
+
+### Morph targets
+
+A **morph target** (also called a blend shape or shape key) is a second shape of a mesh, stored as how far each vertex moves from the first one. Its **weight** says how much of it shows: 0 is the mesh as modelled, 1 is the whole shape. Faces are the usual reason to have them, because a smile is hard to make with bones.
+
+The mesh asset names its targets once (`SkeletalMeshAsset::morph_targets`), and every level of detail lists, for each target, only the vertices that it moves (`MeshLod::morphs`, a list of `morph::MorphDelta`). A file with targets is written as version 2, which an older editor refuses instead of dropping the face. A file without them stays at version 1.
+
+**An animation curve with the name of a morph target is its weight.** There is no second kind of track. Curves already blend, layer, retarget and bake with the pose, so a face does all of that too. A target that no curve names is at 0, which is also what blending assumes for a curve that one side lacks.
+
+The importer reads morph targets from glTF and FBX (in `helio_asset_compat`'s `rig_morphs.rs`):
+
+- Meshes of one skin that have a target of the same name, such as a head and its lashes, share that target.
+- Displacements under 0.01 mm are left out, because exporters write noise for every vertex. When the source has no normals for a target, the importer works them out from the moved triangles.
+- The animated weights of a clip become float curves of its `.animseq`. Keys that lie on a straight line between their neighbours are left out, and a cubic curve is read 30 times a second.
+- A mesh without a skin becomes a skeletal mesh when a clip animates its weights and the import option "Node animations" is on.
+- The simplifier that makes the lower levels of detail counts how far the targets move a vertex, so that lips that part do not collapse into one surface.
+
+`SkeletalMeshComponent::set_morph_target` holds a weight from code, and wins over the curve until it is set to `None`. Scripts have the same through **Hold Morph Target**, **Release Morph Target** and **Morph Target Weight**. A held weight belongs to the running object and is not saved.
 
 ### Notify payload schemas and states
 
@@ -262,6 +280,8 @@ Parameters and Montage commands written by scripts or Blueprints therefore take 
 Animation drives the skeleton. A physics rig owns only the bones that its dynamic bodies drive (`apply_physics_bones`), and the animation keeps running (see "Physics authority" below). Taking ownership of the whole pose with `apply_physics_pose` never stops the animation clock. The animation keeps advancing and the drawn pose blends toward the physics pose by `set_physics_blend_weight` (1 by default; `physics_blend_weight()` reads it). `clear_physics_pose` returns ownership, and the animation is already where it should be.
 
 The skinned mesh component (`meshes_component::SkeletalMeshComponent`) is the only writer of its bone palette (`bone_palette`, set through `set_palette`, with the previous one kept in `previous_palette`). It is written under the scene write lock and never directly on the GPU: the skin cache uploads all the palettes of a frame's poses in one write. The skin cache (`meshes_component::skin_cache`) blends the two palettes into the instance's posed vertices once a frame, and only when the palette changed and the instance is in view, traced, or casting into a live shadow face. The shadow cull answers the last question, with `SKIN_SHADOW_REACH`, and the answer is read back a few frames late. When the cache is full, it keeps what is in view and lets shadow-only casters draw their rest pose. Previous positions for motion vectors come from the previous palette and never from reading the cache. A pose that has stopped only marks its row as settled. Every drawer and the ray-traced scene read this cache.
+
+Morph targets are added in the same pass, before the bones move the vertex (`skin_cache.wgsl`). The previous position uses the previous weights, so a face that moves on a still head has motion vectors, and its shadow and its ray-traced surface follow without any code of their own. The pool `skeletal_morphs` holds, for each vertex, the targets that move it. Each vertex therefore adds up its own targets and the result does not depend on the order of the work, which scattering each target into a shared buffer with atomics would not give. An instance whose weights are all 0 skips the lookup.
 
 ### Crowds
 
@@ -423,12 +443,18 @@ The other case is the file index changing under a link. `engine_fs::asset_link_g
 
 The mesh holds whatever it showed when a rig first drove it: the skeleton's rest pose, or the last pose of a removed animator, from which the new ragdoll starts. Removing the rig shows it again. As with an animated ragdoll, a physics component in the level starts the simulation. A rig's matrices carry no scale, so under an animator too, a driven bone keeps the pose's scale (`runtime::pose::keep_scale`).
 
+`RagdollComponent` (the physics plugin, `components/ragdoll.rs`) says when the rigs of an object are simulated. Turned off, a rig has no bodies. The rig first notes where each driven bone lay, then blends those bones back to the pose source over `get_up_seconds` and releases them. The blend is made in the physics plugin, between the pose that `SkeletalPoseAccess::pose` returns and the lying pose, so it works for animators and for meshes without one. Turned on, the bodies start from the shown pose with the speed that the last two poses give. A rig's bone colliders carry their object in `user_data` (`space::bone_of`), and `space::Hooks` keeps them from touching that object's other colliders.
+
 ### Bounds that follow the pose
 
-`SkeletalMeshComponent::bounds_local` is a sphere around the posed mesh, not the stored one. The loader finds, once per mesh, a sphere around the vertices that each joint influences (`skeletal_mesh_component/bounds.rs`). A skinned vertex is a weighted average of its joints' matrices applied to it, so those spheres carried by the palette contain every vertex, and the sphere around them all is the bound. It is computed only when the palette changes, at a cost proportional to the number of joints. Every consumer reads this one field: the object rows used by camera, occlusion and shadow culling, the skin cache, the ray-traced scene (`RayScene::rebound`), and picking and focusing, where a ray that reaches the bounds is tested against the posed triangles.
+`SkeletalMeshComponent::bounds_local` is a sphere around the posed mesh, not the stored one. The loader finds, once per mesh, a sphere around the vertices that each joint influences (`skeletal_mesh_component/bounds.rs`). A skinned vertex is a weighted average of its joints' matrices applied to it, so those spheres carried by the palette contain every vertex, and the sphere around them all is the bound. Each sphere grows by the most that the morph targets at work move one of its vertices. The bound is computed only when the palette or a weight changes, at a cost proportional to the number of joints. Every consumer reads this one field: the object rows used by camera, occlusion and shadow culling, the skin cache, the ray-traced scene (`RayScene::rebound`), and picking and focusing, where a ray that reaches the bounds is tested against the posed triangles.
 
 ## Limits
 
+- A mesh with morph targets is drawn as an ordinary mesh with levels of detail, and never as virtual geometry.
+- The default weights that a source file gives its morph targets are not kept. The import logs a warning when it has any that are not 0.
+- An FBX in-between shape is not kept: only the last shape of its channel is. Morph targets are not read from USD.
+- Characters that share a pose in a crowd are told apart by their clips and by the weights held on them, but not by a curve that only a **Modify Curve** node sets.
 - Notify state ticks happen once per update, not once per `tick_interval` sub-step inside an update, so a large step gives one tick with the whole `delta`.
 - In a looping Montage segment, a notify state that covers the whole trimmed range keeps running across each loop seam as one activation (ticks continue), while states that do not span the seam begin and end each cycle as authored. A segment can opt out (`restart_states_on_loop`, the inspector toggle *Notify states on loop*) to end and begin every state each cycle. An instant notify exactly at the cycle start is still not fired again at the restart.
 - Root motion between processes is not connected (see "Networked root motion").
@@ -469,7 +495,7 @@ All ten animation editors are in `plugins/vendor/skm_editor/editor/src/` and are
 - **Retargeter** (`.animretarget`, `.ikretarget`): source and target side by side or overlaid, one row per limb or bone, pose matching, and baking a clip for the target.
 - **Pose Database** (`.posedb`): you ask a question (a clip, a moment and a wanted speed) and see the best matches, what each costs channel by channel, and the cost of every pose over time.
 - **Skeleton** (`.skeleton`): bones, sockets and masks.
-- **Skeletal Mesh** (`.skmesh`): materials, statistics, the skin that a bone holds, detail levels and the colliders of its physics rig.
+- **Skeletal Mesh** (`.skmesh`): materials, statistics, the skin that a bone holds, detail levels and the colliders of its physics rig. A mesh with morph targets has a slider for each, to try it on its own or on top of a clip. Nothing of that is saved.
 - **Component details** (in the level editor and Blueprint component details, shared and not Blueprint code): `SkeletalMeshComponent` exposes `mesh`, and `AnimationComponent` exposes `animation_graph`, `playing`, `playback_rate`, `root_motion_mode`, `root_motion_rotation` and `root_motion_vertical` with `#[property]`. `ui_common::asset_ref_editor` registers the pickers for `Option<AssetRef<SkeletalMesh>>` and `Option<AssetRef<AnimationGraph>>`. The mesh row also shows the skeleton resolved from the mesh header, read-only, because the mesh is the only authority for it. The JSON codecs for the optional references are registered in `pulsar_reflection::asset_refs`.
 
 ### Previews use the real runtime

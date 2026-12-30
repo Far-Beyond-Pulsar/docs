@@ -2,7 +2,7 @@
 title: "Crate layout"
 description: "This page is a map of the engine's crates and plugins, the layering rules between them, and how submodule versions are pinned."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Pulsar is written in Rust and is split into many *crates*, which are Rust's unit of compilation and packaging. This page explains how those crates are organised, which of them may depend on which, and what each one does. Use it as a map when you need to find where something lives, or decide where new code belongs.
@@ -72,6 +72,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `pulsar_findings` | What the [Problems panel](/docs/engine-dev/foundations/problems) lists besides code errors |
 | `pulsar_mcp` | The [MCP server](/docs/engine-dev/building/mcp): the registration of tools and the transport |
 | `pulsar_error` | The shared error type |
+| `pulsar_crash` | Catching a native crash and naming the code it happened in, without a memory dump (see [crash reports](/docs/engine-dev/building/crash-reports)) |
 | `pulsar_secrets` | A user's secrets, kept in the operating system's own store |
 | `pulsar_dialog_embed` | The dialog helper program that the engine carries inside itself |
 | `pulsar_settings` | The [settings](/docs/engine-dev/foundations/settings) store, wrapping `pulsar-config` |
@@ -91,6 +92,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `asset_preparation` | Making what an asset needs before it can be used, such as impostors (see [Preparing assets](/docs/engine-dev/rendering/asset-preparation)) |
 | `level_files` | A level as one file or as one file for each object (see [level files](/docs/engine-dev/scene-data/level-files)) |
 | `pulsar_content` | The content of a packaged game: pak files, the provider that serves them and the project settings that a game reads |
+| `pulsar_localization` | A game's translation files, its language, and the fonts of its languages (see [Translated games](/docs/engine-dev/gameplay/localization)) |
 | `pulsar_project` | Every file that the engine generates in a game project (see [Building a game](/docs/engine-dev/building/game-build)) |
 | `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
@@ -131,6 +133,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_gravity` | Which way is down, and how strongly things are pulled |
 | `pulsar_liquids` | Whether a point is in a liquid, how deep, and how the liquid flows there |
 | `pulsar_air` | The level's wind, and how much water its clouds hold, take, give and rain |
+| `pulsar_treads` | What comes down on the ground, such as feet and wheels, and how deep it sinks into soft ground |
 | `pulsar_timeline` | Clips on a timeline: plugins play, scrub and bake their assets at the time a sequence says |
 | `pulsar_movie` | Offline movie rendering without the renderer: the job, the driver a plugin registers, the image files and the progress lines |
 
@@ -168,6 +171,10 @@ The audio plugin's driver (`audio`) plays `.wav`, `.ogg`, `.mp3` and `.flac` fil
 
 A level has one wind and one set of clouds, and several plugins need them. The plugin that owns the wind registers a `WindRegistration`, and the one that owns the clouds registers a `CloudsRegistration`. In the shipped set these are foliage and sky. The sun is in the same crate: the lights plugin registers a `SunRegistration`, and whatever follows the hour of the day calls `sun::toward`. Whatever the wind moves calls `wind`, or `wind_at` for the wind at a place with its [gusts](/docs/engine-dev/rendering/wind), and whatever takes water from the clouds or gives them some calls `clouds::take` or `clouds::give`, which return what really moved. See [fluids](/docs/engine-dev/gameplay/fluids).
 
+#### `pulsar_treads`
+
+A **tread** is one thing that presses the ground: a foot, a wheel or a body, with its place, its size and its load. Whoever moves something over the ground calls `press`, and whoever wants to know of it reads the treads of the step with `of`. In the shipped set the character controller, the footsteps of characters without one, and the vehicles press, and footstep sounds, grass and [loose ground](/docs/engine-dev/gameplay/loose-ground) read. The module `soft` is the other direction: a plugin whose ground gives way registers it with a `SoftGroundRegistration`, and `SoftGrounds::at` tells characters and wheels how deep they sink there and how much grip they have.
+
 ### Game runtime
 
 | Crate | What it does |
@@ -181,7 +188,7 @@ A level has one wind and one set of clouds, and several plugins need them. The p
 | `live_edit_link` | The messages between `tools/live_edit` and the editor it started |
 | `pulsar_platforms` | The contract for build target platforms |
 
-`pulsar_game` contains the tick loop, scripting, native script actors on the component lifecycle (`lifecycle::NativeActor`, `register_native_actor`), possession (plugins join through `game_hooks::GameSessionRegistration`), cameras and view targets, the network session (`net`), a dedicated server (`server`) and a single world spread over several servers (`zones`; see "One world on several servers" on the [multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game)).
+`pulsar_game` contains the tick loop, scripting, native script actors on the component lifecycle (`lifecycle::NativeActor`, `register_native_actor`; `placed_actors` starts the ones a level places), possession (plugins join through `game_hooks::GameSessionRegistration`), cameras and view targets, the network session (`net`), a dedicated server (`server`) and a single world spread over several servers (`zones`; see "One world on several servers" on the [multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game)).
 
 `pulsar_world_store` defines the trait `Store` (keys and values, batches written as a whole, a single writer), with a SQLite implementation and, under the feature `postgres`, a Postgres one. It knows nothing about the engine; the meaning of the values belongs to `pulsar_game::save` (see "A server that keeps its world" on the [save games page](/docs/engine-dev/gameplay/save-games)).
 
@@ -227,8 +234,9 @@ The routing goes through the `LanguageServerSpec` of the `Language` that owns th
 | `pulsar_auth` | Authentication |
 | `friends_engine` | The backend for multiplayer friends |
 | `pulsar-multiplayer-core` | The multiplayer protocol and state |
-| `pulsar-relay` | The client for the relay server |
+| `pulsar-relay` | The relay server for editing sessions |
 | `pulsar_studio_client` | The connection to the studio relay for sessions of several users |
+| `pulsar_sessions` | [Session services](/docs/engine-dev/multiplayer/multiplayer-game#session-services): the contract through which a plugin brings a game's players together |
 | `pulsar_net` | Networking that the editor's sessions and games share: encryption, TCP, and the UDP transport of a game |
 | `pulsar_state_sync` | Replication of what changes in every tick: compact values, differences, interpolation and prediction |
 | `pulsar_vr` | The rules of virtual reality: poses, hands, panels, the hand dock, pointers, a game's gamepad and seat |
@@ -256,6 +264,7 @@ A project can hold raw source files next to the native assets built from them. T
 - **`importer`** performs the conversion for each format, chosen by file extension.
 - **`options`** describes, as plain data, what a format's importer lets the user set (`ImportField`: group, label, help, kind and default). `ImportField::check` is the only place where a value is checked and brought into its stored form, and both the import window and the MCP tools use it. An importer lists only options that it actually acts on.
 - **`presets`** keeps settings for each format in `.pulsar/import_presets.json`: named presets, the settings of the last import, and those that new files receive without asking. `ImportPresets::split_automatic` decides what is imported without asking, which is always a linked import and never overwrites an existing asset.
+- **`model_class`** writes the class of a model whose source has lamps ([below](#models-with-lamps)).
 - **`service`** runs every conversion as an `editor_task_queue` task. `submit` takes an `ImportRequest` and tells its caller how each source ended (`ImportOutcome`: the files written, a failure, or cancellation).
 
 There are two import modes. With `ImportMode::Link`, the source stays in place and receives a record, so that later edits are detected and the source is imported again with the same options. With `ImportMode::ConvertInPlace`, the native asset replaces the source, which is moved to `.pulsar/trash/<timestamp>/`, and no record is kept.
@@ -271,6 +280,31 @@ The current limits are that presets are not shared in an editing session, the MC
 ### Default materials on meshes
 
 A native `.mesh` has one `MeshMaterialSlot` for each material slot (`helio_component::mesh_cache`). The slot's `material_asset` is its default material, chosen in the mesh viewer with `mesh_cache::set_default_materials`. A reimport keeps it, matching slots first by the source material index and then by name. A slot on a placed `StaticMeshComponent` inherits the default unless it assigns its own material (`StaticMeshMaterialSlot::effective_material_asset`). The component resolves this before anything reaches Helio, so Helio's passes only ever see the effective material, never whether it was a default or an assignment.
+
+### Models with lamps
+
+A `.mesh` cannot hold a lamp. When an import companion makes components of the source's lamps, the import therefore also writes a **class** beside the mesh, `<model>.class`, whose prefab holds the components that show the model and one component for each lamp. Placing the class places them all. A source without lamps gives no class.
+
+You can edit the class like any other, so importing the source again must not undo your work. The class keeps what the last import gave it in the `imported` section of its `class.json`. `asset_import::model_class` compares that with the prefab to find your changes, and then applies these rules:
+
+| Since the last import | The next import |
+|---|---|
+| The source changed a value that you did not | Takes the source's value |
+| You changed a value, moved a lamp or turned it | Keeps your value |
+| You removed a lamp | Leaves it out |
+| The source has another lamp | Adds it |
+| The source lost a lamp | Removes it, unless you changed it |
+
+A lamp is recognised by the names of the nodes above it and its own. It keeps its component slot, so what a placed instance overrides stays with the right lamp. The class is found again by its ID when you move or rename it, and placed instances are rebuilt when it changes.
+
+The class has these limits:
+
+- Renaming a lamp's node in the source makes it another lamp.
+- An FBX file states no physical unit. The reader divides its intensity by 100 and the lights plugin takes the result as candela, so you may have to adjust the strength.
+- A source that contains lamps and no mesh fails to import, as it did before.
+- The class of a source that is kept as a list of mesh instances holds the lamps alone, because no level can place that list.
+- A source that was linked before the lights plugin offered this gets its lamps when you import it again from the import window. A re-import runs only the companions in its record.
+- Moving a single lamp within one placed instance is not saved with the level. Move it in the class instead.
 
 ### Rigged models
 
@@ -433,13 +467,14 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | [`post`](https://github.com/Far-Beyond-Pulsar/Plugin_Post) | `pulsar.post` | Post-processing volumes and camera baselines |
 | [`lens`](https://github.com/Far-Beyond-Pulsar/Plugin_Lens) | `pulsar.lens` | The camera lens and lens flare (see [lens](/docs/engine-dev/rendering/lens)) |
 | [`foliage`](https://github.com/Far-Beyond-Pulsar/Plugin_Foliage) | `pulsar.foliage` | Foliage and the level's wind |
+| [`loose_ground`](https://github.com/Far-Beyond-Pulsar/Plugin_LooseGround) | `pulsar.loose_ground` | Snow, mud and sand that keep footprints and tracks ([Loose ground](/docs/engine-dev/gameplay/loose-ground)) |
 | [`voxel`](https://github.com/Far-Beyond-Pulsar/Plugin_Voxel) | `pulsar.voxel` | Destructible voxel worlds ([Voxel terrain](/docs/engine-dev/geometry/voxel-terrain), and its `docs/voxel-system.md`) |
 | [`decals`](https://github.com/Far-Beyond-Pulsar/Plugin_Decals) | `pulsar.decals` | Projected decals |
 | [`particles`](https://github.com/Far-Beyond-Pulsar/Plugin_Particles) | `pulsar.particles` | GPU particles (Corona): effect files (`.particles`), their editor and the emitter component |
 | [`portals`](https://github.com/Far-Beyond-Pulsar/Plugin_Portals) | `pulsar.portals` | Portals, their pairing, projection and drawing |
 | [`cables`](https://github.com/Far-Beyond-Pulsar/Plugin_Cables) | `pulsar.cables` | Cables and their connectors |
 | [`neural_fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_NeuralFluids) | `pulsar.neural_fluids` | Volumes of smoke and other fluids that are solved on the GPU |
-| [`splines`](https://github.com/Far-Beyond-Pulsar/Plugin_Splines) | `pulsar.splines` | Authored curves and their editor lines |
+| [`splines`](https://github.com/Far-Beyond-Pulsar/Plugin_Splines) | `pulsar.splines` | Authored curves, objects that follow them and their editor lines |
 | [`sequencer`](https://github.com/Far-Beyond-Pulsar/Plugin_Sequencer) | `pulsar.sequencer` | Timelines that animate component properties, call component methods and cut between cameras, with their editor |
 | `geometry` (no repository of its own yet) | `pulsar.geometry` | Level geometry: rooms, walls, stairs and openings built in the level editor |
 | [`view_icons`](https://github.com/Far-Beyond-Pulsar/Plugin_ViewIcons) | `pulsar.view_icons` | The editor viewport's icons, drawn for any plugin that registers an image |
@@ -462,6 +497,7 @@ The fluids simulation (`fluids_sim`) uses no engine types and works on whatever 
 | [`mocap`](https://github.com/Far-Beyond-Pulsar/Plugin_Mocap) | `pulsar.mocap` | [Motion capture](/docs/engine-dev/gameplay/mocap): camera and sensor sources, body tracking, multi-camera calibration, the fused scene and the `.mocap` take editor |
 | [`sprites`](https://github.com/Far-Beyond-Pulsar/Plugin_Sprites) | `pulsar.sprites` | 2D sprites drawn over the scene |
 | [`light2d`](https://github.com/Far-Beyond-Pulsar/Plugin_Light2D) | `pulsar.light2d` | 2D light and occluder components, their rows, and the radiance cascades pass (`feature/radiance-cascades-2d`, which moved there from the sprites plugin) |
+| `join_codes` (in this repository, not yet a submodule) | `pulsar.join_codes` | A session service that lets players [join a game by a code](/docs/engine-dev/multiplayer/multiplayer-game#joining-by-a-code), and the relay server for it |
 | `sprite_editor` (in this repository, not yet a submodule) | `pulsar.sprite_editor` | The `.sprite` file type, the pixel and sprite editor and `SpriteAnimatorComponent` (see [sprite editor](/docs/engine-dev/gameplay/sprite-editor)) |
 
 The physics plugin also contains the components of the first component model (`legacy`), the interface others use (`api`, `physics_api`: the simulated scene, collider shapes, and driving of bodies and character controllers) and the `.physasset` schema. In the sprites plugin, `api` (`sprites_api`) defines the picture a sprite shows, for plugins that play one. In the character plugin, `api` (`character_api`) is how other code makes a character walk, and the component includes its movement system.

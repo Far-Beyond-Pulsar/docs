@@ -2,7 +2,7 @@
 title: "Settings"
 description: "This page explains how settings are declared, stored, shown in the settings windows and read by code, and lists the engine's texture and plant settings."
 order: 8
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A setting is a value that a person can change to alter how the editor or a game behaves. Pulsar keeps all settings in one database and builds its settings windows from their declarations, so that adding a setting does not require writing any interface code. This page explains who may declare settings and where they are saved, how to declare and read them, how the two settings windows work, and what the larger groups of settings do.
@@ -224,7 +224,7 @@ Settings on the Viewport page (`editor.viewport`) decide how often a visible vie
 | `hidden_release_seconds` | 0 | How long a level tab may stay hidden before its renderer's video memory is freed. The scene stays, and showing the tab builds the renderer again, which takes seconds. While above 0, tabs that start hidden are built only when shown. 0 keeps every tab's renderer built. |
 | `free_hidden_while_playing` | true | While a game plays in the editor, free the video memory of viewports the Game tab covers, before the game loads. They are built again when shown or when the game stops, which takes seconds. |
 
-Play-in-Editor shortens this delay. While a game plays in the editor, a hidden viewport frees its renderer's video memory after one second, even when `hidden_release_seconds` is 0, and a shorter delay that you have set still applies. The game draws with a renderer of its own, so a viewport covered by the Game tab would otherwise hold a second copy of the scene on the graphics card. A viewport that stays visible beside the game keeps drawing. A released viewport is built again when it is shown, or after the game stops. Turning `free_hidden_while_playing` off keeps covered viewports built.
+Play-in-Editor shortens this delay. While a game plays in the editor, a hidden viewport frees its renderer's video memory after one second, even when `hidden_release_seconds` is 0, and a shorter delay that you have set still applies. The game draws with a renderer of its own, so a viewport covered by the Game tab would otherwise hold a second copy of the scene on the graphics card. A viewport that stays visible beside the game keeps drawing. A released viewport is built again when it is shown, or after the game stops. When Play runs a game in a window of its own, the editor also frees the viewports of its windows that are not focused, and builds them again when you focus them. Turning `free_hidden_while_playing` off keeps all these viewports built.
 
 A further setting, `snap_typed_values` (off by default; labelled "Snap typed positions" in the Location snap popover), rounds a position that is typed into the properties panel (on Enter or on leaving the field), or stepped by its buttons, to `location_snap`. This is the step that dragging a gizmo already snaps to.
 
@@ -261,7 +261,7 @@ These settings belong to the engine. They appear on the pages Textures, Asset Lo
 | Key | Default | Range | Reader | Applies |
 |---|---|---|---|---|
 | `texture_vram_budget_mb` | 3072 | 0 to 65536 (0 = none) | `texture_detail::rebalance` (bias), `texture_report`, eviction pressure | Live, within a frame (`apply_budget_change`; no publish needed) |
-| `asset_bind_budget_ms`, `asset_bind_max_per_frame` | 2, 8 | 0 to 50, 0 to 1024 (0 = none) | `texture_assets::frame_budget` (reconcile), `engine_backend::scene::frame_asset_budget` | Live (see [Not yet cached](#not-yet-cached)) |
+| `asset_bind_budget_ms`, `asset_bind_max_per_frame` | 2, 8 | 0 to 50, 0 to 1024 (0 = none) | `texture_assets::frame_budget` (reconcile), `engine_backend::scene::frame_asset_budget` | Live |
 | `texture_upload_budget_kb`, `texture_upload_budget_ms` | 4096, 1 | 0 to 262144, 0 to 50 | Reconcile's upload backlog limit, `engine_backend::scene::frame_upload_budget` | Live |
 | `load_budget_mb` | 0 (a sixteenth of the machine's memory, from 256 MB to 4 GB) | | `engine_backend::scene::load_budget`, SceneDB's `set_load_budget` | Live |
 | `cpu_cache_mb`, `derived_cache_mb` | 1024, 32768 | | SceneDB's residency cache, `engine_backend::scene::helio_bridge::install_derived_cache` | On load |
@@ -489,10 +489,6 @@ The meaning and cost of each setting are given in its description in the source,
 The bake options form part of an impostor atlas's identity, so changing one bakes every atlas again. `near_pixel_error` and `plane_cards_double_sided` are not registered, because nothing implements them.
 
 ## Limits and tests
-
-### Not yet cached
-
-`engine_backend::scene::frame_asset_budget` and `frame_upload_budget` (in `scene/mod.rs`) read their four keys from the database with `global_config().get` on every frame that has asset work. They are correct and live, but they cost a database read per frame. Replacing the reads with `helio_component::texture_policy::current()`, which returns an `Arc` without reading the database, is a change of about four lines that has not yet been made.
 
 ### The old settings file
 

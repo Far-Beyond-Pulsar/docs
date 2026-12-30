@@ -2,7 +2,7 @@
 title: "Platform support status"
 description: "Which target platforms work, which are untested or unfinished, and what a web or Quest build still needs."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A target platform is a plugin that knows how to check, build, package and start a game on one kind of device. How those plugins work is described in [Gameplay: Build & Run](/docs/engine-dev/gameplay/gameplay) under "Entry points", "Target platforms" and "Devices". This page records how far each platform has actually got, so that nobody takes "the code exists" to mean "it works". A game can compile for a phone, be packed and be installed, and then show a black screen because the file with its content was too large for the phone's memory. This did happen, and only a real phone could show it.
@@ -10,6 +10,16 @@ A target platform is a plugin that knows how to check, build, package and start 
 In this page "written" means that the code exists. A platform counts as done only when a build of a real project has been started on that platform from the editor and its log arrived back in the editor. The status below was recorded in December 2026. Parts of it may have been verified since, so check the code and test on the device before relying on it.
 
 ## Where each platform stands
+
+Each platform has one of three levels. The build configuration editor shows the level beside the platform, and `TargetPlatform::maturity` (`engine_state`, `build_config.rs`) is where it is set.
+
+| Level | Platforms | Meaning |
+|---|---|---|
+| Supported | Windows x64 | The platform of the beta: games are built and run on it. |
+| Preview | Linux x64, macOS on Apple Silicon, Android ARM64 | The code is written, but has not been verified from end to end. |
+| Experimental | Every other target, including iOS, Meta Quest and Web | It has never run, or cannot build a game yet. |
+
+Raise a platform's level only after a build of a real project has run on it. Change `maturity`, the table in the repository's `README.md` and the [Build and Package](/docs/guides/game-dev/build-and-package) guide together. The level does not replace the evidence below: Windows is the beta target, and some of its packaging work still has to be checked on a second machine.
 
 | Platform | Written | Evidence that it works | Main gap |
 |---|---|---|---|
@@ -90,11 +100,13 @@ The web plugin's requirement checks report each missing tool.
 | `llvm-ar` (`AR_wasm32_unknown_unknown`, found the same way) | Archives the compiled C | `llvm-ar --version` |
 | `wasm-bindgen`, the exact version in the project's `Cargo.lock` | Generates the page's JavaScript | `wasm-bindgen --version` |
 
-Check the build with `cargo check -p pulsar_game --target wasm32-unknown-unknown --keep-going --locked`.
+To check that the game without its renderer still compiles for the browser, run `just check-web`. It runs `scripts/check-web.sh`, which checks `tools/page_player` through the compiler wrapper described below. Continuous integration (CI) runs the same script, because nothing else there compiles for `wasm32`.
 
 ### Rules for web-compatible code
 
-What a browser lacks is a target-specific dependency of the crate that owns it, so native dependency graphs stay unchanged. The test `pulsar_game/tests/web_dependencies.rs` keeps this true. For example, `engine_fs` has no SQLite file index on the web, `profiling_api` has no database module, `engine_backend` uses only tokio's channels, `pulsar_core`'s `TaskPool` runs on the browser's event loop, `helio_component` cooks only RGBA8, and `pulsar_script_vm` loads no libraries.
+What a browser lacks is a target-specific dependency of the crate that owns it, so native dependency graphs stay unchanged. The test `pulsar_game/tests/integration/web_dependencies.rs` checks this for `pulsar_game` and for `page_player`. For example, `engine_fs` has no SQLite file index on the web, `profiling_api` has no database module, `engine_backend` uses only tokio's channels, `pulsar_core`'s `TaskPool` runs on the browser's event loop, `helio_component` cooks only RGBA8, `pulsar_script_vm` loads no libraries, and `pulsar_game` writes its log to the page's console (`log_web.rs`) because `tracing-appender` does not compile for a browser.
+
+A tool that runs a game without its renderer names `pulsar_game` and `engine_backend` by path, with `default-features = false`. With `workspace = true`, Cargo turns their default features on, and the renderer and the editor's interface join the build. The same test fails when that happens to `page_player` or `net_bots`.
 
 `std::time` panics in a browser. Crates of the game's graph read the clock through a `clock` module (`std::time` natively, `web-time` on wasm32), and new code in those crates must use `crate::clock`. Helio, SceneDB and `pulsar_std`'s node bodies have not been converted (the node bodies can be copied into generated code, where `crate::clock` does not exist).
 

@@ -23,7 +23,7 @@ The panel on the left has the brushes **Paint**, **Scatter**, **Replace type** a
 
 ![The Foliage mode](/docs/assets/foliage/02-foliage-mode.png)
 
-These brushes place **stored** plants, such as trees, one by one. That is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
+These brushes place **stored** plants, such as trees, one by one. The panel can also place them along a spline (see [Paths and splines](./splines#plant-trees-and-rocks-along-it)). Painting is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
 
 ## Grow grass
 
@@ -68,6 +68,21 @@ Choose **Create > Wind** to add wind to the level. Its gusts travel: you can wat
 **Gust Frequency** sets how often a gust passes one place. A larger **Turbulence Scale** makes the gusts smaller.
 
 If the sky has [simulated weather](./lighting-and-sky), the wind follows it: when a storm comes, the grass bends more and the wind turns. To keep the direction and the speed that you set, turn off **Follows Weather** in the wind's settings.
+
+## Let feet and wheels press it down
+
+Characters and wheels press grass down where they go. You do not add anything to them. The grass springs up a little behind them and then stays down as a **trail**, which is the line of trodden grass that somebody leaves, and slowly stands again.
+
+Each plant type has two settings for this:
+
+| Setting | What it does |
+|---|---|
+| **receives_interaction** | Whether the plant lies over at all |
+| **interaction_stiffness** | How little it is pressed, and how soon it stands again. At 1 it lies flat and takes five minutes. At 6 it does a sixth of both |
+
+Trails are kept within 250 m of the camera when they are made. They are not saved with the game, and stored plants such as bushes are not pressed.
+
+The ground itself can keep tracks as well: see [Loose ground](/docs/engine-dev/gameplay/loose-ground).
 
 ## Known limits
 

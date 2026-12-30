@@ -2,7 +2,7 @@
 title: "Level loading: what blocks, and the rule"
 description: "How a level loads without freezing the editor or the game, and the rule every new load must follow."
 order: 5
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Opening a level means reading files, parsing them, creating thousands of objects and fetching textures and meshes. If any of that happened on the thread that draws the screen, the program would freeze. This page explains how Pulsar loads levels and assets without stalling, what it costs and what is still unfinished. Read it before you add any new kind of load.
@@ -49,6 +49,16 @@ An audit of every place that loads a level led to the following behaviour.
 - **The render-graph preview** (`render_bps` `preview.rs`) used to block the UI thread for the load and up to 120 seconds of assets. It now calls `prepare` and `apply_prepared` and does not wait for assets.
 - **Refreshing the hierarchy** for a sublevel that arrives during a frame is handled by the level editor's 50 ms loop, which polls `sublevel_display::applied_generation` and bumps the scene revision. This did not exist before, when loading was synchronous.
 
+## Asking about assets ahead
+
+Attaching a component asks about the files it names: where a mesh is, which file carries an asset id, which skeleton a skinned mesh is bound to. The thread that attaches is the one that writes the world, so a level's loader thread asks first.
+
+- A plugin registers an `AssetReadAheadRegistration` (`scene::game_hooks`). It is handed each component record, including those of placed classes, and calls the same functions that attaching calls. It runs on workers with no world.
+- Those functions keep what they find. An answer that stays true until the asset links change is kept for good (`engine_fs::asset_path_for_id` and `asset_file_for_id`, the lookup of an id in the file index). One about a file that may be written again is kept only for the level being brought in (`engine_fs::read_ahead::remembered`).
+- What was not asked ahead, or was not found, is asked at the attach as before, so a missing or late asset is handled where it always was.
+
+`PreparedLevelFile::read_classes` and the editor's `PreparedLevel::read_classes` run it, and the reader of a streamed level's cells does for each cell. Ask ahead for a new kind of component that looks at the disk when it is attached.
+
 ## Asset streaming
 
 Assets stream in through `World::pump_assets_within(AssetBudget)` in SceneDB's `assets.rs`. Every frame thread calls it with a budget, never as one unlimited call. A *pump* is one round of applying finished loads.
@@ -87,7 +97,7 @@ Profiling a level with 560 textures (the Bistro scene, recorded under "Streaming
 - **The time budget is honoured inside a pump.** The size of a chunk of binds is chosen from the measured cost per asset (`AssetTable::bind_cost`) rather than a fixed 16, because a single material bind can cost milliseconds.
 - **One pumper.** A render loop pumps once per frame (`SceneRenderer::upload`, nearest the camera). A tick leaves pumping alone (`TickLoop::render_loop_pumps_assets`), and the windowed frame no longer pumps before the renderer does.
 - **Loader threads are half the cores** (`asset_load_workers`), so that cooking does not take time away from the frame, the renderer's encoder threads and physics.
-- **Texture uploads are staged.** The materials plugin's bind uses `resident_slot_staged`, which allocates the slot and creates the GPU texture without copying data. `TextureStore::register_mips_staged` queues the cooked mip levels (a `MipSource`, held until the upload is complete), and `World::advance_texture_uploads` (called by `scene::pump_assets` after the binds) writes whole rows of blocks for the nearest waiting texture first, until `streaming.texture_upload_budget_kb` (4096) or `streaming.texture_upload_budget_ms` (1) is used up. The size of each band is chosen from the time remaining and the rate measured so far, so that one large write does not overrun the time. A new slot is empty (showing the material's fallback) until its texture is complete. A slot already showing the coarse tier keeps it, and the finer texture replaces it in one step when it is complete (`replace`). The entry shared across the device is published only on completion, so another scene never samples half a texture. `resolve_assets_blocking` and `resident_slot` (the blocking form) still finish everything within the call.
+- **Texture uploads are staged.** The materials plugin's bind uses `resident_slot_staged`, which allocates the slot and creates the GPU texture without copying data. `TextureStore::register_mips_staged` queues the cooked mip levels (a `MipSource`, held until the upload is complete), and `World::advance_texture_uploads` (called by `scene::pump_assets` after the binds) writes whole rows of blocks for the nearest waiting texture first, until `streaming.texture_upload_budget_kb` (4096) or `streaming.texture_upload_budget_ms` (1) is used up. The size of each band is chosen from the time remaining and the rate measured so far, so that one large write does not overrun the time. A new slot is empty (showing the material's fallback) until its texture is complete. A slot already showing the coarse tier keeps it, and the finer texture replaces it in one step when it is complete (`replace`). The entry shared across the device is published only on completion, so another scene never samples half a texture. `resident_slot` (the blocking form) still finishes everything within the call. While more than one frame of `streaming.texture_upload_budget_kb` waits, a new texture arrives at its group's coarse size and grows as the queue empties, because each waiting upload holds its whole texture in video memory. `scene::assets_settling` is true until the last one has grown; `resolve_assets_blocking` does not wait for that.
 - **One asset's dependents are bound over several pumps.** An asset shared by thousands of entities used to be one indivisible bind, costing 49 to 160 ms for a mesh. Now `bind_dependents` checks the pump's deadline after each entity and keeps the rest in `partial_binds`, which the next pump resumes first. `AssetPumpReport::pending` counts them, and a new bind of the same asset replaces them.
 - **Level hydration is incremental throughout.** `LevelHydration::step` spends its budget one object at a time (validation, spawning and components), 128 objects at a time (frame and content-space props) or 16 class roots at a time. An object whose components take more than 8 ms is named in a warning. The prepare half also opens the project's file index, so components that look up asset ids through it find it ready.
 
