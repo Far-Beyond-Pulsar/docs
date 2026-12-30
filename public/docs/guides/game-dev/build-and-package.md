@@ -123,6 +123,14 @@ A report says where in the program the crash happened, as numbers. Only the symb
 
 The files leave out the name of the player's own folder. They do hold what your scripts print, so do not print anything private about a player.
 
+## 6. Share the licence notices
+
+Your game contains code that other people wrote. Most of their licences require you to pass their terms on. The package holds a file named `THIRD-PARTY-NOTICES.txt` that lists this code and its licences. Keep the file with the game when you share it.
+
+Pulsar Engine itself uses the Mozilla Public License 2.0 (MPL-2.0). The licence covers the engine's own files, so you can license the rest of your game as you like. You must tell your players where to get the source of the MPL files in your game, and the notices file does that. If you change one of those files, you must share your changed version under the MPL. This summary is not legal advice.
+
+A game for Android, iOS or the web does not get the notices file yet. The same is true of a game that `pulsar package` builds for another platform than your computer's.
+
 ## Known limits
 
 - This guide has been checked only for Windows, on the machine that did the building.
