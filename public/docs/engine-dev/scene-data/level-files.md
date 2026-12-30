@@ -48,7 +48,7 @@ To split a level into cells, the engine must know how far each object matters an
 
 | Key | What it holds |
 |---|---|
-| `props` | The object's settings that the split into cells depends on, as the object has them: `always_loaded`, `layer`, `content_space` and `rigid_frame`. |
+| `props` | The object's settings that the split into cells depends on, as the object has them: `always_loaded`, `layer`, `load_range`, `content_space` and `rigid_frame`. |
 | `reach` | How far the object's components matter, by class, in the unit the class declares: the object's own units or metres. When an object has several components of a class, it is the furthest of them. |
 | `assets` | By class, the assets that its reach was read from, such as a mesh and its skeleton, each with a stamp of the version that was read. The stamp is made from the content of the file, so it is the same on every machine. |
 
@@ -103,7 +103,7 @@ A save never writes over a change that nobody has chosen about. It saves everyth
 
 ## Opening part of a level
 
-The **Regions** tab of the level editor shows a split level from above, as squares of 512 m. A click opens or closes one. An object is in the region its topmost parent stands in, so what belongs together opens together. No file says which region an object is in.
+The **Regions** tab of the level editor shows a split level from above, as squares. A click opens or closes one. **Region Size** in World Settings says how large they are: 512 m unless the level says otherwise, and 64 m at least (`streaming_region_size`). A dense city may want smaller squares than an open landscape. An open level keeps the size it was opened with, so a new size counts from the next time it is opened. An object is in the region its topmost parent stands in, so what belongs together opens together. No file says which region an object is in.
 
 What has no place is in no region and is always open: the sun, a sky, music, a camera or a script on an object with nothing around it. An object has a place as soon as one component on it, or on something under it, says how far it reaches (see [Which objects may stream](/docs/engine-dev/scene-data/level-streaming#which-objects-may-stream)). A save works this out and writes `placeless` in the descriptor of the topmost object.
 
@@ -115,7 +115,7 @@ What is in a closed region is only in its files. The Hierarchy lists it in grey 
 - A navmesh keeps its saved tiles where a region is closed, because the colliders to build them from are not there. When the region opens, its tiles are checked again. Something large that stands in a closed region and reaches into an open one is missing there meanwhile.
 - No region opens or closes while the level loads, saves or plays, or in a shared session.
 
-Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole, and so does one that was just split or converted.
+Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels, together with their size. After a change of the size the level opens as a whole. Without that file a level opens as a whole, and so does one that was just split or converted.
 
 The editor camera is not in the files of a split level either, because everybody who works on the level shares them. Each save remembers it for the user in `.pulsar/cache/level_cameras.json`, for the 64 levels that were saved last, and so does **Split into Regions**. Without that file the camera starts at its default place. A level in one file keeps its camera in that file.
 
