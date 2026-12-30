@@ -97,7 +97,7 @@ These properties of the light component decide its shadow. The first column is t
 | `source_radius` (**Attenuation**) | 0 | The size of the light, which makes its shadow soft. It is a radius in metres for a lamp, and an angle in degrees for a directional light. For the latter, 0 means the real sun's 0.27 degrees |
 | `shadow_softness` | 1 | Scales the size of a directional light. 0 gives a hard edge. Other lights ignore it |
 | `cast_volumetric_shadow` | on | Whether the shadow shows in fog |
-| `cast_contact_shadows` | off | A short search in the depth buffer, 0.5 m long, for contacts that a map is too coarse for. Default traced lighting does not use it |
+| `cast_contact_shadows` | off | A short search in the depth buffer, 0.5 m long, for contacts that a map is too coarse for. With **Direct Lighting Method** set to **Analytic**, it is also added to a traced sun, because no ray meets grass blades. Surfaces that let light through, such as leaves and blades, do not take it from a traced sun: they would shadow themselves. **Resampled** does not use it |
 | `shadow_priority` | 1 | Maps only: a higher number wins a tile sooner |
 | `shadow_max_resolution` | 2048 | Maps only: the largest tile |
 
