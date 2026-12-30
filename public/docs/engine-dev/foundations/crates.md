@@ -95,6 +95,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `pulsar_localization` | A game's translation files, its language, and the fonts of its languages (see [Translated games](/docs/engine-dev/gameplay/localization)) |
 | `pulsar_project` | Every file that the engine generates in a game project (see [Building a game](/docs/engine-dev/building/game-build)) |
 | `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
+| `pulsar_project_trust` | Which projects' own native code the user allowed on this machine: their plugins and their native extension crates (see [plugins in a project](/docs/engine-dev/foundations/plugin-system)) |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
 
 `engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
@@ -579,6 +580,8 @@ A change that spans a dependency and Pulsar-Native is merged in this order:
 3. Merge the Pulsar-Native pull request.
 
 Pinning a dependency's feature branch is acceptable while a pull request is in review, but not on `main`. Pins that are still waiting for an upstream pull request are listed, with that pull request, in `.github/submodule-pin-exceptions.txt`. The check marks a line as stale once its pin has landed upstream, and the line should then be deleted.
+
+On the release branches `staging` and `prod`, a pin may also be on a branch `release/<version>` of the submodule, which holds a fix for that version only (see "Release branches" in [Continuous integration](/docs/engine-dev/building/ci)).
 
 ## Mesh bounds
 

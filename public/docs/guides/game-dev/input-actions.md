@@ -4,7 +4,7 @@ description: "Bind keyboard, gamepad and steering wheel controls to actions your
 category: "game-dev"
 position: 31
 icon: "Keyboard"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Input actions and mappings
@@ -71,6 +71,27 @@ For one press of a key, **.triggered** is the one you want. The others matter wh
 
 To test the horn, connect **On input::horn.triggered** to **print_string**, place the class in a level, press **Play in Editor**, click the view and press **H**.
 
+## Let players change their keys
+
+A controls menu lets players choose their own keys. The nodes for it are in the **Input** category of the palette.
+
+An action can have several keys, such as **Space** and a gamepad button for a jump. The player changes one of them at a time. Each is a **slot**, which has a name made of the device and, where the key gives a direction, that direction. A `Move` action on WASD and the left stick has the slots `Keyboard.Up`, `Keyboard.Left`, `Keyboard.Down`, `Keyboard.Right` and `Gamepad`. A second key that does the same has a number, such as `Keyboard.Up.2`.
+
+| Node | What it does |
+|---|---|
+| **Get Binding Slots** | Lists the slots of an action, by the script name of the action |
+| **Get Bound Key** | Gives the key in a slot, such as `Keyboard.KeyJ` |
+| **Get Key Label** | Gives the name of a key to show on screen, such as `J` |
+| **Get Pressed Key** | Gives the key that the player has just pressed, or nothing |
+| **Bind Key** | Puts a key in a slot |
+| **Reset Binding** and **Reset All Bindings** | Bring back the keys of your mapping |
+
+For one row of the menu, show the label of the bound key on a button. When the player clicks the button, ask **Get Pressed Key** every frame until it gives a key, then pass that key to **Bind Key**. The first question starts the listening, so a key that is already down is not reported.
+
+**Bind Key** answers false when the slot cannot take the key, and the log says why. A slot takes keys of its own device, and the keyboard and the mouse count as one device. A slot for a whole stick takes only another stick.
+
+The choice is saved at once and comes back at the next start, in Play and in a packaged game. It applies in every mapping that uses the action, so a pause key that the player changes on foot is also changed in the car.
+
 ## Steering wheel settings
 
 Wheels differ in their range and in how they number their controls, so you can adjust them. **Project Settings > Plugins > Input** holds the default mapping and turns game controllers on or off.
@@ -92,3 +113,4 @@ Support for wheels depends on the platform, as the table shows.
 - The engine reads one wheel at a time.
 - A generic wheel may put a pedal on the wrong axis. In that case, set the axis in the settings.
 - Firing the action in Play was not checked for this guide.
+- The nodes for changing keys were checked with automated tests, not with a finished menu.
