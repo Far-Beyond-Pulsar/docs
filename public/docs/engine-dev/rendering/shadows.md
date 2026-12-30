@@ -2,7 +2,7 @@
 title: "Shadows"
 description: "How lights cast shadows with traced rays or with shadow maps, when each is used, which light properties and project settings apply, and what the limits are."
 order: 10
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A shadow is the answer to one question: what stands between a surface and a light? Pulsar answers it in two ways. With **traced shadows**, a ray goes from the surface towards the light and reports what it meets. With **shadow maps**, the scene is drawn from the light's side and the surface is compared with the stored depth. This page explains which way is used when, how to set up a light and how the shadow maps stay within their budget. The code is in the plugin `pulsar.lights`.
@@ -97,13 +97,12 @@ These properties of the light component decide its shadow. The first column is t
 | `source_radius` (**Attenuation**) | 0 | The size of the light, which makes its shadow soft. It is a radius in metres for a lamp, and an angle in degrees for a directional light. For the latter, 0 means the real sun's 0.27 degrees |
 | `shadow_softness` | 1 | Scales the size of a directional light. 0 gives a hard edge. Other lights ignore it |
 | `cast_volumetric_shadow` | on | Whether the shadow shows in fog |
+| `volumetric_shadow_intensity` (**Volumetrics**) | 1 | How dark the shadow is in fog. At 0 the light passes through as if nothing stood in its way |
 | `cast_contact_shadows` | off | A short search in the depth buffer, 0.5 m long, for contacts that a map is too coarse for. Default traced lighting does not use it |
 | `shadow_priority` | 1 | Maps only: a higher number wins a tile sooner |
 | `shadow_max_resolution` | 2048 | Maps only: the largest tile |
 
 If a directional light shows its **Emitter Disk**, the size of that disk sets the softness instead.
-
-The component also has properties that the renderer does not read. They are `shadow_bias`, `shadow_normal_bias`, `shadow_slope_bias`, `shadow_filter_sharpen`, `shadow_resolution_scale`, `contact_shadow_non_shadow_casting_intensity`, `contact_shadow_length`, `virtual_shadow_map_enabled`, `shadow_cache_mode` and `ray_tracing_inclusion`. Changing them has no effect on the picture.
 
 ### Set up a torch
 

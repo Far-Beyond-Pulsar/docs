@@ -16,14 +16,14 @@ In Pulsar, the server is **authoritative**: its copy of the game is the true one
 
 A listen server is simply a dedicated server with a local player and a renderer added, so every rule is written only once.
 
-Unless a section says otherwise, everything on this page is built. The main things that are not built are host migration and prediction of anything other than the player's own character. See [Not built](#not-built) for the full list.
+Unless a section says otherwise, everything on this page is built. The main things that are not built are host migration and prediction of anything other than the player's own character and the vehicle they drive. See [Not built](#not-built) for the full list.
 
 ## One shot, seen from three machines
 
 Ana and Ben play on a dedicated server. A message needs 50 ms from each of them to the server. Ana sees Ben and presses fire. What happens?
 
 1. **On Ana's machine**, her own character reacts at once. Waiting for the server would make the game feel slow, so her machine **predicts** what her own input will do. It sends the input, not the result.
-2. **After 50 ms the server** has the input. In its next tick it runs the same step for its copy of Ana. This copy is the true one. The server decides whether she may fire and whether she hits, and it lowers Ben's health.
+2. **After 50 ms the server** has the input. In its next tick it runs the same step for its copy of Ana. This copy is the true one. The server decides whether she may fire and whether she hits, and it lowers Ben's health. Ben has run on since Ana saw him, so the server looks for him where he was on her screen ([Judging shots by what the player saw](#judging-shots-by-what-the-player-saw)).
 3. **Ben's health is a replicated field.** The server sends the change to every player who should know of it. Nobody sends it to a player on the other side of the map, for whom it is of no interest.
 4. **After another 50 ms Ana sees it.** If the server's Ana stood somewhere else than she thought, her machine moves her there, softly where it can.
 
@@ -39,6 +39,7 @@ The sections below take these parts one by one: roles, what replicates, the serv
 | Sockets, encryption, channels and congestion control | `crates/core/pulsar_net` (the editor's sessions use its `secure`, `udp` and `stream` modules) |
 | The game's side: roles, spawning, values, remote calls and zones | `crates/core/pulsar_game/src/net` |
 | Taking a remote movement step for a character | `pulsar_scene_model::piloted` and the character and physics plugins |
+| What a player asks of something else they drive | `pulsar_scene_model::helm` and that thing's plugin, such as the vehicles plugin |
 | The server program | `pulsar_game::server`, built by `pulsar_package` |
 
 ## Roles
@@ -91,7 +92,7 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 
 ### Prediction
 
-**Prediction** means that a client acts on its own input immediately instead of waiting for the server. A client predicts the character its player controls and corrects it from the server's answer, as described in [Players, calls and control](#players-calls-and-control). Everything else is shown slightly in the past. Predicting the bodies that a character touches, or a whole class of bodies, is not built.
+**Prediction** means that a client acts on its own input immediately instead of waiting for the server. A client predicts the character its player controls and corrects it from the server's answer, as described in [Players, calls and control](#players-calls-and-control). It also predicts what a plugin moves for its player, such as the car they drive ([Control of vehicles and other things](#control-of-vehicles-and-other-things)). Everything else is shown slightly in the past. Predicting the bodies that a character or a car touches, or a whole class of bodies, is not built.
 
 ## Interest: what each player is told about
 
@@ -119,27 +120,32 @@ A main menu made in Blueprints uses the nodes of the **Multiplayer** category. S
 | Node | What it does |
 |---|---|
 | **Host Game** (port, password, level) | Becomes a listen server and starts the level. Port 0 means the project's port, and an empty level starts the current one again. |
-| **Join Game** (address, password) | Asks the server at `host:port` to take you. Instead of an address you can give the host's join code. |
-| **Get Join Code** | On a host, the code that players in other homes join with. It is empty until the relay has answered. See [Joining by a code](#joining-by-a-code). |
+| **Join Game** (address, password) | Asks the server at `host:port` to take you. Instead of an address you can give what a [session service](#session-services) uses, such as the host's join code. |
+| **Get Join Code** | On a host, what players give to **Join Game** when they do not know its address. It is empty without a session service, and until the service has answered. |
+| **Find Games** | Asks the session service for games to join. The event **GamesFound** answers. |
+| **Get Found Games**, and **Get Found Game** Name, Level, Players, Max Players, Ping, and **Does Found Game Have Password** | What the last search found. The first gives a list of addresses for **Join Game**. The others take one of them. |
+| **Invite Friends** | Opens the session service's own window for inviting friends, if it has one. |
 | **Leave Game** (level) | Leaves the session, or stops hosting it, and goes on alone in the level. Name your main menu here. |
 | **Get Session State** | `offline`, `hosting`, `joining`, `joined` or `lost`. |
 | **Get Remote Player Count** | On a server, the number of players on other machines. |
 
 Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
 
-Three events report what happened. Handle them in the game instance, because the level usually changes right after.
+These events report what happened. Handle them in the game instance, because the level usually changes right after.
 
 | Event | When |
 |---|---|
 | **SessionStarted** (hosting, error) | A session you asked for began, or could not. The error is empty when it worked. |
 | **JoinCodeChanged** (code, error) | The game you host has a join code now. If the code is empty, there is none, and the error says why. Players who know your address can still join. |
+| **GamesFound** (count, error) | A search was answered. The error says why the service could not search, and is empty when it did. |
+| **InvitationAccepted** (address) | The player accepted a friend's invitation outside the game, or the invitation started the game. Ask the player if you need to, then call **Join Game** with the address. Nothing joins by itself. |
 | **SessionEnded** (reason) | The session is over. The reason is empty when you left yourself. |
 
 When the server goes away, the client's state is `lost` and its world stops changing. Call **Leave Game** to return to your menu.
 
 ### From the command line or Rust
 
-Call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--serve [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. With `--serve`, nobody plays on the server. `--connect` also takes a join code, and `--relay HOST[:PORT]` names a relay to use instead of the project's. To try a worse network, add `--net-latency MS` and `--net-loss PERCENT` to a game that connects.
+Call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--serve [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. With `--serve`, nobody plays on the server. `--connect` also takes what a session service uses as an address, such as a join code. `--session-service NAME` names the service to use instead of the project's, and `none` means none. Arguments that begin with `+`, which a store may add when it starts the game, are left to the store's plugin. To try a worse network, add `--net-latency MS` and `--net-loss PERCENT` to a game that connects.
 
 ### From the editor
 
@@ -147,14 +153,59 @@ Choose a session type, the number of players and the network conditions in the m
 
 A session in the editor always runs as built games in their own windows, also for a project whose gameplay is only scripts. The first run therefore compiles the game. The **Server tick rate** choice in the panel does nothing yet: the server uses the project's setting.
 
+### Session services
+
+A server is reached at an address. A player at home has none that others can call, and nobody likes to type one. A **session service** brings players together in some other way: with a store's lobbies and invitations, with a list of games, or with a code. The engine knows no such service. A plugin brings one, and **Host Game**, **Join Game**, **Find Games** and **Invite Friends** use it.
+
+| Plugin | Service | How players meet |
+|---|---|---|
+| Join Codes (`pulsar.join_codes`) | `codes` | The host reads out a code. See [Joining by a code](#joining-by-a-code). |
+| None | `none` | By address, as in a home network or with a rented server. |
+
+Two settings on the Multiplayer page choose:
+
+- **Session Service** is the short name of the service. When it is empty, the game uses the first one, by name, that is set up. With `none`, players join only by address.
+- **Who May Join** is `Everybody`, `Friends` or `Invited Only`. A service that knows friends or lists games follows it. Join codes do not need it, because only the players you give the code to can join. A service that lists games shows only those that everybody may join, so with `Friends`, the default, **Find Games** does not find a game hosted this way.
+
+A service never stands in the way of hosting. If it does not work, for example because the store's program is not running, the game is hosted by address and **JoinCodeChanged** brings the reason. Whoever knows the address can always join beside it.
+
+#### Writing a session service
+
+The contract is the crate `crates/core/pulsar_sessions`. A plugin's root adds one registration:
+
+```rust
+p.add(pulsar_sessions::SessionServiceRegistration {
+    origin: p.origin(),
+    name: "lobbies",
+    label: "My Lobbies",
+    service: &MyLobbies, // implements SessionService
+});
+```
+
+| `SessionService` | What it does |
+|---|---|
+| `readiness` | `Ready`, `Off` (not set up in this project, or not for this kind of run) or `Failed` with the reason |
+| `host` | Takes the game's bound socket and announces the game. It returns an `End`, or an error that gives the socket back. |
+| `takes`, `join` | Whether an address is this service's, and the way to the game there |
+| `find` | Looks for games. Leave it out if the service has no list. |
+| `invitation` | An invitation that the player accepted outside the game |
+
+An `End` has two halves. The `way` is a `Datagrams`, the engine's trait for anything that sends and receives datagrams. The game's encryption, password and congestion control run over it as over any network, so a service sees only sealed packets. The way that `host` returns also passes on what arrives at the socket, which is why joining by address keeps working. A player who comes through the service and has no address gets a made-up one from `peer_address`.
+
+The `session` is the service's part while the session lasts. The game asks it for `news` in every tick, tells it the level and the number of players with `describe`, and drops it at the end.
+
+Nothing in a service may wait. The game thread calls the service and the session, and the network thread uses the way. A service that needs time answers `Asking` first. Packets sent before the way is found may be lost, because the game sends them again.
+
+`pulsar_game/src/net/online.rs` is the game's side. `pulsar_game/src/net/online_tests.rs` has a complete small service in memory, and `plugins/vendor/join_codes/src/service.rs` is a real one.
+
 ### Joining by a code
 
 A player at home usually cannot be called from outside. Their router only lets in answers to something that went out, so a friend who types the host's address reaches nothing. A **join code** solves this: the host reads out eight letters and digits, such as `7KQ2-M9XD`, and the friend gives them to **Join Game** in place of an address.
 
-This needs a **relay**, a small server on the internet that both players can call. The relay is the program `pulsar-relay`, which you run yourself. [Its README](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/tree/main/crates/core/pulsar-relay) says how. There is no public relay that every project may use. Without one, hosting works as before and there are no codes.
+The Join Codes plugin does this, for games that no store brings together. It needs a **relay**, a small server on the internet that both players can call. The relay is the program `join_relay`, which you run yourself. [The plugin's README](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/tree/main/plugins/vendor/join_codes) says how. There is no public relay that every project may use. Without one, hosting works as before and there are no codes.
 
-1. Run `pulsar-relay` on a server with a public address, and open UDP port 7000.
-2. In Project Settings, on the Multiplayer page, enter its name or address in **Relay Server**.
+1. Run `join_relay` on a server with a public address, and open UDP port 7000.
+2. In Project Settings, on the Join Codes page, enter its name or address in **Relay Server**. A server can also take it from the environment variable `PULSAR_JOIN_RELAY`.
 3. In your main menu, call **Host Game**. When **JoinCodeChanged** arrives, show its code.
 4. Give your **Join Game** screen one text field. It accepts a code or an address. A code may be typed in capitals or small letters, with or without the dash.
 
@@ -162,7 +213,7 @@ A dedicated server gets a code in the same way, and writes it to its log.
 
 #### What the relay does
 
-The code is in `pulsar_net::relay`. The game's part is `pulsar_game/src/net/online.rs`, and the server's part is `crates/core/pulsar-relay/src/games.rs`.
+The code is in `plugins/vendor/join_codes`: `net/` has the protocol and the part of each end, `src/` is the session service, and `server/` is the relay.
 
 ```mermaid
 sequenceDiagram
@@ -195,7 +246,7 @@ A player who joins with a code learns the host's internet address, and the host 
 
 #### Tested, and not tested
 
-The tests in `pulsar_net/src/relay/tests.rs` simulate homes behind several kinds of router. Two games were also run in two separate networks on one machine, each behind its own Linux router that translates addresses:
+The tests in `plugins/vendor/join_codes/net/src/tests.rs` simulate homes behind several kinds of router. Two games were also run in two separate networks on one machine, each behind its own Linux router that translates addresses:
 
 | Routers | Joined after | Way the game took |
 |---|---|---|
@@ -271,7 +322,7 @@ This section covers what an object tells clients about itself besides where it i
 ### What is replicated
 
 - A class variable with "Replicated" set in the variable details of the Blueprint editor, or `@replicated()` on a TypeScript field. "When it changes" (`@onChange("method")`) names an event that runs on clients when a new value arrives. It runs at most once a frame, after all of the frame's values are in place, and does not run on the server.
-- A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, and a light's `enabled`, `intensity` and `color`.
+- A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, a light's `enabled`, `intensity` and `color`, and what a `VehicleComponent` is made of and how its pedals, gear and engine are.
 
 An object replicates when its class has a replicated variable, when it has a `ReplicationComponent`, or when Rust code called `TickLoop::replicate`. The component can also turn replication off, and it says who receives the object: nearby players or everyone. The game state is always replicated to everyone, and a client mirrors it rather than spawning its own.
 
@@ -304,6 +355,31 @@ A Blueprint event has "Runs on" (Where It Is Called, Server, Owner or Everyone) 
 - arguments that do not read as the function's arguments, or that are longer than 4096 bytes;
 - more than 60 calls a second.
 
+### Judging shots by what the player saw
+
+A player sees the others where they were a moment ago. Another player who sprints at 7 m/s has run 1.4 m further by the time a shot over a connection with 50 ms of delay each way reaches the server. Without a remedy, a player with a slow connection would have to aim in front of everyone. **Lag compensation** is the remedy: the server looks for the others where the shooter saw them.
+
+It needs no work in a Blueprint or a TypeScript class. Make the shot an event that runs on the server, and give it the start and the end of the shot. The fields of an event are numbers, so each point is three of them. Every raycast, sweep and overlap in that event, and in what it calls directly, then finds the others where that player saw them. The same event finds them where they are when the server itself calls it.
+
+It works in three steps.
+
+1. Every call from a client carries the moment that the client was showing, as a fraction of a server tick.
+2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. An object that has not moved is not kept again.
+3. While the server runs the call, physics queries made with `Filter::as_seen(world)` treat each object that has moved since as standing where it stood then. The `physics::` functions of scripts all do so. Rust code that decides what a player hit must call `as_seen` itself.
+
+No object is moved for this, so nothing else in the tick sees the past. The query is carried to each such object instead. The player's own character stays where the server has it, and so do whatever that character stands on and the vehicle the player drives, because a player sees these without delay. In [a world on several servers](#one-world-on-several-servers), the gateway translates the moment into the time of the server that runs the call.
+
+There is a price, which every game with lag compensation pays. A player who has already reached cover can still be hit, because the shooter saw them outside it. The setting limits how long this lasts: when a shot is older than the limit, the server looks as far back as the limit and no further. With 100 ms of delay each way, a shot is about 350 ms old when the server judges it. If its message was lost once and sent again, it is about 700 ms old, and at the default limit it can miss a runner. It is **Lag Compensation (ms)** in the project settings, 400 by default, and 0 turns lag compensation off. A client can lie about the moment it saw, but it cannot reach further back than the setting.
+
+These things are found where they are now, and not where the player saw them:
+
+- the shape of a character and the pose of its animation, so a player who has just crouched is judged by the crouching shape at the earlier place;
+- terrain, and loose bodies that belong to no object;
+- pushes and blasts, which act on bodies in the next physics step;
+- the queries of 2D physics.
+
+The code is in `pulsar_scene_model::past` (what is kept), `net/capture.rs` (keeping it), `scripting/driver/calls.rs` (running a call in the past) and the `queries.rs` of the physics plugin (finding objects there).
+
 ### Control of characters
 
 A player's machine does not wait for the server before walking its character, and the server believes nothing the machine says about where the character is. Both play the character through the same numbered steps of 1/60 of a second, made from the same nine bytes describing what the player is asking for (direction, view, jump, crouch and sprint). These bytes are called **asks**. The rules live in `pulsar_scene_model::piloted`, which is where three parts that do not know about each other meet:
@@ -322,6 +398,44 @@ Input events run only on the player's own machine. If the server published them 
 
 Everything that the server moves carries `pulsar_scene_model::motion::Mirrored` on players' machines, along with the speed at which it appears to move. A character controller with this mark does not fall or walk there. It only takes on its size and reports whether it stands on something, and the character plugin tells the animation how it is moving. `CharacterComponent.crouching` is replicated, so others see a crouch. `PlayerInputComponent` listens to this machine's input devices only on objects owned by the local player and on objects owned by nobody.
 
+### Control of vehicles and other things
+
+A plugin can let a player steer something that is not a character. It puts `pulsar_scene_model::helm::Helm` on the object on both machines. On the player's machine the plugin writes what the player holds down into it, in at most 200 bytes that only the plugin understands. The network sends that at least 60 times a second, whether it changed or not, and up to 120 times when it did. The newest one counts. The server takes it only from the player who owns the object, and the plugin there reads it. In a world on several servers, a gateway passes it on to the zone that has the object.
+
+The server alone decides how the thing moves, but its player does not have to wait for that. Two more parts of `Helm` let a plugin predict:
+
+- **`go_ahead`**, on the player's machine, says that the plugin moves the object itself. The network then does not put the object where the server had it.
+- **`answer`**, on the server, holds at most 128 bytes about how the object really moved. The network brings them to the owner only, and the plugin there reads them with `take_answer` and corrects what it had wrong.
+
+A plugin that uses neither shows the object to its owner as to everyone else, with the delay of the network.
+
+The vehicles plugin (`vehicles_component::online`) is the example:
+
+| Machine | What it does with a vehicle |
+|---|---|
+| The server | Simulates it. The pedals are those of the player who owns the object, or of the server's scripts and NPCs if nobody does. After 0.25 seconds without a word from its player, the throttle, brake and steering are released. When the player stops owning it, the server applies the brake. |
+| The owner's machine | Simulates it too, at once, with the player's own pedals. It sends the pedals, steering, handbrake, clutch and gear of each physics step, and corrects the vehicle from the server's answers. |
+| Every other player's machine | Shows it where the server has it. |
+
+Both machines that simulate a vehicle play the same numbered asks, one for each physics step. `vehicles_component::course` holds the rules:
+
+1. The owner's machine keeps how the vehicle stood before each ask: its position, rotation and velocities. It sends the asks that the server has not answered, up to 32, so a lost datagram does no harm.
+2. The server plays one ask per physics step, in order, so sending more of them does not make anybody faster. When one is late it goes on with the last one. If asks are late repeatedly, it waits one step longer for them from then on, and if they always wait, it waits one step less.
+3. The server answers with how the vehicle stood before the ask it played.
+4. The owner's machine compares that with what it kept for the same ask. If it differs by more than 5 mm, 0.003 radians, 0.05 m/s or 0.05 rad/s, the vehicle is moved by a part of the difference over about 0.1 seconds, and the next answers tell what is left. If it differs by more than 3 m or 1 radian, all of it is corrected at once.
+
+A character goes back and plays its later steps again. A vehicle does not, because that would take the whole physics scene back with it. Instead, everything that it did since the compared ask is moved and turned together with the place where it was then. On the same ground, this gives the place that playing the steps again would give. If the ground differs, the next answers correct the rest.
+
+An answer is as old as the way to the server and back, and the springs and tyres may have put the difference right by then. This is why only a part is corrected: 80% of the place on the ground and of the heading, and 40% of the speeds along the ground. Of the height and the lean, which swing on the springs, it is a smaller part the older the answer is: 25% for an answer that is 0.2 seconds old, and 10% for one that is 0.5 seconds old. Correcting all of it made a parked car bounce half a metre high, because each correction pushed against a swing that was already over.
+
+Physics applies the correction before a step, through `BodyDriver::place` in `physics_api::drive`, so the wheels find the ground where the vehicle now is.
+
+Some vehicles are not predicted, and their driver sees them with the delay of the network. This applies to a vehicle that a joint holds to another body, such as one with a trailer, and to a vehicle in a physics grid, such as one aboard a ship. Two machines have the other body or the ship at different places, so their results never agree. `StepScene::is_free` says whether a body is one of these.
+
+**Limit.** What a predicted vehicle hits is not predicted. The owner's machine has other cars where they were a moment ago, so a collision between two moving cars looks different there at first and is then corrected.
+
+To show a vehicle, another player's machine makes its body kinematic, so that only the server's transforms move it. It runs the same tire, suspension and engine simulation under the body without applying any force. Wheels, skid marks, sounds and readouts come out of that, and only the pedals, the gear and whether the engine is on are sent for them.
+
 ### Measurements
 
 The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and four clients playing a Blueprint game over a link with 100 ms of delay each way and 5% packet loss. The players walk and sprint in four directions, jump and crouch.
@@ -335,14 +449,26 @@ The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and fo
 | Longest step of a player's own character in a tick while sprinting at 7 m/s | 0.12 m, which matches 7 m/s. |
 | A character that the server moved by 3.6 m | Within 1 cm on every machine within 2 seconds. |
 
+A second test in the same file has one player shoot at the middle of another, who sprints up and down 8 m away, over the same link. With `lag_compensation_ms` at 1000, 10 of 10 shots hit. With 0, none of 4 did, because the runner was at least 0.8 m further when each shot was fired.
+
+The test `a_driver_does_not_wait_for_the_server` in `plugins/installed/tests/integration/vehicles_multiplayer.rs` runs a dedicated server and two clients over the same kind of link, 100 ms each way and 5% packet loss. A tick is a 60th of a second. A car needs some ticks to get going even without a network, because the engine has to turn it first.
+
+| What was measured | Result |
+|---|---|
+| Ticks from the pedal until the car moves for its driver | 12 to 13. Without a network it is 12, and before vehicles were predicted it was 42 to 43. |
+| The same on the server, and for another player | 23 to 24, and 42 to 43. |
+| The driver's way from the server's in 8 seconds of bends, up to 11 m/s | Within 3 mm in 3 of 4 runs, and 58 mm in the other. |
+| The most the driver's car changed its step from one tick to the next in those bends | 2.2 to 2.3 mm in 3 of 4 runs, and 20 mm in the other. On the server it was 2.2 mm. |
+| The driver's car and the server's, once it stands after a push that only the server knew of | 4 to 5 mm apart. |
+
 ### What is not built, and what is known
 
 - Anything else that moves a player's character, such as a moving platform, another player or a push, is not predicted on that player's machine. It is corrected afterwards, which shows as a soft pull.
-- Other players are shown 100 ms in the past, and the server does not rewind to what a player saw when they fired a shot.
+- Other players are shown 100 ms in the past. The server allows for this when it judges a shot, but not when two characters bump into each other.
 - A character that turns its body on its own (`orient_rotation_to_movement`) turns independently on each machine. It is not corrected, and ends up the same.
 - Where another player is looking is not sent, only how their body is turned.
 - Bodies moved by physics, such as crates, still run in each machine's own physics and are moved back to where the server has them.
-- Rust code and plugins that control something other than a character have `Piloted` available, but there is no example of it.
+- A vehicle with a trailer or aboard a ship is not predicted on its driver's machine. It answers after the way to the server and back, plus the 100 ms that everything is shown in the past.
 
 ## The transport
 
@@ -398,7 +524,9 @@ A player's number lasts for one session, but their **identity** lasts. It is 32 
 
 **The identity is a key pair on the player's machine** (`pulsar_net::player`, using Ed25519 signatures), created the first time they host or join and stored in `player.key` beside the game's saves. The identity is the start of the SHA-256 hash of the public key. There is no account and no service to contact, so it works on a local network and on any server.
 
-**It is proved, not just claimed.** Both ends of a connection derive the same 32 bytes from its handshake, different for every connection. The first thing a client says is its public key and its signature over those bytes. The server checks this once, with no extra round trip, and what one server learns cannot be used to pose as the player on another. A wrong proof, a second proof or no proof before joining ends the connection, and the reason appears in the player's log.
+**It is proved, not just claimed.** Both ends of a connection derive the same 32 bytes from its handshake, different for every connection. The first thing a client says is its public key and its signature over those bytes. The server checks this once, with no extra round trip, and what one server learns cannot be used to pose as the player on another. A wrong proof, a second proof or no proof within 10 seconds ends the connection, and the reason appears in the player's log. With the proof, the client says which version of the network protocol it speaks. If the server speaks another one, it turns the player away and says so.
+
+**One internet address has a limited number of places.** Otherwise one person could fill a server on their own. The limit is 8 players for each IPv4 address or IPv6 `/64` network, and players on the server's own machine do not count. People in one home, school or office often share an address, so if more of them play together, raise **Max Players per Address** in Project Settings, **Multiplayer**.
 
 **Several games on one machine are different players.** A game holds a lock on its key while it runs. A second instance of the same project takes `player 2.key`, and so on. Testing with three windows therefore gives three players, and the same three next time.
 
@@ -457,7 +585,7 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 ```text
 <project>-server [--port N] [--level LEVEL] [--max-players N] [--tick-rate HZ]
-                 [--password-file FILE] [--relay HOST[:PORT]] [--world WHERE] [--content DIR]
+                 [--password-file FILE] [--session-service NAME] [--world WHERE] [--content DIR]
                  [--log FILE] [--stdin] [--ticks N]
                  [--browsers | --certificate FILE --certificate-key FILE]
                  [--zones FILE (--zone NAME | --gateway N | --host ADDRESS | --director)
@@ -478,7 +606,7 @@ Not built: a server build in the editor's build configurations (the play panel's
 
 ## One world on several servers
 
-A large world can be split across several servers. The ground is cut into **zones**, each with its own server. Players connect to a **gateway**, which presents all zones to them as one world. A player who walks from one zone to the next keeps their connection, their character and everything they see. The code is in `pulsar_game::zones` (the map, moves and connections), `tick/zones.rs` (what leaves and what arrives) and `net/{gateway,merge,feed,post,across}.rs`.
+A large world can be split across several servers. It is cut into **zones**, each with its own server. Players connect to a **gateway**, which presents all zones to them as one world. A player who walks from one zone to the next keeps their connection, their character and everything they see. The code is in `pulsar_game::zones` (the map, moves and connections), `tick/zones.rs` (what leaves and what arrives) and `net/{gateway,merge,feed,post,across}.rs`.
 
 ```text
 <project>-server --zones zones.json --gateway 1 --port 7777
@@ -486,13 +614,18 @@ A large world can be split across several servers. The ground is cut into **zone
 <project>-server --zones zones.json --zone east --world east.world
 ```
 
-All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
+All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A cut can be across x, y or z. A cut across y divides the world by height, so a tower or the space above a town can have a server of its own. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
 
 ### How zones work
 
 - **What belongs to a zone** is everything that a single server has to decide: objects with a script, a `ReplicationComponent` or a component whose class acts by itself (`ClassSpec::one_server`, such as NPCs and their groups), and objects made during play. The rest of a level is scenery and is present on every server, as it is on every client. The level is loaded whole everywhere, so splitting a world saves simulation work and not the memory used by scenery.
-- **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it, and a player moves with everything they own.
+- **A folder does not tie its things together.** A folder is an object without a component, under nothing but folders, that is neither a rigid frame nor a content space. It is on every server with the scenery in it. Each thing in it that a server decides belongs to the zone it stands in, and moves by itself, keeping its place in the world. A script that moves, hides or destroys a folder does so on its own server only. Give the parent a `ReplicationComponent` or a class if its contents have to stay together.
+- **A rigid frame or a content space**, such as a ship, belongs to one zone, with all that is in it.
+- **What is loose in a ship goes with the ship.** Crates, vehicles and characters inside a [physics grid](/docs/engine-dev/scene-data/physics-grids) are not under the ship in the hierarchy, but belong to the ship's zone. The ship's own place decides, and everything aboard leaves in the same save, however much there is. Whoever boards a ship of another zone goes to that zone. A player who arrives while the ship flies on is put back at the same spot aboard. Something that stands still on every server, such as a station that is scenery, takes nothing along.
+- **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
 - **When a server stops**, its players stay connected and see its objects standing still. The next server with the same store continues from the last save (at most `keep_world_every_s`, 5 seconds, earlier), and the players continue with it.
+- **When a zone lost its store**, the zone that takes in new players cannot know who was lost with it, because some players had already gone on to a third zone. When such a player wants to play, it asks every zone whether it has them, and lets them begin anew only when none has. Each zone is asked twice, so that a player who moves in the meantime is not missed (`zones/search.rs`). A zone whose server is not there is waited for, because it may come back with its store. Until then the player has no character, and never two.
+- **When the zone that takes in new players lost its own store**, it does not know who went on from it. Another zone that knew it before tells it so, and from then on it asks every zone about each player it does not know. A store that is new cannot know whether there was one before it. For that reason, while a world begins, a new player waits until the servers of all zones have been there once.
 - **What stands just across an edge** exists as a copy, up to the `border` distance in the file (50 m). Bodies collide with it and scripts can find it and read its variables, but its scripts do not run. An event marked to run on the server, owner or everyone runs where the real object is, wherever it is called from. Destroying a copy is refused with a warning. A copy is not stored, and an object that has left stays gone from this zone's store while its copy is here (`capture::kept_here`).
 - **Several gateways** may share the players. Each has a number. A player who joins again through another gateway replaces their older connection.
 - **Connections between servers** are encrypted, and only those who have the secret can take part. The servers find one another again automatically.
@@ -513,16 +646,17 @@ All three processes also need the same secret of at least 16 characters, given w
 - An object that a save rule leaves out of saves does not move to another zone and has no copies.
 - A plain function called on a copy acts only on the copy, and is overwritten by the next update. Use an event that runs on the server instead.
 - A trade between players in two zones is not a single step. Move one player first, or make it two trades that can each be undone.
-- When a zone's server comes back without a player's character, for example with an empty store, the player is told so. They control nothing until the game gives them another character.
+- When a zone's server comes back without a player's character, the player is told so. They control nothing until they have another one.
+- When a zone loses its store and begins anew with an empty one, everything that was in it is lost. Players who were there get a new character where new players begin, whether they stayed connected or join again.
 - The game mode and game state that players see are those of the zone containing the level's start point, where new players begin. The other servers run their own, which players do not see.
 - Such a world stays in its level: **Open Level** is refused. A sublevel that is shown must not contain objects that a zone decides.
-- The zones in the zones file are fixed. A store knows which ground it was made for and refuses a different map. For zones that change with the load, see the next section.
+- The zones in the zones file are fixed. A store knows which ground it was made for and refuses a different map. It also refuses a version of the game that divides the level in another way, because things would be lost or be there twice. For zones that change with the load, see the next section.
 
 Not built: a trade across an edge as one step, one game state shared by all zones, and copies of players or controllers across the edge of what everyone sees.
 
 ## Zones that split and join with the load
 
-With one more program, the **director**, the borders between zones change automatically. The director splits a zone in two when its server has too much to do, lets a server with little to do give its ground to its neighbours and gives the zone of a stopped server to another one. All servers are alike, and each waits until it is given a zone. Everything else works as described in the previous section.
+With one more program, the **director**, the borders between zones change automatically. The director splits a zone in two, across x or z, when its server has too much to do, lets a server with little to do give its ground to its neighbours and gives the zone of a stopped server to another one. All servers are alike, and each waits until it is given a zone. Everything else works as described in the previous section.
 
 ```text
 <project>-server --zones world.json --director --metrics 0.0.0.0:9100 --world 'postgres://server@db/game#{zone}'
@@ -599,7 +733,7 @@ In the page, a game calls `TickLoop::connect("host:port#hash")` as it would anyw
 
 Chromium and Firefox have been tested. Safari has supported WebTransport since version 26.4 and was not tested. The session is opened using the protocol drafts that all three know. Newer drafts need QUIC's `RESET_STREAM_AT`, which `quinn-proto` does not have.
 
-The test `just page-player --check --loss 0.05` (`tools/page_player`) builds the game for the browser, opens it in a browser without a window, has a desktop player join the same server over links that drop datagrams, and compares what each sees with what the server has. Without `--check` it serves the page so that you can look at it. The continuous integration system does not run it, because it needs LLVM, `wasm-bindgen` and a browser. The tests in `game/browser/tests.rs` run everywhere, using a page written in Rust.
+The test `just page-player --check --loss 0.05` (`tools/page_player`) builds the game for the browser, opens it in a browser without a window, has a desktop player join the same server over links that drop datagrams, and compares what each sees with what the server has. Without `--check` it serves the page so that you can look at it. The continuous integration system does not run it, because it needs `wasm-bindgen` and a browser. It only checks that the page's module compiles (`scripts/check-web.sh`). The tests in `game/browser/tests.rs` run everywhere, using a page written in Rust.
 
 | Browser | Loss each way | Both players joined after | 200 objects moved and 20 ended | Largest difference |
 |---|---|---|---|---|
@@ -611,7 +745,7 @@ The cost of a browser player to the server is recorded in [Load-testing a multip
 ### Not built
 
 - **A whole game in a browser.** What runs there is the game without its renderer (`pulsar_game` without `client`): the world, its replication and the native functions of scripts. Drawing it is covered by [Platform support status](/docs/engine-dev/building/platform-support), section 7.
-- Joining by a code. A page needs an address.
+- Session services, and so joining by a code. A page needs an address.
 - Letting a page find a server's address by itself, and passing the hash of a server-made certificate to pages.
 
 ## Voice chat
@@ -711,7 +845,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 | Page | Setting | Default |
 |---|---|---|
 | Connection | Port and timeout | 7777 and 10 s |
-| Session | Maximum players, how often a kept world is written, and server log limit | 16, 5 s and 50 MB |
+| Session | Maximum players, maximum players per address, how often a kept world is written, lag compensation and server log limit | 16, 8, 5 s, 400 ms and 50 MB |
 | Rates | Sends per second and server ticks per second | 30 and 30 |
 | Bandwidth | Budget and burst per player | 64 kB/s and 16 kB |
 | Interest | Radius, exit margin, cell size and most objects per player | 150 m, 20 m, 50 m and no limit |
@@ -722,7 +856,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 - **A session inside the editor viewport** is not built. Multiplayer play runs separate games, as a shipped game does.
 - **The server tick rate** of the editor's multiplayer panel is not passed to the games.
 - **Host migration** is not built. The project owner chose to offer all three outcomes when a host leaves, as a project setting: end the session (the default), wait or move the host to another player.
-- **Lag compensation** is not built: the server does not rewind to what a player saw when they fired.
+- **Lag compensation for shapes and poses** is not built: the server goes back to where others stood, but not to how they crouched or how their animation posed them.
 - **Predicting bodies that a character touches, or a class of bodies,** is not built. It needs physics on the client and server to agree closely, which has not been verified.
 - **Rollback netcode and replays** are out of scope until requested.
 

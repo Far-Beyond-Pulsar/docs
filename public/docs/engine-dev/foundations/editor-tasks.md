@@ -176,6 +176,10 @@ At startup, `engine/src/runtime.rs` calls into `editor_task_queue::pools`, which
 - `spawn_background(work)` is for long parallel work that no frame is waiting for. It runs on a second rayon pool (`rayon-background`) with half of the cores and a lower priority, and every `par_iter` inside it runs there too. This matters because a frame waits for each of its own `par_iter` calls, and a worker finishes what it is already doing first, so work lasting many milliseconds on the global pool would hold up every frame until it was done.
 - `build_tokio_runtime(workers, on_start)` creates the tokio runtime. Its workers register when they start and report parked or running through tokio's park and unpark hooks. `tokio_handle()` returns the engine's runtime for code that needs to do async work and has no runtime of its own, and `tokio_metrics()` gives the number of workers, live tasks and queue depth. Per-task hooks would need `--cfg tokio_unstable`, which is not enabled: it would have to be added to every `[target.*] rustflags` entry in `.cargo/config.toml` (these override `[build]`), and it rebuilds everything.
 
+A job that panics on either rayon pool ends alone. The pool logs which job it was, and the editor [reports it](/docs/engine-dev/foundations/crash-reports) and goes on. Without this handling, rayon would end the whole process. A panic inside `par_iter` or `rayon::join` still reaches the caller, as before.
+
+The code that waits for a job's result must expect that none comes, or it waits for ever. If the job sends its result through a channel, the receiver sees `Disconnected` once the job is gone. Treat that as a failure: let go of the job, and start the work again after a pause or mark it as failed. Do not start it again in the next frame, because whatever made it panic may still be there.
+
 The registry cannot capture a crate that builds its **own** pool or runtime, for example with `ThreadPoolBuilder::new().build()`, `Runtime::new()` or `reqwest::blocking`.
 
 ### Helio-layer threads and jobs (`helio_tasks`)

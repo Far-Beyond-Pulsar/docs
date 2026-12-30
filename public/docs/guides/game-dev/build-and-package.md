@@ -99,6 +99,8 @@ The folder holds the `.exe`, the DLLs that it needs and a `Content` folder with 
 
 The build packs only the default level and the levels under **Included Levels**. A level that is not listed is missing from the game. See [Project settings](./project-settings).
 
+If a picture, sound or other file works in the editor but not in the finished game, read the warnings of the build first. A file that a script finds by a name it puts together has no warning, because the build cannot see it. Add such files to **Always Include** in the project settings.
+
 ## 5. Prepare for crash reports
 
 A game that you gave to somebody can crash on their computer, where you cannot look. The finished game therefore writes two kinds of files there: a **log** of each run, and a **crash report** when it stops on an error. After a crash on Windows, a message tells the player and offers to open the folder. Nothing is sent to you or to anyone else. The player sends the file if they want to.
