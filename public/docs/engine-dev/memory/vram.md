@@ -71,11 +71,12 @@ A *BLAS* is the structure that lets a ray find the triangles of one mesh. By def
 When the meshes within reach need more than the limit, some of them are left out of the ray-traced scene until there is room. They are still drawn, but they are missing from ray-traced reflections, bounced light and ray-traced shadows. `meshes_component::ray_budget` chooses them as follows.
 
 - **By size in the view, not by distance.** Each BLAS counts by the largest angle that one of its instances spans, because a distant mountain matters more to a reflection than a nearby pebble. The largest that fit are kept. One that does not fit is passed over, and smaller ones behind it may still fill the space.
+- **One huge mesh against many small ones.** A second choice takes the BLASes that span the largest angle for each triangle. The choice whose meshes span more in all is used. The first choice alone would keep one very detailed plant and leave out dozens of walls and columns for it. The second alone would leave out the building that the view is about.
 - **Once for the device.** Views share their BLASes, so they share one limit too, and a mesh counts by the view it looks largest in.
 - **Without flicker.** A BLAS that is kept counts for 1.25 times its angle, so a mesh at the edge does not come and go.
 - **When something changed.** The choice is made again after the eye has moved 1.25% of the culling radius (3.75 m by default), after new meshes arrive, and when the exact size of a BLAS becomes known. The exact size is only known once the BLAS has been compacted, so until then it is estimated from the number of triangles.
 
-New BLASes wait to be built while older ones are still being compacted or dropped, so the limit also holds while a level loads. A single BLAS can take the total over the limit for a few frames.
+New BLASes wait to be built while older ones are still being compacted or dropped, so the limit nearly holds while a level loads too. A BLAS takes about three and a half times its final size until it is compacted, and that can take the total over the limit for a short time.
 
 The limit does not cover skinned meshes and meshes that change shape, whose BLASes belong to one view, nor the instances' top-level structure. The nearest instances of mesh instance sets always keep theirs. A view that is no longer drawn keeps what it holds.
 
