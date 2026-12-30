@@ -16,7 +16,7 @@ Two things work together. A **behaviour** is a tree of choices that picks what t
 
 You need a level with a flat floor that has a collider and does not move. Without such a floor there is no ground for the navmesh to cover.
 
-If you build the floor from a cube, check the size of the collider, because **half_extents** does not follow the scale of the object. The half extents of a box are half of its width, height and depth. For a cube scaled to `0.1, 0.0025, 0.1` and placed at Y `-0.25`, set **ColliderComponent > half_extents** to `10, 0.25, 10`.
+If you build the floor from a cube, check the size of the collider, because **half_extents** does not follow the scale of the object unless **Scale With Object** is on. The half extents of a box are half of its width, height and depth. For a cube scaled to `0.1, 0.0025, 0.1` and placed at Y `-0.25`, set **ColliderComponent > half_extents** to `10, 0.25, 10`.
 
 ## 1. Add a guard
 
