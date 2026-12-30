@@ -26,7 +26,7 @@ A save point has two sides: the object that can be used, and the player who uses
 | The save point | **InteractableComponent** | Marks the object as something that can be used |
 | The player's character | **InteractorComponent** | Finds the nearest usable object in front of the player and uses it |
 
-The player also needs a key for it. Make an [input action](./input-actions), for example on the E key. In the character's graph, connect its event to the **interact** node of the InteractorComponent. The default character of the engine has neither the component nor the key, so you add both to a character class of your own.
+The player also needs a key for it. The default character of the engine already has the component, uses things with the E key and shows a prompt when something is in reach. For a character class of your own, add the component and make an [input action](./input-actions), for example on the E key. In the character's graph, connect its event to the **interact** node of the InteractorComponent.
 
 ## 1. Find the nodes
 
