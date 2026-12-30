@@ -160,7 +160,7 @@ The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 obj
 ### Limits
 
 - Scripts still run on clients, including `world::spawn`, which creates an object that exists only on that machine. Use `game::has_authority` (see [Replicated variables and properties](#replicated-variables-and-properties)).
-- A replicated child object sends its transform relative to its parent. One spawned at run time under a parent arrives without the parent, and interest measures its relative position.
+- A replicated child object sends its transform relative to its parent. Interest measures where it is in the world. One spawned at run time under a parent arrives without the parent. In a world on several servers, the gateway still measures the relative position.
 - A plain object spawned from nothing has no mesh on the client. Only class instances and level objects look right.
 
 ## Replication for many players
@@ -182,6 +182,8 @@ flowchart LR
 ```
 
 **Segments.** The objects in a cell (50 m across) are stored in segments of a few slots. Each segment is a block of bytes holding a record of fixed size per object. An object that moves into another cell changes segment, but only a little past the edge, so that an object standing on the edge does not flip back and forth. Positions are whole steps from the corner of the cell, so they are as precise 100 km away as at the origin.
+
+**Frames.** An object under a parent that is not at the origin is kept in cells of its parent's own coordinates, the *frame* (`Publisher::set_in`). The server tells the network thread where each such parent is in the world (`Fanout::set_anchor`), so a parent that moves, such as a ship, changes no segment of the objects on it, while how near a player is to them is measured in the world. What is sent does not change: a client gets the transform relative to the parent. The cells of a frame are found through the same tiles as the chunks of the streaming grid.
 
 **Publishing takes no lock.** The game hands the network thread a `Frame` containing the blocks that changed, which then belongs to that thread. Four frames may be waiting. Beyond that, changes stay with the publisher until there is room, so a slow network thread costs a bounded amount and receives the newest state. A segment in which nothing changed is not included.
 
