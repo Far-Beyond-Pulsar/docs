@@ -2,7 +2,7 @@
 title: "Disk usage"
 description: "Everything the engine writes to disk has a declared limit, and this page explains how to give a new cache, log or database one."
 order: 6
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Pulsar follows one firm rule about the disk: **everything the engine generates has a declared limit.** This page explains how that rule is applied, how it is checked, and what the limits are for the main kinds of files. Read it before you add a cache, a log, a database or anything else that writes to disk.
@@ -120,6 +120,12 @@ The files of a project's [packages](/docs/engine-dev/foundations/packages) are i
 ## Level copies
 
 A file named `<level>.bak` may appear beside a level. It is the level as it was before the first editor save that put into it a class that older editors cannot read (`pulsar_class::records::NewerFormatClassRegistration`). There is at most one per level file, it is the size of that file, and it is never rewritten, so in kind it does not accumulate (the gate does not see project files). It belongs to the user, and nothing deletes it.
+
+## Project backups
+
+When a different engine version opens a project than the one in `.pulsar/engine.toml`, or the project has no such record, the loading screen first copies the project into `.pulsar/backups/<from>-to-<to>-<time>/` (`pulsar_project::engine_record`). The copy leaves out what the engine can make again (build output, the SDK mirror, caches, packages), version control folders and earlier backups. The newest three are kept, up to 20 GiB together, and the newest one stays whatever its size. Nothing inside the folder is indexed, watched or shared in a session.
+
+A newer record also triggers a backup, because an older engine can drop what a newer one saved. Cloud projects are not checked. Two builds of one version number count as the same engine. Command-line tools that generate a project's files (`pulsar_package`) do not check the record.
 
 ## Generated files beside assets
 
