@@ -81,7 +81,7 @@ A fence, a pipe or a rail is one short piece repeated along a curve. A **SplineM
 2. In Properties, add the **SplineMeshComponent**. The engine adds a **StaticMeshComponent** with it.
 3. Set **Source** to the mesh of one piece.
 
-The engine bakes the copies into one new mesh in `assets/spline_meshes` and shows it on the object. The result draws, casts shadows and collides like any other mesh.
+The engine bakes the copies into one new mesh in `assets/spline_meshes` and shows it on the object. The result is an ordinary mesh, so it draws and casts shadows like any other. A collider is added to it in the same way as to any mesh.
 
 | Setting | What it does |
 |---|---|
