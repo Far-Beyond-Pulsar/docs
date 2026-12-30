@@ -160,6 +160,7 @@ A server is reached at an address. A player at home has none that others can cal
 | Plugin | Service | How players meet |
 |---|---|---|
 | Join Codes (`pulsar.join_codes`) | `codes` | The host reads out a code. See [Joining by a code](#joining-by-a-code). |
+| Steam (`pulsar.publisher_steam`) | `steam` | In a Steam lobby: friends accept an invitation, or anybody picks a game from the list. See [Steam](/docs/guides/game-dev/steam#6-play-online-with-friends). |
 | None | `none` | By address, as in a home network or with a rented server. |
 
 Two settings on the Multiplayer page choose:
