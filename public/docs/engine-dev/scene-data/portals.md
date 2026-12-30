@@ -56,7 +56,7 @@ The standalone game window's free camera crosses through `SceneRenderer::travers
 3. A mask pass stamps the outermost openings into a portal mask and clears the depth behind them. The stamp stays correct when the eye is within one near plane of the opening.
 4. Each drawer draws its content through the chains. The mesh occurrence cull emits (instance, chain) pairs for one multi-draw, and the G-buffer program clips the outer stage by the mask and the inner stages by exact ray tests.
 
-There are no per-portal passes. The cost is one cull and one draw per drawer, whatever the number of chains. Foliage culls its tiles per chain into its own occurrence draw. Virtual geometry runs its cluster pipeline a second time over virtual instances, walking the instance hierarchy against each chain's volume and culling against its own depth pyramid. Classic mesh occurrences skip instances that virtual geometry is drawing.
+There are no per-portal passes. The cost is one cull and one draw per drawer, whatever the number of chains. Foliage culls its tiles per chain into its own occurrence draw. Virtual geometry runs its cluster pipeline a second time over virtual instances, walking the instance hierarchy against each chain's volume and culling against its own depth pyramid. Classic mesh occurrences skip instances that virtual geometry is drawing. Voxel terrain is traced rather than rasterized, so it costs a trace for each chain, within that chain's openings on screen. The chain's map is rigid, so the camera carried back by it sees the content pixel for pixel: the drawer traces that camera from the deepest opening on and writes the hits where the mask, the stages and the holes let the chain show them. All chains share one set of trace targets.
 
 ## Lighting, materials and effects through a portal
 
@@ -68,6 +68,7 @@ Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every r
 
 ## Limits
 
+- Voxel terrain is streamed for the camera alone. Ground that only a portal shows is as fine as the camera's distance to it asks, so it looks coarse when the destination is far from the camera.
 - Directional shadow coverage and screen-space visibility still depend on the primary camera. Resident local-light shadows can be sampled for unpartitioned portal content, but light does not travel across an opening.
 - Fog and media are integrated only up to the portal's plane. Destination fog and scattering beyond the plane would need a separate ray segment.
 - Portal chain composition and rigid frame composition are two separate code paths.
