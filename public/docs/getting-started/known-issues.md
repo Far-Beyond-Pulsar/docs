@@ -12,7 +12,6 @@ The list does not hold every open report. All of them are in the [issue list on 
 
 ## Play in the editor
 
-- A project with Rust game code plays in a window of its own, not inside the editor. **Pause**, **Step** and the events panel do not reach that window ([#2663](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2663)).
 - Play can double the video memory that the editor uses. On a graphics card with 8 GB, a large level can run out of memory and break the editor ([#2349](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2349)).
 
 ## Rendering
