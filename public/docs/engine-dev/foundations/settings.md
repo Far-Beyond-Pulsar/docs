@@ -194,6 +194,17 @@ Both offer the graphics backend, GPU preference, hardware ray queries, static BL
 
 When Hardware Ray Queries differs between the two, the editor and a build do not look alike. Without it, no ray meets a mesh, so sky light passes through walls and interiors come out brighter. The Problems panel lists the difference (`ui_core/src/app/findings/device.rs`).
 
+A computer may not offer the graphics backend that is set, for example Direct3D 12 on Linux or a project's choice on a player's computer. `DevicePolicy::choose_backends` then answers what Automatic would give, and names the missing backend. A game writes this to its log. The editor also lists it in the Problems panel, because the setting no longer describes what is drawn.
+
+### When no graphics card can be used
+
+A card can also lack a feature that the renderer needs, or there may be no card at all. Then no window can open, so the editor and a game show a message of the system's own instead, and end. The message says what to do, such as installing the newest driver (`render_runtimes::no_gpu_advice`), and names the reason, such as the card, its driver and the features it lacks.
+
+| Program | Where the reason comes from | Who shows the message |
+|---|---|---|
+| The editor | `gpui::Application::gpu_error`, which `engine::startup` asks before it runs the application | The dialogue helper, or the system's message box |
+| A packaged game | `GpuError` in `pulsar_game::windowed_app::gpu` | A second copy of the game, through `pulsar_crash::tell` ([crash reports](/docs/engine-dev/building/crash-reports)) |
+
 ## The startup compatibility notice
 
 The editor may show a notice about known compatibility issues when it starts. The setting `editor.compatibility.dismissed_issues` (a comma-separated list of issue IDs, on the Startup page) is what the notice's "Don't show this again" option writes. An issue from `ui_loading_screen/data/known_issues.json` that is listed there no longer opens the notice, while any other still does. A scripted run can skip the notice without saved settings by using `--skip-compatibility-notice` or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`; the matched issues are then logged.
