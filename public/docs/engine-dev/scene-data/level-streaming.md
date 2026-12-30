@@ -231,7 +231,9 @@ A plugin that streams data of its own follows `sources::streaming_sources(world)
 
 A layer is a named set of objects that a script turns on and off, such as a burnt variant of a village. An object is in the layer that its **Layer** field in the Properties panel names, with everything under it. A layer that is off is out of the world wherever the viewer is, and what play changed in it comes back with it. It goes also when a script holds one of its objects; the script is then left with a reference to nothing.
 
-A layer is on when the level starts, unless **Layers Off at Start** in the World Settings lists it. The list has commas between the names. Scripts use:
+A layer is on when the level starts, unless **Layers Off at Start** in the World Settings lists it. The list has commas between the names. The button beside it lists the layers that the level's objects name, and marks a name in the text that no object has. The **Layer** field of an object has the same list. In a level that is split into regions, the names in closed regions come from the [heads of the object files](/docs/engine-dev/scene-data/level-files#what-the-head-says-for-streaming). A file from before the head had them says nothing, so its layer is missing from the list until the region is open.
+
+An object's own layer cannot have a comma in its name: the field makes it a space. Scripts use:
 
 | Function | What it does |
 |---|---|
