@@ -113,6 +113,16 @@ A language's server is a slot named by the specification's `id`, which is also t
 
 Semantic tokens, inlay hints, document highlight, rename preview and Tab stops between snippet placeholders are not built.
 
+## Debugging a running script
+
+A **breakpoint** pauses a game before an instruction runs. A language gets breakpoints and stepping if its compiler records debug information: which source location each instruction came from. The Blueprint compiler records the graph node, and breakpoints are set by class name and node identifier. The virtual machine resolves them to instruction addresses when an object is spawned or its class is reloaded.
+
+The editor and the game talk over the **game line** (`engine_backend::services::game_line`), the connection on which the editor asks a running game questions. The debugger is the question `script.debug` (`engine_backend::services::script_debug`). A game playing in the editor uses the same connection as a game in a window of its own. The editor keeps every breakpoint and sends them in its greeting, before the first script of the game runs.
+
+When a script stops, the tick loop pauses the game. The reply carries the call stack, the values that the node outputs hold and the variables of the object. Going on resumes the stopped call and then the game. If the editor disconnects, the game drops the breakpoints and continues.
+
+Only interpreted bytecode stops. A class compiled to native code has no instruction stream to stop in. A game on another device has no game line, so it cannot be debugged.
+
 ## Diagnostics sources
 
 `DiagnosticsStore` keeps diagnostics by file and by source: `Server(server id)`, from `publishDiagnostics` (an empty list clears them), and `Compiler(language id)`, from `check_source`. They are shown side by side and never merged. A server may accept constructs that the compiler rejects, so a file can be green in one and red in the other by design. Class problems (`Classes`) and Play problems are sources that go straight to the Problems drawer. Stopping a server or disabling a plugin clears exactly that source's entries and announces the affected files.

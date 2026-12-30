@@ -31,6 +31,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Hot reload](./hot-reload): change that code while the game runs
 - [Input actions and mappings](./input-actions): connect keys and buttons to your game
 - [Game UI and HUD widgets](./game-ui): show a score or a health bar
+- [Translate your game](./translate-your-game): show it in several languages
 - [World component actions](./world-actions): drive water, decals, portals and wind
 - [Audio](./audio): play sounds that vary
 - [Save games](./save-games): save points and a Continue button
@@ -42,6 +43,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Profiling and the Problems panel](./profiling-and-problems): find out what is wrong or slow
 - [Project settings](./project-settings): choose what the game starts with
 - [Upscaling and frame rate](./upscaling): make it run faster
+- [Graphics options menu](./graphics-options): let players choose window and quality
 - [Build and package your game](./build-and-package): make something that others can run
 
 ## Driving and physics
