@@ -4,7 +4,7 @@ description: "Step-by-step guides to making a game with Pulsar"
 category: "game-dev"
 position: 1
 icon: "BookOpen"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 These guides take you step by step through making a game with Pulsar. Each one makes something small that you can see working, and explains the ideas on the way. Screenshots are taken at 1920×1080.
@@ -21,6 +21,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 6. [Foliage](./foliage): grow grass over a level
 7. [Voxel worlds](./voxel-worlds): ground and planets that players can dig into
 8. [Fluids](./fluids): ponds, pumps, buckets and fire
+9. [Paths and splines](./splines): lifts, patrol routes and other movement along a path
 
 ## Scripting and game systems
 
