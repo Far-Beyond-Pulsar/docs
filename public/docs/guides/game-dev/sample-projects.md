@@ -33,15 +33,12 @@ To start your own game, copy the folder of a sample somewhere else and open the 
 
 You walk with **W**, **A**, **S** and **D** and look with the mouse. **E**, or the left face button of a gamepad, uses the switch in front of you.
 
-Three pieces make a switch work. The player's character has an **InteractorComponent**, which finds the nearest usable object in front of it. Each switch has an **InteractableComponent**, which marks it as usable and holds the text of the prompt. The key is the third piece, because the default character has none for it.
+Two components make a switch work. The engine's default character has an **InteractorComponent**, which finds the nearest usable object in front of it, shows its prompt and uses it when you press the key. Each switch has an **InteractableComponent**, which marks it as usable and holds the text of the prompt. The sample therefore has no character class or input files of its own.
 
 | File | What it does |
 |---|---|
 | `scene/default.level` | The room, the switches, the door and the way out |
-| `classes/Player.class` | The default character with an **InteractorComponent** added |
-| `input/IA_Interact.inputaction` | The action that the E key fires |
-| `input/Interact.inputmap` | Binds E and the gamepad button to that action |
-| `src/classes/Rules/class.ts` | Hears the action, uses the switch and writes the HUD |
+| `src/classes/Rules/class.ts` | Counts the switches and writes the HUD |
 | `src/classes/Switch/class.ts` | Drops the switch and stops it from being used again |
 | `src/classes/Door/class.ts` | Counts the thrown switches and slides the door up |
 | `src/classes/Exit/class.ts` | Wins the match when the player reaches it |
