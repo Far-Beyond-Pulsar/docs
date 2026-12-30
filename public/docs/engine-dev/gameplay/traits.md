@@ -2,7 +2,7 @@
 title: "Traits"
 description: "This page explains traits, the named contracts that define what a class can be, and the gameplay roles built on them."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Gameplay code often needs to talk to objects without knowing what they are. A rule might say "tell the game mode the game has started", or "ask this thing to take damage", without caring whether it is a Blueprint or a native component. **Traits** make this possible, and they are also how the engine gives gameplay **roles** (such as game mode or player controller) to classes. This page explains what a trait is, how the engine finds who implements it, how roles work and what happens when a level plays. It is useful for anyone writing gameplay classes, plugins that add traits or the engine code behind them.
@@ -80,7 +80,7 @@ Engine-owned traits are defined as files in `crates/core/pulsar_traits/content/t
 
 The ids are plain integers until the spawn path can hand Blueprints typed actor references; changing a parameter type then would be a contract version bump.
 
-The engine also serves a **Game Instance** trait (`pulsar.GameInstance`, with `on_init()`, `on_level_loaded(level: String)` and `on_shutdown()`, all with default bodies). It is **not a role**: the project picks it in Project Settings (`Pulsar/project.json`, `game_instance`), World Settings does not list it, and switching levels does not end it. See [the game instance and level switching](/docs/engine-dev/gameplay/gameplay).
+The engine also serves a **Game Instance** trait (`pulsar.GameInstance`, with `on_init()`, `on_loading_progress(level: String, progress: f32)`, `on_level_loaded(level: String)` and `on_shutdown()`, all with default bodies). It is **not a role**: the project picks it in Project Settings (`Pulsar/project.json`, `game_instance`), World Settings does not list it, and switching levels does not end it. See [the game instance and level switching](/docs/engine-dev/gameplay/gameplay).
 
 ### What a role is
 

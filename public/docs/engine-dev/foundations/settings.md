@@ -2,7 +2,7 @@
 title: "Settings"
 description: "This page explains how settings are declared, stored, shown in the settings windows and read by code, and lists the engine's texture and plant settings."
 order: 8
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A setting is a value that a person can change to alter how the editor or a game behaves. Pulsar keeps all settings in one database and builds its settings windows from their declarations, so that adding a setting does not require writing any interface code. This page explains who may declare settings and where they are saved, how to declare and read them, how the two settings windows work, and what the larger groups of settings do.
@@ -200,14 +200,15 @@ The editor may show a notice about known compatibility issues when it starts. Th
 
 ## The Game page
 
-The first page of the Project Settings window, **Game**, is different from the others. It edits four keys of the project file `Pulsar/project.json`, which the game reads, rather than the settings database.
+The first page of the Project Settings window, **Game**, is different from the others. It edits five keys of the project file `Pulsar/project.json`, which the game reads, rather than the settings database.
 
 - **Default Level** (`startup_level`). When the key is absent, the page shows the level that would load, marked "(default)". Choosing None writes `""`, meaning no level, and reset removes the key.
 - **Game Instance** (`game_instance`, a class folder). Choosing None, or reset, removes the key.
+- **Loading Screen** (`loading_screen`). Whether levels load behind a [loading screen](/docs/engine-dev/scene-data/level-loading#the-loading-screen). It is on when the key is absent, and turning it off writes `false`.
 - **Included Levels** (`levels`, a list of paths). The levels that the game ships besides the default level. The packager cooks only these.
 - **Ship Only Used Package Files** (`only_used_package_files`). Whether a packaged game leaves out the files of [packages](/docs/engine-dev/foundations/packages) that it does not use.
 
-The first three use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
+Default Level, Game Instance and Included Levels use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
 
 ## Viewport settings
 

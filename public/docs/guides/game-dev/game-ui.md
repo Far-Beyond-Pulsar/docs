@@ -184,8 +184,25 @@ A script can also move the focus. **Set Focus** takes the name of a button or co
 
 Gamepads are read by the input plugin. A project without that plugin has keyboard navigation only.
 
+## Make your own loading screen
+
+While a level loads, the game shows a dark picture with a progress bar. You do not have to do anything for it. To show your own picture instead, put a widget on the **game instance**, the object that stays while levels change. Its widgets are drawn over the built-in loading screen, and all other widgets are hidden.
+
+1. Make a Blueprint class, implement the **Game Instance** trait in it, and choose the class under **Project Settings > Game > Game Instance**.
+2. Make a widget that fills the screen, with a number parameter named `progress` that drives your progress bar.
+3. Add a **WidgetComponent** with that widget to the class. Leave **Enabled** off.
+4. In the class's Blueprint, add the event **On Loading Progress**. The engine raises it while a level loads, with the level and a **progress** from 0 to 1.
+5. From the event, turn **Enabled** on when **progress** is less than 1 and off when it is 1. Then set the parameter `progress` with **Set Number**.
+
+The last call always has a progress of 1, also when the level could not be loaded, so your screen never stays by mistake. Nothing else in the game runs while the level comes in: **On Tick**, timers and buttons wait. Change your loading screen only in **On Loading Progress**.
+
+Other Blueprints can read the same number with **Get Load Progress**, and **Is Loading Level** says whether a level is loading.
+
+To turn the built-in loading screen off, open **Project Settings > Game** and turn off **Loading Screen**. The game then shows the level while it fills up, and no longer waits for its meshes and textures.
+
 ## Known limits
 
+- The built-in loading screen appears after the game has prepared its renderer. Before that, the game shows a message about the renderer.
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
 - A **Combo Box** and a **Scroll Box** do not respond to the player.
 - The value of a control that is not linked to a parameter is not saved with the level, and it is lost when the object is removed.
