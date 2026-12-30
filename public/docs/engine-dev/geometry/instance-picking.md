@@ -86,7 +86,7 @@ Measured on a synthetic layer of 3.99 million plants in 10,609 cells: about 7.5 
 
 ## Limits and what is not built
 
-- Selected plants are **not highlighted** in the viewport. A selected bit read by the near and impostor drawers is the likely design.
+- Selected stored plants are outlined: the foliage plugin draws each one's whole mesh into the selection mask, leaned in the wind as it is drawn, at most 4,096 at once. The outline needs the mesh in the shared pools, which `foliage.near_geometry` holds; with that setting off there is no outline. Leaf cards outline as whole quads, as cut-out meshes do.
 - Box-select cost on a large view is not measured; it runs on the render thread when the mouse is released.
 - The 100 million plant case has not been tried. If CPU picking proves too slow there, the planned fallback is a GPU id channel behind the same functions. Every drawn form (near geometry, impostor, instanced parts) would then have to write a 32-bit id; 16 bits are not enough.
 - Handles are plant indices in the layer file, so they are only valid for one numbering.
