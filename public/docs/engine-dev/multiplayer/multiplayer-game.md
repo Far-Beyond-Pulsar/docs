@@ -16,7 +16,7 @@ In Pulsar, the server is **authoritative**: its copy of the game is the true one
 
 A listen server is simply a dedicated server with a local player and a renderer added, so every rule is written only once.
 
-Unless a section says otherwise, everything on this page is built. The main things that are not built are host migration and prediction of anything other than the player's own character. See [Not built](#not-built) for the full list.
+Unless a section says otherwise, everything on this page is built. The main things that are not built are host migration and prediction of anything other than the player's own character and the vehicle they drive. See [Not built](#not-built) for the full list.
 
 ## One shot, seen from three machines
 
@@ -92,7 +92,7 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 
 ### Prediction
 
-**Prediction** means that a client acts on its own input immediately instead of waiting for the server. A client predicts the character its player controls and corrects it from the server's answer, as described in [Players, calls and control](#players-calls-and-control). Everything else is shown slightly in the past. Predicting the bodies that a character touches, or a whole class of bodies, is not built.
+**Prediction** means that a client acts on its own input immediately instead of waiting for the server. A client predicts the character its player controls and corrects it from the server's answer, as described in [Players, calls and control](#players-calls-and-control). It also predicts what a plugin moves for its player, such as the car they drive ([Control of vehicles and other things](#control-of-vehicles-and-other-things)). Everything else is shown slightly in the past. Predicting the bodies that a character or a car touches, or a whole class of bodies, is not built.
 
 ## Interest: what each player is told about
 
@@ -367,7 +367,7 @@ It works in three steps.
 2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. An object that has not moved is not kept again.
 3. While the server runs the call, physics queries made with `Filter::as_seen(world)` treat each object that has moved since as standing where it stood then. The `physics::` functions of scripts all do so. Rust code that decides what a player hit must call `as_seen` itself.
 
-No object is moved for this, so nothing else in the tick sees the past. The query is carried to each such object instead. The player's own character stays where the server has it, and so does whatever that character stands on, because a player sees these without delay. In [a world on several servers](#one-world-on-several-servers), the gateway translates the moment into the time of the server that runs the call.
+No object is moved for this, so nothing else in the tick sees the past. The query is carried to each such object instead. The player's own character stays where the server has it, and so do whatever that character stands on and the vehicle the player drives, because a player sees these without delay. In [a world on several servers](#one-world-on-several-servers), the gateway translates the moment into the time of the server that runs the call.
 
 There is a price, which every game with lag compensation pays. A player who has already reached cover can still be hit, because the shooter saw them outside it. The setting limits how long this lasts: when a shot is older than the limit, the server looks as far back as the limit and no further. With 100 ms of delay each way, a shot is about 350 ms old when the server judges it. If its message was lost once and sent again, it is about 700 ms old, and at the default limit it can miss a runner. It is **Lag Compensation (ms)** in the project settings, 400 by default, and 0 turns lag compensation off. A client can lie about the moment it saw, but it cannot reach further back than the setting.
 
@@ -400,19 +400,41 @@ Everything that the server moves carries `pulsar_scene_model::motion::Mirrored` 
 
 ### Control of vehicles and other things
 
-A plugin can let a player steer something that is not a character. It puts `pulsar_scene_model::helm::Helm` on the object on both machines. On the player's machine the plugin writes what the player holds down into it, in at most 48 bytes that only the plugin understands. The network sends that 60 times a second, whether it changed or not, and the newest one counts. The server takes it only from the player who owns the object, and the plugin there reads it. In a world on several servers, a gateway passes it on to the zone that has the object.
+A plugin can let a player steer something that is not a character. It puts `pulsar_scene_model::helm::Helm` on the object on both machines. On the player's machine the plugin writes what the player holds down into it, in at most 200 bytes that only the plugin understands. The network sends that at least 60 times a second, whether it changed or not, and up to 120 times when it did. The newest one counts. The server takes it only from the player who owns the object, and the plugin there reads it. In a world on several servers, a gateway passes it on to the zone that has the object.
 
-There is no prediction in this: the server alone decides how the thing moves, and its player sees that as everyone else does.
+The server alone decides how the thing moves, but its player does not have to wait for that. Two more parts of `Helm` let a plugin predict:
+
+- **`go_ahead`**, on the player's machine, says that the plugin moves the object itself. The network then does not put the object where the server had it.
+- **`answer`**, on the server, holds at most 128 bytes about how the object really moved. The network brings them to the owner only, and the plugin there reads them with `take_answer` and corrects what it had wrong.
+
+A plugin that uses neither shows the object to its owner as to everyone else, with the delay of the network.
 
 The vehicles plugin (`vehicles_component::online`) is the example:
 
 | Machine | What it does with a vehicle |
 |---|---|
 | The server | Simulates it. The pedals are those of the player who owns the object, or of the server's scripts and NPCs if nobody does. After 0.25 seconds without a word from its player, the throttle, brake and steering are released. When the player stops owning it, the server applies the brake. |
-| The owner's machine | Sends the pedals, steering, handbrake, clutch and gear, and shows the vehicle. Its wheels and engine follow the player's own pedals at once. |
-| Every other machine | Shows the vehicle. |
+| The owner's machine | Simulates it too, at once, with the player's own pedals. It sends the pedals, steering, handbrake, clutch and gear of each physics step, and corrects the vehicle from the server's answers. |
+| Every other player's machine | Shows it where the server has it. |
 
-To show a vehicle, a player's machine makes its body kinematic, so that only the server's transforms move it. It runs the same tire, suspension and engine simulation under the body without applying any force. Wheels, skid marks, sounds and readouts come out of that, and only the pedals, the gear and whether the engine is on are sent for them.
+Both machines that simulate a vehicle play the same numbered asks, one for each physics step. `vehicles_component::course` holds the rules:
+
+1. The owner's machine keeps how the vehicle stood before each ask: its position, rotation and velocities. It sends the asks that the server has not answered, up to 32, so a lost datagram does no harm.
+2. The server plays one ask per physics step, in order, so sending more of them does not make anybody faster. When one is late it goes on with the last one. If asks are late repeatedly, it waits one step longer for them from then on, and if they always wait, it waits one step less.
+3. The server answers with how the vehicle stood before the ask it played.
+4. The owner's machine compares that with what it kept for the same ask. If it differs by more than 5 mm, 0.003 radians, 0.05 m/s or 0.05 rad/s, the vehicle is moved by a part of the difference over about 0.1 seconds, and the next answers tell what is left. If it differs by more than 3 m or 1 radian, all of it is corrected at once.
+
+A character goes back and plays its later steps again. A vehicle does not, because that would take the whole physics scene back with it. Instead, everything that it did since the compared ask is moved and turned together with the place where it was then. On the same ground, this gives the place that playing the steps again would give. If the ground differs, the next answers correct the rest.
+
+An answer is as old as the way to the server and back, and the springs and tyres may have put the difference right by then. This is why only a part is corrected: 80% of the place on the ground and of the heading, and 40% of the speeds along the ground. Of the height and the lean, which swing on the springs, it is a smaller part the older the answer is: 25% for an answer that is 0.2 seconds old, and 10% for one that is 0.5 seconds old. Correcting all of it made a parked car bounce half a metre high, because each correction pushed against a swing that was already over.
+
+Physics applies the correction before a step, through `BodyDriver::place` in `physics_api::drive`, so the wheels find the ground where the vehicle now is.
+
+Some vehicles are not predicted, and their driver sees them with the delay of the network. This applies to a vehicle that a joint holds to another body, such as one with a trailer, and to a vehicle in a physics grid, such as one aboard a ship. Two machines have the other body or the ship at different places, so their results never agree. `StepScene::is_free` says whether a body is one of these.
+
+**Limit.** What a predicted vehicle hits is not predicted. The owner's machine has other cars where they were a moment ago, so a collision between two moving cars looks different there at first and is then corrected.
+
+To show a vehicle, another player's machine makes its body kinematic, so that only the server's transforms move it. It runs the same tire, suspension and engine simulation under the body without applying any force. Wheels, skid marks, sounds and readouts come out of that, and only the pedals, the gear and whether the engine is on are sent for them.
 
 ### Measurements
 
@@ -429,6 +451,16 @@ The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and fo
 
 A second test in the same file has one player shoot at the middle of another, who sprints up and down 8 m away, over the same link. With `lag_compensation_ms` at 1000, 10 of 10 shots hit. With 0, none of 4 did, because the runner was at least 0.8 m further when each shot was fired.
 
+The test `a_driver_does_not_wait_for_the_server` in `plugins/installed/tests/integration/vehicles_multiplayer.rs` runs a dedicated server and two clients over the same kind of link, 100 ms each way and 5% packet loss. A tick is a 60th of a second. A car needs some ticks to get going even without a network, because the engine has to turn it first.
+
+| What was measured | Result |
+|---|---|
+| Ticks from the pedal until the car moves for its driver | 12 to 13. Without a network it is 12, and before vehicles were predicted it was 42 to 43. |
+| The same on the server, and for another player | 23 to 24, and 42 to 43. |
+| The driver's way from the server's in 8 seconds of bends, up to 11 m/s | Within 3 mm in 3 of 4 runs, and 58 mm in the other. |
+| The most the driver's car changed its step from one tick to the next in those bends | 2.2 to 2.3 mm in 3 of 4 runs, and 20 mm in the other. On the server it was 2.2 mm. |
+| The driver's car and the server's, once it stands after a push that only the server knew of | 4 to 5 mm apart. |
+
 ### What is not built, and what is known
 
 - Anything else that moves a player's character, such as a moving platform, another player or a push, is not predicted on that player's machine. It is corrected afterwards, which shows as a soft pull.
@@ -436,7 +468,7 @@ A second test in the same file has one player shoot at the middle of another, wh
 - A character that turns its body on its own (`orient_rotation_to_movement`) turns independently on each machine. It is not corrected, and ends up the same.
 - Where another player is looking is not sent, only how their body is turned.
 - Bodies moved by physics, such as crates, still run in each machine's own physics and are moved back to where the server has them.
-- A vehicle is not predicted on its driver's machine. It answers after the way to the server and back, plus the 100 ms that everything is shown in the past.
+- A vehicle with a trailer or aboard a ship is not predicted on its driver's machine. It answers after the way to the server and back, plus the 100 ms that everything is shown in the past.
 
 ## The transport
 
@@ -492,7 +524,9 @@ A player's number lasts for one session, but their **identity** lasts. It is 32 
 
 **The identity is a key pair on the player's machine** (`pulsar_net::player`, using Ed25519 signatures), created the first time they host or join and stored in `player.key` beside the game's saves. The identity is the start of the SHA-256 hash of the public key. There is no account and no service to contact, so it works on a local network and on any server.
 
-**It is proved, not just claimed.** Both ends of a connection derive the same 32 bytes from its handshake, different for every connection. The first thing a client says is its public key and its signature over those bytes. The server checks this once, with no extra round trip, and what one server learns cannot be used to pose as the player on another. A wrong proof, a second proof or no proof before joining ends the connection, and the reason appears in the player's log.
+**It is proved, not just claimed.** Both ends of a connection derive the same 32 bytes from its handshake, different for every connection. The first thing a client says is its public key and its signature over those bytes. The server checks this once, with no extra round trip, and what one server learns cannot be used to pose as the player on another. A wrong proof, a second proof or no proof within 10 seconds ends the connection, and the reason appears in the player's log. With the proof, the client says which version of the network protocol it speaks. If the server speaks another one, it turns the player away and says so.
+
+**One internet address has a limited number of places.** Otherwise one person could fill a server on their own. The limit is 8 players for each IPv4 address or IPv6 `/64` network, and players on the server's own machine do not count. People in one home, school or office often share an address, so if more of them play together, raise **Max Players per Address** in Project Settings, **Multiplayer**.
 
 **Several games on one machine are different players.** A game holds a lock on its key while it runs. A second instance of the same project takes `player 2.key`, and so on. Testing with three windows therefore gives three players, and the same three next time.
 
@@ -572,7 +606,7 @@ Not built: a server build in the editor's build configurations (the play panel's
 
 ## One world on several servers
 
-A large world can be split across several servers. The ground is cut into **zones**, each with its own server. Players connect to a **gateway**, which presents all zones to them as one world. A player who walks from one zone to the next keeps their connection, their character and everything they see. The code is in `pulsar_game::zones` (the map, moves and connections), `tick/zones.rs` (what leaves and what arrives) and `net/{gateway,merge,feed,post,across}.rs`.
+A large world can be split across several servers. It is cut into **zones**, each with its own server. Players connect to a **gateway**, which presents all zones to them as one world. A player who walks from one zone to the next keeps their connection, their character and everything they see. The code is in `pulsar_game::zones` (the map, moves and connections), `tick/zones.rs` (what leaves and what arrives) and `net/{gateway,merge,feed,post,across}.rs`.
 
 ```text
 <project>-server --zones zones.json --gateway 1 --port 7777
@@ -580,7 +614,7 @@ A large world can be split across several servers. The ground is cut into **zone
 <project>-server --zones zones.json --zone east --world east.world
 ```
 
-All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
+All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A cut can be across x, y or z. A cut across y divides the world by height, so a tower or the space above a town can have a server of its own. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
 
 ### How zones work
 
@@ -590,6 +624,7 @@ All three processes also need the same secret of at least 16 characters, given w
 - **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
 - **When a server stops**, its players stay connected and see its objects standing still. The next server with the same store continues from the last save (at most `keep_world_every_s`, 5 seconds, earlier), and the players continue with it.
 - **When a zone lost its store**, the zone that takes in new players cannot know who was lost with it, because some players had already gone on to a third zone. When such a player wants to play, it asks every zone whether it has them, and lets them begin anew only when none has. Each zone is asked twice, so that a player who moves in the meantime is not missed (`zones/search.rs`). A zone whose server is not there is waited for, because it may come back with its store. Until then the player has no character, and never two.
+- **When the zone that takes in new players lost its own store**, it does not know who went on from it. Another zone that knew it before tells it so, and from then on it asks every zone about each player it does not know. A store that is new cannot know whether there was one before it. For that reason, while a world begins, a new player waits until the servers of all zones have been there once.
 - **What stands just across an edge** exists as a copy, up to the `border` distance in the file (50 m). Bodies collide with it and scripts can find it and read its variables, but its scripts do not run. An event marked to run on the server, owner or everyone runs where the real object is, wherever it is called from. Destroying a copy is refused with a warning. A copy is not stored, and an object that has left stays gone from this zone's store while its copy is here (`capture::kept_here`).
 - **Several gateways** may share the players. Each has a number. A player who joins again through another gateway replaces their older connection.
 - **Connections between servers** are encrypted, and only those who have the secret can take part. The servers find one another again automatically.
@@ -620,7 +655,7 @@ Not built: a trade across an edge as one step, one game state shared by all zone
 
 ## Zones that split and join with the load
 
-With one more program, the **director**, the borders between zones change automatically. The director splits a zone in two when its server has too much to do, lets a server with little to do give its ground to its neighbours and gives the zone of a stopped server to another one. All servers are alike, and each waits until it is given a zone. Everything else works as described in the previous section.
+With one more program, the **director**, the borders between zones change automatically. The director splits a zone in two, across x or z, when its server has too much to do, lets a server with little to do give its ground to its neighbours and gives the zone of a stopped server to another one. All servers are alike, and each waits until it is given a zone. Everything else works as described in the previous section.
 
 ```text
 <project>-server --zones world.json --director --metrics 0.0.0.0:9100 --world 'postgres://server@db/game#{zone}'
@@ -809,7 +844,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 | Page | Setting | Default |
 |---|---|---|
 | Connection | Port and timeout | 7777 and 10 s |
-| Session | Maximum players, how often a kept world is written, lag compensation and server log limit | 16, 5 s, 400 ms and 50 MB |
+| Session | Maximum players, maximum players per address, how often a kept world is written, lag compensation and server log limit | 16, 8, 5 s, 400 ms and 50 MB |
 | Rates | Sends per second and server ticks per second | 30 and 30 |
 | Bandwidth | Budget and burst per player | 64 kB/s and 16 kB |
 | Interest | Radius, exit margin, cell size and most objects per player | 150 m, 20 m, 50 m and no limit |
