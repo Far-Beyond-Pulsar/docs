@@ -119,7 +119,6 @@ The table below shows which way each kind of change takes.
 
 ## Limits
 
-- A class that declares `requires(StaticMeshComponent)` makes **Build & Run** fail while it packs the content. Leave `requires` out and add the component to the object in the level instead.
 - Work that your game stored before the patch keeps the old code. Examples are a closure or function pointer that you keep, a `dyn Trait` object and a running thread.
 - A patch is never removed from memory. After 200 patches the game is started again.
 - macOS and devices are not supported.
