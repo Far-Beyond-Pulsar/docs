@@ -1,11 +1,11 @@
 ---
 title: "Waves and the wind"
-description: "How the wind raises waves on an ocean, a lake or a pond, how gusts and whitecaps show on the water, and which settings change them."
+description: "How the wind raises waves on an ocean, a lake or a pond, how they calm down in shallow water, how gusts and whitecaps show, and which settings change them."
 order: 5
 lastUpdated: "2026-12-29"
 ---
 
-The wind makes the waves on a water. Where a sky has [simulated weather](/docs/engine-dev/rendering/weather), each water volume has the waves that this wind would raise on it: a storm needs hours to build up its sea, a pond never has the waves of an ocean, and a swell rolls on after the storm. This page explains how the waves grow, what a gust does to the water and which settings you can change.
+The wind makes the waves on a water. Where a sky has [simulated weather](/docs/engine-dev/rendering/weather), each water volume has the waves that this wind would raise on it: a storm needs hours to build up its sea, a pond never has the waves of an ocean, and a swell rolls on after the storm. This page explains how the waves grow, how they calm down near a shore, what a gust does to the water and which settings you can change.
 
 ## Terms
 
@@ -33,6 +33,26 @@ When the wind drops or turns, the waves that it can no longer keep become the sw
 The numbers come from measurements at sea: the growth over distance from the JONSWAP experiment (Hasselmann and others, 1973), and the growth over time from the Coastal Engineering Manual of the United States Army Corps of Engineers. The tests compare both.
 
 Time here is the time of the weather. In a level whose weather goes 100 times as fast, a storm raises its sea 100 times as fast.
+
+## Waves in shallow water
+
+A wave moves the water under it to a depth of about two thirds of its own length. Where the ground is nearer than that, the wave loses height to it. A long swell therefore feels the ground far from the shore, and short waves feel it only at the beach. No sea is higher than about six tenths of the depth, because higher waves break. At the edge of the water there are no waves at all.
+
+The table shows how much of their height the waves keep over each depth, before the limit of six tenths:
+
+| Depth | Swell, a wave every 12 s | Wind sea, a wave every 4 s |
+|---|---|---|
+| 100 m | 97 % | 100 % |
+| 20 m | 53 % | 100 % |
+| 10 m | 37 % | 96 % |
+| 5 m | 26 % | 78 % |
+| 1 m | 12 % | 35 % |
+
+This works for the sea of a planet and for flat water, and there is nothing to set. The ground is whatever is solid there: a voxel terrain, dunes or a mesh. When somebody digs a harbour, the waves in it become higher within a few seconds.
+
+The loss of height follows Kitaigorodskii (1975), as the TMA spectrum uses it (Bouws and others, 1985), and the limit follows Thornton and Guza (1983).
+
+A game can ask how deep a water is at a place with `water_component::depths::depth_at`, and what waves keep over that depth with `helio_water_api::shallow::kept`. Neither needs a graphics card.
 
 ## What a gust does
 
@@ -62,12 +82,16 @@ The renderer has one field of waves for the whole level. It takes the waves of t
 
 While hills hide a water, its waves rest. The graphics card reports whether any pixel of the surface was in front, and while the answer is no, the field moves in one frame of eight. On a planet the sea lies under all of the land, so this saves about half a millisecond a frame inland. The waves never rest while the camera is under water, or beside a tank whose side is made of glass.
 
+The renderer needs the depth of all of the water that it shows. It keeps two square maps of the ground around the camera, which are 1 km and 8 km wide. A background task makes them. When the camera moves on, only the new part is asked for, and where the ground changes, only that part is made again. Beyond the wider map all water counts as deep. A wave of 5 m is about a pixel high from there. A map is dropped while the camera is higher above the water than the map is wide. At most four waters have maps at a time.
+
 From far away one pixel covers more of a beach than the waves run up. The ground is then drawn as it is, until the water over it is deeper than the waves are high. Without this rule, low land behind a distant coast is covered in white specks.
 
 | Part | Where it is |
 |---|---|
 | How waves grow and leave | `water_component::sea` |
 | The field of waves | `helio_pass_water_sim::ocean_fft` |
+| What shallow ground leaves of the waves | `helio_water_api::shallow`, and `water_waves_kept` in `water_surface_shared.wgsl` |
+| How deep the water is | `water_component::depths` |
 | Gusts, ripples and whitecaps | `water_blow` and `water_breaking` in `surface.wgsl` |
 | Whether anybody sees the water | `helio_pass_water_sim::surface_seen` |
 | The shore from far away | `water_shown` in `surface.wgsl` |
@@ -79,5 +103,7 @@ From far away one pixel covers more of a beach than the waves run up. The ground
 - In a dead calm the ripples of rivers disappear as well.
 - The wind is that of the place that the game is seen from. No swell arrives from a storm beyond the horizon.
 - Things that float feel the level of the water and not its waves.
-- The waves do not become shorter or break as the water becomes shallow.
+- The waves do not become shorter, turn towards the beach or roll over as the water becomes shallow. A real swell also rises a little before it breaks, and here it only becomes lower.
+- A water whose surface is a mesh, such as a river, does not feel its ground.
+- The narrowest map has a point every 8 m, so the waves do not feel a rock or a pier that is narrower than that.
 - Waves behave as they do under the gravity of the Earth, on every planet.
