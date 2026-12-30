@@ -1,6 +1,6 @@
 ---
 title: "Game UI and HUD Widgets"
-description: "Design a widget, show it on screen and make menus with buttons, sliders, check boxes and text inputs"
+description: "Design a widget, show it on screen and make menus with buttons, sliders, lists and text inputs"
 category: "game-dev"
 position: 22
 icon: "LayoutDashboard"
@@ -88,19 +88,25 @@ The widget does not look at your game by itself. Your Blueprint tells it when a 
 
 The texts of a widget can be shown in several languages without changing the widget. See [Translate your game](./translate-your-game).
 
-## Sliders, check boxes and text inputs
+## Sliders, check boxes, text inputs and lists
 
-An options menu needs parts that hold a value, such as the volume or the name of the player. Three parts in the Palette do this. This page calls them **controls**.
+An options menu needs parts that hold a value, such as the volume or the name of the player. Five parts in the Palette do this. This page calls them **controls**.
 
 | Control | What the player does | Its value |
 |---|---|---|
 | **Slider** | Drags the handle, or clicks where it should go | A number between **Minimum** and **Maximum** |
 | **Check Box** | Clicks it | Ticked or not |
 | **Text Input** | Clicks it and types | Text |
+| **Combo Box** | Clicks it and picks an option from the list that opens | The number of the option, from 0 |
+| **Scroll Box** | Turns the mouse wheel over it, or drags its scrollbar | How far it is scrolled |
 
 A slider moves smoothly by default. To make it stop at round values, set its **Step** in **Details**. With a step of `5`, a slider from 0 to 100 stops at 0, 5, 10 and so on. To limit how much a player can type, set **Longest text** on the text input. The value `0` means no limit.
 
 A text input supports the usual editing: selecting with the mouse or with Shift, moving by words, and copying, cutting and pasting. A text input with **Password** ticked shows dots, and its text cannot be copied.
+
+Write the options of a combo box in **Options**, one on each line. **Selected** is the option it starts with, and `-1` means none. The list opens under the combo box, or above it when there is no room below, and it shows up to eight options at once. The player can scroll to the others. **Highlight color** is drawn behind the option that the pointer or the keys are on.
+
+A scroll box shows part of a long column or row, such as a list of levels. Add its content as children. It does not scroll further than its content goes.
 
 ### React to a change
 
@@ -108,22 +114,22 @@ Each control has its own events in the palette of a Blueprint, under the WidgetC
 
 | Event | When it runs | What it carries |
 |---|---|---|
-| **Changed** | Each time the player changes the value: all along a drag, and at each character | The new value |
+| **Changed** | Each time the player changes the value: all along a drag, at each character, and as a box scrolls | The new value |
 | **Committed** | Once, when the player is done: lets go of the slider, presses Enter in the text input, or leaves it after a change | The value |
 
-Use **Changed** for something the player should hear or see at once, such as the volume. Use **Committed** for work that should not run many times, such as saving a file. A check box has only **Changed**, because a tick is a single step.
+Use **Changed** for something the player should hear or see at once, such as the volume. Use **Committed** for work that should not run many times, such as saving a file. A check box, a combo box and a scroll box have only **Changed**.
 
-If you set an **Action** on a control, the WidgetComponent also raises **On Action** when a slider or text input is committed and when a check box changes, as it does for a clicked button.
+If you set an **Action** on a control, the WidgetComponent also raises **On Action** when a slider or text input is committed and when a check box or combo box changes, as it does for a clicked button.
 
 ### Read and set the value
 
 The same palette group has a **Set** and a **Get** node for each control. Use **Set** when the menu opens, to show the options that the player has now. It raises no event, so your Blueprint does not react to its own change.
 
-You can also link the value of a control to a [parameter](#3-add-a-parameter): **Value** of a slider, **Checked** of a check box or **Text** of a text input. The control then sets the parameter, and everything else that the parameter drives follows. For example, a number parameter linked to both a slider and a progress bar makes the bar follow the slider.
+You can also link the value of a control to a [parameter](#3-add-a-parameter): **Value** of a slider, **Checked** of a check box, **Text** of a text input, **Selected** of a combo box or **Scroll offset** of a scroll box. The control then sets the parameter, and everything else that the parameter drives follows. For example, a number parameter linked to both a slider and a progress bar makes the bar follow the slider.
 
 ### From Rust
 
-A Rust class calls the same functions on the WidgetComponent, with the name of the control as it is in the **Hierarchy**. The class below shows the volume it knows when the game starts, and then reads the slider each frame. See [Writing game code in Rust](../rust-game-code) for how a class is made.
+A Rust class reads what the player did each frame with `WidgetComponent::events`. It returns the events of the last frame in order, each with the name of the button or control as it is in the **Hierarchy**. The class below shows the volume it knows when the game starts, and then handles a slider, a button and the back key. See [Writing game code in Rust](../rust-game-code) for how a class is made.
 
 ```rust
 use crate::plugins::WidgetComponent;
@@ -133,6 +139,7 @@ use pulsar::prelude::*;
 pub struct OptionsMenu {
     #[property]
     pub volume: f64,
+    closed: bool,
 }
 
 impl Class for OptionsMenu {
@@ -147,14 +154,31 @@ impl Class for OptionsMenu {
         let Some(menu) = cx.component::<WidgetComponent>() else {
             return;
         };
-        if let Some(widget) = cx.world.get::<WidgetComponent>(menu) {
-            self.volume = widget.get_slider_value("Volume".into());
+        for event in WidgetComponent::events(cx.world, menu) {
+            if let Some(volume) = event.changed("Volume").and_then(|value| value.as_f64()) {
+                self.volume = volume;
+            }
+            if event.clicked("Close") || event.is_back() {
+                self.closed = true;
+            }
         }
     }
 }
 ```
 
-The functions for the other controls are `set_checked` and `is_checked` for a check box, and `set_input_text` and `get_input_text` for a text input. A value that you set before the widget has loaded is kept until it has.
+An event is there for one frame only, so ask for the events in every `tick`. `changed` and `committed` return the new value when the named control raised that event. Read it with `as_f64` for a slider or scroll box, `as_bool` for a check box, `as_str` for a text input and `as_i64` for a combo box.
+
+You can also read and set a value at any time. The table lists the functions, which take the name of the control.
+
+| Control | Set | Get |
+|---|---|---|
+| Slider | `set_slider_value` | `get_slider_value` |
+| Check box | `set_checked` | `is_checked` |
+| Text input | `set_input_text` | `get_input_text` |
+| Combo box | `set_selected_option` | `get_selected_option` |
+| Scroll box | `set_scroll_offset` | `get_scroll_offset` |
+
+A value that you set before the widget has loaded is kept until it has.
 
 ## Menus with a keyboard or gamepad
 
@@ -171,8 +195,13 @@ To make a menu work with a keyboard or gamepad:
 | Arrow keys | D-pad or left stick | Moves to the nearest button or control in that direction |
 | Left and right arrow keys, on a slider | D-pad or left stick, left and right | Moves the slider by its **Step**, or by a twentieth of its range without one |
 | Tab and Shift+Tab | | Moves to the next or previous button or control |
-| Enter or Space | Bottom face button | Presses the focused button, or ticks the focused check box |
+| Enter or Space | Bottom face button | Presses the focused button, ticks the focused check box or opens the list of the focused combo box |
+| Page Up and Page Down | Right stick | Scrolls a scroll box |
 | Escape | Right face button | Raises **On Back** on the widget |
+
+While the list of a combo box is open, up and down move through its options, Enter or the bottom face button picks one, and Escape or the right face button closes the list without a change. **On Back** is not raised then.
+
+A scroll box scrolls by itself to show the button or control that gets the focus. From outside the box, the directions lead only to what it shows at that moment. From inside it, they go through all of its content first. Page Up, Page Down and the right stick work in `UI` mode. They scroll the box that holds the focus, or the first scroll box of the topmost widget when the focus is not in one.
 
 A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it.
 
@@ -184,13 +213,91 @@ A script can also move the focus. **Set Focus** takes the name of a button or co
 
 Gamepads are read by the input plugin. A project without that plugin has keyboard navigation only.
 
+## Animate a widget
+
+A menu that appears at once feels abrupt. An **animation** changes a widget over time, such as a menu that slides in and fades up. It is made of **keys**: each key says what a property is at one moment, and the engine fills in the movement between keys. A widget can have several animations, and they are saved in its `.widget` file.
+
+This example makes the panel of a menu slide in from the left. The panel must lie directly on the canvas of the widget, so that it has a position.
+
+1. In the widget editor, click the **Timeline** tab at the bottom, then **New animation**. Type a name for it, here `Show`.
+2. Click the ruler at frame `30`, half a second in. The line there is the **playhead**, which marks the moment you see and edit.
+3. Select the panel. In **Details**, under **Layout**, click the diamond after its position. This sets a key: at this moment, the panel is where it belongs.
+4. Press **Home** in the Timeline to go to the first frame. Drag the panel out of the screen to the left, which sets a second key.
+5. Press **Space** in the Timeline to watch it.
+
+The designer now shows the widget at the playhead, and a note at its top left names the animation. To see the widget without the animation, click **Show at rest** in that note.
+
+### Set keys
+
+You can animate most properties, the layout of a widget and its parameters. Properties that are read once, such as **Action** and the navigation settings, cannot be animated.
+
+While the widget has an animation, the button with a diamond stands after each such property in **Details** and after each value in **Parameters**. It adds a key at the playhead with the value shown, or removes the key that is there. **Track** in the Timeline does the same for a property that has no key yet. A **track** is the row that holds the keys of one property.
+
+Once a property has a track, changing it while the animation is shown always sets a key. **Auto Key** decides what happens to the other properties. When it is on, they get a track. When it is off, the widget itself changes.
+
+On the Timeline you can do the following:
+
+| Goal | What to do |
+|---|---|
+| Select keys | Click one, hold Shift and click more, or drag a box around them |
+| Move keys | Drag them. They stop at frames, at markers and at the playhead. Hold Alt to put them anywhere |
+| Copy keys to another moment | Press Ctrl+C, move the playhead and press Ctrl+V |
+| Add a key | Double-click a track, or press K to key the tracks of the selected widget |
+| Delete keys | Press Delete |
+| Step through frames | Press `,` and `.` |
+| Zoom | Hold Ctrl and turn the mouse wheel. Press F to see all of it |
+
+### Choose how a value moves
+
+With the same speed all the way, a movement looks mechanical. Select a key and choose a shape under **Easing** for the movement from it to the next key:
+
+- **Smooth** goes through the key without a corner. New keys have it.
+- **Linear** keeps one speed.
+- **Ease in** starts slowly, **Ease out** ends slowly, and **Ease in and out** does both. **Ease out** suits something that arrives, and **Ease in** suits something that leaves.
+- **Draw back, then go** and **Overshoot, then settle** go a little past the key and return.
+- **Hold** keeps the value until the next key. Text, images, choices and check marks always do this.
+
+### Choose how it runs
+
+The right end of the Timeline's bar sets how the animation runs:
+
+- **Length** is its duration in seconds. **Frames per second** only sets the grid that keys land on, and the game always plays the movement smoothly.
+- **Play once** stops at the end and keeps the last pose. **Loop** starts again, and **Back and forth** returns the way it came.
+- **Game time** slows down with the game. Choose **Real time** for a menu that is open while the game is slowed.
+- **Autoplay** plays it whenever the widget appears.
+
+### Play it from a Blueprint
+
+Each animation has its own nodes in the palette of a Blueprint, under the WidgetComponent. They carry its name, here `Show`:
+
+| Node | What it does |
+|---|---|
+| **Play Show** | Plays from where it was paused, or else from the start |
+| **Pause Show** | Holds it where it is |
+| **Stop Show** | Ends it, and shows the widget as it is without it |
+| **Seek Show** | Puts it at a time in seconds |
+| **Set Speed of Show** | Sets how fast it runs: 2 is twice as fast, and a negative number runs backwards |
+
+To close the menu with the same animation, set its speed to `-1` and then play it. It then runs from its end to its start.
+
+The event **On Show Finished** runs when the animation comes to its end. To react to a moment on the way, for example to play a sound when the panel lands, move the playhead there and click **Marker**. Every **marker** is an event of its own in the same group.
+
+From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`.
+
 ## Known limits
 
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
-- A **Combo Box** and a **Scroll Box** do not respond to the player.
+- A scroll box cannot be scrolled by dragging its content, only by its scrollbar.
+- The mouse wheel also reaches the game when the input mode is `Game`.
+- During Play in the editor's Game tab, the editor keeps Tab and Escape: Tab moves on to the next part of the editor, and Escape releases the game. Your game does not hear them there.
+- The open list of a combo box is drawn above its own widget, but under a widget that is on top of it.
 - The value of a control that is not linked to a parameter is not saved with the level, and it is lost when the object is removed.
 - There is no on-screen keyboard, so a player with only a gamepad cannot type.
 - Text that needs an input method editor (IME), such as Chinese or Japanese, cannot be typed into a text input.
 - Copy and paste work on Windows, macOS and Linux only.
 - The **Set** node of a slider does not limit the value to **Minimum** and **Maximum**. The handle stops at the end, but **Get** returns the number that you set.
+- A widget cannot play the animations of a widget that is placed inside it. Animate the parameters of the inner widget instead.
+- When two animations change the same property, the one that started last is seen.
+- **Get** returns the value that was set, not the one an animation shows.
+- Moving, turning, scaling and fading a widget costs little. Animating its size or its text lays the widget out again on every frame.
 - World-space widgets and screen anchoring of the component are not covered here.

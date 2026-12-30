@@ -26,7 +26,7 @@ Raise a platform's level only after a build of a real project has run on it. Cha
 | Android | Entry point, APK, install, launch, logs, backgrounding, exit reason, icon, target SDK | Built, installed and started from the editor on a Galaxy S25, and its log arrived. Android killed the game 38 seconds after its content loaded because it ran out of memory. | The game's memory use |
 | Windows | Entry point, package folder with the C++ runtime, console setting, signing, launch, logs | A package folder was built from the editor (before the runtime, console and signing work) | Verification |
 | Linux | Entry point, link flags, package folder, launch, logs | None | Verification on Linux |
-| macOS | Entry point, `.app` bundle, signing, notarisation, launch, logs | None; it has never been built on a Mac | All verification |
+| macOS | Entry point, link flags, `.app` bundle, signing, notarisation, launch, logs | `pulsar package` built the example Coin Run on a Mac, and the program loaded its level there. The renderer could not build its pipeline, so nothing of the level was drawn. | The picture, the `.app` bundle, signing, and launch and logs from the editor |
 | iOS | Entry point, `.app` bundle, signing settings, install, launch, console | None; it has never been built on a Mac | All verification, touch input and the app lifecycle |
 | Meta Quest | The Android APK under Quest's name; with the OpenXR loader it becomes a VR app | None; never compiled or run in VR | Verification and an in-headset UI |
 | Web | The plugin reports the tools a build needs and then refuses the build before Cargo runs; a content provider exists | None | The engine's renderer does not run in a browser |
@@ -68,7 +68,11 @@ Nothing has been run on Linux. A code review fixed three problems: a build for t
 
 ## macOS and iOS
 
-Both need a Mac, and iOS also needs a device and a developer account. The `install_name_tool` and `codesign` calls have never run. For iOS, `pulsar_game`'s entry is a plain `main`, so how winit starts there, where content is read from inside the bundle and where writable files go all need checking.
+Both need a Mac, and iOS also needs a device and a developer account.
+
+The Rust compiler names a shared library by the folder it was built in, and a program looks for the library under that name. A packaged game would therefore start only on the machine that built it, and only while the build folder exists. The macOS plugin adds the compiler flags `-Crpath` and `-Clink-arg=-Wl,-rpath,@loader_path`, so that the program and its libraries look in their own folder. It adds them after your own `RUSTFLAGS` with `BuildSettings::with_rust_flags` (`pulsar_platforms`), as the Linux plugin does with its flags.
+
+Only the folder that `pulsar package` makes has been started on a Mac. The steps that make the `.app` bundle, with their `install_name_tool` and `codesign` calls, have never run. For iOS, `pulsar_game`'s entry is a plain `main`, so how winit starts there, where content is read from inside the bundle and where writable files go all need checking.
 
 ## Meta Quest
 
