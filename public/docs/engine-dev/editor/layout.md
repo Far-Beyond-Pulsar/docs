@@ -73,7 +73,7 @@ At startup, the primary window reopens the other recorded slots, once per proces
 
 No feature yet creates a second editor window for the same project, so only slot `0` occurs today. The support for more windows is written and unit tested but has never run with two windows.
 
-A window with no level editor tab (an empty anchor group) accepts any centre. The first level panel loads the level that the saved layout shows (`layout/saved_level.rs`). Failing that it loads the project's `default_map`, and failing that `scene/default.level` (`ui_level_editor`, `ui/panel/startup_level.rs`). This ensures that the restore gives that panel to the matching tab. The first level panel chooses its level after the first window frame, so an earlier restore tells it which level to expect. If a saved tree lists the same file twice, the active tab is kept, or the first when neither is active.
+A window with no level editor tab (an empty anchor group) accepts any centre. The first level panel loads the level that the saved layout shows (`layout/saved_level.rs`). Failing that it loads the project's own `startup_level`, then the editor's `default_map`, then a default level that the project already has (including `scene/default` with the extension of a registered level kind, such as a 2D level). Only when there is none of these does it make `scene/default.level` from the starter content (`ui_level_editor`, `ui/panel/startup_level.rs`). This ensures that the restore gives that panel to the matching tab. The first level panel chooses its level after the first window frame, so an earlier restore tells it which level to expect. If a saved tree lists the same file twice, the active tab is kept, or the first when neither is active.
 
 ## Saving
 

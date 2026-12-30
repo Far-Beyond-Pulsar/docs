@@ -21,6 +21,9 @@ The goal the stored path was built towards is: full lighting as the project conf
 | `enabled` | Draw the volume |
 | `virtual_geometry` | Draw near plants with Clade (virtual geometry) instead of classic meshes |
 | `receives_decals` | Decals apply to the plants |
+| `casts_shadows` | The stored plants cast shadows (on by default) |
+| `wind_strength` | How much the volume's plants move in the wind, from 0 to 4 (1 by default) |
+| `bounds_half_extent` | Half the side, in metres, of the square that holds the volume's plants; 0 for no bounds |
 | `plants` | Up to 8 procedural plant types |
 | `brush_rules` | How the brush scatters each stored mesh |
 | `draw_distances` | Where each stored kind stops being drawn |
@@ -32,6 +35,14 @@ The goal the stored path was built towards is: full lighting as the project conf
 *A foliage volume and its plant settings.*
 
 Hiding the volume's object, or a parent of it, draws nothing but keeps the layer loaded.
+
+### Wind, shadows and bounds
+
+`wind_strength` multiplies the wind gains of every procedural plant type of the volume. For stored plants it multiplies the project setting `foliage.stored_sway`, which is 0 by default, so stored plants stand still until the project turns that setting on. The most a stored plant leans is the same at any strength.
+
+With `casts_shadows` off, the stored plants are left out of the sun's shadow maps, the sun tracer, the canopy cover grid and the ray-traced scene. Because they are not in the ray-traced scene, traced reflections do not show them either. Procedural plants are not affected.
+
+`bounds_half_extent` is a square around the volume's object, scaled by the object's X and Z scale. A procedural plant type grows in the smaller of this square and its own `layer_extent`, and a type with infinite extent is limited to the square. The brush and spline scattering put no stored plant outside it. Plants that the file already holds outside the square stay and are drawn. The bounds are edited as a number in the Properties panel; there are no handles or wireframe in the viewport. Because the procedural types of a level share their layers, bounds only hold a volume's types in when it is the only volume with procedural plants.
 
 ### Procedural plant types
 
@@ -176,4 +187,4 @@ The older classes `FoliageComponent` and `StoredFoliageComponent` were replaced 
 
 ## Not built
 
-Storing plant records inside the level, per-volume bounds, render and wind settings, and the ray scene or selection mask for stored plants are not built.
+Storing plant records inside the level and a per-volume wind direction or speed are not built.

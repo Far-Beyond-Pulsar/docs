@@ -292,6 +292,7 @@ The tables below are a map of the frame and not the registry. The render graph e
 | particles | `corona_feedback` | Feedback: Particle Textures | `Feedback` 60 |
 | voxel | `voxel_chunks` | Voxel: Chunk Terrain | `GBuffer` drawer 40, once per frame: residency, generation, G-buffer, the cut that ray streams walk and the sun pages |
 | voxel | `voxel_capture` | Voxel: Terrain in Views | `GBuffer` drawer 41, secondary views only; draws from the chunk node's world |
+| voxel | `voxel_portals` | Voxel: Terrain through Portals | `GBuffer` drawer 70, primary view only, a member only while the frame has portal chains; draws from the chunk node's world |
 | voxel | `voxel_bodies` | Voxel: Bodies | `GBuffer` drawer 30 |
 | voxel | `voxel_feedback` | Feedback: Voxel Textures | `Feedback` 30. Records texture demand of the terrain on screen, one pixel of each 4x4 block |
 | post | `camera_capture` | Views: Camera Captures | `Display` 0. See "Camera captures" in [Render runtimes](/docs/engine-dev/rendering/render-runtimes). |
@@ -399,7 +400,7 @@ The editor outlines selected objects in yellow, and Helio draws the outline from
 - **Meshes.** The scene join publishes `static_object_owners` (`helio_mesh_api::STATIC_OBJECT_OWNERS`: each object row's owner entity plus one), along with the structure of the rows. `mesh_selection_select` turns this frame's culled draws of selected objects into one indirect draw per instance (one invocation per visible draw). `mesh_selection_mask` draws them depth only, placed as the G-buffer places them but without the TSR jitter. A change of selection never reruns the join or sorts the batch again.
 - **The outline.** `selection_outline` draws a 2-pixel line around the mask over the final image. It is at full strength where the selected surface is in front of the scene and dimmed where the scene hides it.
 - **Editor only.** Every selection pass reads `RenderPass::set_editor_mode` and records nothing outside the editor.
-- **Not yet drawn into the mask:** kinds other than meshes (light icons, sprites, voxels and foliage), and cut-out materials, which outline as their whole quad.
+- **Not yet drawn into the mask:** kinds other than meshes and stored foliage plants (light icons, sprites and voxels), and cut-out materials, which outline as their whole quad.
 
 The tests are `a_selected_mesh_is_outlined_in_the_editor_and_the_outline_leaves_with_the_selection` in `plugins/installed/tests/render_acceptance.rs`, `plugins/vendor/meshes/feature/gbuffer/tests/selection_shaders.rs` and the shader test of `helio-pass-selection-outline`.
 

@@ -2,7 +2,7 @@
 title: "Inspector (properties panels)"
 description: "How the editor's properties panels show any amount of data through one virtualized list."
 order: 5
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 An inspector, or properties panel, shows the settings of whatever you have selected and lets you change them. Selections can contain very large data, such as an array with a million entries, so Pulsar builds every properties panel on one **virtualized list**. A virtualized list creates only the rows that are on screen. No scroll area is nested inside another and nothing is split into pages: content of any size, with rows of any height, is handled by the single `gpui::list` that the panel owns.
@@ -74,7 +74,9 @@ The list of a class's script variables is the exception, because it is part of t
 
 ## While a game plays
 
-A moving object changes on every frame, and showing a change rebuilds the card it is on and every view above the panel. While a game plays, the Properties panel therefore shows the selected object's changes at most four times a second. Changes that arrive in between are kept, so the latest values are always shown in the end. Outside Play they are shown at once. World Settings is limited in the same way (see [Render runtimes](/docs/engine-dev/rendering/render-runtimes)).
+A moving object changes on every frame, and showing a change rebuilds the card it is on and every view above the panel. While a game plays in the editor, the Properties panel therefore does not follow what the game changes. It builds again when you select another object, and it shows what you change yourself, so a value you set does not keep its old look. World Settings is held still in the same way (see [Render runtimes](/docs/engine-dev/rendering/render-runtimes)). Once the editor is back in edit mode, both panels read the level again and follow every change at once. A game that plays in a window of its own leaves the editor in edit mode, so the panels behave as they do without a game.
+
+A panel tells your changes from the game's by `SceneDomain::edit_count`, which commands, undo and redo raise. A change made in one of these panels in any other way does not show until the editor is back in edit mode.
 
 ## Measuring performance
 

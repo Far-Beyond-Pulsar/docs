@@ -22,13 +22,37 @@ Right-click a card to see its actions:
 | Action | What it does |
 | --- | --- |
 | Open | Starts the editor with this project. |
-| Git Manager | Opens the git window for the project's repository: stage, commit, diff, branches and history. |
+| Git Manager | Opens the git window for the project's repository. See [Git Manager](#git-manager). |
 | Project Settings | Opens the settings window scoped to this project. |
 | Reveal in File Explorer | Opens the project folder. |
 | Copy Path | Copies the folder path to the clipboard. |
 | Remove from Recent | Takes the project off the Home grid. The folder on disk is untouched. |
 
 ![Project card actions](/docs/assets/getting-started/hub-project-menu.png)
+
+## Git Manager
+
+The **Git Manager** is the window for your project's version history. In it you stage and commit changes, read differences, switch branches and look through past commits. It can also merge branches, put changes aside and delete branches.
+
+### Merge a branch
+
+A **merge** brings the commits of another branch into the branch you are on. To merge, press the merge button on a branch in the branch list, then confirm. Commit or stash your own changes first. The Git Manager refuses to merge over them, so that you can always go back.
+
+A **conflict** is a file that both branches changed in ways Git cannot combine. The Git Manager lists conflicted files above your changes. For each file, choose one of these:
+
+- **Ours** keeps the version of the branch you are on.
+- **Theirs** takes the version of the branch you are merging in.
+- The tick button marks a file as resolved after you have edited it yourself. It is for text files.
+
+A binary file, such as a texture or a mesh, cannot be combined, so choose **Ours** or **Theirs**. When no conflicts are left, commit to finish the merge. To give up instead, press **Abort merge**. Aborting throws away your choices and staged changes, and keeps unstaged edits to other files.
+
+### Stash changes
+
+A **stash** holds changes you are not ready to commit. **Stash all changes** puts every change aside, including new files, and leaves the project as it was at the last commit. **Restore** brings a stash back and removes it from the list. Restoring needs a project without uncommitted changes to tracked files. If a restore fails or leaves conflicts, the stash stays in the list. Deleting a stash cannot be undone.
+
+### Delete a branch
+
+To delete a local branch, press its bin button. The Git Manager tells you how many commits exist only on that branch and would be lost. You cannot delete the branch you are on, and remote branches are not deleted from here.
 
 ## Engine versions
 
