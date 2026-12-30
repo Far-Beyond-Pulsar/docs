@@ -177,6 +177,8 @@ The editor state of a text, number or color control is kept per setting (namespa
 
 The packager ships `<project>/.pulsar/project/*.toml` (`pulsar_content::ENGINE_SETTINGS_DIR`), and a game loads these files in `pulsar_game::standalone::prepare_engine`. Project Settings therefore apply to the game exactly as they do in the editor. Values in the `editor` and `plugin` namespaces are not shipped, so a setting that a game reads must be a `project` setting.
 
+A `project` setting that only concerns the developer, such as a folder on their machine or the account they upload builds with, carries the tag `pulsar_settings::project::TAG_NOT_SHIPPED`. The packager leaves its value out of the files it ships.
+
 When a `project` setting is of type `FieldType::PathSelector { directory: false }`, the file it names ships too (physics' `collision_layers` is an example). It is cooked in the same way as a level's assets, with a warning if there is no such file (`pulsar_package`, `saved_settings`).
 
 Before it cooks, the packaging step saves the project (`ProjectSettings::save_changed`, in `ui_build::runner::pack`). Settings that were edited but not yet saved therefore still reach the game, and a build in which nothing changed writes nothing.
@@ -193,6 +195,17 @@ One schema, `pulsar_settings::renderer_device`, is deliberately registered under
 Both offer the graphics backend, GPU preference, hardware ray queries, static BLAS build, Video Memory Blocks (`memory_blocks`, which is how much memory the device takes from the driver at a time, small by default) and maximum frame latency. `engine_state::settings::DevicePolicy` reads one of the two and the host passes it to `render_runtimes::request_engine_device`. Nothing inside the device factory reads a namespace, so a game can never be created with the editor settings of the developer's machine, or fall back to defaults because of them.
 
 When Hardware Ray Queries differs between the two, the editor and a build do not look alike. Without it, no ray meets a mesh, so sky light passes through walls and interiors come out brighter. The Problems panel lists the difference (`ui_core/src/app/findings/device.rs`).
+
+A computer may not offer the graphics backend that is set, for example Direct3D 12 on Linux or a project's choice on a player's computer. `DevicePolicy::choose_backends` then answers what Automatic would give, and names the missing backend. A game writes this to its log. The editor also lists it in the Problems panel, because the setting no longer describes what is drawn.
+
+### When no graphics card can be used
+
+A card can also lack a feature that the renderer needs, or there may be no card at all. Then no window can open, so the editor and a game show a message of the system's own instead, and end. The message says what to do, such as installing the newest driver (`render_runtimes::no_gpu_advice`), and names the reason, such as the card, its driver and the features it lacks.
+
+| Program | Where the reason comes from | Who shows the message |
+|---|---|---|
+| The editor | `gpui::Application::gpu_error`, which `engine::startup` asks before it runs the application | The dialogue helper, or the system's message box |
+| A packaged game | `GpuError` in `pulsar_game::windowed_app::gpu` | A second copy of the game, through `pulsar_crash::tell` ([crash reports](/docs/engine-dev/building/crash-reports)) |
 
 ## The startup compatibility notice
 

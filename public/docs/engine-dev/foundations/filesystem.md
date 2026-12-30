@@ -93,7 +93,7 @@ engine_fs::virtual_fs::provider()                 // the active provider, mounts
 
 `save_file` writes the new content under a temporary name beside the file, waits until it is on the disk, and then gives it the file's name. At any moment the file holds all of the old content or all of the new. A link stays a link, and on Linux and macOS the file keeps its permissions. A read-only file is not replaced. A remote project and a peer-to-peer session have no such operation, so there `save_file` writes as `write_file` does.
 
-Use `write_file` only for what can be made again, such as a cache, a log or a picture that was just taken. A test, `whole_files_gate.rs` in `engine_fs`, reads the source code of the core, the editor, the subsystems and the Blueprint editor. It fails when a file calls `write_file` and is not in `architecture/plain-writes-allowed.txt`, where each line says why the written file can be lost. That list may only shrink. The other plugins are not checked.
+Use `write_file` only for what can be made again, such as a cache, a log or a picture that was just taken. A test, `whole_files_gate.rs` in `engine_fs`, reads the source code of the core, the editor, the subsystems and the plugins. It fails when a file calls `write_file` and is not in `architecture/plain-writes-allowed.txt`, where each line says why the written file can be lost. That list may only shrink.
 
 `write_file_atomically` is the same write without the fallback: it returns an error where the provider cannot replace a file in one step.
 
