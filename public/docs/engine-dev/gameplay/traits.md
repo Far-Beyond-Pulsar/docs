@@ -80,7 +80,7 @@ Engine-owned traits are defined as files in `crates/core/pulsar_traits/content/t
 
 The ids are plain integers until the spawn path can hand Blueprints typed actor references; changing a parameter type then would be a contract version bump.
 
-The engine also serves a **Game Instance** trait (`pulsar.GameInstance`, with `on_init()`, `on_level_loaded(level: String)` and `on_shutdown()`, all with default bodies). It is **not a role**: the project picks it in Project Settings (`Pulsar/project.json`, `game_instance`), World Settings does not list it, and switching levels does not end it. See [the game instance and level switching](/docs/engine-dev/gameplay/gameplay).
+The engine also serves a **Game Instance** trait (`pulsar.GameInstance`, with `on_init()`, `on_loading_progress(level: String, progress: f32)`, `on_level_loaded(level: String)` and `on_shutdown()`, all with default bodies). It is **not a role**: the project picks it in Project Settings (`Pulsar/project.json`, `game_instance`), World Settings does not list it, and switching levels does not end it. See [the game instance and level switching](/docs/engine-dev/gameplay/gameplay).
 
 ### What a role is
 
