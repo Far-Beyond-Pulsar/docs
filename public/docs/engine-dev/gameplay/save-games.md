@@ -112,8 +112,8 @@ Three plugins do this. `pulsar.fluids` (`plugins/vendor/fluids/component/src/kep
 A level can hold only the objects near the viewer (see the [level streaming plan](/docs/engine-dev/scene-data/level-streaming)). A save still covers the whole level and is the same whether the level streams or not.
 
 - **Gone is not destroyed.** The tick reads the journals just before and just after cells come and go (`SaveFlow::around_streaming`), so what streaming did is distinguished from what play did. An object that arrived belongs to the level, one that left unchanged is not in the save, and one that play destroyed is in the save, even after its cell has left.
-- **What play changed is still there to be saved.** In a single-player game, a changed object leaves with its cell and its changes are written down, so a save made far away holds them. An object stays in the world where what is written down would not be enough, and in a multiplayer game or a kept world every changed object stays. See "What play changes" on the [level streaming page](/docs/engine-dev/scene-data/level-streaming).
-- **What the save mentions stays in the world.** The loaded level keeps out of its cells every object whose id appears anywhere in the save (`SaveData::strings`, `split_for_streaming(kept)`): the changed ones, what hangs under them and what a script variable refers to. The saved values are therefore written once and are not lost when the player walks away. The price is that these objects no longer stream out.
+- **What play changed is still there to be saved.** A changed object leaves with its cell and its changes are written down, so a save made far away holds them. This holds for one player, in a multiplayer game and in a kept world. An object stays in the world where what is written down would not be enough. See "What play changes" on the [level streaming page](/docs/engine-dev/scene-data/level-streaming).
+- **What the save mentions is there when it is put back.** Every object whose id appears anywhere in the save (`SaveData::strings`, `split_for_save`) is in the world when the saved values are written onto the level: the changed ones, what hangs under them and what a script variable refers to. The values are therefore written once. After 5 seconds of game time, those that nobody is near leave like anything else play changed, so a world that has been played for months does not fill the memory after a restart.
 - **The game continues from where it was seen.** The save holds the positions the level streamed around (`viewed_from`), and the cells around them are loaded before gameplay starts.
 
 ### Sublevels
@@ -219,7 +219,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | Test | What it covers |
 |---|---|
 | `save/tests.rs` | A level changed in every way a save holds, saved and loaded into another run, over many ticks and in Play-in-Editor; that a save holds only what changed; a newer level; roles; a class that is not saved; failures |
-| `save/tests/streaming.rs` | A streaming level: cells that left and arrived, a game saved far from the start and a save made before the level streamed |
+| `save/tests/streaming.rs` | A streaming level: cells that left and arrived, a game saved far from the start, what a loaded game had changed leaving again, and a save made before the level streamed |
 | `save/tests/left.rs` | Levels left and entered again, in the same run and from a save; restart and forget; what goes with the player |
 | `save/tests/players.rs` | Players who leave and come back, in the same run, from a save made with or without them present and in a level left meanwhile; a save in every tick of their return; that nothing is lost, duplicated or given to someone else |
 | `save/tests/keep.rs` | A server that keeps its world: continuing, writing only what is new, absent players, levels left, store failures and a damaged or newer world |
