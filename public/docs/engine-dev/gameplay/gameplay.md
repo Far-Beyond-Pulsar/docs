@@ -253,7 +253,7 @@ All of these except Get Game Instance are queued like `world::spawn` and applied
 
 #### Frame rate cap
 
-The cap applies only to standalone windows, not the editor or Play-in-Editor. It comes from the project setting `graphics.frame_rate_cap` (Project Settings > Graphics > Frame Rate; 0, the default, means no cap, so vertical sync is the only limit) and can be replaced at run time by the node or by `GameControl::set_frame_rate_cap`. Each window's next redraw has a deadline from `host_pacing::StepPacer::frame_drawn`, and a late frame is not made up. A profiler recording with `uncap_frame_rate` lifts the cap. The unfocused throttle used when several copies run (`PULSAR_INSTANCE_COUNT`) also applies to a window that never had focus.
+The cap applies only to standalone windows, not the editor or Play-in-Editor. It comes from the project setting `graphics.frame_rate_cap` (Project Settings > Graphics > Frame Rate; 0, the default, means no cap, so vertical sync is the only limit) and can be replaced at run time by the node or by `GameControl::set_frame_rate_cap`. Each window's next redraw has a deadline from `host_pacing::StepPacer::frame_drawn`, and a late frame is not made up. A profiler recording with `uncap_frame_rate` lifts the cap. The cap is also the frame time that [dynamic resolution](/docs/engine-dev/rendering/upscaling#dynamic-resolution) aims for. The unfocused throttle used when several copies run (`PULSAR_INSTANCE_COUNT`) also applies to a window that never had focus.
 
 #### Input mode
 

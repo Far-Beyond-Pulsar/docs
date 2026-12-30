@@ -63,7 +63,11 @@ This works because no pass stores a size in render pixels. A size that a user se
 
 ### Dynamic resolution
 
-With Dynamic, the renderer compares the time the graphics card took for recent frames with the **frame budget**. The budget is the time between two pictures of the display, and the host passes it to `Renderer::set_frame_budget`. Without a budget the scale stays at 67 %.
+With Dynamic, the renderer compares the time the graphics card took for recent frames with the **frame budget**. The budget is the time a frame should take, and the host passes it to `Renderer::set_frame_budget`. Without a budget the scale stays at 67 %.
+
+The editor uses `viewport.max_fps` when it sets a limit, and otherwise the time between two pictures of the display. A standalone game uses the interval of its [frame rate cap](/docs/engine-dev/gameplay/gameplay#frame-rate-cap), and without a cap the time between two pictures of the display that its window is on. With vertical sync, a cap above the refresh rate does not shorten the budget. While a profiler recording lifts the cap, there is no budget.
+
+On a display with a very high refresh rate, the budget can be shorter than the CPU needs for a frame. The renderer then lowers the resolution without raising the frame rate. To keep more pixels, set a frame rate cap.
 
 The scale moves between eight fixed steps instead of changing freely, because each change has a cost. The histories in render pixels, such as those of the denoiser, start again, so the first frames after a step are noisier. The renderer therefore steps down after 32 frames of which a quarter missed the budget. It steps up after 256 frames, and only when it predicts that the next step fits in 90 % of the budget.
 
