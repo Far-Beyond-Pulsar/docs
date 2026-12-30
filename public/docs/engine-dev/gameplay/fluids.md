@@ -53,7 +53,8 @@ A cave below the level is part of the sea only if water could have run into it. 
 The fluid world finds this out in `sim/src/world/hollow.rs`, and nothing else decides it. Swimming, floating, the drawn surface, the fog under water and the methods of a water volume all get their answer from there.
 
 - **It is found when it is needed.** A search starts when moving water, a floating body or the camera comes near a cave, or when something asks about a place in it. It goes along the cave from one square of 32 × 32 columns to the next, and ends where it meets the sea or where the cave ends. Solid ground and the size of the planet cost nothing.
-- **It is found once.** The answer is kept for every square on the way. A step searches at most 64 squares and the next step goes on. Until the answer is known, the place counts as sea for everyone.
+- **It is found once.** The answer is kept for every square on the way. Until it is known, the place counts as sea for everyone.
+- **A step does not wait for it.** To read the ground of one square of a deep cave can take 40 ms. The fluid thread therefore reads ground for caves between steps, while others can use the fluid world. It stops after 8 ms and goes on before the next step.
 - **Digging does not change the answer, it lets water in.** The fluid world keeps what each dug square was before. A cave that is opened is therefore still dry behind the opening, and the sea runs in through it as any water flows. When the cave is full it costs nothing more. A flooded cave that is walled off keeps its water.
 - **Only edits are saved and sent.** Each machine finds the caves that nobody changed from the same ground.
 
