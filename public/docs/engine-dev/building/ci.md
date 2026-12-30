@@ -160,6 +160,10 @@ A Linux program needs at least the version of glibc, the C library of the system
 
 The package carries ONNX Runtime and OpenSSL 3, because not every distribution has them in the version the editor needs. The `README.txt` in the package lists what the system must still provide.
 
+### The macOS package finds its libraries beside the editor
+
+On macOS a program looks for a library at the path where the library was built, and no other Mac has that path. The script `package-release.sh` therefore changes every library's path to the folder of the editor, and adds OpenSSL, which otherwise comes from Homebrew. The smoke test fails when a package still loads a library from outside itself, because on the Mac that built it such a package starts without a problem.
+
 ### Nightly builds
 
 The [Nightly repository](https://github.com/Far-Beyond-Pulsar/Nightly) calls `package-engine.yml` from `main` every night, so a nightly holds the same files as a release. A platform whose build fails is left out of that night's release, and the others are still published.
