@@ -19,7 +19,9 @@ A reader that meets a file it does not fully know can lose data without a word. 
 
 Raise the version when an older engine would lose or misread something in a file that the newer one writes. A new field counts, unless the reader of that format keeps fields it does not know.
 
-To raise a version, do these steps in the same change.
+The data of a component has a version of its own, marked in the code. To change what a component saves, follow [component versions](/docs/engine-dev/scene-data/component-versions).
+
+For a file format, do these steps in the same change.
 
 1. Raise the number the writer writes and the highest number the reader accepts.
 2. Write the migration from the previous shape.
