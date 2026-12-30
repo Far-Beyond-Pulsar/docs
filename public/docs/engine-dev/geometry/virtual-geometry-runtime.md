@@ -87,7 +87,7 @@ The traversal is one dispatch for each phase. Its workgroups stay alive until no
 There are two rasterisers, both writing a visibility id and depth:
 
 - **Hardware.** The vertex shader fetches clusters itself (vertex pulling) through indirect draws. Bins are a surface family (one-sided, two-sided, cut-out) times a triangle class of 32, 64, 96 or 128 triangles.
-- **Compute.** A cluster whose longest triangle edge on screen is under `compute_edge` pixels is rasterised in a compute shader with 64-bit `atomicMax`. Without 64-bit atomics a tiled shared-memory kernel is used instead, and masked clusters fall back to the hardware path. An edge over 128 pixels is never sent to compute. Along each row of pixels, a triangle's thread visits only the span that the triangle can cover. Threads that run together wait for each other at the end of every loop, so the kernel has one loop over the pixels that a triangle draws, and not one over rows with another inside it. Each thread steps past the pixels that it misses before the next turn of that loop, and a cluster takes as many turns as its busiest triangle has pixels.
+- **Compute.** A cluster whose longest triangle edge on screen is under `compute_edge` pixels is rasterised in a compute shader with 64-bit `atomicMax`. Without 64-bit atomics a tiled shared-memory kernel is used instead, and masked clusters fall back to the hardware path. An edge over 128 pixels is never sent to compute. Along each row of pixels, a triangle's thread visits only the span that the triangle can cover.
 
 Alpha testing happens at raster time, before a pixel can compete for depth, with the same rule as classic drawing (`helio_mats::vg_alpha`). Two-sided materials skip the backface cone test.
 
