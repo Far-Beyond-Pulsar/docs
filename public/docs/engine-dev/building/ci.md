@@ -53,6 +53,12 @@ A broken driver also gives no adapter, so a skip would look like a pass. Set `PU
 
 A new test of this kind passes the adapter it asked for through `gpu_test::adapter_or_skip`, from the `gpu_test` crate in the SceneDB repository, and returns when it gets nothing. It uses `gpu_test::assert_panics` in place of `#[should_panic]`, because `#[should_panic]` fails a test that returns early. Other tests that need a GPU, the plugins' among them, do not all do this yet.
 
+### Shader checks
+
+A shader is compiled only when a program creates its pipeline, so three tests look for broken ones. Helio's `wgsl_validation` reads and validates every `.wgsl` file in Helio's crates. `plugins/installed/tests/plugin_shaders.rs` does the same for `plugins/vendor/`, with the snippets the plugins and Helio declare. `plugins/installed/tests/pipelines_on_device.rs` creates every shipped pipeline file on a device, as the editor does, also without hardware ray queries and with the temporal upscaler.
+
+Many plugin shaders are pieces that their crate assembles in Rust, and the text of one does not validate on its own. `plugins/installed/tests/plugin_shaders/composed.txt` names them. A shader that is on the list is checked only where its pipeline is created. Add a new assembled shader to the list. Remove a line when its shader validates on its own or is gone.
+
 ### Caches
 
 Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `main` and the nightly run (`cache-save-if`), because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
