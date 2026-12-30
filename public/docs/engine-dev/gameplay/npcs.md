@@ -247,7 +247,7 @@ Between two builds a swimmer follows the real surface, up to 1 m from where the 
 
 ### Swim
 
-`NavAgentComponent` swims at its **Swim Speed**, 1 m/s by default. `Is Swimming` tells a script whether it swims, and the events `Started Swimming` and `Stopped Swimming` say when that changes, which is where a Blueprint changes the animation. An object with a `CharacterComponent` swims by itself, and the agent gives it the way and the speed.
+`NavAgentComponent` swims at its **Swim Speed**, 1 m/s by default. A current carries a swimmer, which *Swim against a current* below describes. `Is Swimming` tells a script whether it swims, and the events `Started Swimming` and `Stopped Swimming` say when that changes, which is where a Blueprint changes the animation. An object with a `CharacterComponent` swims by itself, and the agent gives it the way and the speed.
 
 *Find Spot*, *Wander*, hiding places, spot searches and spawners leave deep water out, unless the NPC is swimming already. An NPC therefore enters water only when it is on its way somewhere.
 
@@ -256,7 +256,8 @@ With 10,000 NPCs on their way, a frame takes 9.5 ms on land and 10.5 ms when all
 ### Limits
 
 - Swimmers on a navmesh stay at the surface. An NPC that dives needs the **Movement** *Swimming*, which the next section describes.
-- Swimmers ignore the current.
+- A character follows the current through physics, which does not hold it on its way. Its agent steers it back to the way.
+- The cost of a way does not include the current, so an NPC may choose to swim up a fast river.
 - An object that is not a character floats up to 0.1 m too high or too low, because that is how exact a navmesh is where it stood on land.
 
 ## Flying and swimming
@@ -271,6 +272,14 @@ Nothing is saved. A game builds the tiles within 24 m of each agent and along th
 
 A collider that appears or goes while a level is played is followed for open space, but not for the navmesh.
 
+### Follow doors and lifts
+
+Open space also follows a collider that a script moves, such as a door or a lift (`component/src/build/moving.rs`). The collider can be on an object without a body or on a *Kinematic* one. The builder looks five times a second at which objects moved, and builds the tiles around those colliders again. A closed door therefore blocks the way, and an open one frees it. An NPC that is already on its way round keeps that way when a door opens, because its way is still free.
+
+A tile is a moment old when it is ready, so a moving collider also stands where it will be at the next look. That keeps an NPC out of the place that a door is about to take. If a collider still reaches an NPC, the NPC moves out of it at its own speed, or at 1 m/s if that is faster.
+
+A collider on an NPC, or on an object under one, is not part of open space. NPCs keep clear of each other through avoidance instead.
+
 ### Find a way
 
 `OpenSpace::flight` (`nav/src/open/search.rs`) searches from box to box with A* and then pulls the way tight, so that it touches only the corners that it goes round. When the goal lies in a closed space, a short search outwards from the goal finds that out before the long search starts. The agent then goes to the nearest place that it can reach and fails with a reason, as on foot. On a planet the same search works on the maps of the ball, and ways are arcs round it.
@@ -284,17 +293,24 @@ Agents that fly or swim are moved together after those that walk (`component/src
 - **Avoidance** (`nav/src/open/flock.rs`) is reciprocal velocity avoidance in three dimensions. Each agent looks at its twelve nearest neighbours up to two seconds ahead, and at less time where it is crowded. It also reads how far it is from solid things in six directions, so that it does not give way into a wall. Agents that walk and players near it count too, but they do not give way to it.
 - **Turning.** The object faces along its way, and its nose goes up and down with it by at most **Leans** degrees.
 - **Liquids.** Where a simulated surface sinks below the top of a swimmer, the swimmer goes down with it.
+- **Currents.** The next section describes how a swimmer moves in a liquid that flows.
 - **Checks.** An agent looks at its way again only when a tile that the way goes through has changed.
 
 In a release build on four cores at 2.1 GHz, 1,000 agents that fly between and over 400 blocks take 3.0 ms a frame at the median and 4.4 ms at the 95th percentile (`npcs_plugin`'s `tests/fly.rs`, `a_thousand`). Each of them is sent to a new place as soon as it arrives.
+
+### Swim against a current
+
+A liquid tells how it flows at each point (`pulsar_liquids::Wet::flow`), and that current carries whoever swims in it. A simulated fluid flows, and the water plugin's lakes and oceans report no flow. The swimmer turns part of its speed against the current to stay on its way (`nav/src/current.rs`). It is therefore faster down a river than up it, and a swimmer that has arrived holds its place.
+
+A current that is faster than the swimmer takes it along. After about 10 seconds without progress its trip fails with the reason "the current is too strong". The same rules hold for an NPC on foot that swims at the surface, unless it has a `CharacterComponent`.
 
 ### Limits
 
 - An object with a `CharacterComponent` cannot fly or swim, because a character walks by itself. Its trip fails and says so.
 - An agent does not change its **Movement** by itself. A script can set it at any time. An NPC on foot swims at the surface without that (see *Walking into water*).
 - *Find Spot*, hiding places and the `nearest` sense look for places on a navmesh, so they do not find any in the air.
-- Swimmers ignore the current.
-- Open space does not see a collider that a script moves, such as a door or a lift.
+- The cost of a way does not include the current.
+- Open space leaves out a body that physics moves, such as a crate that falls or a door that swings on a joint. It also does not notice when a script changes the **Body Type** of a body that is already in the level.
 - The ground is read once for each column, so a sharp edge of the ground can be off by half a column, about 20 cm for a person.
 
 ## Driving a vehicle
@@ -553,7 +569,7 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 
 | Test | What it covers |
 |---|---|
-| `npcs.rs` | A navmesh over real colliders, saved and read back; a cart, a character and a link; 50 agents through one 2.4 m door both ways; senses |
+| `npcs.rs` | A navmesh over real colliders, saved and read back; a cart, a character and a link; 50 agents through one 2.4 m door both ways; a bird and a door that a script opens; senses |
 | `npcs_behaviors.rs` | A guard patrols, chases, sets and clears memory, goes back and reloads a saved file |
 | `npcs_level.rs` | Spawners, squads, schedules with the day clock, spot searches, and 50 people through one door with and without bodies, each in a whole level that the game's own loop plays |
 | `npcs_package.rs` | Packaging |
@@ -563,7 +579,7 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 | `npcs_voxel.rs` | Voxel ground: dug in the editor, saved and read back; dug while playing; woods |
 | `npcs_zones.rs` | A world that two servers share: a guard walks from one to the other and keeps its round, and a spawner runs on one server only. It is the same hour on both, whichever sets it, and after one or both of them restart |
 
-The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/fly.rs` and `tests/swim.rs` cover flying and swimming; `tests/wade.rs` covers walking into water that lies still, moves, rises and runs dry; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
+The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/fly.rs` and `tests/swim.rs` cover flying and swimming, also in a current; `tests/doors.rs` covers doors and lifts that a script moves in front of NPCs that fly; `tests/wade.rs` covers walking into water that lies still, moves, rises and runs dry; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
 
 ## Design decisions
 

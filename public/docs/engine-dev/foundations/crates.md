@@ -188,7 +188,7 @@ A **tread** is one thing that presses the ground: a foot, a wheel or a body, wit
 | `live_edit_link` | The messages between `tools/live_edit` and the editor it started |
 | `pulsar_platforms` | The contract for build target platforms |
 
-`pulsar_game` contains the tick loop, scripting, native script actors on the component lifecycle (`lifecycle::NativeActor`, `register_native_actor`), possession (plugins join through `game_hooks::GameSessionRegistration`), cameras and view targets, the network session (`net`), a dedicated server (`server`) and a single world spread over several servers (`zones`; see "One world on several servers" on the [multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game)).
+`pulsar_game` contains the tick loop, scripting, native script actors on the component lifecycle (`lifecycle::NativeActor`, `register_native_actor`; `placed_actors` starts the ones a level places), possession (plugins join through `game_hooks::GameSessionRegistration`), cameras and view targets, the network session (`net`), a dedicated server (`server`) and a single world spread over several servers (`zones`; see "One world on several servers" on the [multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game)).
 
 `pulsar_world_store` defines the trait `Store` (keys and values, batches written as a whole, a single writer), with a SQLite implementation and, under the feature `postgres`, a Postgres one. It knows nothing about the engine; the meaning of the values belongs to `pulsar_game::save` (see "A server that keeps its world" on the [save games page](/docs/engine-dev/gameplay/save-games)).
 
@@ -234,7 +234,7 @@ The routing goes through the `LanguageServerSpec` of the `Language` that owns th
 | `pulsar_auth` | Authentication |
 | `friends_engine` | The backend for multiplayer friends |
 | `pulsar-multiplayer-core` | The multiplayer protocol and state |
-| `pulsar-relay` | The client for the relay server |
+| `pulsar-relay` | The relay server: editing sessions, and join codes for games |
 | `pulsar_studio_client` | The connection to the studio relay for sessions of several users |
 | `pulsar_net` | Networking that the editor's sessions and games share: encryption, TCP, and the UDP transport of a game |
 | `pulsar_state_sync` | Replication of what changes in every tick: compact values, differences, interpolation and prediction |
