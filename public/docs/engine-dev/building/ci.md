@@ -51,6 +51,10 @@ A machine or container with no graphics driver has no **adapter**, which is what
 
 A broken driver also gives no adapter, so a skip would look like a pass. Set `PULSAR_REQUIRE_GPU=1` where you expect a GPU, and the same tests then fail.
 
+`scripts/run-tests.sh` ends with a count and a list of the tests that skipped, whichever crate they belong to. nextest keeps what each test printed (`.config/nextest.toml`), and `scripts/gpu-skips.py` reads it. The report has two counts: tests that found no adapter, and tests whose adapter lacks a feature such as ray queries. It also counts the tests that the `ci` profile leaves out by name. With `PULSAR_REQUIRE_GPU=1`, a test that found no adapter fails the run, even when the test itself passed. A missing feature does not fail it. On GitHub the report is also in the job's summary. A plain `cargo test` does not make this report.
+
+A skipping test must print a line that says `skip` or `skipped` and names what is missing, for example `no GPU adapter`, or the script cannot count it.
+
 A new test of this kind passes the adapter it asked for through `gpu_test::adapter_or_skip`, from the `gpu_test` crate in the SceneDB repository, and returns when it gets nothing. It uses `gpu_test::assert_panics` in place of `#[should_panic]`, because `#[should_panic]` fails a test that returns early. Other tests that need a GPU, the plugins' among them, do not all do this yet.
 
 ### Caches
