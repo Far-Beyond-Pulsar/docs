@@ -117,6 +117,8 @@ What is in a closed region is only in its files. The Hierarchy lists it in grey 
 
 Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole, and so does one that was just split or converted.
 
+The editor camera is not in the files of a split level either, because everybody who works on the level shares them. Each save remembers it for the user in `.pulsar/cache/level_cameras.json`, for the 64 levels that were saved last, and so does **Split into Regions**. Without that file the camera starts at its default place. A level in one file keeps its camera in that file.
+
 When a level opens, the files of its closed regions are not read, except for the descriptor at the start of each. The descriptors are kept in `.pulsar/cache/level_heads/`, so the next open reads only those that changed. A closed object whose file is damaged after its descriptor is therefore reported when its region opens, or by the check in the Problems panel. When something else is wrong with the files, the level is read as a whole.
 
 ## In the file browser

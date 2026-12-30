@@ -604,7 +604,7 @@ Not built: a server build in the editor's build configurations (the play panel's
 
 ## One world on several servers
 
-A large world can be split across several servers. The ground is cut into **zones**, each with its own server. Players connect to a **gateway**, which presents all zones to them as one world. A player who walks from one zone to the next keeps their connection, their character and everything they see. The code is in `pulsar_game::zones` (the map, moves and connections), `tick/zones.rs` (what leaves and what arrives) and `net/{gateway,merge,feed,post,across}.rs`.
+A large world can be split across several servers. It is cut into **zones**, each with its own server. Players connect to a **gateway**, which presents all zones to them as one world. A player who walks from one zone to the next keeps their connection, their character and everything they see. The code is in `pulsar_game::zones` (the map, moves and connections), `tick/zones.rs` (what leaves and what arrives) and `net/{gateway,merge,feed,post,across}.rs`.
 
 ```text
 <project>-server --zones zones.json --gateway 1 --port 7777
@@ -612,7 +612,7 @@ A large world can be split across several servers. The ground is cut into **zone
 <project>-server --zones zones.json --zone east --world east.world
 ```
 
-All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
+All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A cut can be across x, y or z. A cut across y divides the world by height, so a tower or the space above a town can have a server of its own. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
 
 ### How zones work
 
@@ -622,6 +622,7 @@ All three processes also need the same secret of at least 16 characters, given w
 - **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
 - **When a server stops**, its players stay connected and see its objects standing still. The next server with the same store continues from the last save (at most `keep_world_every_s`, 5 seconds, earlier), and the players continue with it.
 - **When a zone lost its store**, the zone that takes in new players cannot know who was lost with it, because some players had already gone on to a third zone. When such a player wants to play, it asks every zone whether it has them, and lets them begin anew only when none has. Each zone is asked twice, so that a player who moves in the meantime is not missed (`zones/search.rs`). A zone whose server is not there is waited for, because it may come back with its store. Until then the player has no character, and never two.
+- **When the zone that takes in new players lost its own store**, it does not know who went on from it. Another zone that knew it before tells it so, and from then on it asks every zone about each player it does not know. A store that is new cannot know whether there was one before it. For that reason, while a world begins, a new player waits until the servers of all zones have been there once.
 - **What stands just across an edge** exists as a copy, up to the `border` distance in the file (50 m). Bodies collide with it and scripts can find it and read its variables, but its scripts do not run. An event marked to run on the server, owner or everyone runs where the real object is, wherever it is called from. Destroying a copy is refused with a warning. A copy is not stored, and an object that has left stays gone from this zone's store while its copy is here (`capture::kept_here`).
 - **Several gateways** may share the players. Each has a number. A player who joins again through another gateway replaces their older connection.
 - **Connections between servers** are encrypted, and only those who have the secret can take part. The servers find one another again automatically.
@@ -652,7 +653,7 @@ Not built: a trade across an edge as one step, one game state shared by all zone
 
 ## Zones that split and join with the load
 
-With one more program, the **director**, the borders between zones change automatically. The director splits a zone in two when its server has too much to do, lets a server with little to do give its ground to its neighbours and gives the zone of a stopped server to another one. All servers are alike, and each waits until it is given a zone. Everything else works as described in the previous section.
+With one more program, the **director**, the borders between zones change automatically. The director splits a zone in two, across x or z, when its server has too much to do, lets a server with little to do give its ground to its neighbours and gives the zone of a stopped server to another one. All servers are alike, and each waits until it is given a zone. Everything else works as described in the previous section.
 
 ```text
 <project>-server --zones world.json --director --metrics 0.0.0.0:9100 --world 'postgres://server@db/game#{zone}'
