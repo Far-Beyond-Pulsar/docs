@@ -41,7 +41,7 @@ To see the files for any other run, set `PULSAR_CRASH_REPORTS_DIR` to a folder. 
 
 A game ends early in four ways, and each one leads to a report:
 
-- **A panic that nothing caught.** A panic is Rust's way to stop on an error. Many panics are caught, for example when the graphics device is lost, and the game goes on. The engine writes all of them to the log, but makes a report only when the game ends.
+- **A panic that nothing caught.** A panic is Rust's way to stop on an error. Many panics are caught, for example when the graphics device is lost, and the game goes on. The engine writes all of them to the log, but makes a report only when the game ends. A background job that panics is such a case: the work of that job is lost and the game goes on.
 - **A panic on the tick thread.** That thread runs the game's logic. Without it the window would stay open and stand still, so the game writes the report and closes.
 - **A native crash**, such as reading memory that does not exist. This happens in drivers and libraries, or in unsafe code.
 - **An error that the game cannot start with**, such as missing content or no usable graphics device.
