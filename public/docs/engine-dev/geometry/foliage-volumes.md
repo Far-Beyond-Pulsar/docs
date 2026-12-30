@@ -73,19 +73,26 @@ From `fade_start` to `draw_distance` the plants of a kind leave one by one, each
 
 ## Solid plants
 
-Stored trees and rocks stop characters, vehicles, loose bodies and shots, and NPCs walk round them. No plant is an object or has a collider of its own. The volume is a source of `pulsar_solids`, as a voxel terrain is, and physics asks it only for what is near something that moves. Leaves, grass and thin twigs are never solid, and neither are procedural plants.
+Stored trees and rocks stop characters, vehicles, loose bodies and shots, and NPCs walk round them. A collider on every tree would need an object for every tree, which stored plants exist to avoid. Instead, the volume registers as a source of `pulsar_solids`, the contract through which a voxel terrain also says where it is solid. Physics then asks the volume only for what is near something that moves.
+
+Leaves, grass and thin twigs are never solid, and neither are procedural plants.
 
 `solid` turns this on or off for the whole volume. `solid_kinds` is a list of entries `{ "mesh", "solid" }` for single kinds, with `mesh` as in `draw_distances`. An entry with an empty `mesh` applies to every kind without its own.
 
 ### What of a mesh is solid
 
-`PlantShape` (`component/src/solid/shape.rs`) works it out from the mesh once for each kind. It cuts the mesh into level slices. A closed outline at least 8 cm thick is solid, and an open or thinner one, such as a leaf card, is not. Outlines above each other become one tube with 8 sides, or 12 when it is wider than a metre. A trunk that forks becomes one tube for each branch. A plant has at most 8 tubes, and the largest ones are kept.
+The meshes do not say which part is trunk and which is leaf, so `PlantShape` (`component/src/solid/shape.rs`) works it out once for each kind. It cuts the mesh with 8 to 20 level planes and looks at the outlines that each cut leaves:
 
-The shape is as wide as the mesh is, so a fallen or scaled plant is right too. A mesh that cannot be read gives a warning in the log, and its plants are not solid.
+- A closed outline at least 8 cm thick is solid, because a trunk or a rock is closed all the way round.
+- An open or thinner outline is not solid. The card that shows a leaf is open.
+
+Closed outlines above each other become a **tube**, a closed shape with 8 sides, or 12 when it is wider than a metre. A trunk that forks becomes one tube for each branch. A plant has at most 8 tubes, and the widest ones are kept. Corners up to 0.2 mm apart count as one place, because an exporter can round the two sides of a texture seam differently.
+
+Each plant uses the shape of its kind at its own place, turn and scale. A mesh that cannot be read gives a warning in the log, and its plants are not solid.
 
 ### What it costs
 
-The layer is read in the background whenever its file or its settings change. Until that is done the volume answers as before. A 128 m cell is split into 8 m blocks when something first comes near it, and a block becomes triangles when physics asks for it. These are the times on one core of a cloud machine, for 4 million trees 5 m apart (`cargo test --release -p foliage_component --lib forest -- --ignored --nocapture`):
+Whenever the file or the settings of a volume change, the volume is read again in the background. Until that is done, it answers as before. A 128 m cell is split into 8 m blocks when something first comes near it, and a block becomes triangles when physics asks for it. The table gives the times on one core of a cloud machine, for 4 million trees 5 m apart (`cargo test --release -p foliage_component --lib forest -- --ignored --nocapture`):
 
 | Question | Time |
 |---|---|
@@ -97,9 +104,11 @@ The layer is read in the background whenever its file or its settings change. Un
 
 ### Limits
 
+Solid plants do not do everything that a collider does:
+
 - A game cannot cut a tree down yet.
 - All solid plants have the default friction and no surface type, so a hit does not say whether it met wood or stone.
-- Water, fluids and snow go through them (`columns` stays empty). NPCs and physics do not.
+- Water, fluids and snow go through them, because the source adds nothing to `columns`, which those simulations read.
 - NPCs on a planet do not know the trees.
 
 ## Editing stored plants
