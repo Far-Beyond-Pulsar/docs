@@ -261,7 +261,7 @@ A standalone game can change its window while it runs through `GameControl`: `se
 
 #### Graphics options nodes
 
-An options menu uses the nodes of the palette category Graphics (`scripting/graphics_natives.rs`). Unlike most host requests, they act on the shared `GameControl` at once, so a script reads back what it just set.
+An options menu uses the nodes of the palette category Graphics (`scripting/graphics_natives.rs`). Unlike most host requests, they act on the shared `GameControl` at once, so a script reads back what it just set. Two things are queued instead. Set Frame Rate Cap is applied after the script phase. Save Graphics Options is queued too, so that it saves a cap set just before it.
 
 | Node | Native function | Pins and notes |
 |---|---|---|
@@ -278,7 +278,7 @@ The settings are those of the project's rendering groups (`pulsar_settings::proj
 
 Save Graphics Options writes the window, vsync, frame rate caps and chosen settings to `player_graphics.json` (`player_graphics.rs`). A packaged game keeps the file in the player's data folder, beside the folder of the saves. A game run from its project keeps it in `.pulsar/`, which Git ignores. A standalone game reads the file before the game instance starts, so `on_init` already sees the choices. The settings are applied again in the order they were chosen, because one setting can change what another follows.
 
-Reset Graphics Options puts the settings back to the project's and deletes the file. The window and vsync return to the project's values at the next start.
+Reset Graphics Options puts the settings back to the project's and deletes the file. The window, vsync and frame rate caps return to the project's values at the next start.
 
 In Play-in-Editor, and on a dedicated server, the settings are the project's own. A choice is therefore remembered for the run, so that a menu shows it, but it is neither applied nor saved.
 

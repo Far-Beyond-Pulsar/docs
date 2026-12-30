@@ -54,6 +54,6 @@ Some settings rebuild the renderer. The picture does not change until the rebuil
 ## Keep the choices
 
 1. When the player confirms the menu, call **Save Graphics Options**. The game applies the choices again at the next start.
-2. For a **Reset to defaults** button, call **Reset Graphics Options**. The quality settings return to the values of your project at once. The window and vsync return at the next start.
+2. For a **Reset to defaults** button, call **Reset Graphics Options**. The quality settings return to the values of your project at once. The window, vsync and frame rate caps return at the next start.
 
 A wrong window choice can leave a player with a picture that they cannot see. Therefore, a good menu asks "Keep these settings?" after **Set Window**. It calls **Save Graphics Options** only after a yes, and sets the old window again after a few seconds without an answer.
