@@ -569,7 +569,9 @@ In a world with [several servers](#how-zones-work), every server has a copy of e
 - It also tells its heads to each server that it meets, and to all of them at most once a second while they change.
 - A server that lacks entries asks one server that has them. If no answer comes for 5 seconds, it asks another one if it can. A server that was away therefore receives what it missed once, and not from everyone.
 
-A gateway keeps a copy of each log as well, and tells its players from that copy. Players therefore keep receiving the whole log when a zone's server is away. A gateway never writes to a log.
+A gateway keeps a copy of each log as well, and tells its players from that copy. Players therefore keep receiving the whole log when a zone's server is away. A gateway never writes entries of its own.
+
+A server can crash after it told a gateway of an entry and before the entry reached the store or another server. Players have seen that entry, and only the gateway still has it. A gateway therefore keeps the entries that no store is known to have, and gives them back to the servers when none of them has them.
 
 ### The log of a voxel terrain
 
