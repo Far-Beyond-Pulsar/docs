@@ -2,7 +2,7 @@
 title: "Saved games"
 description: "This page explains how games are saved and loaded, what a server keeps, and how the saving system works."
 order: 5
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page explains the engine's saved game system: how a script saves and loads a game, how levels the player has left are remembered, how multiplayer players and dedicated servers keep their state, how a save is stored, and what is not saved. Read it if your game needs saving, or if you are changing the code that does it.
@@ -153,6 +153,12 @@ A save is stored as `<slot>.save`, with the previous save as `<slot>.save.old`. 
 | Packaged | `saves/` in the player's data folder for the project's name |
 | Play in the editor, `cargo run` | `<project>/.pulsar/saves/` (declared in `engine_fs::disk_budget`) |
 
+The project's name is `name` in `Pulsar/project.json`, or else `name` under `[project]` in `Pulsar.toml`, or else the name of the project's folder. Choose it before you ship: a game that is packaged under another name looks in another folder and does not find the player's saves.
+
+There is one exception. The packager used to skip `Pulsar.toml`, so older packages of a project without a name in `Pulsar/project.json` kept their saves under the folder's name. The packager writes that name into the settings of such a game as `earlier_name`. On its first start, the game copies the player's saves, language, player key and graphics options from the old folder (`save/earlier.rs`). It does so only while its own folder has no `saves/`, and it deletes nothing.
+
+Games made in folders with the same name shared that old folder, so the game leaves behind a save that belongs to another one. That is a save whose level the game does not have, or a save that names objects of the level when the game's own level has none of them. A save that names no object of the level is copied, because nothing tells whose it is. A damaged save is left behind.
+
 The engine never deletes a player's saves. The declared limit of `.pulsar/saves` only warns. The file `player.key` next to the saves is what identifies the player to servers (see the multiplayer game page, "Who a player is").
 
 ## Cost
@@ -217,6 +223,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `save/tests/killed.rs` | A server killed at random moments while its players trade (`PULSAR_KILLS=1000`, plus `PULSAR_TEST_POSTGRES` with the `postgres` feature for a database) |
 | `save/tests/served.rs` | The server program with `--world`, started twice |
 | `save/tests/sublevels.rs` | Nested sublevels, two displays of one level, sublevels that arrive during play, hidden and shown again, an old file and a missing one |
+| `save/earlier.rs` | Saves from the folder's name are copied once, and those of another game are left behind |
 | `save/store.rs` | Damaged, truncated and newer files, slot names and the previous save |
 | `plugins/installed/tests/save_game.rs` | A packaged game whose Blueprint saves and loads with every plugin and a falling physics body, and one that leaves a level and returns to its sublevel, from a save too |
 | `plugins/installed/tests/integration/loose_ground_saved.rs` | Footprints and tracks, which are not in a component either: saved and loaded |

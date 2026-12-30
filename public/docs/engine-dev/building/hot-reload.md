@@ -2,7 +2,7 @@
 title: "Hot reload of a game's Rust code"
 description: "How to change a game's Rust code while the game is running, and how patches are built."
 order: 4
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 **Hot reload** lets you change a game's Rust code while the game runs. A game started with Build & Run can be set up so that you save a file in `src/`, and about two seconds later the running game does the new thing, with every object where it was. This is a switch in the build configuration ("Hot reload"), off by default. A **Shipping** build never has it.
@@ -138,10 +138,9 @@ On 26 December 2026 the switch was used in a release editor on Windows, with a s
 | A misspelled field | The game kept the old code, the compiler error was listed in the Problems panel |
 | A new private field | A new start, with the reason in the log |
 
-Two faults showed up.
+One fault showed up. The pop-up of a patch, which closes itself after two seconds, was not seen in the editor's windows. The game log had the same sentence.
 
-- The save before a new start failed: `Filesystem provider 'Game content' does not support atomic writes` for `<target>/pulsar/hot-reload/save/hot-reload.save`. The game started from the beginning.
-- The pop-up of a patch, which closes itself after two seconds, was not seen in the editor's windows. The game log had the same sentence.
+The save before a new start goes through the game's own file system, `ContentFsProvider` in `pulsar_content`. It reads the packed content and writes every file to the disk, with the same atomic write as the editor.
 
 A game with a large amount of its own code has not been tried.
 
