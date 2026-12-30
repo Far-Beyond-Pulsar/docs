@@ -135,7 +135,7 @@ Respawning one player is done with `game::respawn`. State that belongs to a play
 
 The gaps are listed with the largest first.
 
-- **Examples.** There is no template project or shipped example that is a whole game loop with a HUD.
+- **Templates.** The sample games in `assets/examples` (see [Sample games](/docs/guides/game-dev/sample-projects)) are whole game loops with a HUD, but the Hub offers none of them as a project template yet.
 - **Object to object.** A trait method's default body does not run when a class places no node for it, and a trait return value is not available as a pin of the call node (that would need the virtual machine to call into another instance).
 - **Interaction.** The key drawn in the default prompt widget is fixed text (its `Key` parameter, "E"). It does not follow the player's own key bindings or a gamepad.
 - **Zones.** A world served in zones has no match state that its players are told of.

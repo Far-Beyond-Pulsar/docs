@@ -26,6 +26,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 
 ## Scripting and game systems
 
+- [Sample games](./sample-projects): three small finished games to read and start from
 - [Blueprint basics](./blueprint-basics): make a class without writing code
 - [Gameplay with Blueprints](./blueprint-gameplay): health, score and respawning
 - [Structs and enums](./structs-and-enums): your own data types for scripts
