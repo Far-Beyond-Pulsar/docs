@@ -1,12 +1,32 @@
 ---
 title: "Level files: one file per object"
-description: "How a level that is split into regions is stored, how it is saved, converted, merged and packaged."
+description: "How a level is stored in one file or split into regions, how it is saved, converted, merged and packaged."
 order: 55
 ---
 
 A level is normally one `.level` file. That is simple, but two people who edit the same level always edit the same file, and every save writes all of it. A level can instead be *split into regions*. Each object is then a file of its own, so people who change different objects change different files, and a save writes only the objects that changed. A split level always [streams](/docs/engine-dev/scene-data/level-streaming).
 
 Both forms are the same level. Everything that opens a level goes through the `level_files` crate, which gives either form as the same JSON value, so a component, a plugin or a tool does not need to know which one it has.
+
+## A level in one file
+
+The order of the objects in the file is the order of the Hierarchy, and a parent comes before what is under it. The keys of an object's settings and components are sorted. A level that nobody changed is therefore saved as the same text again, apart from the time of the save in its metadata, and version control shows only what somebody did change.
+
+Two branches can leave objects in the file that do not fit together. The engine puts them right when it reads the file, in the editor, in the game and in the packager. No object is dropped:
+
+- An object that comes before its parent is read after it.
+- An object whose parent is not there, or that is under itself, is at the top of the level.
+- When several objects have the same id, the first keeps it. Each other one gets an id of its own, with its own components. The new id is worked out from the old one, so everybody who opens the file gets the same ids. An object that is there twice without any difference is there once.
+
+The Problems panel lists what was put right under **Project**. The next save writes the level in order, and the problems are gone.
+
+While the level is open, the editor remembers what the file held. When another program changes the file:
+
+- A level without unsaved edits is opened again.
+- With unsaved edits the Problems panel offers **Keep the editor's** and **Open the file's**.
+- A save does not write over the other version. The editor asks first, and **Save Over It** replaces the file.
+
+Line ends do not count as a change, because version control can rewrite them.
 
 ## Turning it on
 
@@ -99,7 +119,7 @@ While a split level is open, the editor watches its files, so a git pull or anot
 
 The level is not changed while a game plays in it, while it loads or saves, or in a shared session. It catches up afterwards.
 
-A save never writes over a change that nobody has chosen about. It saves everything else and says what it left out, and the level counts as unsaved until all of it is written. A level in one file is not saved over one that was split meanwhile, and Save As does not replace a split level that cannot be read.
+A save never writes over a change that nobody has chosen about. It saves everything else and says what it left out, and the level counts as unsaved until all of it is written. A level in one file is not saved over one that was split meanwhile or [changed by another program](#a-level-in-one-file), and Save As does not replace a split level that cannot be read.
 
 ## Opening part of a level
 
@@ -155,7 +175,8 @@ The whole level is still in the package. A saved game and a zone of a server cha
 | What | Where |
 |---|---|
 | Reading, saving, converting, the index | `crates/core/level_files` |
-| The open files of a level in the editor | `ui_level_editor::scene_edit::split_files` |
+| Putting a level in one file right | `level_files::one_file` |
+| The open files of a level in the editor | `ui_level_editor::scene_edit::split_files`, and `scene_edit::one_file` for a level in one file |
 | The journal of a save, and the lock of a level | `level_files::journal` and `level_files::lock` |
 | Changes from outside | `ui_level_editor::scene_edit::outside`, `state::outside` and `ui::outside_changes` |
 | Regions | `level_files::regions`; in the editor `ui_level_editor::state::regions`, `ui::regions` and the `RegionsPanel` |
