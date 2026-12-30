@@ -62,7 +62,7 @@ The report is written twice. The first version has no log, because writing to th
 
 ## What a report says, and what it leaves out
 
-A report holds the error, the thread, the game's version, the time, the system's version, the stack, and the start and end of the log.
+A report holds the error, the thread, the game's version, the time, the system's version, the stack, and the start and end of the log. Once the game has chosen a graphics card, the report also names the card, the driver and the graphics backend (the graphics API, such as Vulkan). Drivers differ, so a problem in one often shows on only one card.
 
 It must not hold more about the player than it needs. Two decisions follow from this rule:
 
