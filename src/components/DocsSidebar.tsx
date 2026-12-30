@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { docRoute } from '@/utils/doc-routes';
 import { DevModeSwitch, useDevMode } from '@/components/DevMode';
+import VersionMenu from '@/components/VersionMenu';
 import { openSearch } from '@/components/SearchDialog';
 import { isDevDoc } from '@/utils/audience';
 import { usePathname } from 'next/navigation';
@@ -218,6 +219,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       <button type="button" onClick={() => openSearch()} className="flex w-full cursor-pointer items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white">
         Search documentation <kbd className="text-xs" aria-hidden="true">Ctrl K</kbd>
       </button>
+      <VersionMenu />
       <DevModeSwitch className="mb-5" />
 
       {/* Logo/Title */}
