@@ -3,7 +3,7 @@ title: Your First Project
 description: Create a project from scratch or start from a template in Pulsar Hub.
 order: 3
 icon: FolderPlus
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A project is the folder that holds your game's settings, assets and code. Pulsar Hub creates that layout for you, either as an empty starting structure or from one of its templates. This page shows both ways and how to open the project afterwards.
@@ -26,16 +26,9 @@ Keep the location short and outside folders that a cloud service copies, because
 
 ## Start from a template
 
-A **template** is a ready-made starter project. To use one instead of an empty folder, open **Templates** in the sidebar. Each card clones, or copies, a starter project from GitHub and is tagged by what it contains:
+A **template** is a ready-made starter project. To use one instead of an empty folder, open **Templates** in the sidebar. Each card clones, or copies, a starter project from GitHub.
 
-If you are here to learn the engine, take **Blank Project**. The [guides](../guides/game-dev/index) start from it.
-
-- Blank Project and Core for basics
-- 2D Platformer and 2D Top-Down for 2D work
-- 3D First Person and 3D Platformer for 3D
-- Tower Defense, Action RPG and Visual Novel
-
-![The Templates gallery](/docs/assets/getting-started/hub-templates.png)
+Pulsar Hub currently has one template, **Blank Project**. It gives you an empty project with a minimal structure, and the [guides](../guides/game-dev/index) start from it.
 
 ## Opening it
 
