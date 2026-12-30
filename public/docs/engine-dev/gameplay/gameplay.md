@@ -263,7 +263,7 @@ The cap applies only to standalone windows, not the editor or Play-in-Editor. It
 
 #### Window options
 
-A standalone game can change its window while it runs through `GameControl`: `set_window` (windowed, borderless or exclusive, the display and the size), `set_vsync` and `set_unfocused_frame_rate_cap`. `displays`, `window_display` and `has_focus` say what a menu needs to show. They apply over the project's settings until the game ends, and do nothing in Play-in-Editor. Blueprints reach the same calls through the graphics options nodes below.
+A standalone game can change its window while it runs through `GameControl`: `set_window` (windowed, borderless or exclusive, the display and the size), `set_vsync`, `set_hdr` ([HDR output](/docs/engine-dev/rendering/hdr-output)) and `set_unfocused_frame_rate_cap`. `displays`, `window_display` and `has_focus` say what a menu needs to show. They apply over the project's settings until the game ends, and do nothing in Play-in-Editor. Blueprints reach the same calls through the graphics options nodes below.
 
 #### Graphics options nodes
 
@@ -275,6 +275,7 @@ An options menu uses the nodes of the palette category Graphics (`scripting/grap
 | Get Displays, Get Window Display, Get Resolutions | `graphics::displays`, `display`, `resolutions` | The choices of a menu. All are empty before the window exists, so read them when the menu opens |
 | Has Window Focus | `graphics::has_focus` | A boolean |
 | Set VSync, Get VSync | `graphics::set_vsync`, `vsync` | A boolean |
+| Set HDR, Get HDR, Is HDR Available | `graphics::set_hdr`, `hdr`, `hdr_available` | A boolean. HDR is available while the window is on a display that has it on, in the system's settings too |
 | Set Unfocused Frame Rate Cap, Get Unfocused Frame Rate Cap, Get Frame Rate Cap | `graphics::set_unfocused_frame_rate_cap`, `unfocused_frame_rate_cap`, `frame_rate_cap` | Frames a second, 0 for no cap |
 | Get Graphics Settings, Get Setting Choices | `graphics::settings`, `choices` | The names of the settings, and the values of a choice setting |
 | Set and Get Graphics Toggle, Number and Choice | `graphics::set_toggle`, `set_number`, `set_choice`, `get_toggle`, `get_number`, `get_choice` | `setting` is a `group.key` name such as `rendering.tsr_quality`, picked from a list in the editor |
@@ -282,9 +283,9 @@ An options menu uses the nodes of the palette category Graphics (`scripting/grap
 
 The settings are those of the project's rendering groups (`pulsar_settings::project::rendering::groups`), so the groups that enabled plugins add are included, and the two bloom settings of `graphics`. Colours are left out. A number outside its range is taken to the nearest end, and a value that a setting does not take is refused with a warning. A setting of the renderer's graph rebuilds the graph off the frame, while the old one draws.
 
-Save Graphics Options writes the window, vsync, frame rate caps and chosen settings to `player_graphics.json` (`player_graphics.rs`). A packaged game keeps the file in the player's data folder, beside the folder of the saves. A game run from its project keeps it in `.pulsar/`, which Git ignores. A standalone game reads the file before the game instance starts, so `on_init` already sees the choices. The settings are applied again in the order they were chosen, because one setting can change what another follows.
+Save Graphics Options writes the window, vsync, HDR, frame rate caps and chosen settings to `player_graphics.json` (`player_graphics.rs`). A packaged game keeps the file in the player's data folder, beside the folder of the saves. A game run from its project keeps it in `.pulsar/`, which Git ignores. A standalone game reads the file before the game instance starts, so `on_init` already sees the choices. The settings are applied again in the order they were chosen, because one setting can change what another follows.
 
-Reset Graphics Options puts the settings back to the project's and deletes the file. The window, vsync and frame rate caps return to the project's values at the next start.
+Reset Graphics Options puts the settings back to the project's and deletes the file. The window, vsync, HDR and frame rate caps return to the project's values at the next start.
 
 In Play-in-Editor, and on a dedicated server, the settings are the project's own. A choice is therefore remembered for the run, so that a menu shows it, but it is neither applied nor saved.
 
@@ -388,10 +389,12 @@ There are no Blueprint helper nodes such as Get Control Rotation, Get Actor Forw
 
 ## Collision with a level's geometry
 
-A `ColliderComponent` with the shape `TriangleMesh` (or `ConvexHull`) and an empty `mesh` field is built from the geometry that its object shows **and that of every object under it** (`physics_plugin/src/components/collider_geometry.rs`). One collider on a level folder therefore makes everything in it solid. It reads the engine's content geometry (`content_triangles`, which meshes register), places each object's triangles through the hierarchy (`world_matrix_of`), and builds the shape on the physics thread. For the Bistro level, that is 2.8 million triangles in 0.8 s.
+A `ColliderComponent` with the shape `TriangleMesh` (or `ConvexHull`) and an empty `mesh` field is built from the geometry that its object shows **and that of every object under it** (`physics_plugin/src/components/collider_geometry.rs`). One collider on a level folder therefore makes everything in it solid. It reads the engine's content geometry (`engine_backend::scene::content`, which meshes register with), places each object's triangles through the hierarchy (`world_matrix_of`), and goes through the triangles and builds the shape on the physics thread. For the Bistro level, that is 2.8 million triangles in 0.8 s.
 
 - The simulation does not start while such a collider's level is still loading assets (`holds_for_geometry`, capped at 30 s), because the packaged game streams meshes in after play begins.
-- Geometry that appears later (a sublevel, or a streamed or spawned mesh) does not rebuild the collider until the collider itself changes.
+- A collider that appears during play, spawned or [streamed in](/docs/engine-dev/scene-data/level-streaming#ground-under-bodies), is made once everything under its object is loaded. Bodies wait for a streamed one. They do not wait for a spawned one, so a body that lands there first falls through.
+- Geometry that appears after that does not rebuild the collider until the collider itself changes.
+- An object under another one that has such a collider of its own belongs to its own collider only.
 - Every triangle collides, including foliage.
 
 A collider that names a `.mesh` file in `mesh` is made from that file instead, placed by `center` and `rotation` and as large as the object's scale makes it (`physics_plugin/src/components/collider_asset.rs`).
@@ -517,7 +520,7 @@ A character receives a late look only after a graph has driven it with `add_look
 
 The tests check that the pending turn equals what the tick writes, in the same units (`character`: wrapping, each pitch limit, inverted pitch and a motion split across a tick; `camera_selection`: a turned pawn camera, including one with an arm, equals the camera the tick writes); that `InputSystem::pointer_value` equals the value that evaluation reports and is `None` for smoothing, a dead zone or a pushed stick; and the sampler and tick protocol (`late_look::tests`).
 
-The setting is `simulation.late_look` in `Pulsar/project.json` (on by default). A packaged game reads `Pulsar/project.json` (`pulsar_content::ProjectSettings`), where `window.present_mode` also lives, and the project's settings files (`.pulsar/project/*.toml`, loaded by `prepare_engine`); editor settings never ship (see [settings](/docs/engine-dev/foundations/settings), "In a built game").
+The setting is `simulation.late_look` in `Pulsar/project.json` (on by default). A packaged game reads `Pulsar/project.json` (`pulsar_content::ProjectSettings`), where `window.present_mode` and `window.hdr_output` also live, and the project's settings files (`.pulsar/project/*.toml`, loaded by `prepare_engine`); editor settings never ship (see [settings](/docs/engine-dev/foundations/settings), "In a built game").
 
 In a packaged game on a 165 Hz display, running the same scenario each time, the mouse look reaches `present` in a mean of 6.1 ms (p95 9.0) from the operating system, compared with 10.6 ms (p95 16.8) for the tick path of the same build and 13.7 ms (p95 18.7) for the previous build. `Latency::look_to_present` is its own root on the `Input latency` track. Of the remaining 6.1 ms, about 2 ms is spent until the frame reads the camera (the frame cadence), 3.8 ms in `render_submit` and 0.4 ms in extract and present; the display scan-out is not measured. Keys and mouse buttons still go through the event loop (`os_to_handler` mean 3.7 ms) and the tick (`wait_for_tick` 3.5 ms).
 
