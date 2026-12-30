@@ -218,7 +218,7 @@ A *component class* is a type of data that can be attached to an object in a sce
 
 **`streams`** set to `Some(reach)` lets a streaming level remove an object carrying the class from the world while it is far away. `reach` is how far the component matters around its object; `None` means this is not known, and the object stays. Leave the field out for a class with state or behaviour that must continue while unseen ([Level streaming: ordinary objects by distance](/docs/engine-dev/scene-data/level-streaming)).
 
-**`solid`** takes the place of `streams` for a class that bodies stand on or run into. Its reach is in metres, whatever the object's scale, and a streaming level keeps such an object in the world wherever a body is or is going. A plugin whose own objects fall or walk registers them with a `StreamingBodiesRegistration`.
+**`solid`** takes the place of `streams` for a class that bodies stand on or run into. Its reach is in metres, whatever the object's scale, and a streaming level keeps such an object in the world wherever a body is or is going. A plugin that moves falling or walking objects itself, without the physics plugin, registers them with a `StreamingBodiesRegistration`, and holds them still where ground is still to come (`SolidSource::all_coming`, see [Ground under bodies](/docs/engine-dev/scene-data/level-streaming#ground-under-bodies)).
 
 **`presentation`** controls how the class appears in the editor. `Facade` shows one card in the inspector and one entry in the component tree for the class and its nested members, with each member's properties forming a section of the card. The members remain real components of their own plugins, and the script interface consists of the facade's properties and methods. `Internal` is for a class that the plugin creates itself on objects of its own, which the editor does not offer (such as the saved state of `pulsar.fluids`).
 
@@ -420,6 +420,8 @@ A project can add to the engine without changing it, by placing a plugin folder 
 ### Consent
 
 A plugin is native code: building it runs its build script, and the game runs it with the user's rights. For this reason the user must allow it. `TrustStore` (in the application data folder, in `project_plugin_trust.json`, keyed by the canonical project folder; nothing inside the project counts) records which projects the user has allowed. Until a project is allowed, the generated game does not name its plugins, so Cargo never reads them. Permission is given once per project folder, and later changes to the plugins are not asked about again. You allow or stop it in the Extensions window. `pulsar package` refuses to build without permission unless it is given `--allow-project-plugins`.
+
+The same permission covers the libraries of a project's native extension crates (`native/<crate>/`). A game that runs from the project loads them only once the project is allowed, and its log says when it left some out. The list itself is in the crate `pulsar_project_trust`, so that the editor and the game read the same one.
 
 ### In a game
 

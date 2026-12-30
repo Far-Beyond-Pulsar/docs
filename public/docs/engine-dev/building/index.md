@@ -18,6 +18,6 @@ These pages go deeper into individual systems, including their limits and the ch
 
 - [Platform support status](/docs/engine-dev/building/platform-support): Which target platforms work, which are untested or unfinished, and what a web or Quest build still needs.
 - [Logs and crash reports of released games](/docs/engine-dev/building/crash-reports): What a released game writes when it crashes, how a crash is caught, and how to read a report.
-- [What a build includes](/docs/engine-dev/building/cook-reference-graph): How a build chooses the levels, classes and assets it ships, and the planned reference graph that is not built yet.
+- [What a build includes](/docs/engine-dev/building/cook-reference-graph): How a build chooses the levels, classes and assets it ships, how to add files it cannot find, and the record that says why each one ships.
 - [Dependencies and how to reduce them](/docs/engine-dev/building/dependencies): What makes the dependency tree large, which removals are safe, which cost a feature, and how to keep the count down.
 - [Legacy and compatibility code](/docs/engine-dev/building/legacy-code): Code marked legacy or deprecated, which of it can be removed, and which still reads data that exists on disk.
