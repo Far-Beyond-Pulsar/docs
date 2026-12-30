@@ -11,6 +11,8 @@ lastUpdated: "2026-12-30"
 
 Players have different machines and screens. A **graphics options menu** lets each player choose how the game looks and how fast it runs. This guide wires the Blueprint nodes behind such a menu and keeps the choices for the next start.
 
+The Coin Run sample (`assets/examples/coin_run` in the engine repository) has a small menu like this one. Its script is in `src/classes/Menu/class.ts`.
+
 The nodes are in the palette category **Graphics**. To make the menu itself, follow [Game UI and HUD widgets](./game-ui) first. Put the graph in your game instance class, or in the class that owns the menu.
 
 > **Test in a standalone game.** Play in the editor does not change the window or the quality settings, because they belong to your project. The menu still shows what you picked. Use **Build & Run** to see the effect.
