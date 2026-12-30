@@ -2,7 +2,7 @@
 title: "Preparing assets"
 description: "How the engine makes impostor atlases, virtual geometry and other derived data from assets before they are needed."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Some assets cannot be used at full quality until extra data has been made from them. An impostor atlas (a set of pictures of a mesh, drawn in its place at a distance) and virtual geometry (mesh data split into clusters so that only the detail needed on screen is drawn) are the two examples today. Making this data is called **preparing** the asset. Preparation is expensive, so it has its own system with queues, tasks and cancellation. This page explains how that system works, what it prepares, and what it does not do yet.
@@ -132,7 +132,7 @@ cargo run --release -p helio-vg-build --example cook_meshes -- <files or folders
 
 It builds several meshes at once, starting with the largest that fits, within a memory budget (`helio_vg_build::batch`). The budget is set with `--memory-gib` and otherwise defaults to half of the free memory. Because the budget is charged with an estimate for each mesh (`build_memory`), it is not a hard cap; in one run, seven meshes under an 8 GiB budget peaked at 1.1 GiB. Files whose cluster data is already current are skipped, so a stopped run continues where it left off.
 
-The command currently reads only version 5 of the `.mesh` format (`vg/build/examples/support/mesh_file.rs`), while the engine writes version 6. Until its reader is updated, meshes imported today must be prepared by the editor.
+The command currently reads only version 5 of the `.mesh` format (`vg/build/examples/support/mesh_file.rs`), while the engine writes version 7. Until its reader is updated, meshes imported today must be prepared by the editor.
 
 ## Material fingerprints
 

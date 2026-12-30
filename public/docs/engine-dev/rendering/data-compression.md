@@ -2,7 +2,7 @@
 title: "Texture and buffer compression"
 description: "The rules for compressing textures and packing GPU buffers, what exists today and why neural texture compression is not built."
 order: 53
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Video memory is the first thing that a large level runs out of. A single texture of 2048 by 2048 texels takes 16 MiB when each texel is stored as four plain bytes. A material often has three such textures, and a level has hundreds of materials. Stored in the block format **BC7**, the same texture takes 4 MiB, and the graphics card reads it just as fast, because it decodes the format in hardware.
@@ -32,7 +32,7 @@ For **textures**: shader declarations, bindings and sample calls stay as they ar
 |---|---|
 | Material textures in video memory | BC7, or RGBA8 where the device lacks BC or a side is not a multiple of 4. They live in SceneDB and stream by mip (see [Texture streaming](/docs/engine-dev/memory/texture-streaming)). |
 | Normal maps | A texture group may opt into BC5 by the user's choice. |
-| Mesh vertices (`PackedVertex`, 40 bytes) | f32 position and UVs; normal and tangent packed by the meshes plugin. |
+| Mesh vertices (`PackedVertex`, 36 bytes) | f32 position and first UV; second UV as f16; normal, tangent and vertex colour in 4 bytes each, packed by the meshes plugin. |
 | Virtual-geometry pages | Quantised on the GPU and [coded without loss on disk](/docs/engine-dev/geometry/virtual-geometry). |
 | Component rows and pools | Uploaded as handed in. |
 | Packaged content | zstd blocks, then encrypted. Source images are shipped; there is no cooked texture in a package yet. |
@@ -57,7 +57,7 @@ Because textures are already BC7, only textures that qualify for a 4-bit format 
 - **Reporting compressed against uncompressed size** for textures in the VRAM Map.
 - **A shared storage codec** (`Raw`, `Zstd`) between SceneDB's derived cache and the package format.
 - **Cooked textures in packages.**
-- **A packed mesh vertex**, owned by the meshes plugin with the contract in `helio-mesh-api`. Keeping f32 positions first avoids changing either acceleration-structure build; half-float UVs would give 28 bytes against 40. Its readers are the vertex layouts of six raster passes, two acceleration-structure builds, the ray shaders, the skinning shader (which has its own copy of the decode that must first move into a shared snippet), picking, thumbnails and the mesh file format.
+- **A packed mesh vertex**, owned by the meshes plugin with the contract in `helio-mesh-api`. Keeping f32 positions first avoids changing either acceleration-structure build; half floats for the first UV as well would give 32 bytes against 36. Its readers are the vertex layouts of six raster passes, two acceleration-structure builds, the ray shaders, the skinning shader (which has its own copy of the decode that must first move into a shared snippet), picking, thumbnails and the mesh file format.
 
 Note that the `#[gpu]` derive in SceneDB silently ignores a field attribute it cannot parse, so a mistyped option compiles and does nothing. Making that an error should come before adding any new option.
 

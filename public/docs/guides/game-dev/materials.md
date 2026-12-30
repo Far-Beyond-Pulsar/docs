@@ -73,3 +73,9 @@ Click the disk button in the toolbar. The mark next to the material's name disap
 ![The saved material](/docs/assets/materials/08-saved.png)
 
 Whether a crate already placed in an open level updates immediately was not verified.
+
+## Use the painted colours of a model
+
+A model can have **vertex colours**, which are colours painted on its corners in a 3D tool. The node **vertex_color** gives you the painted colour at each point of the surface. It is white where the model has no painted colours, and in the **Material Preview**.
+
+To tint a surface, multiply its texture colour by **vertex_color** and connect the result to `base_color`. To blend two textures, use one channel of the node as the mask, for example red for moss.

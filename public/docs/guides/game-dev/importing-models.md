@@ -33,6 +33,7 @@ The import window holds the settings.
 | Combine meshes | One mesh asset for the whole file, instead of one per mesh. |
 | Normal maps | Which way green points. A normal map is a texture that fakes small bumps and dents. If dents look like bumps, choose the other. |
 | Flip textures vertically | For textures that appear upside down. |
+| Vertex colours | What the colours painted on the model are for. See [Models with painted colours](#models-with-painted-colours). |
 | Import animations | Turn off to leave animations out. |
 | Generate materials | Creates a material for each surface and assigns it to the mesh. |
 | Create lights | Creates a light for each lamp in the file. See [Models with lamps](#models-with-lamps). |
@@ -59,6 +60,20 @@ Drag the `.mesh` from Files into the viewport and release it where you want it. 
 ![The crate in the level](/docs/assets/importing-models/05-crate-placed.png)
 
 The component shows the **Mesh Asset** and one **Material Slots** entry per surface.
+
+## Models with painted colours
+
+Some 3D tools can paint a colour on each corner of a model, without a texture. These are **vertex colours**. Some models use them as their real colour. Others use them as a mask, for example to say where moss grows. The file does not always say which one it is, so the **Vertex colours** setting has three choices.
+
+| Choice | What it does |
+|---|---|
+| Automatic | Follows the file format. A glTF model is tinted by its colours. An OBJ model is tinted where it has no texture. A USD model is tinted where it has no material. In other formats, the colours do not change the look. |
+| Tint the material | Multiplies the colour of the material by the painted colours. |
+| Only for material graphs | Leaves the look alone. |
+
+With every choice, the mesh keeps its colours. To use them in a material of your own, add the **vertex_color** node to its graph. See [Use the painted colours of a model](/docs/guides/game-dev/materials#use-the-painted-colours-of-a-model).
+
+A model with a skeleton loses its vertex colours when you import it.
 
 ## Models with lamps
 

@@ -71,7 +71,7 @@ The maps are:
 | Normal | The averaged normal and its spread |
 | Material | Roughness, metallic and transmission |
 
-An atlas of a glowing mesh has a second colour layer that holds emission.
+An atlas of a glowing mesh has a second colour layer that holds emission. The albedo includes the mesh's vertex colours where its material uses them.
 
 Three things are baked into the occlusion channel: ambient occlusion rays, the material's own ambient occlusion map, and sky visibility. Sky visibility is applied as `mix(0.3, 1, visibility)` with 12 rays by default (`bake_visibility_rays`). Without it, leaves deep inside a crown are lit as if they were open to the sky and crowns look flat.
 
