@@ -2,7 +2,7 @@
 title: "Gameplay framework: a whole game in Blueprints"
 description: "This page explains the components, events and nodes that let a project built only with Blueprints become a complete game."
 order: 4
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A game needs more than objects that move: it needs health, score, a way to win or lose, and a way for the player to use things. This page describes the components, events and nodes that let a project that contains only Blueprints (the engine's visual scripting) provide all of these, and it lists what is still missing.
@@ -117,7 +117,7 @@ Respawning one player is done with `game::respawn`. State that belongs to a play
 
 The gaps are listed with the largest first.
 
-- **Examples.** There is no template project or shipped example that is a whole game loop with a HUD.
+- **Templates.** The sample games in `assets/examples` (see [Sample games](/docs/guides/game-dev/sample-projects)) are whole game loops with a HUD, but the Hub offers none of them as a project template yet.
 - **Object to object.** A trait method's default body does not run when a class places no node for it, and a trait return value is not available as a pin of the call node (that would need the virtual machine to call into another instance).
 - **Interaction.** The default character has no `Interactor` or Interact action, and there is no ready-made prompt widget.
 - **State.** There is no match phase, and a multiplayer client receives no match clock or result.
