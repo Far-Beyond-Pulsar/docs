@@ -177,6 +177,8 @@ The editor state of a text, number or color control is kept per setting (namespa
 
 The packager ships `<project>/.pulsar/project/*.toml` (`pulsar_content::ENGINE_SETTINGS_DIR`), and a game loads these files in `pulsar_game::standalone::prepare_engine`. Project Settings therefore apply to the game exactly as they do in the editor. Values in the `editor` and `plugin` namespaces are not shipped, so a setting that a game reads must be a `project` setting.
 
+A `project` setting that only concerns the developer, such as a folder on their machine or the account they upload builds with, carries the tag `pulsar_settings::project::TAG_NOT_SHIPPED`. The packager leaves its value out of the files it ships.
+
 When a `project` setting is of type `FieldType::PathSelector { directory: false }`, the file it names ships too (physics' `collision_layers` is an example). It is cooked in the same way as a level's assets, with a warning if there is no such file (`pulsar_package`, `saved_settings`).
 
 Before it cooks, the packaging step saves the project (`ProjectSettings::save_changed`, in `ui_build::runner::pack`). Settings that were edited but not yet saved therefore still reach the game, and a build in which nothing changed writes nothing.
