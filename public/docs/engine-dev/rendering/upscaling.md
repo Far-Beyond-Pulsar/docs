@@ -40,6 +40,8 @@ In a [render graph](/docs/engine-dev/rendering/render-graph), the node **Anti-Al
 
 Some things are drawn over the scene with a motion that the upscaler is not told, such as the surface of water. The history under them can be wrong in a way that depth and motion do not show. The pass that draws them therefore writes to the **reactive mask** (`color::REACTIVE_MASK`), where 1 means that a pixel must not use its history. Water writes 0.8, and a transparent mesh writes its coverage. The upscaler reads the mask only in frames where something wrote to it.
 
+Below 1, the mask says that the history may be wrong, not that it is. TSR therefore drops the history of a marked pixel only as far as it differs from the new samples. If it dropped that share in every frame, the ground under still water would shimmer, because each pixel would hold little more than the samples of one frame.
+
 ## The render resolution
 
 The render resolution does not belong to the upscaler. `helio_settings::upscale` owns the presets, and an upscaler works with the size it receives. The project setting is **Upscaling**, stored under the key `tsr_quality`:
@@ -134,6 +136,6 @@ A level whose water or other content never stops moving is measured as well. Its
 
 ## Known limits
 
-- Under water, fine patterns of light on the ground shimmer while the view is still, because the reactive mask makes TSR drop most of the history there.
+- The upscaler does not know how the surface of water moves. A slow wave can therefore leave a faint trail in the picture.
 - After each change of the render scale, the light of the first frames is noisier.
 - The engine has no upscaler that also replaces the denoiser.

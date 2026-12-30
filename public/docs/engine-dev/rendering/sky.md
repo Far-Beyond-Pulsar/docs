@@ -63,6 +63,14 @@ The panorama, stars and shooting stars fade according to the brightness of the d
 
 On a planet (`PlanetAtOwner`), a light's elevation is measured from the camera's own horizon, where "up" is away from the planet's centre, so a round planet has a night side and sunrises. A flat ground level (`GroundAtOrigin`) has world +Y as up wherever the camera is. Above the air, the stars and panorama appear regardless of the sun, fading in from 15% to 45% of the way up.
 
+## The sky from high up
+
+The composite does not work out the light of the air for every pixel. The atmosphere pass keeps it in a table for all directions around the camera (`SKY_VIEW`, 256 by 216), and each pixel reads it between the nearest entries. If the rows of that table are too far apart for how fast the light changes, they show as lines along the horizon.
+
+On the ground, the light changes fastest at the horizon. From high up, nearly all of it fades between the horizon and the level of the camera, which is a band of only 6 degrees at 40 km. The rows therefore follow the height of the camera (`sky_zenith_v` in `frame_sky.wgsl`): the higher it is, the more of them lie in that band. `deep_air_gpu` compares the table with the exact light in every direction near the horizon. The largest difference is 0.1% on the ground, 0.25% at 40 km and 0.8% at the top of the air, 99 km up. Above the air there is no table, and each pixel works out its own light.
+
+Rays that meet nothing, such as those of reflections, read the sky from a second table with maps for 16 heights (`SKY_RADIANCE`). Its rows follow the height of each map in the same way, and a point between two of them reads both where they look at the same part of the sky.
+
 ## Clouds from the ground to orbit
 
 One density function in `clouds_common.wgsl` says where cloud is. The march, the light grid, the shadow maps and the rays all read it, so they agree on every cloud. It asks for the cover of the sky at four scales: the weather of the planet, cells of tens of kilometres, groups of clouds, and the billows of one cloud. Below the scale of the planet, each is a noise volume that repeats.
@@ -164,13 +172,13 @@ A **mean free path** is how far light travels in air, on average, before it is s
 
 A closed deck of clouds does not turn off the light under it. It lets a part through, and that part comes out from every direction and not only from the sun. An overcast day on Earth is grey for this reason, and the ground of Venus is lit although nobody there ever sees the sun.
 
-The volume of aerial perspective works this out for each step of air (`air_under_clouds` in `atmosphere_luts.wgsl`). It asks the shadow map of the clouds how deep the clouds are on the way to the sun, and then treats three kinds of light apart:
+The renderer works this out for each step of air (`air_under_clouds` in `sky_layers.wgsl`). The volume of aerial perspective does it for the picture, and the pass that measures the light of the clouds does it for reflections and for the light that the sky gives. The function asks the shadow map of the clouds how deep the clouds are on the way to the sun, and then treats three kinds of light apart:
 
 - Sunlight that crosses the clouds without being turned is dimmed as the shadow map says.
 - Sunlight that the clouds turned on its way reaches the air from above (`cloud_lets_sun_through`).
 - Light that the air itself scattered many times comes through as light that is even over the sky does (`cloud_lets_through`).
 
-Both functions are in `sky_layers.wgsl`. They solve the diffusion of light through a slab, and they know how much light the droplets keep. A brown cloud therefore lets less through than a white one, and tints the light. `closed_clouds_gpu` compares them with single rays of light that are followed through clouds 2, 8 and 25 mean free paths deep. The share of the light that comes out is within 0.1 of the traced one in all 27 cases.
+The last two functions are also in `sky_layers.wgsl`. They solve the diffusion of light through a slab, and they know how much light the droplets keep. A brown cloud therefore lets less through than a white one, and tints the light. `closed_clouds_gpu` compares them with single rays of light that are followed through clouds 2, 8 and 25 mean free paths deep. The share of the light that comes out is within 0.1 of the traced one in all 27 cases.
 
 Under a thin cloud and a high sun, the air is about as bright as under a clear sky. This is correct: light that comes from every direction passes through more air than light that comes straight down.
 
