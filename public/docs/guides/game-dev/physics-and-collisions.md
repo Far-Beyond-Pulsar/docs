@@ -131,9 +131,11 @@ The table lists the physics components.
 
 A **convex hull** is the smallest solid without hollows around a model, and a moving body can use it. A **triangle mesh** follows every face of the model and is meant for ground and walls that do not move under free physics. Both are made from what the object and the objects under it show. To use a simpler model instead, choose a `.mesh` file in **Mesh**.
 
+You can put colliders on objects that are under another object. Each collider stays where you see its object, and moves when the parent moves. If the parent has a **RigidBodyComponent**, all the colliders under it become one body with it. This is how you build a table from a board and four legs: add the RigidBodyComponent to the table only, and a collider to each part.
+
 A **collision layer** is the group that a collider belongs to. You set up collision layers in **Project Settings** under Physics.
 
 ## Known limits
 
 - The first time a game uses a large mesh file for a collider, physics pauses while it reads the file.
-- Bodies ignore the scale of the object and the transforms of its parents.
+- Rigid bodies, character controllers and force fields ignore the parents of their object. Put a RigidBodyComponent on an object that has no parent.
