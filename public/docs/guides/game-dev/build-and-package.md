@@ -4,7 +4,7 @@ description: "Build your game, run it and find the files to share"
 category: "game-dev"
 position: 24
 icon: "Package"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Build and package
@@ -28,6 +28,18 @@ The build compiles your game from source code, so your machine needs two things:
 ![The missing SDK error](/docs/assets/build-and-package/04-build-error-dialog.png)
 
 > **Running the engine from a source checkout?** That is, did you download the engine's source code and run it from there? With the default plugins, the build can fail because the example levels of the voxel plugin are missing from the copied SDK. If you do not use voxels, add `"pulsar.voxel" = false` under `[plugins]` in `Pulsar.toml`.
+
+## Which platforms you can build for
+
+A game can be written for one machine and fail on another, so each platform in the editor carries a level that says how far to trust it.
+
+| Level | Platforms | What to expect |
+|---|---|---|
+| **Supported** | Windows x64 | Games are built and run on it. This is the platform of the beta. |
+| **Preview** | Linux x64, macOS on Apple Silicon, Android ARM64 | The build support is written, but has not been verified from end to end. |
+| **Experimental** | iOS, Meta Quest, Web and every other target | It has never run, or cannot build a game yet. |
+
+Plan to release on Windows x64. If you try another platform, test on a real device early. Web builds are refused, and consoles are listed but cannot be built.
 
 ## 1. Pick a configuration
 
@@ -88,4 +100,4 @@ The build packs only the default level and the levels under **Included Levels**.
 ## Known limits
 
 - This guide has been checked only for Windows, on the machine that did the building.
-- The platform list offers more targets, which need their own toolchains. Android has not been tried on a device, and Web builds are not possible.
+- Other platforms need their own toolchains. See [Which platforms you can build for](#which-platforms-you-can-build-for).

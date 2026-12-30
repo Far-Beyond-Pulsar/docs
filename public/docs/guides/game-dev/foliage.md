@@ -23,7 +23,7 @@ The panel on the left has the brushes **Paint**, **Scatter**, **Replace type** a
 
 ![The Foliage mode](/docs/assets/foliage/02-foliage-mode.png)
 
-These brushes place **stored** plants, such as trees, one by one. That is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
+These brushes place **stored** plants, such as trees, one by one. The panel can also place them along a spline (see [Paths and splines](./splines#plant-trees-and-rocks-along-it)). Painting is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
 
 ## Grow grass
 
