@@ -172,7 +172,7 @@ The table leaves out four that only fine-tune shade and sun shadows.
 | Voxel Memory | `memory_mb` | 2 GiB | The most video memory for chunks |
 | Sky Occlusion Quality | `sky_rays` | 4 | Rays for the shade under overhangs, cast where GI does not already give it |
 
-If a view needs more chunks than the memory holds, all cells become a little larger. Nothing goes missing. A change of **Voxel Memory** makes the worlds again and keeps their edits.
+If a view needs more chunks than the memory holds, all cells become a little larger. Nothing goes missing. A change of **Voxel Memory** makes the worlds again and keeps their edits. If even the coarsest chunks of all worlds together need more than the memory holds, nothing gets finer, also near the camera. The log then has a warning with both numbers. Raise **Voxel Memory** or use fewer worlds.
 
 ## Find out what it is doing
 
