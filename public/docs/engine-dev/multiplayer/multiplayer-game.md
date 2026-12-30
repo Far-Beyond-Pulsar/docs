@@ -88,7 +88,7 @@ The server advances the game in fixed steps called **ticks**. Each tick does the
 4. For each player, in parallel, choose what is of interest, apply the byte budget and build a datagram.
 5. Send.
 
-A client sends its inputs (repeating them until the server acknowledges them), predicts the movement of its own character, corrects that prediction against the server's state and shows everyone else three of the server's updates in the past (`TickInterp`), which is 100 ms at the usual 30 updates per second. The network thread does no simulation and never locks the world for writing.
+A client sends its inputs (repeating them until the server acknowledges them), predicts the movement of its own character, corrects that prediction against the server's state and shows everyone else three of the server's updates in the past (`TickInterp`), which is 100 ms at the usual 30 updates per second. When the server's machine has too much to do and it sends fewer, the client notices and shows everyone moving at the server's pace, so they move slowly but evenly. The network thread does no simulation and never locks the world for writing.
 
 ### Prediction
 
@@ -322,6 +322,7 @@ This section covers what an object tells clients about itself besides where it i
 ### What is replicated
 
 - A class variable with "Replicated" set in the variable details of the Blueprint editor, or `@replicated()` on a TypeScript field. "When it changes" (`@onChange("method")`) names an event that runs on clients when a new value arrives. It runs at most once a frame, after all of the frame's values are in place, and does not run on the server.
+- The match: its phase, clock and result, which the server tells every player ([match phases](/docs/engine-dev/gameplay/gameplay-framework#match-phases)). Nothing has to be marked.
 - A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, a light's `enabled`, `intensity` and `color`, and what a `VehicleComponent` is made of and how its pedals, gear and engine are.
 
 An object replicates when its class has a replicated variable, when it has a `ReplicationComponent`, or when Rust code called `TickLoop::replicate`. The component can also turn replication off, and it says who receives the object: nearby players or everyone. The game state is always replicated to everyone, and a client mirrors it rather than spawning its own.
@@ -393,6 +394,8 @@ A player's machine does not wait for the server before walking its character, an
 A correction is not seen as a jump: what is shown glides to the corrected position with a half life of 0.1 seconds, unless it is more than 3 m away. The server plays asks at no more than 1.05 times its own clock, with half a second to catch up, so sending asks more often does not make a player faster. Of the waiting asks it keeps the newest 32. After 0.25 seconds without one, the character stands still, and falls if there is nothing under it.
 
 Any nine bytes are asks that a player could make. An ask contains no speed or position and does not say which character it is for. Speeds are the server's: a client that changes `walk_speed` itself is corrected. For that reason, sprinting is expressed as `sprint` and a `sprint_speed` on the character.
+
+An animation that moves its character (root motion) is part of the same steps: each machine puts what its own animation did into the step it makes, and a correction plays it again. The server's Montages play on every machine. See [networked root motion](/docs/engine-dev/gameplay/animation#networked-root-motion).
 
 Input events run only on the player's own machine. If the server published them again, a Blueprint graph would run its input twice for one key press. What a key does for everyone goes through an event that runs on the server, while walking, looking, jumping, crouching and sprinting travel as asks.
 
@@ -620,7 +623,7 @@ All three processes also need the same secret of at least 16 characters, given w
 
 - **What belongs to a zone** is everything that a single server has to decide: objects with a script, a `ReplicationComponent` or a component whose class acts by itself (`ClassSpec::one_server`, such as NPCs and their groups), and objects made during play. The rest of a level is scenery and is present on every server, as it is on every client. The level is loaded whole everywhere, so splitting a world saves simulation work and not the memory used by scenery.
 - **A folder does not tie its things together.** A folder is an object without a component, under nothing but folders, that is neither a rigid frame nor a content space. It is on every server with the scenery in it. Each thing in it that a server decides belongs to the zone it stands in, and moves by itself, keeping its place in the world. A script that moves, hides or destroys a folder does so on its own server only. Give the parent a `ReplicationComponent` or a class if its contents have to stay together.
-- **A rigid frame or a content space**, such as a ship, belongs to one zone, with all that is in it.
+- **A rigid frame or a content space**, such as a ship, belongs to one zone, with all that is in it. A planet that several servers share is the exception; see [Planets that move](#planets-that-move).
 - **What is loose in a ship goes with the ship.** Crates, vehicles and characters inside a [physics grid](/docs/engine-dev/scene-data/physics-grids) are not under the ship in the hierarchy, but belong to the ship's zone. The ship's own place decides, and everything aboard leaves in the same save, however much there is. Whoever boards a ship of another zone goes to that zone. A player who arrives while the ship flies on is put back at the same spot aboard. Something that stands still on every server, such as a station that is scenery, takes nothing along.
 - **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
 - **When a server stops**, its players stay connected and see its objects standing still. The next server with the same store continues from the last save (at most `keep_world_every_s`, 5 seconds, earlier), and the players continue with it.
@@ -653,6 +656,43 @@ All three processes also need the same secret of at least 16 characters, given w
 - The zones in the zones file are fixed. A store knows which ground it was made for and refuses a different map. It also refuses a version of the game that divides the level in another way, because things would be lost or be there twice. For zones that change with the load, see the next section.
 
 Not built: a trade across an edge as one step, one game state shared by all zones, and copies of players or controllers across the edge of what everyone sees.
+
+### Planets that move
+
+A planet that flies through the level would leave the zones behind, because their borders stand still. The zones file can therefore also cut a [rigid frame](/docs/engine-dev/scene-data/frames) of the level. Such borders are in the coordinates of the frame, so they fly and turn with it. This works for anything that is a rigid frame, and a planet is the usual case.
+
+```json
+"frames": {
+  "earth": { "share": ["west", "north"] },
+  "moon": { "pose": "west",
+            "ground": { "y": 0, "below": "north", "above": "south" } }
+}
+```
+
+A frame is named by the id of its object. There are two ways to divide one:
+
+- `share` lists the zones that get an equal part each. The engine finds the middle and the size of the planet from its gravity when the level loads. It refuses a number of zones that it cannot divide evenly enough, and says so.
+- `ground` cuts the frame as the level's ground is cut. Each cut is at a multiple of 512 m.
+
+A zone may have a part of several frames, and of the level's ground as well. These rules apply:
+
+- **What belongs to a frame** is what is under its object in the hierarchy, and what its gravity pulls the most. A crate that lies on a planet is thus in one of the planet's zones wherever the planet is. Everything else goes by the level's ground.
+- **One server moves a frame.** It is the zone in which the frame's object begins, or the one named by `pose`. The other servers hear each new pose from it. If this server begins again from an older save, the others tell it the pose they know.
+- **All servers have the same game time.** Each asks the first zone for it and makes its own ticks up to 2% longer or shorter until the two agree. A server that is more than a second behind goes on at the right time at once.
+- **What leaves a zone keeps its place on the frame.** Its parcel says where it is on the planet, and not where it is in the level. By the time the parcel arrives, the planet has flown on.
+- **A store also keeps the poses and the time**, so a planet flies on after a restart as if nothing had happened.
+
+These limits remain:
+
+- Zones that change with the load cannot have frames.
+- A level without a frame that the zones file names is refused.
+- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves.
+- Objects just outside the reach of a planet's gravity have no copies in the planet's zones, and the other way round.
+- A player who left the game on a planet comes back at the same place in the level. The planet may have flown on by then.
+- Physics takes along what lies on moving voxel ground. It does not do so for something loose on another kind of frame, apart from a [physics grid](/docs/engine-dev/scene-data/physics-grids).
+- A frame that gets a very different speed from one tick to the next does not take along what lies on it. Give a planet its speed when the level begins.
+
+The tests are `save/tests/planets.rs` and, with real physics on a voxel planet, `plugins/installed/tests/integration/planets_zones.rs`. In the second one, a crate and a player stay within 0.1 m of their place while they go from server to server, on a planet that flies at 29.8 km/s and on one at 900 m/s.
 
 ## Zones that split and join with the load
 
@@ -823,6 +863,8 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 - **With nobody playing, nothing is asked.** When the first player joins, everything is said again (`anew`).
 - **The plugin decides how much to send.** `news` is asked at every send and knows best what is worth the bytes. The fluid system says what is new or at rest at once, and sends what keeps moving within 64 KB a second.
 - **On the client**, data that no plugin has taken yet, because the level has only just loaded, waits, keeping the newest version of each key.
+
+The engine tells the match this way too, as the state `game.match` (`pulsar_game/src/scripting/driver/match_state.rs`), for which clients have no game mode to mirror.
 
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
