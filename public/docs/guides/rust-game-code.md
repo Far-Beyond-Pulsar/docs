@@ -2,7 +2,7 @@
 title: "Writing game code in Rust"
 description: "Write your game's classes in Rust, place them in a level and change them"
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Blueprints are practical for small behaviour. When a graph grows to fill the screen, or when you prefer to write code, you can make the same classes in Rust. This guide shows how. Put `.rs` files in
@@ -143,9 +143,14 @@ which is your way to reach it:
 | `cx.entity` | the object this class instance is on |
 | `cx.edit::<T, _>(..)` | change this object's component `T`; `None` if it has none |
 | `cx.component::<T>()` | the entity holding this object's `T` |
+| `cx.set_view_target(..)` | choose the camera the player looks through |
 | `cx.world` | the whole world, for everything else |
 
 An **entity** is the identifier of one thing in the world.
+
+`cx.set_view_target(Some(camera), ViewBlend::over(1.5))` moves the player's view to the
+camera on the object `camera` in 1.5 seconds, and `ViewBlend::CUT` switches at once. See
+[Switching cameras](./game-dev/switching-cameras) for what happens in between.
 
 Read and write your own fields through `self`. While a method runs, the class's
 data is taken out of the world, so looking it up through `cx.world` finds a
