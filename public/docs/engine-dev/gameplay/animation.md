@@ -136,6 +136,12 @@ The importer reads morph targets from glTF and FBX (in `helio_asset_compat`'s `r
 
 A **notify** is a marker on a timeline that raises an event when playback passes it, and a **notify state** covers a range of time. Both can carry data. In `notify_schema.rs`, a `NotifyPayloadSchema` (a stable id and typed fields of bool, int, float or string, with defaults and required flags) is referenced by notifies and notify states through `schema`. `check` enforces names, types (an int widens to a float) and required fields, and `resolve` fills in defaults to give the payload that an event carries. A notify without a schema keeps free-form fields. Within one asset, notifies and states share a single id space, because the Blueprint descriptor `animseq::<sequence>.<id>` must name exactly one of them.
 
+## Sockets while the game runs
+
+`SocketAttachmentComponent` (`component/src/sockets.rs`) sits on the object that is held. It names the holder, a socket or bone, and an offset. `follow_sockets` runs in the tick phase `skeletal_animation_sockets`, after the scripts. At that point physics and scripts have moved the holder and the animation phase has posed it, so the held object is never a tick behind. The bone comes from the pose on the mesh, including the bones that physics drives, or from the shared pose when the character shows one with others.
+
+The script methods `anim_attach_to_socket` and `anim_detach_from_socket` on `AnimationComponent` add and remove that component on the held object.
+
 ## The animation graph model
 
 The file `anim_graph/catalogue.rs` lists the nodes and pins that the editor profile draws and the compiler lowers. It has 48 node types, each with pins, typed properties (`PropKind`), the kinds of graph it may appear in, and an `EvalContract` (an evaluation summary, how root motion and curves flow, the source of notifies, whether it keeps state, and whether it needs a skeleton).
