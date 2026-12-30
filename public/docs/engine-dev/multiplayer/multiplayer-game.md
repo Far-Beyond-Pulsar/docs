@@ -322,6 +322,7 @@ This section covers what an object tells clients about itself besides where it i
 ### What is replicated
 
 - A class variable with "Replicated" set in the variable details of the Blueprint editor, or `@replicated()` on a TypeScript field. "When it changes" (`@onChange("method")`) names an event that runs on clients when a new value arrives. It runs at most once a frame, after all of the frame's values are in place, and does not run on the server.
+- The match: its phase, clock and result, which the server tells every player ([match phases](/docs/engine-dev/gameplay/gameplay-framework#match-phases)). Nothing has to be marked.
 - A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, a light's `enabled`, `intensity` and `color`, and what a `VehicleComponent` is made of and how its pedals, gear and engine are.
 
 An object replicates when its class has a replicated variable, when it has a `ReplicationComponent`, or when Rust code called `TickLoop::replicate`. The component can also turn replication off, and it says who receives the object: nearby players or everyone. The game state is always replicated to everyone, and a client mirrors it rather than spawning its own.
@@ -393,6 +394,8 @@ A player's machine does not wait for the server before walking its character, an
 A correction is not seen as a jump: what is shown glides to the corrected position with a half life of 0.1 seconds, unless it is more than 3 m away. The server plays asks at no more than 1.05 times its own clock, with half a second to catch up, so sending asks more often does not make a player faster. Of the waiting asks it keeps the newest 32. After 0.25 seconds without one, the character stands still, and falls if there is nothing under it.
 
 Any nine bytes are asks that a player could make. An ask contains no speed or position and does not say which character it is for. Speeds are the server's: a client that changes `walk_speed` itself is corrected. For that reason, sprinting is expressed as `sprint` and a `sprint_speed` on the character.
+
+An animation that moves its character (root motion) is part of the same steps: each machine puts what its own animation did into the step it makes, and a correction plays it again. The server's Montages play on every machine. See [networked root motion](/docs/engine-dev/gameplay/animation#networked-root-motion).
 
 Input events run only on the player's own machine. If the server published them again, a Blueprint graph would run its input twice for one key press. What a key does for everyone goes through an event that runs on the server, while walking, looking, jumping, crouching and sprinting travel as asks.
 
@@ -860,6 +863,8 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 - **With nobody playing, nothing is asked.** When the first player joins, everything is said again (`anew`).
 - **The plugin decides how much to send.** `news` is asked at every send and knows best what is worth the bytes. The fluid system says what is new or at rest at once, and sends what keeps moving within 64 KB a second.
 - **On the client**, data that no plugin has taken yet, because the level has only just loaded, waits, keeping the newest version of each key.
+
+The engine tells the match this way too, as the state `game.match` (`pulsar_game/src/scripting/driver/match_state.rs`), for which clients have no game mode to mirror.
 
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
