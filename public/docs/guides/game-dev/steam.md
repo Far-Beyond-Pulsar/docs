@@ -1,6 +1,6 @@
 ---
 title: "Steam"
-description: "Give your game Steam achievements, stats, the overlay and cloud saves"
+description: "Give your game Steam achievements, stats, the overlay, cloud saves and online games"
 category: "game-dev"
 position: 36
 icon: "Trophy"
@@ -9,7 +9,7 @@ lastUpdated: "2026-12-30"
 
 # Steam
 
-A game sold on Steam can give its players achievements, count what they do, and keep their saves for all their computers. This guide connects a game to Steam, unlocks an achievement from a Blueprint and pauses the game when the player opens the overlay. The **overlay** is the window that Steam draws over a running game, usually with Shift+Tab.
+A game sold on Steam can give its players achievements, count what they do, keep their saves for all their computers, and let friends play together online. This guide connects a game to Steam, unlocks an achievement from a Blueprint and pauses the game when the player opens the overlay. The **overlay** is the window that Steam draws over a running game, usually with Shift+Tab.
 
 Your game also runs for players without Steam. The Steam nodes then do nothing, so one build works everywhere.
 
@@ -79,6 +79,22 @@ These rules decide which save the player gets:
 - A save that the game deletes is deleted on the other computers too.
 - Each Steam account has its own saves, also when two players share a computer.
 
+## 6. Play online with friends
+
+A multiplayer game can use Steam to bring its players together. Your game then hosts in a Steam **lobby**, which is a list that Steam keeps of who is in the game. Friends join from an invitation or from a list, without typing an address. The game's traffic goes over Steam's network, so players do not have to change anything on their router.
+
+1. Open **Project Settings > Multiplayer / Session** and type `steam` in **Session Service**.
+2. In **Who May Join**, choose who can come in through Steam: everybody, friends, or only those who are invited.
+3. Host with the **Host Game** node, as you would without Steam.
+4. Call **Invite Friends** from a button in your menu. Steam opens its list of friends over the game.
+5. Handle the event **InvitationAccepted**. It fires for the friend who accepts, and also when Steam had to start the game for them first. Give its `address` to **Join Game**.
+
+To show a list of games instead, call **Find Games** and read the result when the event **GamesFound** fires. Steam only lists games whose **Who May Join** is **Everybody**, and the list only has games with the same app and the same version as the player's own. It does not show a ping, because Steam does not measure one before a player joins.
+
+A password that you give to **Host Game** still counts. Players who know the computer's address can also join without Steam, as in any hosted game.
+
+A dedicated server has no Steam player, so it cannot open a lobby. Its players join by address.
+
 ## Test it
 
 Play in the editor has no Steam, and neither does a dedicated server. There, **Is Steam Available** gives false, and a node that would unlock an achievement writes a line in the log instead.
@@ -94,6 +110,8 @@ If nothing happens, look in the game's log. It says whether the game is connecte
 - Steam's library is not beside the program, because the **Steamworks SDK** setting was wrong when the game was packaged. The packaging log has a warning about it.
 - The achievement was made on the partner site and the change was not published there.
 
+To test online play you need two computers and two Steam accounts that both own the app, because one account cannot join itself.
+
 Cloud saves only work in a packaged game. A game that you run from the editor keeps its saves in the project.
 
 ## Upload your game
@@ -102,7 +120,7 @@ The same plugin uploads builds to Steam from the publish button in the title bar
 
 ## Known limits
 
-- Leaderboards, Workshop, friends, invitations, matchmaking and Steam Input are not covered.
+- Leaderboards, Workshop, friend lists, matchmaking by skill and Steam Input are not covered.
 - A server cannot check a player's Steam account. **Get Steam Player Id** is what the player's own game says, so do not trust it for anything that matters.
 - Steam runs on 64-bit Windows, Linux and macOS computers. On phones and on the web the nodes do nothing.
 - The part of the plugin that talks to Steam is tested with a stand-in for Steam's library.
