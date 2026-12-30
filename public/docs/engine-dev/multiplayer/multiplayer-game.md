@@ -322,6 +322,7 @@ This section covers what an object tells clients about itself besides where it i
 ### What is replicated
 
 - A class variable with "Replicated" set in the variable details of the Blueprint editor, or `@replicated()` on a TypeScript field. "When it changes" (`@onChange("method")`) names an event that runs on clients when a new value arrives. It runs at most once a frame, after all of the frame's values are in place, and does not run on the server.
+- The match: its phase, clock and result, which the server tells every player ([match phases](/docs/engine-dev/gameplay/gameplay-framework#match-phases)). Nothing has to be marked.
 - A component property marked with `#[property(replicated)]`. So far these are `HealthComponent.health` and `max_health`, a light's `enabled`, `intensity` and `color`, and what a `VehicleComponent` is made of and how its pedals, gear and engine are.
 
 An object replicates when its class has a replicated variable, when it has a `ReplicationComponent`, or when Rust code called `TickLoop::replicate`. The component can also turn replication off, and it says who receives the object: nearby players or everyone. The game state is always replicated to everyone, and a client mirrors it rather than spawning its own.
@@ -860,6 +861,8 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 - **With nobody playing, nothing is asked.** When the first player joins, everything is said again (`anew`).
 - **The plugin decides how much to send.** `news` is asked at every send and knows best what is worth the bytes. The fluid system says what is new or at rest at once, and sends what keeps moving within 64 KB a second.
 - **On the client**, data that no plugin has taken yet, because the level has only just loaded, waits, keeping the newest version of each key.
+
+The engine tells the match this way too, as the state `game.match` (`pulsar_game/src/scripting/driver/match_state.rs`), for which clients have no game mode to mirror.
 
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
