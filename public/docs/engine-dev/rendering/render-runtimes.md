@@ -228,6 +228,8 @@ A lost device says nothing about which pass it was running, because a frame's pa
 
 A standalone game replaces a lost device itself (`pulsar_game::windowed_app`, `recovery.rs`). It drops everything on the old device, asks for a new one at once and then every half second, and builds its windows on it. The scene's GPU copy is filled again from SceneDB. The game closes with an error in its log when no device comes within 20 seconds, or at the sixth loss within two minutes. GPU work in the event loop goes through `GpuWork::run`, because some wgpu calls panic on a lost device instead of returning the loss.
 
+A late swapchain image is not a lost device. On Windows with Vulkan and vertical sync, our copy of wgpu waits up to one second for the window system to hand over the next image. When the image does not come in that time, `get_current_texture` answers `Timeout`, and the caller skips the frame and tries again. Five timeouts in a row on the same image do lose the device, so that an image that never comes starts the recovery instead of leaving the window frozen. Releasing the swapchain, for example in a resize, waits for such an image for at most one second.
+
 ## Very heavy frames and the system's GPU timeout
 
 The setting `split_gpu_submissions` (Renderer, Advanced; off by default, and changeable while running) sends the command buffers of each pass in a submission of their own, without waiting (`RenderGraph::set_split_submissions`; a fused chain stays whole, and views follow their graph). The image and GPU time are the same, but no single piece of work is as long, at the cost of one submit per pass on the CPU. It does not split a single pass, so a G-buffer pass over thousands of separate objects is still one piece.
