@@ -135,6 +135,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_air` | The level's wind, and how much water its clouds hold, take, give and rain |
 | `pulsar_treads` | What comes down on the ground, such as feet and wheels, and how deep it sinks into soft ground |
 | `pulsar_timeline` | Clips on a timeline: plugins play, scrub and bake their assets at the time a sequence says |
+| `pulsar_keyframes` | Keys on a timeline: their file format, the value between them, their easing and the edits of a list of keys. Sequences and widget animations use it |
 | `pulsar_movie` | Offline movie rendering without the renderer: the job, the driver a plugin registers, the image files and the progress lines |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
