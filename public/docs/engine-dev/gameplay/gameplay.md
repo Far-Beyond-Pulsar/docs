@@ -355,7 +355,7 @@ A change of target is a cut or a **blend**, in which the view moves from the cam
 A blend follows these rules:
 
 - Both cameras are live. The position, direction and field of view are mixed from where each camera is in that frame. The field of view that a lens sets is mixed too.
-- A blend that starts during another one starts from the view as it is then. The older blend goes on underneath, so the picture does not jump. At most four run at once, and one more ends the oldest.
+- A blend that starts during another one starts from the view as it is then. The older blend goes on underneath, so the picture does not jump. At most four run at once. One more makes the oldest stand still, and the next one leaves from the picture it showed.
 - A camera that is destroyed while the view leaves it stays where a tick saw it last.
 - A blend to the target that the view already has changes nothing, so a script may ask for it in every tick.
 - Blends advance by game time at the start of the component phase (`ViewTargets::advance`). They stop while the game is paused.
