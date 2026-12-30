@@ -45,6 +45,14 @@ The cargo steps of the smoke test job each build and then run a single package s
 - Tests that need a GPU are excluded by `.config/nextest.toml` (the `ci` profile).
 - To run a full cross-platform pass on a branch, use `gh workflow run CI --ref <branch> -f full=true`.
 
+### Tests that need a GPU
+
+A machine or container with no graphics driver has no **adapter**, which is what a program asks the graphics library for before it can use a GPU. Without one, the GPU tests of SceneDB, `engine_backend` and `engine_class_derive` print `SKIPPED` with the test's name and pass. A separate graphics card is not needed to run them: an integrated GPU or a software adapter such as lavapipe is enough.
+
+A broken driver also gives no adapter, so a skip would look like a pass. Set `PULSAR_REQUIRE_GPU=1` where you expect a GPU, and the same tests then fail.
+
+A new test of this kind passes the adapter it asked for through `gpu_test::adapter_or_skip`, from the `gpu_test` crate in the SceneDB repository, and returns when it gets nothing. It uses `gpu_test::assert_panics` in place of `#[should_panic]`, because `#[should_panic]` fails a test that returns early. Other tests that need a GPU, the plugins' among them, do not all do this yet.
+
 ### Caches
 
 Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `main` and the nightly run (`cache-save-if`), because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
@@ -86,6 +94,7 @@ The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`
 - the implementation libraries `profiling_impl` and `scenedb_impl`;
 - Rust's standard library for the target;
 - `DirectML.dll` on Windows;
+- the engine SDK in an `sdk/` folder beside the editor, which holds the sources that games are built from (see [Game build](/docs/engine-dev/building/game-build));
 - `manifest.json`, which records the version, target, commit and `entry`, and lists every file with its size and hash. An installer checks this file and runs from it.
 
 The layouts are chosen so that Hubs released before the packages existed can still install them, so keep them.
@@ -98,7 +107,7 @@ The layouts are chosen so that Hubs released before the packages existed can sti
 
 An old Hub accepts any asset whose name contains its operating system and architecture words when nothing else matches. No other asset may therefore carry both words, and so the relay is named `pulsar-relay-{win-x64,gnu-x64,gnu-arm64,darwin-arm64}`.
 
-The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere and checks that the editor loads. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A release requires the Windows x64 build.
+The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere. It checks that the editor loads and that every package the SDK lists is there. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A release requires the Windows x64 build.
 
 The editor is released for Windows and Linux on x86_64 and arm64, and for macOS on arm64. There is no editor for 32-bit Windows, 32-bit Linux or Intel Macs, although you can still select those platforms when you build a game.
 
@@ -113,6 +122,8 @@ The package carries ONNX Runtime and OpenSSL 3, because not every distribution h
 ### Nightly builds
 
 The [Nightly repository](https://github.com/Far-Beyond-Pulsar/Nightly) calls `package-engine.yml` from `main` every night, so a nightly holds the same files as a release. A platform whose build fails is left out of that night's release, and the others are still published.
+
+The macOS package is built separately. GitHub often has no free Mac, and a job that never gets a machine fails its whole run. The nightly therefore calls `package-engine.yml` with `build_macos: false`, and `mac.yml` in the Nightly repository builds the package afterwards from the same commit and adds it to the release. If the package is still missing, `mac.yml` tries again every three hours, until the nightly is two days old. A failed run of `mac.yml` means either that no Mac was free or that the commit does not build on macOS, and the log of the run says which.
 
 On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. A Windows nightly already has them beside the editor's executable. For a release, which leaves them out to stay small, download them from its run within seven days and put them there.
 

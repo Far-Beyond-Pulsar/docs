@@ -16,7 +16,7 @@ In Pulsar, the server is **authoritative**: its copy of the game is the true one
 
 A listen server is simply a dedicated server with a local player and a renderer added, so every rule is written only once.
 
-Unless a section says otherwise, everything on this page is built. The main things that are not built are join codes and a relay server for games, host migration, and prediction of anything other than the player's own character. See [Not built](#not-built) for the full list.
+Unless a section says otherwise, everything on this page is built. The main things that are not built are host migration and prediction of anything other than the player's own character. See [Not built](#not-built) for the full list.
 
 ## One shot, seen from three machines
 
@@ -119,31 +119,94 @@ A main menu made in Blueprints uses the nodes of the **Multiplayer** category. S
 | Node | What it does |
 |---|---|
 | **Host Game** (port, password, level) | Becomes a listen server and starts the level. Port 0 means the project's port, and an empty level starts the current one again. |
-| **Join Game** (address, password) | Asks the server at `host:port` to take you. |
+| **Join Game** (address, password) | Asks the server at `host:port` to take you. Instead of an address you can give the host's join code. |
+| **Get Join Code** | On a host, the code that players in other homes join with. It is empty until the relay has answered. See [Joining by a code](#joining-by-a-code). |
 | **Leave Game** (level) | Leaves the session, or stops hosting it, and goes on alone in the level. Name your main menu here. |
 | **Get Session State** | `offline`, `hosting`, `joining`, `joined` or `lost`. |
 | **Get Remote Player Count** | On a server, the number of players on other machines. |
 
 Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
 
-Two events report what happened. Handle them in the game instance, because the level usually changes right after.
+Three events report what happened. Handle them in the game instance, because the level usually changes right after.
 
 | Event | When |
 |---|---|
 | **SessionStarted** (hosting, error) | A session you asked for began, or could not. The error is empty when it worked. |
+| **JoinCodeChanged** (code, error) | The game you host has a join code now. If the code is empty, there is none, and the error says why. Players who know your address can still join. |
 | **SessionEnded** (reason) | The session is over. The reason is empty when you left yourself. |
 
 When the server goes away, the client's state is `lost` and its world stops changing. Call **Leave Game** to return to your menu.
 
 ### From the command line or Rust
 
-Call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--serve [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. With `--serve`, nobody plays on the server. To try a worse network, add `--net-latency MS` and `--net-loss PERCENT` to a game that connects.
+Call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--serve [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. With `--serve`, nobody plays on the server. `--connect` also takes a join code, and `--relay HOST[:PORT]` names a relay to use instead of the project's. To try a worse network, add `--net-latency MS` and `--net-loss PERCENT` to a game that connects.
 
 ### From the editor
 
 Choose a session type, the number of players and the network conditions in the multiplayer panel of the toolbar. **Play** and **Build & Run** then start one game window for each player on your machine, on the project's port. A dedicated server gets one more window of its own. The simulated latency and loss apply to the connections of the clients. With **Client**, one game joins a server that already runs on your machine.
 
 A session in the editor always runs as built games in their own windows, also for a project whose gameplay is only scripts. The first run therefore compiles the game. The **Server tick rate** choice in the panel does nothing yet: the server uses the project's setting.
+
+### Joining by a code
+
+A player at home usually cannot be called from outside. Their router only lets in answers to something that went out, so a friend who types the host's address reaches nothing. A **join code** solves this: the host reads out eight letters and digits, such as `7KQ2-M9XD`, and the friend gives them to **Join Game** in place of an address.
+
+This needs a **relay**, a small server on the internet that both players can call. The relay is the program `pulsar-relay`, which you run yourself. [Its README](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/tree/main/crates/core/pulsar-relay) says how. There is no public relay that every project may use. Without one, hosting works as before and there are no codes.
+
+1. Run `pulsar-relay` on a server with a public address, and open UDP port 7000.
+2. In Project Settings, on the Multiplayer page, enter its name or address in **Relay Server**.
+3. In your main menu, call **Host Game**. When **JoinCodeChanged** arrives, show its code.
+4. Give your **Join Game** screen one text field. It accepts a code or an address. A code may be typed in capitals or small letters, with or without the dash.
+
+A dedicated server gets a code in the same way, and writes it to its log.
+
+#### What the relay does
+
+The code is in `pulsar_net::relay`. The game's part is `pulsar_game/src/net/online.rs`, and the server's part is `crates/core/pulsar-relay/src/games.rs`.
+
+```mermaid
+sequenceDiagram
+  participant H as Host
+  participant R as Relay
+  participant P as Player
+  H->>R: open a game
+  R->>H: your code
+  P->>R: join, with the code
+  R->>P: where the host is
+  R->>H: where the player is
+  P->>H: joins through the relay
+  H-->>P: knocks at the player's router
+  P-->>H: knocks at the host's router
+  P->>H: continues directly
+```
+
+- **The game starts through the relay at once**, whatever the routers do. Meanwhile both ends send small packets straight to each other. Each router then sees an answer to something its own player sent, and lets it in. This is called **hole punching**.
+- **When a packet has gone both ways, the relay is no longer used** for the game. The connection does not notice the change. If the direct way stops working, the relay carries the game again after 3.5 seconds.
+- **Some routers do not allow this**, for example when both use a different port for each address they call. Those games stay on the relay.
+- **Players in the host's own home** connect inside the home network. The relay tells two players their addresses at home only when both have the same internet address.
+- **A code belongs to its host.** It is made from a secret that only the host's game has, and is different for each session. If the relay restarts, the host has the same code again within seconds, and running games continue.
+- **Guessing is slow.** There are about a million million codes, and one address may try 5 a second.
+
+#### What the relay can see
+
+The players' packets are encrypted between them, so an honest relay cannot read them. It sees who plays with whom, and how much they send. If you do not trust whoever runs the relay, set a long password. Without one they could pretend to be the host, and they could find a short one by trying many guesses.
+
+A player who joins with a code learns the host's internet address, and the host learns theirs. This is true of every game that a player hosts.
+
+#### Tested, and not tested
+
+The tests in `pulsar_net/src/relay/tests.rs` simulate homes behind several kinds of router. Two games were also run in two separate networks on one machine, each behind its own Linux router that translates addresses:
+
+| Routers | Joined after | Way the game took |
+|---|---|---|
+| Keep one port for each player | 0.3 s | Directly. Only a short message every 5 seconds still went to the relay. |
+| Use another random port for each address | 0.3 s | Through the relay |
+| The direct way is blocked during the game | 0.3 s | The relay took over, and the player stayed in the game. |
+| The relay restarts during a game that needs it | 0.3 s | The player stayed in the game. |
+
+Real home routers and mobile networks have not been tried.
+
+Not built: joining by code from a browser, codes for a world on several servers (its gateways have public addresses), and one address for several relays.
 
 ### Passwords and roles
 
@@ -394,7 +457,8 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 ```text
 <project>-server [--port N] [--level LEVEL] [--max-players N] [--tick-rate HZ]
-                 [--password-file FILE] [--world WHERE] [--content DIR] [--log FILE] [--stdin] [--ticks N]
+                 [--password-file FILE] [--relay HOST[:PORT]] [--world WHERE] [--content DIR]
+                 [--log FILE] [--stdin] [--ticks N]
                  [--browsers | --certificate FILE --certificate-key FILE]
                  [--zones FILE (--zone NAME | --gateway N | --host ADDRESS | --director)
                   [--zone-secret-file FILE] [--zone-listen ADDRESS] [--metrics ADDRESS]]
@@ -547,7 +611,7 @@ The cost of a browser player to the server is recorded in [Load-testing a multip
 ### Not built
 
 - **A whole game in a browser.** What runs there is the game without its renderer (`pulsar_game` without `client`): the world, its replication and the native functions of scripts. Drawing it is covered by [Platform support status](/docs/engine-dev/building/platform-support), section 7.
-- Joining by code through a relay. A page needs an address.
+- Joining by a code. A page needs an address.
 - Letting a page find a server's address by itself, and passing the hash of a server-made certificate to pages.
 
 ## Voice chat
@@ -577,15 +641,44 @@ Not built: every other gateway receives every packet that is spoken, even one wi
 
 ## Logs: what a component keeps that only grows
 
-Some data only grows, such as the edits made to a voxel terrain, and there are too many to send again as a property every time one is added. For this, a component's crate registers a **log** (`pulsar_class::replication::ReplicatedLogRegistration`). Its `news` function hands over what has not been sent yet, as pieces of at most 48 KB, and `hear` takes a piece in on a player's machine. The crate defines what a piece contains.
+Some data only grows, such as the edits made to a voxel terrain, and there are too many to send again as a property every time one is added. For this, a component's crate registers a **log** (`pulsar_class::replication::ReplicatedLogRegistration`). The networking code carries the log to every server and player, and does not know what is in it.
 
-On the server, `capture` asks every log at each send (`net/logs.rs`), and a log with nothing new costs one comparison. The network thread keeps the encoded pieces for the level and how many each player has been sent, so that a late joiner receives the same sequence from the start. It sends them on the bulk channel, with at most 512 KB in flight to a player at once.
+A log consists of **entries**. Each entry has an **author**, which is one run of one server, and the entries of an author are numbered 1, 2, 3 and so on. A copy of the log always has the first so many entries of each author. These counts are called its **heads** (`Heads`). Comparing the heads of two copies shows exactly what each one lacks, however long they were apart. The component's crate provides these functions:
+
+- **`each`** lists the components in the world that have a log.
+- **`base`** identifies what the log was before anyone wrote to it, which is what the level brought. Copies with a different base do not exchange entries.
+- **`heads`** returns the counts. It is asked every tick, so it must cost almost nothing.
+- **`since`** hands over what a copy with given heads lacks, in pieces of at most 48 KB.
+- **`hear`** takes in entries that others wrote. All entries of one call are one change.
+- **`digest`** returns a number for what the log amounts to. Copies with the same base and heads must have the same digest, and a difference between two servers is logged as an error.
+
+The crate also decides in which order the entries of several authors take effect. That order must be the same on every copy, whatever arrived first.
+
+### From a server to its players
+
+On the server, `capture` compares the heads of every log at each send (`net/logs.rs`). The network thread keeps the encoded pieces for the level and how many each player has been sent, so that a late joiner receives the same sequence from the start. It sends them on the bulk channel, with at most 512 KB in flight to a player at once.
 
 On the client, each piece names its object by stable id, the class and which instance of it is meant, and the level by the tick at which it started. A piece waits until its object exists, and one from an earlier level is dropped. Everyone in the level receives the whole log, wherever they are.
 
-A piece of terrain log (`journal/pieces.rs` in `helio_voxel_data`) says how many edits it follows and gives their hash, so that a level that differs from the server's is noticed, and an undo is a piece that continues from an earlier point. Edits in the level's own edit file are not sent, because players already have it.
+When a server loads an older save while players stay in the level, the log loses entries that the players have. The server then starts the log again for them. Their copies keep what they show until all of the older log has arrived, and change to it in one step.
 
-Not built: logs with zones (a server running a single zone sends none and says so once), prediction of a player's own edit and keeping only what is near a player.
+### Between the servers of a world in zones
+
+In a world with [several servers](#how-zones-work), every server has a copy of every log, and each can write to it at any time. The rules are in `logs/rules.rs`, which knows nothing of networks or worlds:
+
+- A server tells all others at once what it wrote itself.
+- It also tells its heads to each server that it meets, and to all of them at most once a second while they change.
+- A server that lacks entries asks one server that has them. If no answer comes for 5 seconds, it asks another one if it can. A server that was away therefore receives what it missed once, and not from everyone.
+
+A gateway keeps a copy of each log as well, and tells its players from that copy. Players therefore keep receiving the whole log when a zone's server is away. A gateway never writes entries of its own.
+
+A server can crash after it told a gateway of an entry and before the entry reached the store or another server. Players have seen that entry, and only the gateway still has it. A gateway therefore keeps the entries that no store is known to have, and gives them back to the servers when none of them has them.
+
+### The log of a voxel terrain
+
+The edits of a voxel terrain are a log (`journal/entries.rs` in `helio_voxel_data`). Each edit has a name made of an order number and its author, and a new edit gets a higher order number than all edits that its server knows of. All copies sort the edits by name. An edit that arrives late is put in its place among the others, so every copy ends with the same ground. Edits in the level's own edit file are not sent, because players already have it.
+
+Not built: logs of asteroid fields in a world in zones, prediction of a player's own edit and keeping only what is near a player.
 
 ## States: what a plugin simulates for the whole level
 
@@ -599,7 +692,7 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
-The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, as with logs, and telling a player only about what is near is not built either.
+The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
 
 ## Shared states: what is the same in every zone
 
@@ -628,7 +721,6 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 
 - **A session inside the editor viewport** is not built. Multiplayer play runs separate games, as a shipped game does.
 - **The server tick rate** of the editor's multiplayer panel is not passed to the games.
-- **Join codes and NAT traversal** (connecting players behind home routers) are to be done through `pulsar-relay`, first by direct hole punching and then by relaying as a fallback.
 - **Host migration** is not built. The project owner chose to offer all three outcomes when a host leaves, as a project setting: end the session (the default), wait or move the host to another player.
 - **Lag compensation** is not built: the server does not rewind to what a player saw when they fired.
 - **Predicting bodies that a character touches, or a class of bodies,** is not built. It needs physics on the client and server to agree closely, which has not been verified.

@@ -93,6 +93,8 @@ Click **Save** at the top right of the level toolbar. A level that already has a
 
 Press **Play in Editor** in the toolbar. A **Game** tab opens and runs the level as a game. Click the view to give it your keyboard and mouse, press **Esc** to get them back, and use the stop button to end the game.
 
+Play in Editor reads stored foliage and navigation meshes from their saved files. If you have edited either one, save the level first. The editor warns you when the game will not have your edits.
+
 Nothing moves yet. The box is a shape without behaviour, so it does not even fall. To make it fall, follow [Physics and collisions](./physics-and-collisions), which starts from a box like this one.
 
 ## Try it yourself

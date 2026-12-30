@@ -18,7 +18,7 @@ The dialog has these parts:
 
 - **Project Name**: the name of the project folder.
 - **Location**: the parent folder, which you choose or browse to. The Hub creates the project inside it.
-- **What's Created**: a list of what the wizard writes. You do not have to change anything here. It writes a `Pulsar.toml` manifest, which is the project's settings file, the `assets/`, `scenes/`, `scripts/` and `prefabs/` folders, and an initialised git repository. Git is a tool that records the history of your files.
+- **What's Created**: a list of what the wizard writes. You do not have to change anything here. It writes a `Pulsar.toml` manifest, which is the project's settings file, the `assets/`, `scene/`, `scripts/` and `prefabs/` folders, and an initialised git repository. Git is a tool that records the history of your files.
 
 When both fields are set, press **Create Project**. The new project appears on the Home grid straight away.
 
