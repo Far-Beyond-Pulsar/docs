@@ -2,7 +2,7 @@
 title: "Graphics options menu"
 description: "Let players choose their window, frame rate and picture quality, and keep the choices"
 category: "game-dev"
-position: 34
+position: 35
 icon: "SlidersHorizontal"
 lastUpdated: "2026-12-30"
 ---
