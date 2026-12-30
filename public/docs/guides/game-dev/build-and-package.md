@@ -4,7 +4,7 @@ description: "Build your game, run it and find the files to share"
 category: "game-dev"
 position: 24
 icon: "Package"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Build and package
@@ -84,6 +84,14 @@ target/release/package/<project>_entry/
 The folder holds the `.exe`, the DLLs that it needs and a `Content` folder with your packed assets. A DLL is a library file that the program loads when it runs. If a plugin of your project brings files from another company, those files and a `Licenses` folder are there too. Share the whole folder, because the `.exe` does not work without the rest. A small test project came to about 156 MB.
 
 The build packs only the default level and the levels under **Included Levels**. A level that is not listed is missing from the game. See [Project settings](./project-settings).
+
+## 5. Share the licence notices
+
+Your game contains code that other people wrote. Most of their licences require you to pass their terms on. The package holds a file named `THIRD-PARTY-NOTICES.txt` that lists this code and its licences. Keep the file with the game when you share it.
+
+Pulsar Engine itself uses the Mozilla Public License 2.0 (MPL-2.0). The licence covers the engine's own files, so you can license the rest of your game as you like. You must tell your players where to get the source of the MPL files in your game, and the notices file does that. If you change one of those files, you must share your changed version under the MPL. This summary is not legal advice.
+
+A game for Android, iOS or the web does not get the notices file yet. The same is true of a game that `pulsar package` builds for another platform than your computer's.
 
 ## Known limits
 

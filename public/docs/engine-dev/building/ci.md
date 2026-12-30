@@ -2,7 +2,7 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
@@ -86,6 +86,7 @@ The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`
 - the implementation libraries `profiling_impl` and `scenedb_impl`;
 - Rust's standard library for the target;
 - `DirectML.dll` on Windows;
+- `THIRD-PARTY-NOTICES.txt` and `RUST-STD-COPYRIGHT.html`, the licences of what the package contains;
 - `manifest.json`, which records the version, target, commit and `entry`, and lists every file with its size and hash. An installer checks this file and runs from it.
 
 The layouts are chosen so that Hubs released before the packages existed can still install them, so keep them.
@@ -103,6 +104,24 @@ The script `scripts/package-release.sh` is the one place that builds and lays ou
 The editor is released for Windows and Linux on x86_64 and arm64, and for macOS on arm64. There is no editor for 32-bit Windows, 32-bit Linux or Intel Macs, although you can still select those platforms when you build a game.
 
 A release build also fails when the dialog helper (`pulsar_dialog_embed`) cannot be built, so a package never ships without it. To build without the helper, set `PULSAR_SKIP_DIALOG_HELPER=1`.
+
+### Licence notices
+
+Most open source licences require their text to travel with the program. The script `scripts/third-party-notices.py` writes `THIRD-PARTY-NOTICES.txt` from `cargo metadata`, and `scripts/package-release.sh` runs it for each target. A crate that ships no licence file gets the standard text from `crates/core/pulsar_platforms/licenses/`. That folder also holds the terms of DirectML and ONNX Runtime, which Cargo does not know about. A packaged game gets its own file from `pulsar_platforms::notices`. The About window of an installed editor has a **Third-party licences** button that opens the file.
+
+`ci.yml` runs `scripts/third-party-notices.py --check`. The step fails when a crate has a licence that is not in the `ALLOWED` list of the script. Before you add a licence to the list, make sure that the engine and every game made with it can meet its terms.
+
+### Code signing
+
+An operating system warns about, or refuses to start, a download that is not signed. `scripts/sign-release.sh` signs the Windows and macOS packages when the repository secrets below are set. Without them the packages stay unsigned and the build prints a warning. When only some of the secrets of one method are set, the build fails.
+
+| Platform | Secrets |
+|---|---|
+| Windows, Azure Artifact Signing | `ARTIFACT_SIGNING_ENDPOINT`, `ARTIFACT_SIGNING_ACCOUNT`, `ARTIFACT_SIGNING_PROFILE`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` |
+| Windows, certificate file | `WINDOWS_CERTIFICATE` (a `.pfx` file, as base64), `WINDOWS_CERTIFICATE_PASSWORD` |
+| macOS | `MACOS_CERTIFICATE` (a Developer ID certificate as a `.p12` file, as base64), `MACOS_CERTIFICATE_PASSWORD`, `MACOS_SIGN_IDENTITY`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD` |
+
+A signed macOS app differs from an unsigned one in two ways. The engine sources move to `Contents/Resources/sdk`, with a link where they were. `manifest.json` leaves out the app's executable, because signing the app changes that file after the manifest is written. Signing has not run yet, because the certificates do not exist. The Hub has not been checked against a signed app.
 
 ### Linux packages are built in a container
 
