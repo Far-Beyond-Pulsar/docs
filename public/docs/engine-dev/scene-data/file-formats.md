@@ -59,8 +59,7 @@ The table lists the files whose checks are in the engine repository. Plugins che
 
 ## Known limits
 
-- A newer `.widget` or `.physmat` file opens with a note or a warning, and keeps the fields that the engine does not know.
+- A newer `.widget`, `.physmat` or `.physlayers` file opens with a note or a warning. The editor does not save over it.
 - `.meshinstances` files of an older version are not migrated. You must import the source again.
-- A newer `prefab.json` that appears while its class is open in the Blueprint editor is not protected. The editor writes that file without the check.
 - `Pulsar/project.json`, `Pulsar/scripting.json` and `class.json` have no version number.
 - The formats of the plugins were surveyed by reading their code, and the survey did not cover every file.
