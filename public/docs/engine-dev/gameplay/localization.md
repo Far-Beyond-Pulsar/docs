@@ -15,11 +15,11 @@ A **language code** names a language, and optionally a script or a region: `de`,
 
 | Location | Contents |
 |---|---|
-| `crates/core/pulsar_localization` | Reading translation files, matching language codes, plural forms, and the `Localization` of a world |
+| `crates/core/pulsar_localization` | Reading translation files, matching language codes, plural forms, the fonts of a game's languages, and the `Localization` of a world |
 | `pulsar_game`, `localization` | Choosing the first language, remembering the player's choice, and the `language::` functions of scripts |
 | `pulsar_settings`, `project::localization` | The project settings |
 | `pulsar_package` | Shipping the translation files and the fonts they need |
-| The UI plugin | Showing a widget's texts in the language, and drawing them |
+| The UI plugin (`plugins/vendor/ui_editor`) | Showing the texts of widgets and subtitles in the language (`component/src/language.rs`), drawing them (`text/`), and the fonts (`fonts/`) |
 
 `pulsar_localization` is a neutral crate in `crates/core`. A plugin that shows text asks it and does not need to know the game's scripts or the UI plugin.
 
@@ -53,7 +53,7 @@ A lookup goes through these steps and stops at the first that has the text:
 3. The source language.
 4. The text as it was given.
 
-Because of step 4, a missing translation shows the source text and never an empty label. A game without translation files does no lookup at all.
+Because of step 4, a missing translation shows the source text and never an empty label. A game without translation files looks nothing up.
 
 ## Choosing the language
 
@@ -85,25 +85,46 @@ The functions are in the Blueprint category **Language**. Rust code calls the sa
 
 The event `LanguageChanged { language }` follows a change. A script that built a text from several parts builds it again there. A text that a widget shows as it is needs nothing.
 
-## Widgets
+## Widgets and subtitles
 
-The UI plugin looks up the text of each text node, check box label, input hint and combo box option when it shows a widget. A widget's file and a component's saved parameters keep the source text, so a changed language never alters a level. A text node has a **Translate** setting for texts that are not words of the game, such as a player's name.
+The UI plugin looks up the text of each text node, check box label, input hint and combo box option when it resolves a widget, and a parameter's text when a script sets it. Subtitles are looked up too, with the speaker's name. The translated words live only in the retained tree that is drawn. A widget's file, a component's saved parameters and what a script reads back keep the source text, so a changed language never alters a level.
+
+When the language changes, each widget on screen is resolved and laid out again, once. In every other frame the lookup costs one comparison of the revision.
+
+Each of those nodes has a **Translate** setting, which is on. Turn it off for text that is not the game's own words, such as a player's name.
 
 ## Drawing other scripts
 
-`cosmic-text`, which the UI plugin uses for all text, already joins Arabic letters, reorders Devanagari vowel signs and lays right-to-left text out in reading order. What was missing is fonts. The two embedded families have Latin, Greek and Cyrillic letters only, and every other letter was drawn as an empty box.
+`cosmic-text`, which the UI plugin uses for all text, joins Arabic letters, puts Devanagari vowel signs in place and lays out right-to-left text in reading order. The two font families in the engine have Latin, Greek and Cyrillic letters. The letters of other scripts come from separate fonts, because the large scripts are large.
 
-The fonts come from the same family as the embedded one, IBM Plex Sans, under the SIL Open Font License 1.1. The licence allows a game to ship them, if the licence text goes with them. A game ships only the fonts of the languages it has a file for, because the large scripts are large:
+A game has only the fonts of its languages. Each is a file in `localization/fonts/`, named by the code of the language it is for, such as `ja.ttf` or `ar.bold.ttf`. They come from two places:
 
-| Languages | Added to a game |
-|---|---|
-| Arabic, Persian, Urdu | 0.5 MB |
-| Hindi, Marathi, Nepali | 0.7 MB |
-| Korean | 2.5 MB |
-| Traditional Chinese | 5.5 MB |
-| Japanese | 5.7 MB |
-| Simplified Chinese | 8.5 MB |
+- **The project.** A font in the project's `localization/fonts/` is used for its language, whatever the script.
+- **The UI plugin.** For a language the project has no font for, the plugin registers one (`pulsar_localization::LanguageFont`). It is used from the plugin while you play in the editor, and packaging copies it to `localization/fonts/` in the game. The game itself does not link the registered fonts, so a game in English and German is no larger than before.
 
-Chinese and Japanese share characters that each language draws differently. The font of the chosen language is therefore asked first.
+The registered fonts are IBM Plex Sans, the family the engine already uses for Latin text. They are under the SIL Open Font License 1.1, which allows a game to ship them unchanged. Each file carries the notice of its licence.
 
-A project can bring its own fonts for any script in `localization/fonts/`. They are asked before the engine's.
+| Languages | Added to a game | In the compressed package |
+|---|---|---|
+| Hebrew, Yiddish | 0.2 MB | 0.1 MB |
+| Thai | 0.2 MB | 0.1 MB |
+| Arabic, Persian, Urdu, Pashto, Uyghur, Sindhi, Sorani | 0.5 MB | 0.2 MB |
+| Hindi, Marathi, Nepali, Sanskrit, Bhojpuri, Konkani, Maithili | 0.7 MB | 0.3 MB |
+| Korean | 2.5 MB | 0.9 MB |
+| Traditional Chinese | 5.5 MB | 3.6 MB |
+| Japanese | 5.7 MB | 3.4 MB |
+| Simplified Chinese | 8.5 MB | 5.3 MB |
+
+Chinese and Japanese share characters that each language draws differently, such as 直. The font of the language being shown is therefore asked first, and the others after it. The others still matter, because an options menu lists each language in its own letters.
+
+`TextSystem::use_fonts` loads the fonts when a world gets its language. Loading all twelve takes about 8 ms, and it happens once in a process.
+
+## Known limits
+
+- **Chinese, Japanese and Korean have one weight.** Bold text in them looks like regular text. A project that needs bold adds its own file, such as `localization/fonts/ja.bold.ttf`.
+- **The interface is not mirrored** for right-to-left languages. Lines read from right to left, but a widget's layout and its **Left** and **Right** alignment stay as they are.
+- **Numbers and dates are not formatted.** A number keeps the digits 0 to 9 and has no separators.
+- **A game has only the letters of its own languages.** If players can write in a language that the game does not have, add a font for it to `localization/fonts/`.
+- **Languages are not tested against a text's room.** A long translation can be wider than its box, so check each language in the running game.
+- **Bengali, Tamil and other scripts not in the table have no font in the engine.** A project can add one.
+- **Worlds in one process share the order of the fonts.** If two games play side by side in the editor, one in Chinese and one in Japanese, the last one to choose its language decides how shared characters are drawn in new text.

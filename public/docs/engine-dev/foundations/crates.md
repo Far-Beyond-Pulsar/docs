@@ -91,6 +91,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `asset_preparation` | Making what an asset needs before it can be used, such as impostors (see [Preparing assets](/docs/engine-dev/rendering/asset-preparation)) |
 | `level_files` | A level as one file or as one file for each object (see [level files](/docs/engine-dev/scene-data/level-files)) |
 | `pulsar_content` | The content of a packaged game: pak files, the provider that serves them and the project settings that a game reads |
+| `pulsar_localization` | A game's translation files, its language, and the fonts of its languages (see [Translated games](/docs/engine-dev/gameplay/localization)) |
 | `pulsar_project` | Every file that the engine generates in a game project (see [Building a game](/docs/engine-dev/building/game-build)) |
 | `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
