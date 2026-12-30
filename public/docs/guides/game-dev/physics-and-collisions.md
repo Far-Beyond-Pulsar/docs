@@ -104,6 +104,32 @@ A script or Blueprint on the character then does the following.
 
 `get_ragdoll` tells you whether the ragdoll is on, and `set_blend_weight` changes the blend weight while the game runs. While the ragdoll is off, its bones have no colliders, so rays and projectiles cannot hit single limbs.
 
+## 9. Drive and break a joint
+
+A **joint** holds an object to another object, or to a fixed place in the world. A JointComponent of the kind **Hinge** or **Slider** can also have a **motor**, which moves the object for you. Use it for a door that opens, a lift or a wheel. Without a motor, the joint moves only when something pushes it.
+
+| Property | What it does |
+|---|---|
+| Motor | Off, Velocity (hold a speed) or Position (go to a place and stay) |
+| Motor Velocity | Degrees per second for a hinge, metres per second for a slider |
+| Motor Position | Degrees for a hinge, from -180 to 180. Metres for a slider |
+| Motor Strength | The most the motor pushes with, in newton metres for a hinge and newtons for a slider. It starts at 1000 |
+
+A motor measures speed and position as the limits do, from the connected end relative to this object, along the axis. For a joint to the world, a positive value therefore moves your object the opposite way. If your door opens the wrong way, change the sign. A motor that is too weak for the weight it carries does not reach its target.
+
+A script or Blueprint calls these actions on a reference to the JointComponent.
+
+| Node | What it does |
+|---|---|
+| Drive Motor | Turns the motor on at a speed, with a strength |
+| Move Motor | Turns the motor on toward a position, with a strength |
+| Stop Motor | Turns the motor off |
+| Break Joint | Lets go of the connected object |
+| Reconnect Joint | Joins a broken joint again, whether a script or its Break Force broke it |
+| Is Broken | Says whether the joint is broken |
+
+Reconnecting pulls the two objects back into the position they were joined in. If they are far apart, they move there fast. **Break Joint** does not raise the `joint_broken` event, which reports only a joint that its Break Force broke.
+
 ## Reference
 
 The table lists the physics components.
@@ -112,7 +138,7 @@ The table lists the physics components.
 |---|---|
 | RigidBodyComponent | Body Type Dynamic, Kinematic or Static; mass 0 derives mass from the colliders' density; gravity scale, damping, axis locks |
 | ColliderComponent | Box, sphere, capsule, cylinder, cone, convex hull or triangle mesh; centre and rotation; **trigger** (reports overlaps, blocks nothing); layer; physics material |
-| JointComponent | Fixed, hinge, slider, ball socket or spring |
+| JointComponent | Fixed, hinge, slider, ball socket or spring; motors for hinges and sliders; a force at which it breaks |
 | CharacterControllerComponent | A capsule that walks, with step height and slope limit, and pushes dynamic bodies it walks into |
 | ForceFieldComponent | Pushes bodies in a volume |
 | RagdollComponent | Turns a skeletal mesh's ragdoll on and off, and blends it back to its animation |
