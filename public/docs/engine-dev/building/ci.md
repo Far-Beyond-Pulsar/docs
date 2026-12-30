@@ -141,6 +141,8 @@ The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`
 - `THIRD-PARTY-NOTICES.txt` and `RUST-STD-COPYRIGHT.html`, the licences of what the package contains;
 - `manifest.json`, which records the version, target, commit and `entry`, and lists every file with its size and hash. An installer checks this file and runs from it.
 
+A release must not ship a package of another source than its tag. Before the job `upload-release` uploads anything, it reads the `manifest.json` of every editor archive. The job fails when an archive has no manifest, or when its commit is not the commit of the tag. The release then stays a draft, and the image of the relay is not pushed.
+
 The layouts are chosen so that Hubs released before the packages existed can still install them, so keep them.
 
 | Platform | Layout |
