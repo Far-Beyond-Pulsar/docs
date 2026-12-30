@@ -55,6 +55,8 @@ Gamepad and steering wheel controls are in the same list. Searching for `wheel` 
 
 ![Wheel controls in the key picker](/docs/assets/input/08-key-picker-wheel.png)
 
+A phone or tablet has touch controls instead of keys. The keys that start with **Touch** are the sticks and buttons that a widget draws on the screen (see [Game UI](./game-ui)). **Listen for input** does not hear them, so pick them from the list.
+
 Pick **H** and press **Save**.
 
 ![The finished mapping](/docs/assets/input/09-mapping-saved.png)

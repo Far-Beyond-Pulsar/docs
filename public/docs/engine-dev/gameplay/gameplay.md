@@ -339,7 +339,15 @@ The plugin `plugins/vendor/gameplay` ships `PlayerCharacter.class`, mounted read
 
 The input actions `IA_Move`, `IA_Jump` and `IA_Sprint` drive `CharacterComponent` through `set_move`, `request_jump` and `sprint` (which walks at `sprint_speed`). Its system `pulsar.character.move` turns these into the controller's desired velocity and vertical speed. The character reaches its speed, and stops, at `acceleration`, which is 20 m/s² unless set (a walk of 4 m/s is reached in a fifth of a second). It also tells an animation that asks where it is going (see Pose Search on the [animation page](/docs/engine-dev/gameplay/animation)).
 
-`IA_Crouch` (held, on the C key or the right face button) sets `CharacterComponent.crouch`, and the component handles the rest. The controller's `height` becomes `crouch_height`, the walk speed becomes `crouch_speed` (whether or not sprinting), the camera's `eye_offset` moves down with the top of the capsule, and a jump is ignored. The controller changes size with its feet and its object's origin staying in place, and grows back only where it fits (`capsule_height` is what it currently has), so a character that lets go of crouch under a ceiling stays crouched until it is out. A crouched animation is not built.
+`IA_Crouch` (held, on the C key or the right face button) sets `CharacterComponent.crouch`, and the component handles the rest. The controller's `height` becomes `crouch_height`, the walk speed becomes `crouch_speed` (whether or not sprinting), the camera's `eye_offset` moves down with the top of the capsule, and a jump is ignored. The controller changes size with its feet and its object's origin staying in place, and grows back only where it fits (`capsule_height` is what it currently has), so a character that lets go of crouch under a ceiling stays crouched until it is out. The example humanoid's locomotion graph has crouch, swim and falling states for it (see the [animation page](/docs/engine-dev/gameplay/animation)).
+
+### On-screen touch controls
+
+A phone or tablet has no keys, so the shipped character draws its own. Its `WidgetComponent` shows `ui/TouchControls.widget`: a move stick at the bottom left, with **Jump**, **Crouch** and **Sprint** buttons at the bottom right. A drag anywhere else turns the view. The component has `touch_only` on, so the controls appear on Android and iOS only. To try them with a mouse on a desktop, clear `touch_only` in a copy of the class.
+
+A widget node is a control when its **Touch key** (`touch_key`) names an input key. A button holds the key down while a finger is on it. Any other node is a stick. The stick reads how far the finger is from its centre, and reaches 1 at the edge of its shorter side. Each finger holds its own control, so the stick and the buttons work at once. The UI plugin publishes the values as the `VirtualKey` event, and the input plugin reads it as the keys `Touch.LeftStick`, `Touch.RightStick`, `Touch.ButtonA`, `Touch.ButtonB`, `Touch.ButtonX`, `Touch.ButtonY`, `Touch.ButtonL`, `Touch.ButtonR` and `Touch.Menu`. `IMC_Default` binds the left stick to `IA_Move`, the right stick to `IA_Look`, and A, B and X to Jump, Crouch and Sprint.
+
+The game also hears every finger as the events `TouchDown`, `TouchMoved` and `TouchUp`, each with a `finger` number. Mouse events come from the first finger only. Gestures such as pinch and swipe are not built. These controls have not been tried on a device.
 
 `IA_Interact` (pressed, on the E key or the left face button) calls `InteractorComponent.interact`, which uses the object in front of the character (see Interaction on the [gameplay framework page](/docs/engine-dev/gameplay/gameplay-framework)).
 
@@ -385,7 +393,9 @@ A blend follows these rules:
 
 The renderer drops what it keeps from frame to frame when the view changes to another camera. It does not do so during a blend, because the picture moves continuously: `engine_backend::scene::Shots` counts the cuts, and the renderer is given that count instead of the camera. A sequence that blends to or from the player's view with `ViewOverride` follows the same rule.
 
-There are no Blueprint helper nodes such as Get Control Rotation, Get Actor Forward or Right Vector, or make rotation from yaw only. The properties can be read and set from a graph, but there are no dedicated nodes.
+### Helper nodes
+
+A graph often needs a direction, such as where to fire or which way to push. `CharacterComponent` has the nodes `get_control_rotation`, `get_view_vector` (where the player aims, pitch included), `get_forward_vector` and `get_right_vector` (the walking directions, from the yaw only). A Transform has `forward_vector`, `right_vector` and `up_vector` for the object itself. `CharacterControllerComponent` has `launch` and `teleport`. `launch` throws the character at a velocity in metres per second, and `teleport` puts it at a place. A character that a multiplayer peer pilots is not launched, and a grounded character needs an upward speed to leave the ground.
 
 ## Collision with a level's geometry
 
