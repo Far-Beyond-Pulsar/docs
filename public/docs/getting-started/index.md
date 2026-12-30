@@ -16,6 +16,8 @@ The engine is still in development, so the editor and its tools are changing. Th
 
 ## Start here
 
+Before you install, check the [system requirements](./system-requirements).
+
 1. [Install Pulsar Hub](./installation/windows), the launcher that manages projects and engine versions. The macOS and Linux pages are not written yet.
 2. [Create your first project](./first-project), or [open a project you already have](./opening-projects).
 3. [Explore your project files](./project-files) to see where your game settings and code belong.

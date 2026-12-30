@@ -581,6 +581,8 @@ Not built: a transaction that includes something outside the world (such as a pa
 
 ## The dedicated server
 
+Before strangers can reach a server, read [Before you run a public server](/docs/guides/game-dev/public-server).
+
 The command `pulsar package --project DIR --out DIR --server` produces `<project>-server`, the libraries it loads and its content.
 
 ```text
