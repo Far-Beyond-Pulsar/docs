@@ -373,7 +373,7 @@ A blend follows these rules:
 - A camera that is destroyed while the view leaves it stays where a tick saw it last.
 - A blend to the target that the view already has changes nothing, so a script may ask for it in every tick.
 - Blends advance by game time at the start of the component phase (`ViewTargets::advance`). They stop while the game is paused.
-- A perspective and an orthographic camera cannot be mixed, and neither can cameras in two coordinate spaces. The view then cuts halfway.
+- A perspective and an orthographic camera cannot be mixed. The view then cuts halfway.
 - The host's free camera is not a camera of the level, so the view cuts when it is on either side.
 
 The renderer drops what it keeps from frame to frame when the view changes to another camera. It does not do so during a blend, because the picture moves continuously: `engine_backend::scene::Shots` counts the cuts, and the renderer is given that count instead of the camera. A sequence that blends to or from the player's view with `ViewOverride` follows the same rule.
