@@ -73,6 +73,10 @@ The two tests that do run share the job `plugin-costs`, which runs on `main` and
 
 The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
+## The browser build
+
+The Linux job runs `scripts/check-web.sh` (locally, `just check-web`). It compile-checks `tools/page_player`, which is a game without its renderer, for `wasm32-unknown-unknown`. Code and dependencies that exist only for the browser are compiled nowhere else, so a change could break them unnoticed. The script does not run the page. To do that, use `just page-player --check` (see "Players in a browser" in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game)).
+
 ## Clippy warnings
 
 Clippy in `ci.yml` uses the same allow list as `release.yml` (`-A warnings` plus a few named lints), so warnings are reported but do not fail the run, while errors and deny-level lints do. Locally, `just clippy` still denies warnings. So that new warnings in this repository's own crates are not hidden among those of the submodules, `ci.yml` also lints the libraries and binaries without `-A warnings` and counts the warnings from the crates outside the submodules (`scripts/clippy-warning-count.ps1`, which adds a table to the job summary). The step fails when the count is above the number in `architecture/clippy-warnings.txt`, and that number may only go down (issue #2295).
