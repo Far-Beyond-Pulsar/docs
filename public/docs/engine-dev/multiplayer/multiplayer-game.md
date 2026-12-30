@@ -120,27 +120,32 @@ A main menu made in Blueprints uses the nodes of the **Multiplayer** category. S
 | Node | What it does |
 |---|---|
 | **Host Game** (port, password, level) | Becomes a listen server and starts the level. Port 0 means the project's port, and an empty level starts the current one again. |
-| **Join Game** (address, password) | Asks the server at `host:port` to take you. Instead of an address you can give the host's join code. |
-| **Get Join Code** | On a host, the code that players in other homes join with. It is empty until the relay has answered. See [Joining by a code](#joining-by-a-code). |
+| **Join Game** (address, password) | Asks the server at `host:port` to take you. Instead of an address you can give what a [session service](#session-services) uses, such as the host's join code. |
+| **Get Join Code** | On a host, what players give to **Join Game** when they do not know its address. It is empty without a session service, and until the service has answered. |
+| **Find Games** | Asks the session service for games to join. The event **GamesFound** answers. |
+| **Get Found Games**, and **Get Found Game** Name, Level, Players, Max Players, Ping, and **Does Found Game Have Password** | What the last search found. The first gives a list of addresses for **Join Game**. The others take one of them. |
+| **Invite Friends** | Opens the session service's own window for inviting friends, if it has one. |
 | **Leave Game** (level) | Leaves the session, or stops hosting it, and goes on alone in the level. Name your main menu here. |
 | **Get Session State** | `offline`, `hosting`, `joining`, `joined` or `lost`. |
 | **Get Remote Player Count** | On a server, the number of players on other machines. |
 
 Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
 
-Three events report what happened. Handle them in the game instance, because the level usually changes right after.
+These events report what happened. Handle them in the game instance, because the level usually changes right after.
 
 | Event | When |
 |---|---|
 | **SessionStarted** (hosting, error) | A session you asked for began, or could not. The error is empty when it worked. |
 | **JoinCodeChanged** (code, error) | The game you host has a join code now. If the code is empty, there is none, and the error says why. Players who know your address can still join. |
+| **GamesFound** (count, error) | A search was answered. The error says why the service could not search, and is empty when it did. |
+| **InvitationAccepted** (address) | The player accepted a friend's invitation outside the game, or the invitation started the game. Ask the player if you need to, then call **Join Game** with the address. Nothing joins by itself. |
 | **SessionEnded** (reason) | The session is over. The reason is empty when you left yourself. |
 
 When the server goes away, the client's state is `lost` and its world stops changing. Call **Leave Game** to return to your menu.
 
 ### From the command line or Rust
 
-Call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--serve [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. With `--serve`, nobody plays on the server. `--connect` also takes a join code, and `--relay HOST[:PORT]` names a relay to use instead of the project's. To try a worse network, add `--net-latency MS` and `--net-loss PERCENT` to a game that connects.
+Call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--serve [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. With `--serve`, nobody plays on the server. `--connect` also takes what a session service uses as an address, such as a join code. `--session-service NAME` names the service to use instead of the project's, and `none` means none. Arguments that begin with `+`, which a store may add when it starts the game, are left to the store's plugin. To try a worse network, add `--net-latency MS` and `--net-loss PERCENT` to a game that connects.
 
 ### From the editor
 
@@ -148,14 +153,59 @@ Choose a session type, the number of players and the network conditions in the m
 
 A session in the editor always runs as built games in their own windows, also for a project whose gameplay is only scripts. The first run therefore compiles the game. The **Server tick rate** choice in the panel does nothing yet: the server uses the project's setting.
 
+### Session services
+
+A server is reached at an address. A player at home has none that others can call, and nobody likes to type one. A **session service** brings players together in some other way: with a store's lobbies and invitations, with a list of games, or with a code. The engine knows no such service. A plugin brings one, and **Host Game**, **Join Game**, **Find Games** and **Invite Friends** use it.
+
+| Plugin | Service | How players meet |
+|---|---|---|
+| Join Codes (`pulsar.join_codes`) | `codes` | The host reads out a code. See [Joining by a code](#joining-by-a-code). |
+| None | `none` | By address, as in a home network or with a rented server. |
+
+Two settings on the Multiplayer page choose:
+
+- **Session Service** is the short name of the service. When it is empty, the game uses the first one, by name, that is set up. With `none`, players join only by address.
+- **Who May Join** is `Everybody`, `Friends` or `Invited Only`. A service that knows friends or lists games follows it. Join codes do not need it, because only the players you give the code to can join. A service that lists games shows only those that everybody may join, so with `Friends`, the default, **Find Games** does not find a game hosted this way.
+
+A service never stands in the way of hosting. If it does not work, for example because the store's program is not running, the game is hosted by address and **JoinCodeChanged** brings the reason. Whoever knows the address can always join beside it.
+
+#### Writing a session service
+
+The contract is the crate `crates/core/pulsar_sessions`. A plugin's root adds one registration:
+
+```rust
+p.add(pulsar_sessions::SessionServiceRegistration {
+    origin: p.origin(),
+    name: "lobbies",
+    label: "My Lobbies",
+    service: &MyLobbies, // implements SessionService
+});
+```
+
+| `SessionService` | What it does |
+|---|---|
+| `readiness` | `Ready`, `Off` (not set up in this project, or not for this kind of run) or `Failed` with the reason |
+| `host` | Takes the game's bound socket and announces the game. It returns an `End`, or an error that gives the socket back. |
+| `takes`, `join` | Whether an address is this service's, and the way to the game there |
+| `find` | Looks for games. Leave it out if the service has no list. |
+| `invitation` | An invitation that the player accepted outside the game |
+
+An `End` has two halves. The `way` is a `Datagrams`, the engine's trait for anything that sends and receives datagrams. The game's encryption, password and congestion control run over it as over any network, so a service sees only sealed packets. The way that `host` returns also passes on what arrives at the socket, which is why joining by address keeps working. A player who comes through the service and has no address gets a made-up one from `peer_address`.
+
+The `session` is the service's part while the session lasts. The game asks it for `news` in every tick, tells it the level and the number of players with `describe`, and drops it at the end.
+
+Nothing in a service may wait. The game thread calls the service and the session, and the network thread uses the way. A service that needs time answers `Asking` first. Packets sent before the way is found may be lost, because the game sends them again.
+
+`pulsar_game/src/net/online.rs` is the game's side. `pulsar_game/src/net/online_tests.rs` has a complete small service in memory, and `plugins/vendor/join_codes/src/service.rs` is a real one.
+
 ### Joining by a code
 
 A player at home usually cannot be called from outside. Their router only lets in answers to something that went out, so a friend who types the host's address reaches nothing. A **join code** solves this: the host reads out eight letters and digits, such as `7KQ2-M9XD`, and the friend gives them to **Join Game** in place of an address.
 
-This needs a **relay**, a small server on the internet that both players can call. The relay is the program `pulsar-relay`, which you run yourself. [Its README](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/tree/main/crates/core/pulsar-relay) says how. There is no public relay that every project may use. Without one, hosting works as before and there are no codes.
+The Join Codes plugin does this, for games that no store brings together. It needs a **relay**, a small server on the internet that both players can call. The relay is the program `join_relay`, which you run yourself. [The plugin's README](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/tree/main/plugins/vendor/join_codes) says how. There is no public relay that every project may use. Without one, hosting works as before and there are no codes.
 
-1. Run `pulsar-relay` on a server with a public address, and open UDP port 7000.
-2. In Project Settings, on the Multiplayer page, enter its name or address in **Relay Server**.
+1. Run `join_relay` on a server with a public address, and open UDP port 7000.
+2. In Project Settings, on the Join Codes page, enter its name or address in **Relay Server**. A server can also take it from the environment variable `PULSAR_JOIN_RELAY`.
 3. In your main menu, call **Host Game**. When **JoinCodeChanged** arrives, show its code.
 4. Give your **Join Game** screen one text field. It accepts a code or an address. A code may be typed in capitals or small letters, with or without the dash.
 
@@ -163,7 +213,7 @@ A dedicated server gets a code in the same way, and writes it to its log.
 
 #### What the relay does
 
-The code is in `pulsar_net::relay`. The game's part is `pulsar_game/src/net/online.rs`, and the server's part is `crates/core/pulsar-relay/src/games.rs`.
+The code is in `plugins/vendor/join_codes`: `net/` has the protocol and the part of each end, `src/` is the session service, and `server/` is the relay.
 
 ```mermaid
 sequenceDiagram
@@ -196,7 +246,7 @@ A player who joins with a code learns the host's internet address, and the host 
 
 #### Tested, and not tested
 
-The tests in `pulsar_net/src/relay/tests.rs` simulate homes behind several kinds of router. Two games were also run in two separate networks on one machine, each behind its own Linux router that translates addresses:
+The tests in `plugins/vendor/join_codes/net/src/tests.rs` simulate homes behind several kinds of router. Two games were also run in two separate networks on one machine, each behind its own Linux router that translates addresses:
 
 | Routers | Joined after | Way the game took |
 |---|---|---|
@@ -501,7 +551,7 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 ```text
 <project>-server [--port N] [--level LEVEL] [--max-players N] [--tick-rate HZ]
-                 [--password-file FILE] [--relay HOST[:PORT]] [--world WHERE] [--content DIR]
+                 [--password-file FILE] [--session-service NAME] [--world WHERE] [--content DIR]
                  [--log FILE] [--stdin] [--ticks N]
                  [--browsers | --certificate FILE --certificate-key FILE]
                  [--zones FILE (--zone NAME | --gateway N | --host ADDRESS | --director)
@@ -655,7 +705,7 @@ The cost of a browser player to the server is recorded in [Load-testing a multip
 ### Not built
 
 - **A whole game in a browser.** What runs there is the game without its renderer (`pulsar_game` without `client`): the world, its replication and the native functions of scripts. Drawing it is covered by [Platform support status](/docs/engine-dev/building/platform-support), section 7.
-- Joining by a code. A page needs an address.
+- Session services, and so joining by a code. A page needs an address.
 - Letting a page find a server's address by itself, and passing the hash of a server-made certificate to pages.
 
 ## Voice chat
