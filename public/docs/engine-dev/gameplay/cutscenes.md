@@ -28,7 +28,7 @@ A menu (`InputMode::Ui`) wins over a lock, so nothing passes while a menu is ope
 
 Hiding the HUD hides every screen widget and does not change `WidgetComponent::enabled`. Set **Stays In Cutscenes** on a widget that must remain, such as a skip prompt or a pause menu. Widgets in the world are not affected.
 
-A `Subtitle` has a text, a speaker name (empty for none) and a safe area, which is the part of each edge of the picture it keeps clear (0.05 is 5 percent). The UI plugin draws it over the widgets, and sizes it from the height of the picture and the project's screen scale.
+A `Subtitle` has a text, a speaker name (empty for none) and a safe area, which is the part of each edge of the picture it keeps clear (0.05 is 5 percent). The UI plugin draws it over the widgets, and sizes it from the height of the picture and the project's screen scale. The text and the name are looked up in the [translations of the game](/docs/engine-dev/gameplay/localization), so a script passes them in the source language.
 
 ## Time dilation
 

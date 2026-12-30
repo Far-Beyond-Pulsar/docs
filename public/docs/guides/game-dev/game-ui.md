@@ -86,6 +86,8 @@ The widget does not look at your game by itself. Your Blueprint tells it when a 
 
 **Set Number** does the same for a number, such as how full a health bar is. The [racing tutorial](./racing-tutorial) builds a lap counter this way and shows the finished graph.
 
+The texts of a widget can be shown in several languages without changing the widget. See [Translate your game](./translate-your-game).
+
 ## Menus with a keyboard or gamepad
 
 A player without a mouse needs to see which button is chosen and to move between buttons. The **focus** is that choice. At most one button has it at a time, and a ring is drawn around that button.
