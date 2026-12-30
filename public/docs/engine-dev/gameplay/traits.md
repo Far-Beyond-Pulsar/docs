@@ -235,6 +235,8 @@ There is no control link between the controller and character beyond the events 
 | Blueprint editor | `plugins/vendor/blueprint_editor/src/features/traits/` | The trait panel, trait events in the Add menu and conformance checks at compile and preflight |
 | Runtime | `pulsar_game` (`roles.rs`, `scripting/driver/roles.rs`, `scripting/traits.rs`) | Spawns the selected role classes as session entities, answers "does this entity implement trait X", dispatches trait methods to script handlers and native component methods (`RuntimeTraits`, the one dispatcher) and publishes the role lifecycle on the event hub |
 
+Undo and Redo in the trait editor cover every edit of the form: its texts, and each method or parameter added or removed. A removed method comes back in its old place with its parameters and texts. While a text field has the focus, Ctrl+Z and Ctrl+Y act on the text in that field only. The trait's id is not part of an undo step, so undoing never changes what other files refer to.
+
 The engine traits are provided into every project at `plugins/Pulsar/traits/`, the engine's plugin folder. A stored reference of the form `plugins/pulsar/traits/...` still resolves.
 
 ## Known limits
