@@ -49,7 +49,19 @@ The body needs a shape to touch the floor with. Press **+** again and add **Coll
 
 ![Collider added](/docs/assets/physics/05-collider-added.png)
 
-> **Object scale does not change a box, sphere, capsule, cylinder or cone collider.** Set the size of the collider in metres to match what you see. A convex hull or triangle mesh collider does take the scale of its object.
+> **Object scale does not change a box, sphere, capsule, cylinder or cone collider unless you turn on Scale With Object.** While it is off, set the size of the collider in metres to match what you see. A convex hull or triangle mesh collider always takes the scale of its object.
+
+If you scale an object after you gave it a collider, or a script scales it while the game runs, the two no longer match. Turn on **Scale With Object** under **Shape** of the collider to keep them together. The sizes and the centre of the collider are then in the units of the object instead of metres. The built-in cube is 200 m at scale 1, so its collider needs **Half Extents** of 100, 100, 100, and it fits the cube at every scale. If you turn the setting on and leave the half extents at 0.5, the collider of a cube scaled to 0.005 is only 5 mm wide.
+
+A scale that differs between X, Y and Z can stretch a box, but a sphere stays a sphere. The table says what each shape does.
+
+| Shape | On an uneven scale |
+|---|---|
+| Box | Follows each axis. If its own rotation is not a multiple of 90 degrees, the result is only close, because a leaning box would no longer be a box. |
+| Sphere | Takes the largest of the three. |
+| Capsule, cylinder, cone | The length takes the scale along the shape, and the radius takes the larger of the other two. The length of a capsule counts from tip to tip. |
+
+The setting is off in every collider that you add and in levels saved before it existed, so nothing in them changes. An object whose collider has it on always stays loaded in a level that streams.
 
 You cannot judge the size of a collider from the object alone, so the editor draws it. Select an object and its collider appears in the viewport as orange lines. A selected object also shows the capsule of its CharacterControllerComponent, and its joints. A joint shows its two anchors (the points it holds together) and its axis in magenta. A hinge or a slider with limits shows in yellow how far the object can travel.
 

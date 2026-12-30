@@ -53,7 +53,7 @@ v_flex()       // vertical flexbox   (ui::v_flex helper)
 .flex_1()          // flex: 1 (fills remaining space)
 .flex_col()        // column direction
 .flex_row()        // row direction (default in h_flex)
-.gap(px(8.))       // gap between children
+.gap_2()             // gap between children
 .items_center()    // align-items: center
 .justify_between() // justify-content: space-between
 ```
@@ -90,7 +90,7 @@ For absolute layout:
 
 ```rust
 .text_sm()  .text_base()  .text_lg()
-.font_semibold()  .font_bold()
+.font_semibold()  .font_medium()   // titles; the selected item
 .text_color(cx.theme().foreground)
 .line_height(relative(1.5))
 .truncate()   // overflow: hidden; text-overflow: ellipsis
@@ -120,10 +120,10 @@ For absolute layout:
 Spacing values are on a scale where one unit is 4 pixels.
 
 ```rust
-.p_4()    // padding: 16px (scale: 1 = 4px)
-.px_3()   // padding horizontal: 12px
-.py_2()   // padding vertical: 8px
-.pt_3p5() // padding-top: 14px (3.5 × 4)
+.p_4()    // padding: 14px (scale: 1 = a quarter of the font size, 3.5px at the default of 14)
+.px_3()   // padding horizontal: 10.5px
+.py_2()   // padding vertical: 7px
+.pt_3p5() // padding-top: 12.25px
 .m_2()    .mx_auto()
 ```
 
