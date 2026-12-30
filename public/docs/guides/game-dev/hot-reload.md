@@ -119,6 +119,7 @@ The table below shows which way each kind of change takes.
 
 ## Limits
 
+- **Keeping your place across a new start does not work in the current Windows build.** The game cannot write the save and logs `The game starts from the beginning, its state could not be saved`. It then starts from the beginning. Patches are not affected.
 - Work that your game stored before the patch keeps the old code. Examples are a closure or function pointer that you keep, a `dyn Trait` object and a running thread.
 - A patch is never removed from memory. After 200 patches the game is started again.
 - macOS and devices are not supported.
