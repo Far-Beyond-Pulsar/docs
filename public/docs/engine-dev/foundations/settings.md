@@ -90,7 +90,13 @@ This has consequences for code that reads or writes settings:
 - Write with `rendering::set` (in `engine_state::settings::renderer_settings`). It turns the drivers above the setting to Custom and keeps every other follower at the value it had.
 - To make a temporary change, such as a preview, use `rendering::Held`, which puts the value back.
 
-A follower's default must equal what its driver's default gives. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/foliage_settings.rs`.
+A follower's default must equal what its driver's default gives, except under a driver whose default is `custom`, such as the quality preset. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/foliage_settings.rs`.
+
+### The quality preset
+
+`rendering.quality_preset` (`helio_settings::QUALITY_PRESET`) is the driver over every group, with the options `low`, `medium`, `high`, `ultra` and `custom`, its default. A plugin puts a setting under it with `following(quality_preset!(Text: "low", "medium", "high", "ultra"), ..)`, so the plugin that knows what a setting costs says what each preset gives it. A new setting that trades cost for quality belongs under the preset. A limit that depends on the project's content, such as the most decals or sprites drawn at once, does not, because a low preset would drop content. A setting can follow only one driver, so a setting that already follows one (the foliage details under `foliage.overall`) reaches the preset through that driver.
+
+The `project.platform_quality` settings (`pulsar_settings::project::platform_quality`) name the preset that a game starts with on each platform. A standalone host applies it in `load_player_graphics`, before the player's saved choices. The editor and Play-in-Editor show the project's own settings.
 
 ### Upgrading older project files
 

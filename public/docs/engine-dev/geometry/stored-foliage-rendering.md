@@ -96,4 +96,4 @@ Counters are prefixed `foliage.stored.`: `cells`, `cells_tested`, `tested`, `lis
 
 ## Not built
 
-Ray-traced far plants using per-cell bottom-level acceleration structures were studied only (wgpu has no GPU-written top-level structure). Reduced near geometry levels and double-sided plane cards are not built. Selection masks and ray scene entries do not include stored plants.
+Ray-traced far plants using per-cell bottom-level acceleration structures were studied only (wgpu has no GPU-written top-level structure). Reduced near geometry levels and double-sided plane cards are not built.
