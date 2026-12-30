@@ -356,6 +356,21 @@ A collider that names a `.mesh` file in `mesh` is made from that file instead, p
 - Every collider of one file, kind and scale holds the same Rapier shape. The shape is keyed by the file's content id, so a re-imported file gives a new shape to the next collider that is made.
 - The first use of a file reads it and builds its shape on the physics thread, which holds up that step. Nothing is cooked at import yet.
 
+### A simple shape and the scale of its object
+
+A box, sphere, capsule, cylinder or cone has sizes in metres, and the scale of its object does not count. Levels are built that way: the built-in cube is 200 m at scale 1, so the 1 m cube has a scale of 0.005 and a box of 0.5 m half extents. With `scale_with_object` on, the sizes and `center` are in the object's own units and take its scale. The setting is off by default and in files that do not have it, so a level saved before it plays as it did.
+
+Rapier has no ellipsoid and no slanted box, so each shape stays the kind it is. `physics_api::collider::Placed::scaled` decides how, and it is the only place on the CPU that does. The simulation, the lines in the viewport and the navmesh all read its result.
+
+- An edge of a box grows by what the object grows in the direction of that edge. This is exact for a box that is turned by right angles or not at all.
+- A sphere takes the largest of the three scales.
+- The axis of a capsule, cylinder or cone goes where the scale takes it. The length takes the scale along the axis, and the radius takes the largest scale across it. A capsule is measured from tip to tip and is never shorter than it is wide.
+- A negative scale mirrors the shape, which turns a cone over.
+
+The scale is that of the object's own `Transform`. Physics does not read parents yet, except under a physics grid. `Description::placed` takes the scale as an argument, so whoever adds parents passes another one.
+
+A new scale makes the Rapier collider again, so scaling an object every frame costs more than moving it. For the graphics card, a [collision source row](/docs/engine-dev/scene-data/collision-sources) says that it follows the scale, and the placement applies it.
+
 ## Input latency
 
 Input latency is the time between a player doing something and the screen showing the result. This section describes how it is measured, what was done to reduce it and what remains.
