@@ -42,6 +42,18 @@ The dump is written by `crash_dump.rs` in the engine crate, from a thread made a
 
 A lost graphics processing unit (GPU) device does not end the editor, but the developers still want to know. The viewport renderer reports it with `engine_fs::crash_reports::record_incident`, which writes a report at once. Each distinct message is reported once per run. To report another failure of this kind, call the same function with one line that says what happened. The call does nothing in a program that does not record reports, such as a built game.
 
+### Background jobs that panic
+
+A panic is Rust's way to stop on an error. When a job on one of the engine's pools panics, the pool gives up that job and the editor goes on. The work of that job is lost, so you must be told. Three things happen:
+
+- The log says which job failed. For a job of `spawn_background`, it names the source file and line that started the job.
+- The editor writes a report, which you find under **Crash reports** in the Problems panel.
+- A notification, "Something in the editor failed", stays until you close it. Save your work when you see it. If something looks wrong afterwards, restart the editor.
+
+Code that catches a panic itself must report it in the same way, or nobody learns of it. Call `editor_task_queue::report_survived_panic` with one line that says what failed. A crate that cannot depend on `editor_task_queue` logs an error with the `tracing` target `survived_panic` instead, as the physics plugin does. The logging layer in the engine crate turns each such line into a report. This also works from a plugin's own library, because all libraries share the log.
+
+A job can panic again each time it is started. One run of the editor therefore writes at most eight reports of this kind. The log has every panic.
+
 ## Limits
 
 The following are not captured:
