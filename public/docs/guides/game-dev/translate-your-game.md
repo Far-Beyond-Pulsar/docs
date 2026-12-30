@@ -36,7 +36,7 @@ A text that the file does not have is shown as you wrote it, so you can translat
 
 A game starts in the language of the player's computer, if it has that language. To see another one while you work, choose it from a Blueprint:
 
-1. Open a class that is in your level and add the event **Begin Play**.
+1. Open a class that is in your level and add the event **On BeginPlay**. The class must be compiled in **VM** mode, as [Blueprint basics](./blueprint-basics) explains.
 2. Connect it to the node **Set Language**, which is in the category **Language**.
 3. Type `de` in **Language**.
 4. Start the game. The widgets now show the German texts.
@@ -76,7 +76,7 @@ German has two forms. Russian also needs `few` and `many`, and Japanese needs on
 
 **A name or another value.** Use **Translate** with the text `Hello, %{name}!`, and then **Fill In Text** with `name` and the value.
 
-A text that you built this way does not change by itself when the player changes the language. Build it again when the event **Language Changed** arrives.
+A text that you built this way does not change by itself when the player changes the language. Build it again when the event **On LanguageChanged** arrives.
 
 ## 5. Names that are not to be translated
 
