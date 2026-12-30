@@ -46,7 +46,7 @@ Open **Dependencies** at the bottom of the Hub's sidebar. The dialog shows a row
 2. If the build tools are missing, follow the instruction that the dialog shows. On Windows, install the Visual Studio Build Tools with the **Desktop development with C++** workload.
 3. Close the Hub, open it again and check that both rows report no problem.
 
-The dialog says that installed engines do not need these tools. That is true for the editor, but not for packaging a game.
+In some Hub versions, the dialog says that installed engines do not need these tools. That is true for the editor, but not for packaging a game.
 
 ## 4. Create the project
 
