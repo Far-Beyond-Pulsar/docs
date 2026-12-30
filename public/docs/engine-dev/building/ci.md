@@ -78,9 +78,24 @@ The script `scripts/release-branch.sh` (`just release-branch`) moves the branche
 1. Raise the version in `crates/core/engine/Cargo.toml` with a pull request into `main`.
 2. Run `just release-branch cut --apply`. `staging` moves to `main`, and `ci.yml` and `release.yml` check it and build the packages.
 3. Try the packages. Merge fixes into `staging` until they are good.
-4. Run `just release-branch release --apply`. The script checks that both workflows passed. `prod` then moves to `staging`, and the tag `v<version>` starts the release.
+4. Run `just release-branch release --apply`. The script checks that both workflows passed (see the next paragraph). `prod` then moves to `staging`, and the tag `v<version>` starts the release.
+
+`ci.yml` does not run for a push that changes only files it ignores (`paths-ignore`), such as documentation. When `staging` has no run of `ci.yml`, the script finds the last commit before it that passed `ci.yml`. It refuses the release if a file that `ci.yml` does not ignore changed since that commit. Runs of pull requests do not count, because they test a merge on Linux only. The script holds its own copy of the ignored paths, so change both lists together.
 
 If a release run fails after the tag was pushed, run its failed jobs again. Never move a tag.
+
+### Withdraw a bad release
+
+A published release can turn out to be badly broken, for example when it damages projects. The Hub and the update check follow the release marked **Latest**, so take that mark away first. This stops new users from getting the version. It does not change copies that are already installed.
+
+1. Mark the last good release as Latest: `gh release edit v<good version> --latest`.
+2. Mark the bad release as a pre-release: `gh release edit v<bad version> --prerelease --latest=false`.
+3. Point the `latest` image of the relay back, after you log in to `ghcr.io` with the right to write packages: `docker buildx imagetools create -t ghcr.io/far-beyond-pulsar/pulsar-relay:latest ghcr.io/far-beyond-pulsar/pulsar-relay:v<good version>`.
+4. Edit the notes of the bad release. At the top, say what is wrong, who it affects and which version to use.
+5. Tell users the same in Discord, and in an issue that they can follow. If projects are affected, say how to get them back.
+6. Release the fix under a higher version (see [Fixes on staging and prod](#fixes-on-staging-and-prod)).
+
+Do not delete the release or its tag. People who installed it need its debug symbols and checksums. Do not run jobs of its release run again, because that can mark it as Latest once more.
 
 ### Fixes on staging and prod
 
