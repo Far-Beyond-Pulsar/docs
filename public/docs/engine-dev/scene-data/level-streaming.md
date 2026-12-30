@@ -36,6 +36,14 @@ A level near the limit must not get other cells for one lamp more, because then 
 
 The limit counts objects and not what they cost, so it is a guess. Most of the land decides, so a very dense town in a wide country may load nearly whole. Give such a level numbers.
 
+### A range for one object
+
+A tower may have to be seen from further away than the houses around it. **Load Range** in the Properties panel, below **Always Loaded**, says how near a source must be to bring in that object, in metres. It is stored as `load_range` in the object's `props`. It also goes for everything under the object that sets no range itself.
+
+The grid only knows the level's own range, doubled or halved a number of times, so the number is rounded up to one of those. The shortest is an eighth of the level's range. In a level with a range of 256 m, an object set to 700 m comes in from 1,024 m. The panel shows the rounded range below the field once the level streams and its sizes are known.
+
+A large object or a sound still comes in from as far as its size or its reach asks for, even when that is further than the panel says. Objects that come and go together take the furthest range among them, and count as having the level's range when one of them sets none.
+
 ## Which objects may stream
 
 A plugin class opts in by declaring a reach in its `ClassSpec`:
@@ -223,7 +231,9 @@ A plugin that streams data of its own follows `sources::streaming_sources(world)
 
 A layer is a named set of objects that a script turns on and off, such as a burnt variant of a village. An object is in the layer that its **Layer** field in the Properties panel names, with everything under it. A layer that is off is out of the world wherever the viewer is, and what play changed in it comes back with it. It goes also when a script holds one of its objects; the script is then left with a reference to nothing.
 
-A layer is on when the level starts, unless **Layers Off at Start** in the World Settings lists it. The list has commas between the names. Scripts use:
+A layer is on when the level starts, unless **Layers Off at Start** in the World Settings lists it. The list has commas between the names. The button beside it lists the layers that the level's objects name, and marks a name in the text that no object has. The **Layer** field of an object has the same list. In a level that is split into regions, the names in closed regions come from the [heads of the object files](/docs/engine-dev/scene-data/level-files#what-the-head-says-for-streaming). A file from before the head had them says nothing, so its layer is missing from the list until the region is open.
+
+An object's own layer cannot have a comma in its name: the field makes it a space. Scripts use:
 
 | Function | What it does |
 |---|---|
@@ -264,7 +274,7 @@ An object of the layer that went to another zone is not brought back when the la
 
 ## In Play in Editor
 
-Play in Editor normally adopts the editor's world, with the open level already in it. When the open level streams, `PieSession::new` takes the level out of that world before anything of it plays (`TickLoop::take_out_streaming_level`) and requests it like any other level. It is read from the Play snapshot, `target/pie/play.level`, so unsaved edits are included, and it starts around the editor camera. As in a packaged game, the game ticks without a level for the moment the snapshot is being read.
+Play in Editor normally adopts the editor's world, with the open level already in it. When the open level streams or has layers, `PieSession::new` takes the level out of that world before anything of it plays (`TickLoop::take_out_streaming_level`) and requests it like any other level. It is read from the Play snapshot, `target/pie/play.level`, so unsaved edits are included, and it starts around the editor camera. As in a packaged game, the game ticks without a level for the moment the snapshot is being read.
 
 Stop restores the editor's world from the undo snapshot taken before Play, so the editor gets its whole level back whatever was streamed out or changed.
 
@@ -293,6 +303,7 @@ What the server replicates is outside of streaming on both sides. An object that
 |---|---|
 | Splitting the level into cells (on the prepare worker) | `engine_backend::scene::level_streaming::plan`, `PreparedLevelFile::split_for_streaming` |
 | The sizes the engine picks | `engine_backend::scene::level_streaming::plan::sizes`; `WorldSettingsData::keep_picked_sizes` in the editor |
+| The range of one object | `engine_backend::scene::level_streaming::plan::range`; `StreamingSettings::range_for` |
 | Saying why objects stay | `PreparedLevelFile::streaming_report` (`plan/report.rs`), which runs the same analysis as the split and changes nothing |
 | Listing the reasons in the Problems panel | `ui_level_editor`, in `ui/streaming_findings.rs` |
 | Bringing cells in and out | `engine_backend::scene::level_streaming::run`, `LevelStreaming::step` |
