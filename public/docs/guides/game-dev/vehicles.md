@@ -162,5 +162,6 @@ The **AudioSourceComponent** of the car sets the bus, the volume and how far awa
 - The engine is one loop played higher and lower, so it sounds thin far from the speed it was recorded at.
 - NPCs do not hear vehicles.
 - In a multiplayer game, the driver feels the delay of the network.
+- In a world split over several servers, driving from one server's part to the next was not tested.
 - An NPC that drives does not keep clear of NPCs that walk, and does not cross nav links.
 - Only keyboard driving of the hatchback was checked for this guide.
