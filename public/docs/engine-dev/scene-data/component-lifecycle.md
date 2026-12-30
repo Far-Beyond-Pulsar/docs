@@ -79,6 +79,14 @@ An object that has a script class carries a `ClassInstance` component, whose tab
 
 Some Rust gameplay objects are not components, for example generated Rust Blueprint classes and hand-written script crates. These implement `pulsar_game::lifecycle::NativeActor`. The method `TickLoop::register_native_actor` gives each one an owner entity and an instance that carries it, so it receives the same calls from the same loop. During hot reload, the surviving owner is found by its `ScriptTag` and attached to the new code. The old object is dropped while its code is still loaded.
 
+A level can also place such an actor. `NativeScriptComponent` names a script crate and a type, and the game offers the types it has:
+
+```rust
+game.offer_native_actor::<EnemyBrain>();
+```
+
+When play reaches an object with the component, the engine makes an `EnemyBrain` with `Default` and starts it with that object as its owner. It ends with the component or the object. The crate name may be written with hyphens or underscores, and the type by its name or its full path. If no such type was offered, a warning in the log names the object and the type, and nothing runs. The code is in `pulsar_game::placed_actors`.
+
 ## What it costs
 
 The live instances of each class are remembered between frames and updated from the change journals (in `component_lifecycle::live`). As a result, an instance that does not tick costs nothing.

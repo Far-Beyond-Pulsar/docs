@@ -41,7 +41,7 @@ A class whose reach does not follow its object's scale declares `streams_metres`
 
 Such a reach does not count as size. What is large is seen from afar and comes in from further away; a sound comes in a little before it is heard, or at the load range if that is further.
 
-Every other sound stays. One that plays once would play again each time it returns, and one that a script starts would lose its place. A looping sound starts from the beginning when it returns, also when a script had stopped it: set `enabled` to false to silence one for good. Music, sound effects and voice chat stay too.
+Every other sound stays. One that plays once would play again each time it returns, and one that a script starts would lose its place. A looping sound starts from the beginning when it returns. One that a script stopped stays silent when the player returns or a save is loaded, until it is played again. An Audio Source with a Noise Reach never leaves a streaming level, and neither does the rest of its object. Music, sound effects and voice chat stay too.
 
 Water stays in the world. It has no far stand-in, so a lake would vanish in plain sight, and what floats on it would fall.
 
