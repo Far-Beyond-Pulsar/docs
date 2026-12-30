@@ -14,7 +14,7 @@ Two kinds of thing belong to a grid, and they are decided differently.
 
 The **interior** is what is under the grid's object in the hierarchy: the colliders of decks and walls, and the rigid bodies of doors and lifts. It belongs to the grid because of where it is in the hierarchy, wherever the box ends, and a child added during play belongs from that frame on. A kinematic body aboard goes where its transform relative to its parent says, so a script or an animation moves a door the same way at rest and in flight. A dynamic body aboard moves as physics says, and its transform is written relative to its parent. The colliders on the grid's object itself are the **hull**, and stay in the outer world, so the ship still collides with other ships.
 
-The **contents** are dynamic bodies that are not part of that hierarchy, and characters. They belong to the grid because of where they are. A thing enters when its centre is inside the box and leaves only when it is farther outside than the margin, so that something standing in a doorway does not change frames every step.
+The **contents** are dynamic bodies that are not part of that hierarchy, and characters. They belong to the grid because of where they are. A character belongs to the contents even when it is a child of the ship, so it can walk out. A thing enters when its centre is inside the box and leaves only when it is farther outside than the margin, so that something standing in a doorway does not change frames every step.
 
 ## Two frames, one world
 
@@ -59,7 +59,6 @@ Parenting the contents to the ship would avoid those writes, but would change th
 - Grids do not nest. A thing inside two overlapping boxes belongs to the grid it is already in, or else to one of them.
 - Jointed bodies and ragdolls stay in the outer world.
 - A kinematic body that is not under the ship in the hierarchy stays in the outer world, even inside the box.
-- A character that is a child of the ship in the hierarchy is not supported; a character comes aboard by being inside.
 - The interior ignores the ship's scale for collision.
 - Water, streamed terrain and other plugins' solid ground stop at the boundary, and other plugins do not see interior colliders as solid ground.
 - A character's camera turns with the ship through its stance, but the character's own mesh is not rolled with it.
