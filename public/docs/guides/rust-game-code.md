@@ -265,6 +265,13 @@ ray skip the turret itself and look only at the named layers. A **collision
 layer** is a group that objects belong to, so that a query can choose which
 groups to hit.
 
+In a multiplayer game, a player sees the others where they were a moment ago.
+When an event that a player called on the server decides what that player hit,
+end the filter with `.as_seen(cx.world)`, as in
+`Filter::on(layers).as_seen(cx.world)`. The query then finds the others where
+that player saw them. The Blueprint nodes do this by themselves. See
+[Judging shots by what the player saw](/docs/engine-dev/multiplayer/multiplayer-game#judging-shots-by-what-the-player-saw).
+
 There are also `raycast_all`, `sweep` (a thick ray), `overlaps` and `blast`.
 Layer names come from the project's collision layers (Project Settings >
 Physics > Collision). A push moves only objects with a dynamic

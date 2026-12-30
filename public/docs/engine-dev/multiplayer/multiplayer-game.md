@@ -23,7 +23,7 @@ Unless a section says otherwise, everything on this page is built. The main thin
 Ana and Ben play on a dedicated server. A message needs 50 ms from each of them to the server. Ana sees Ben and presses fire. What happens?
 
 1. **On Ana's machine**, her own character reacts at once. Waiting for the server would make the game feel slow, so her machine **predicts** what her own input will do. It sends the input, not the result.
-2. **After 50 ms the server** has the input. In its next tick it runs the same step for its copy of Ana. This copy is the true one. The server decides whether she may fire and whether she hits, and it lowers Ben's health.
+2. **After 50 ms the server** has the input. In its next tick it runs the same step for its copy of Ana. This copy is the true one. The server decides whether she may fire and whether she hits, and it lowers Ben's health. Ben has run on since Ana saw him, so the server looks for him where he was on her screen ([Judging shots by what the player saw](#judging-shots-by-what-the-player-saw)).
 3. **Ben's health is a replicated field.** The server sends the change to every player who should know of it. Nobody sends it to a player on the other side of the map, for whom it is of no interest.
 4. **After another 50 ms Ana sees it.** If the server's Ana stood somewhere else than she thought, her machine moves her there, softly where it can.
 
@@ -355,6 +355,31 @@ A Blueprint event has "Runs on" (Where It Is Called, Server, Owner or Everyone) 
 - arguments that do not read as the function's arguments, or that are longer than 4096 bytes;
 - more than 60 calls a second.
 
+### Judging shots by what the player saw
+
+A player sees the others where they were a moment ago. Another player who sprints at 7 m/s has run 1.4 m further by the time a shot over a connection with 50 ms of delay each way reaches the server. Without a remedy, a player with a slow connection would have to aim in front of everyone. **Lag compensation** is the remedy: the server looks for the others where the shooter saw them.
+
+It needs no work in a Blueprint or a TypeScript class. Make the shot an event that runs on the server, and give it the start and the end of the shot. The fields of an event are numbers, so each point is three of them. Every raycast, sweep and overlap in that event, and in what it calls directly, then finds the others where that player saw them. The same event finds them where they are when the server itself calls it.
+
+It works in three steps.
+
+1. Every call from a client carries the moment that the client was showing, as a fraction of a server tick.
+2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. An object that has not moved is not kept again.
+3. While the server runs the call, physics queries made with `Filter::as_seen(world)` treat each object that has moved since as standing where it stood then. The `physics::` functions of scripts all do so. Rust code that decides what a player hit must call `as_seen` itself.
+
+No object is moved for this, so nothing else in the tick sees the past. The query is carried to each such object instead. The player's own character stays where the server has it, and so does whatever that character stands on, because a player sees these without delay. In [a world on several servers](#one-world-on-several-servers), the gateway translates the moment into the time of the server that runs the call.
+
+There is a price, which every game with lag compensation pays. A player who has already reached cover can still be hit, because the shooter saw them outside it. The setting limits how long this lasts: when a shot is older than the limit, the server looks as far back as the limit and no further. With 100 ms of delay each way, a shot is about 350 ms old when the server judges it. If its message was lost once and sent again, it is about 700 ms old, and at the default limit it can miss a runner. It is **Lag Compensation (ms)** in the project settings, 400 by default, and 0 turns lag compensation off. A client can lie about the moment it saw, but it cannot reach further back than the setting.
+
+These things are found where they are now, and not where the player saw them:
+
+- the shape of a character and the pose of its animation, so a player who has just crouched is judged by the crouching shape at the earlier place;
+- terrain, and loose bodies that belong to no object;
+- pushes and blasts, which act on bodies in the next physics step;
+- the queries of 2D physics.
+
+The code is in `pulsar_scene_model::past` (what is kept), `net/capture.rs` (keeping it), `scripting/driver/calls.rs` (running a call in the past) and the `queries.rs` of the physics plugin (finding objects there).
+
 ### Control of characters
 
 A player's machine does not wait for the server before walking its character, and the server believes nothing the machine says about where the character is. Both play the character through the same numbered steps of 1/60 of a second, made from the same nine bytes describing what the player is asking for (direction, view, jump, crouch and sprint). These bytes are called **asks**. The rules live in `pulsar_scene_model::piloted`, which is where three parts that do not know about each other meet:
@@ -402,10 +427,12 @@ The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and fo
 | Longest step of a player's own character in a tick while sprinting at 7 m/s | 0.12 m, which matches 7 m/s. |
 | A character that the server moved by 3.6 m | Within 1 cm on every machine within 2 seconds. |
 
+A second test in the same file has one player shoot at the middle of another, who sprints up and down 8 m away, over the same link. With `lag_compensation_ms` at 1000, 10 of 10 shots hit. With 0, none of 4 did, because the runner was at least 0.8 m further when each shot was fired.
+
 ### What is not built, and what is known
 
 - Anything else that moves a player's character, such as a moving platform, another player or a push, is not predicted on that player's machine. It is corrected afterwards, which shows as a soft pull.
-- Other players are shown 100 ms in the past, and the server does not rewind to what a player saw when they fired a shot.
+- Other players are shown 100 ms in the past. The server allows for this when it judges a shot, but not when two characters bump into each other.
 - A character that turns its body on its own (`orient_rotation_to_movement`) turns independently on each machine. It is not corrected, and ends up the same.
 - Where another player is looking is not sent, only how their body is turned.
 - Bodies moved by physics, such as crates, still run in each machine's own physics and are moved back to where the server has them.
@@ -778,7 +805,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 | Page | Setting | Default |
 |---|---|---|
 | Connection | Port and timeout | 7777 and 10 s |
-| Session | Maximum players, how often a kept world is written, and server log limit | 16, 5 s and 50 MB |
+| Session | Maximum players, how often a kept world is written, lag compensation and server log limit | 16, 5 s, 400 ms and 50 MB |
 | Rates | Sends per second and server ticks per second | 30 and 30 |
 | Bandwidth | Budget and burst per player | 64 kB/s and 16 kB |
 | Interest | Radius, exit margin, cell size and most objects per player | 150 m, 20 m, 50 m and no limit |
@@ -789,7 +816,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 - **A session inside the editor viewport** is not built. Multiplayer play runs separate games, as a shipped game does.
 - **The server tick rate** of the editor's multiplayer panel is not passed to the games.
 - **Host migration** is not built. The project owner chose to offer all three outcomes when a host leaves, as a project setting: end the session (the default), wait or move the host to another player.
-- **Lag compensation** is not built: the server does not rewind to what a player saw when they fired.
+- **Lag compensation for shapes and poses** is not built: the server goes back to where others stood, but not to how they crouched or how their animation posed them.
 - **Predicting bodies that a character touches, or a class of bodies,** is not built. It needs physics on the client and server to agree closely, which has not been verified.
 - **Rollback netcode and replays** are out of scope until requested.
 
