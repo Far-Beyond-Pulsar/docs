@@ -49,7 +49,19 @@ The body needs a shape to touch the floor with. Press **+** again and add **Coll
 
 ![Collider added](/docs/assets/physics/05-collider-added.png)
 
-> **Object scale does not change a box, sphere, capsule, cylinder or cone collider.** Set the size of the collider in metres to match what you see. A convex hull or triangle mesh collider does take the scale of its object.
+> **Object scale does not change a box, sphere, capsule, cylinder or cone collider unless you turn on Scale With Object.** While it is off, set the size of the collider in metres to match what you see. A convex hull or triangle mesh collider always takes the scale of its object.
+
+If you scale an object after you gave it a collider, or a script scales it while the game runs, the two no longer match. Turn on **Scale With Object** under **Shape** of the collider to keep them together. The sizes and the centre of the collider are then in the units of the object instead of metres. The built-in cube is 200 m at scale 1, so its collider needs **Half Extents** of 100, 100, 100, and it fits the cube at every scale. If you turn the setting on and leave the half extents at 0.5, the collider of a cube scaled to 0.005 is only 5 mm wide.
+
+A scale that differs between X, Y and Z can stretch a box, but a sphere stays a sphere. The table says what each shape does.
+
+| Shape | On an uneven scale |
+|---|---|
+| Box | Follows each axis. If its own rotation is not a multiple of 90 degrees, the result is only close, because a leaning box would no longer be a box. |
+| Sphere | Takes the largest of the three. |
+| Capsule, cylinder, cone | The length takes the scale along the shape, and the radius takes the larger of the other two. The length of a capsule counts from tip to tip. |
+
+The setting is off in every collider that you add and in levels saved before it existed, so nothing in them changes. An object whose collider has it on always stays loaded in a level that streams.
 
 You cannot judge the size of a collider from the object alone, so the editor draws it. Select an object and its collider appears in the viewport as orange lines. A selected object also shows the capsule of its CharacterControllerComponent, and its joints. A joint shows its two anchors (the points it holds together) and its axis in magenta. A hinge or a slider with limits shows in yellow how far the object can travel.
 
@@ -119,9 +131,19 @@ The table lists the physics components.
 
 A **convex hull** is the smallest solid without hollows around a model, and a moving body can use it. A **triangle mesh** follows every face of the model and is meant for ground and walls that do not move under free physics. Both are made from what the object and the objects under it show. To use a simpler model instead, choose a `.mesh` file in **Mesh**.
 
+You can put colliders on objects that are under another object. Each collider stays where you see its object, and moves when the parent moves. If the parent has a **RigidBodyComponent**, all the colliders under it become one body with it. This is how you build a table from a board and four legs: add the RigidBodyComponent to the table only, and a collider to each part.
+
+You can also put a **RigidBodyComponent** on an object that is under another object, for example to keep all crates in one folder. The body starts where you see its object. When the parent moves during play, the **Body Type** decides what happens:
+
+- A **Dynamic** body does not follow its parent. It falls, rolls and rests where physics takes it.
+- A **Kinematic** or **Static** body moves with its parent. Use Kinematic for a turret on a tank or a sword in a hand. The body does not collide with the bodies it is under.
+
+To let a character pick up a crate, set the crate's Body Type to Kinematic and put the crate under the hand. To drop the crate, take it out from under the hand and set Body Type back to Dynamic.
+
+Characters and force fields can be under another object too, and both start where you see their object. When the parent moves during play, a character stays where it stands, unless it stands on something that moves. A force field moves and turns with its parent. To make a fan that blows the way it points, put the ForceFieldComponent on the fan or on an object under it.
+
 A **collision layer** is the group that a collider belongs to. You set up collision layers in **Project Settings** under Physics.
 
 ## Known limits
 
 - The first time a game uses a large mesh file for a collider, physics pauses while it reads the file.
-- Bodies ignore the scale of the object and the transforms of its parents.

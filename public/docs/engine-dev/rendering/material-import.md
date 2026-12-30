@@ -2,7 +2,7 @@
 title: "Material graphs from imported models"
 description: "How material graphs store textures and coverage, and how materials are built when a model is imported."
 order: 6
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 When you import a model, the engine creates materials for it as **material graphs**: node graphs that are compiled into shader code and describe how a surface looks. This page explains how a material graph stores its textures, how it decides what parts of a surface are covered and which sides are visible, what the importer writes for each file format, and how glass, translucent leaves and other surface effects work.
@@ -98,7 +98,7 @@ A glTF file imported before mesh slots kept sidedness can be repaired by importi
 
 ### Not imported
 
-- Images that are read from a second UV set are read from set 0 instead (`MaterialInput`).
+- Images that are read from a third or later UV set are read from set 0 instead, with a warning, because a mesh stores two sets.
 - Normal scale and occlusion strength are not imported.
 
 ## Glow that does not light the scene
