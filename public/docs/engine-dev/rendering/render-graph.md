@@ -284,7 +284,9 @@ The tables below are a map of the frame and not the registry. The render graph e
 | Helio | `media_composite` | Media: Composite | `Media` 100. Every medium over the scene, in depth order (`helio_frame_api::media`). |
 | water | `water_transmission` | Water: Caustics | `LightingInputs` 20 (nothing when lighting runs first) |
 | water | `water_sim` | Water: Simulate + Draw | `Overlay` drawer 30 |
+| water | `wet_shore` | Water: Wet Shore | `GBuffer` drawer 110. Wets the ground that waves run up, after every other drawer. |
 | water | `water_reactivity` | Water: TSR Reactivity | `Transparent` drawer 50 (nothing without a reactive mask) |
+| water | `water_spray` | Water: Spray | `Transparent` drawer 55. After the media, so that droplets are seen through them. |
 | foliage | `foliage_place` | Foliage: Place Blades | Before `GBuffer`, 0 |
 | foliage | `foliage_boxes` | Foliage: Expand Boxes | Before `GBuffer`, 5. Takes what placement made. |
 | foliage | `foliage_gbuffer` | Foliage: Draw to GBuffer | `GBuffer` drawer 20. Takes what placement made. |
