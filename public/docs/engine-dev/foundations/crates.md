@@ -188,7 +188,7 @@ A **tread** is one thing that presses the ground: a foot, a wheel or a body, wit
 | `live_edit_link` | The messages between `tools/live_edit` and the editor it started |
 | `pulsar_platforms` | The contract for build target platforms |
 
-`pulsar_game` contains the tick loop, scripting, native script actors on the component lifecycle (`lifecycle::NativeActor`, `register_native_actor`), possession (plugins join through `game_hooks::GameSessionRegistration`), cameras and view targets, the network session (`net`), a dedicated server (`server`) and a single world spread over several servers (`zones`; see "One world on several servers" on the [multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game)).
+`pulsar_game` contains the tick loop, scripting, native script actors on the component lifecycle (`lifecycle::NativeActor`, `register_native_actor`; `placed_actors` starts the ones a level places), possession (plugins join through `game_hooks::GameSessionRegistration`), cameras and view targets, the network session (`net`), a dedicated server (`server`) and a single world spread over several servers (`zones`; see "One world on several servers" on the [multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game)).
 
 `pulsar_world_store` defines the trait `Store` (keys and values, batches written as a whole, a single writer), with a SQLite implementation and, under the feature `postgres`, a Postgres one. It knows nothing about the engine; the meaning of the values belongs to `pulsar_game::save` (see "A server that keeps its world" on the [save games page](/docs/engine-dev/gameplay/save-games)).
 
@@ -234,8 +234,9 @@ The routing goes through the `LanguageServerSpec` of the `Language` that owns th
 | `pulsar_auth` | Authentication |
 | `friends_engine` | The backend for multiplayer friends |
 | `pulsar-multiplayer-core` | The multiplayer protocol and state |
-| `pulsar-relay` | The client for the relay server |
+| `pulsar-relay` | The relay server for editing sessions |
 | `pulsar_studio_client` | The connection to the studio relay for sessions of several users |
+| `pulsar_sessions` | [Session services](/docs/engine-dev/multiplayer/multiplayer-game#session-services): the contract through which a plugin brings a game's players together |
 | `pulsar_net` | Networking that the editor's sessions and games share: encryption, TCP, and the UDP transport of a game |
 | `pulsar_state_sync` | Replication of what changes in every tick: compact values, differences, interpolation and prediction |
 | `pulsar_vr` | The rules of virtual reality: poses, hands, panels, the hand dock, pointers, a game's gamepad and seat |
@@ -496,6 +497,7 @@ The fluids simulation (`fluids_sim`) uses no engine types and works on whatever 
 | [`mocap`](https://github.com/Far-Beyond-Pulsar/Plugin_Mocap) | `pulsar.mocap` | [Motion capture](/docs/engine-dev/gameplay/mocap): camera and sensor sources, body tracking, multi-camera calibration, the fused scene and the `.mocap` take editor |
 | [`sprites`](https://github.com/Far-Beyond-Pulsar/Plugin_Sprites) | `pulsar.sprites` | 2D sprites drawn over the scene |
 | [`light2d`](https://github.com/Far-Beyond-Pulsar/Plugin_Light2D) | `pulsar.light2d` | 2D light and occluder components, their rows, and the radiance cascades pass (`feature/radiance-cascades-2d`, which moved there from the sprites plugin) |
+| `join_codes` (in this repository, not yet a submodule) | `pulsar.join_codes` | A session service that lets players [join a game by a code](/docs/engine-dev/multiplayer/multiplayer-game#joining-by-a-code), and the relay server for it |
 | `sprite_editor` (in this repository, not yet a submodule) | `pulsar.sprite_editor` | The `.sprite` file type, the pixel and sprite editor and `SpriteAnimatorComponent` (see [sprite editor](/docs/engine-dev/gameplay/sprite-editor)) |
 
 The physics plugin also contains the components of the first component model (`legacy`), the interface others use (`api`, `physics_api`: the simulated scene, collider shapes, and driving of bodies and character controllers) and the `.physasset` schema. In the sprites plugin, `api` (`sprites_api`) defines the picture a sprite shows, for plugins that play one. In the character plugin, `api` (`character_api`) is how other code makes a character walk, and the component includes its movement system.
@@ -576,6 +578,8 @@ A change that spans a dependency and Pulsar-Native is merged in this order:
 3. Merge the Pulsar-Native pull request.
 
 Pinning a dependency's feature branch is acceptable while a pull request is in review, but not on `main`. Pins that are still waiting for an upstream pull request are listed, with that pull request, in `.github/submodule-pin-exceptions.txt`. The check marks a line as stale once its pin has landed upstream, and the line should then be deleted.
+
+On the release branches `staging` and `prod`, a pin may also be on a branch `release/<version>` of the submodule, which holds a fix for that version only (see "Release branches" in [Continuous integration](/docs/engine-dev/building/ci)).
 
 ## Mesh bounds
 

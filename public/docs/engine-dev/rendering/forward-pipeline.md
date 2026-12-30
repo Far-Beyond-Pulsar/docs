@@ -2,7 +2,7 @@
 title: "Forward pipeline and pipeline switching"
 description: "What the Forward pipeline does and lacks compared with Deferred, how switching pipelines behaves and how to check it."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A level chooses a render pipeline in World Settings (see [Render pipelines and render graphs](/docs/engine-dev/rendering/render-graph)). The **Deferred** pipeline is the complete one. This page describes what is different about the others, especially **Forward**, and the known weaknesses of switching between them.
@@ -35,7 +35,7 @@ Some example pipelines of `render_bps` (LeanForward, NoPostProcess, DebugOverlay
 
 ## What Forward lacks
 
-Only static and skeletal object meshes are drawn. **Foliage, virtual geometry, mesh instance sets, impostors, decals, voxel terrain and portals are not drawn**, and nothing tells the user. All of these draw in or before the G-buffer phase. Some of them may still cast shadows while being invisible (inferred).
+Only static and skeletal object meshes are drawn. **Foliage, virtual geometry, mesh instance sets, impostors, decals, voxel terrain and portals are not drawn**. World Settings says so under the pipeline's name: it lists the steps of the G-buffer phase that the chosen pipeline goes without (`pipelines::left_out_of`). It reads the graph, not the level, so it lists them whether or not the level uses them. All of these draw in or before the G-buffer phase. Some of them may still cast shadows while being invisible (inferred).
 
 In addition:
 

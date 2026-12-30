@@ -2,7 +2,7 @@
 title: "Writing game code in Rust"
 description: "Write your game's classes in Rust, place them in a level and change them"
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Blueprints are practical for small behaviour. When a graph grows to fill the screen, or when you prefer to write code, you can make the same classes in Rust. This guide shows how. Put `.rs` files in
@@ -143,9 +143,14 @@ which is your way to reach it:
 | `cx.entity` | the object this class instance is on |
 | `cx.edit::<T, _>(..)` | change this object's component `T`; `None` if it has none |
 | `cx.component::<T>()` | the entity holding this object's `T` |
+| `cx.set_view_target(..)` | choose the camera the player looks through |
 | `cx.world` | the whole world, for everything else |
 
 An **entity** is the identifier of one thing in the world.
+
+`cx.set_view_target(Some(camera), ViewBlend::over(1.5))` moves the player's view to the
+camera on the object `camera` in 1.5 seconds, and `ViewBlend::CUT` switches at once. See
+[Switching cameras](./game-dev/switching-cameras) for what happens in between.
 
 Read and write your own fields through `self`. While a method runs, the class's
 data is taken out of the world, so looking it up through `cx.world` finds a
@@ -260,6 +265,13 @@ ray skip the turret itself and look only at the named layers. A **collision
 layer** is a group that objects belong to, so that a query can choose which
 groups to hit.
 
+In a multiplayer game, a player sees the others where they were a moment ago.
+When an event that a player called on the server decides what that player hit,
+end the filter with `.as_seen(cx.world)`, as in
+`Filter::on(layers).as_seen(cx.world)`. The query then finds the others where
+that player saw them. The Blueprint nodes do this by themselves. See
+[Judging shots by what the player saw](/docs/engine-dev/multiplayer/multiplayer-game#judging-shots-by-what-the-player-saw).
+
 There are also `raycast_all`, `sweep` (a thick ray), `overlaps` and `blast`.
 Layer names come from the project's collision layers (Project Settings >
 Physics > Collision). A push moves only objects with a dynamic
@@ -354,9 +366,6 @@ The table below lists common symptoms and their likely causes.
 
 ## Current limits
 
-- A class with `requires(StaticMeshComponent)` can make **Build & Run** fail while it
-  packs the content. If that happens, take `requires` out and add the mesh to the object
-  in the level instead.
 - **Play in Editor** cannot run a project's own Rust code inside the editor.
   Pressing Play builds the game and runs it in a window of its own, starting on
   the level you have open, with your unsaved changes. Press **Stop** to close

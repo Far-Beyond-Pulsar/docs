@@ -1,6 +1,6 @@
 ---
 title: "Game UI and HUD Widgets"
-description: "Design a widget, give it a parameter and show it on screen"
+description: "Design a widget, show it on screen and make menus with buttons, sliders, lists and text inputs"
 category: "game-dev"
 position: 22
 icon: "LayoutDashboard"
@@ -88,34 +88,141 @@ The widget does not look at your game by itself. Your Blueprint tells it when a 
 
 The texts of a widget can be shown in several languages without changing the widget. See [Translate your game](./translate-your-game).
 
+## Sliders, check boxes, text inputs and lists
+
+An options menu needs parts that hold a value, such as the volume or the name of the player. Five parts in the Palette do this. This page calls them **controls**.
+
+| Control | What the player does | Its value |
+|---|---|---|
+| **Slider** | Drags the handle, or clicks where it should go | A number between **Minimum** and **Maximum** |
+| **Check Box** | Clicks it | Ticked or not |
+| **Text Input** | Clicks it and types | Text |
+| **Combo Box** | Clicks it and picks an option from the list that opens | The number of the option, from 0 |
+| **Scroll Box** | Turns the mouse wheel over it, or drags its scrollbar | How far it is scrolled |
+
+A slider moves smoothly by default. To make it stop at round values, set its **Step** in **Details**. With a step of `5`, a slider from 0 to 100 stops at 0, 5, 10 and so on. To limit how much a player can type, set **Longest text** on the text input. The value `0` means no limit.
+
+A text input supports the usual editing: selecting with the mouse or with Shift, moving by words, and copying, cutting and pasting. A text input with **Password** ticked shows dots, and its text cannot be copied.
+
+Write the options of a combo box in **Options**, one on each line. **Selected** is the option it starts with, and `-1` means none. The list opens under the combo box, or above it when there is no room below, and it shows up to eight options at once. The player can scroll to the others. **Highlight color** is drawn behind the option that the pointer or the keys are on.
+
+A scroll box shows part of a long column or row, such as a list of levels. Add its content as children. It does not scroll further than its content goes.
+
+### React to a change
+
+Each control has its own events in the palette of a Blueprint, under the WidgetComponent. The name of the control comes first, for example **Volume Changed**.
+
+| Event | When it runs | What it carries |
+|---|---|---|
+| **Changed** | Each time the player changes the value: all along a drag, at each character, and as a box scrolls | The new value |
+| **Committed** | Once, when the player is done: lets go of the slider, presses Enter in the text input, or leaves it after a change | The value |
+
+Use **Changed** for something the player should hear or see at once, such as the volume. Use **Committed** for work that should not run many times, such as saving a file. A check box, a combo box and a scroll box have only **Changed**.
+
+If you set an **Action** on a control, the WidgetComponent also raises **On Action** when a slider or text input is committed and when a check box or combo box changes, as it does for a clicked button.
+
+### Read and set the value
+
+The same palette group has a **Set** and a **Get** node for each control. Use **Set** when the menu opens, to show the options that the player has now. It raises no event, so your Blueprint does not react to its own change.
+
+You can also link the value of a control to a [parameter](#3-add-a-parameter): **Value** of a slider, **Checked** of a check box, **Text** of a text input, **Selected** of a combo box or **Scroll offset** of a scroll box. The control then sets the parameter, and everything else that the parameter drives follows. For example, a number parameter linked to both a slider and a progress bar makes the bar follow the slider.
+
+### From Rust
+
+A Rust class reads what the player did each frame with `WidgetComponent::events`. It returns the events of the last frame in order, each with the name of the button or control as it is in the **Hierarchy**. The class below shows the volume it knows when the game starts, and then handles a slider, a button and the back key. See [Writing game code in Rust](../rust-game-code) for how a class is made.
+
+```rust
+use crate::plugins::WidgetComponent;
+use pulsar::prelude::*;
+
+#[pulsar::class(requires(WidgetComponent))]
+pub struct OptionsMenu {
+    #[property]
+    pub volume: f64,
+    closed: bool,
+}
+
+impl Class for OptionsMenu {
+    fn begin_play(&mut self, cx: &mut Cx) {
+        let Some(menu) = cx.component::<WidgetComponent>() else {
+            return;
+        };
+        let _ = WidgetComponent::set_slider_value(cx.world, menu, "Volume".into(), self.volume);
+    }
+
+    fn tick(&mut self, cx: &mut Cx, _delta_seconds: f32) {
+        let Some(menu) = cx.component::<WidgetComponent>() else {
+            return;
+        };
+        for event in WidgetComponent::events(cx.world, menu) {
+            if let Some(volume) = event.changed("Volume").and_then(|value| value.as_f64()) {
+                self.volume = volume;
+            }
+            if event.clicked("Close") || event.is_back() {
+                self.closed = true;
+            }
+        }
+    }
+}
+```
+
+An event is there for one frame only, so ask for the events in every `tick`. `changed` and `committed` return the new value when the named control raised that event. Read it with `as_f64` for a slider or scroll box, `as_bool` for a check box, `as_str` for a text input and `as_i64` for a combo box.
+
+You can also read and set a value at any time. The table lists the functions, which take the name of the control.
+
+| Control | Set | Get |
+|---|---|---|
+| Slider | `set_slider_value` | `get_slider_value` |
+| Check box | `set_checked` | `is_checked` |
+| Text input | `set_input_text` | `get_input_text` |
+| Combo box | `set_selected_option` | `get_selected_option` |
+| Scroll box | `set_scroll_offset` | `get_scroll_offset` |
+
+A value that you set before the widget has loaded is kept until it has.
+
 ## Menus with a keyboard or gamepad
 
-A player without a mouse needs to see which button is chosen and to move between buttons. The **focus** is that choice. At most one button has it at a time, and a ring is drawn around that button.
+A player without a mouse needs to see which button or control is chosen and to move between them. The **focus** is that choice. At most one button or control has it at a time, and a ring is drawn around it.
 
 To make a menu work with a keyboard or gamepad:
 
-1. In the widget editor, select the button that the menu starts on. In **Details**, tick **Navigation > Focused first**.
+1. In the widget editor, select the button or control that the menu starts on. In **Details**, tick **Navigation > Focused first**.
 2. In your Blueprint, call **Set Input Mode** with `UI` when the menu opens, and with `Game` when it closes. In `UI` mode the game does not read the controls, so moving through the menu does not also move your character.
 3. Handle each button's **Clicked** event. A mouse click and a press of the focused button raise the same event.
 
 | Keyboard | Gamepad | What it does |
 |---|---|---|
-| Arrow keys | D-pad or left stick | Moves to the nearest button in that direction |
-| Tab and Shift+Tab | | Moves to the next or previous button |
-| Enter or Space | Bottom face button | Presses the focused button |
+| Arrow keys | D-pad or left stick | Moves to the nearest button or control in that direction |
+| Left and right arrow keys, on a slider | D-pad or left stick, left and right | Moves the slider by its **Step**, or by a twentieth of its range without one |
+| Tab and Shift+Tab | | Moves to the next or previous button or control |
+| Enter or Space | Bottom face button | Presses the focused button, ticks the focused check box or opens the list of the focused combo box |
+| Page Up and Page Down | Right stick | Scrolls a scroll box |
 | Escape | Right face button | Raises **On Back** on the widget |
+
+While the list of a combo box is open, up and down move through its options, Enter or the bottom face button picks one, and Escape or the right face button closes the list without a change. **On Back** is not raised then.
+
+A scroll box scrolls by itself to show the button or control that gets the focus. From outside the box, the directions lead only to what it shows at that moment. From inside it, they go through all of its content first. Page Up, Page Down and the right stick work in `UI` mode. They scroll the box that holds the focus, or the first scroll box of the topmost widget when the focus is not in one.
+
+A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it.
 
 **On Back** is where you close a menu or return to the one before it.
 
-The editor picks the nearest button for each direction. To choose yourself, set **Up**, **Down**, **Left** or **Right** under **Details > Navigation** to the name of a button. The value `stop` keeps the focus where it is, and `wrap` goes round to the far side. To change how the focus looks, set **Style > Focused** and the **Focus ring** colour and width. Choose **Focused** in the designer toolbar to preview them.
+The engine picks the nearest button or control for each direction. To choose yourself, set **Up**, **Down**, **Left** or **Right** under **Details > Navigation** to the name of a button or control. The value `stop` keeps the focus where it is, and `wrap` goes round to the far side. To change how the focus looks, set **Style > Focused** and the **Focus ring** colour and width. Choose **Focused** in the designer toolbar to preview them.
 
-A script can also move the focus. **Set Focus** takes a button name, and an empty name means the first button. **Clear Focus** removes the focus, and **Get Focus** returns the name of the focused button. Outside `UI` mode nothing takes the focus unless a script sets it.
+A script can also move the focus. **Set Focus** takes the name of a button or control, and an empty name means the first one. **Clear Focus** removes the focus, and **Get Focus** returns the name of what has it. Outside `UI` mode nothing takes the focus unless a script sets it or the player clicks a text input.
 
 Gamepads are read by the input plugin. A project without that plugin has keyboard navigation only.
 
 ## Known limits
 
-- Only buttons can have the focus. A check box or slider cannot be changed with a keyboard or gamepad.
-
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
-- Sliders, world-space widgets and screen anchoring of the component are not covered here.
+- A scroll box cannot be scrolled by dragging its content, only by its scrollbar.
+- The mouse wheel also reaches the game when the input mode is `Game`.
+- During Play in the editor's Game tab, the editor keeps Tab and Escape: Tab moves on to the next part of the editor, and Escape releases the game. Your game does not hear them there.
+- The open list of a combo box is drawn above its own widget, but under a widget that is on top of it.
+- The value of a control that is not linked to a parameter is not saved with the level, and it is lost when the object is removed.
+- There is no on-screen keyboard, so a player with only a gamepad cannot type.
+- Text that needs an input method editor (IME), such as Chinese or Japanese, cannot be typed into a text input.
+- Copy and paste work on Windows, macOS and Linux only.
+- The **Set** node of a slider does not limit the value to **Minimum** and **Maximum**. The handle stops at the end, but **Get** returns the number that you set.
+- World-space widgets and screen anchoring of the component are not covered here.

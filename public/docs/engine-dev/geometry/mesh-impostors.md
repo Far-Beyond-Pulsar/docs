@@ -2,7 +2,7 @@
 title: "Mesh impostors: activation, atlases and baking"
 description: "How a mesh gets a baked stand-in, where the atlas is stored, how it is baked, and how much memory it uses."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A mesh impostor is a small set of pictures of a mesh, taken from many directions, that the renderer draws in place of the mesh once it is small on screen. Drawing a stand-in costs a few operations per pixel, while drawing a tree with two million triangles costs those triangles every time. The feature belongs to the meshes plugin (`pulsar.meshes`, in `plugins/vendor/meshes`). This page covers how it is switched on and how atlases are made and kept. [Drawing impostors](/docs/engine-dev/geometry/impostor-rendering) covers the runtime, and [Impostor shadows](/docs/engine-dev/geometry/impostor-shadows) covers shadows.
@@ -125,7 +125,7 @@ All impostor settings are in the `impostors` group (title "Mesh Impostors"). Siz
 - An instance that assigns materials on a mesh whose asset setting is off gets no warning when its atlas is missing.
 - Renaming a mesh in the editor leaves its old atlas file behind; the mesh is rebaked.
 - A bake runs on the renderer whose host started it. If that renderer stops drawing without being dropped, other renderers that want the atlas wait for it.
-- The mesh importer reads only UV set 0 and ignores `KHR_texture_transform`, so assets that use either import, and therefore bake, with wrong textures.
+- The bake gives a material the first UV set in place of the second (`bake_surface.wgsl`), so an image that a material reads from the second set, which the importer now carries, is drawn right on the mesh and wrong in its atlas.
 - Untested: refusal when the texture budget never provides a needed level or tile, a whole bake of a tiled texture, two renderers sharing one bake, and a host dropped in the middle of a bake.
 - The bake has its own SAH hierarchy while mesh picking has a second, median-split one. They should become one.
 
