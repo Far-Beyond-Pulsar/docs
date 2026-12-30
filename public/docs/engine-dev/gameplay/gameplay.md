@@ -409,7 +409,27 @@ A collider under objects that never move stays fixed scenery.
 
 The game thread keeps a list of the colliders under each object (`hierarchy.rs`). An object that moves is one message to the simulation, however many colliders are under it. The colliders are read again only when an object gets another parent or another scale. The simulation thread still updates every collider under a parent that moves, so its work grows with their number.
 
-Rigid bodies, character controllers and force fields do not follow parents. They use the `Transform` of their own object as if it were in the world, except under a physics grid.
+Character controllers and force fields do not follow parents. They use the `Transform` of their own object as if it were in the world.
+
+### Rigid bodies under other objects
+
+A rigid body starts where its object is in the world, under any number of parents. Its colliders take the scale of the parents as described above. When something above the body moves, the body type decides what happens.
+
+| Body type | When something above it moves |
+|---|---|
+| Dynamic | Stays where physics has it, awake or asleep |
+| Kinematic | Goes along, and takes along what stands on it |
+| Static | Goes along in the same way as a kinematic body |
+
+A dynamic body belongs to the simulation, so its parent cannot drag it. Its `Transform` is still relative to the parent. The plugin therefore writes the `Transform` again whenever the body or something above it moves (`apart.rs` in the physics plugin). A script that writes the `Transform` of the body puts the body at that place, relative to the parent.
+
+A kinematic or static body follows its parent whether a script or the simulation moves that parent. For example, a kinematic turret stays on a tank that is a dynamic body. The two do not collide with each other (`borne.rs`), because the turret would push the tank away and then follow it. The same holds for a body under a character. A dynamic body does collide with the bodies above it.
+
+Giving a body another parent puts the body where its `Transform` says under that parent. To keep its place in the world, use `reparent_keeping_world`.
+
+A physics grid has rules of its own for the bodies under its object. See [physics grids](/docs/engine-dev/scene-data/physics-grids).
+
+Bodies under parents at rest cost nothing extra. Under a parent that moves, each kinematic or static body is one message to the simulation in every frame, and each dynamic body is one write to its `Transform`. In an unoptimised build, 5,000 bodies under one moving parent took 28 to 35 ms of the game thread in each frame, and about 2.5 ms while the parent was at rest. For scenery that moves in large numbers, use colliders without rigid bodies.
 
 ## Input latency
 
