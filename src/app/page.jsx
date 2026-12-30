@@ -6,6 +6,7 @@ import DocsSearchForm from "@/components/DocsSearchForm";
 import { docRoute } from "@/utils/doc-routes";
 import { getNavigationTree } from "@/utils/docs";
 import { DevModeSwitch } from "@/components/DevMode";
+import VersionMenu from "@/components/VersionMenu";
 import { DEV_SECTION } from "@/utils/audience";
 
 export const metadata = {
@@ -220,6 +221,7 @@ export default async function DocsHome() {
             <p>Source builds, engine internals and contributing, for people changing the engine.</p>
             <DocsSearchForm />
             <DevModeSwitch className="dev-switch-inline" />
+            <div className="mt-5 max-w-xs"><VersionMenu /></div>
           </div>
           <nav className="docs-home-nav" aria-label="Developer resources">
             <Link href={docRoute(`/${DEV_SECTION}`)}>Start here <ArrowRight size={18} /></Link>
@@ -247,6 +249,7 @@ export default async function DocsHome() {
           <p>Explore the engine, learn its systems and find the reference you need while building your game.</p>
           <DocsSearchForm />
           <DevModeSwitch className="dev-switch-inline" />
+          <div className="mt-5 max-w-xs"><VersionMenu /></div>
         </div>
         <nav className="docs-home-nav" aria-label="Documentation sections">
           <Link href={docRoute(startPages[0]?.href ?? "/getting-started")}>Quick start <ArrowRight size={18} /></Link>

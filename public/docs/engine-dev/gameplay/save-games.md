@@ -2,7 +2,7 @@
 title: "Saved games"
 description: "This page explains how games are saved and loaded, what a server keeps, and how the saving system works."
 order: 5
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page explains the engine's saved game system: how a script saves and loads a game, how levels the player has left are remembered, how multiplayer players and dedicated servers keep their state, how a save is stored, and what is not saved. Read it if your game needs saving, or if you are changing the code that does it.
@@ -152,6 +152,8 @@ A save is stored as `<slot>.save`, with the previous save as `<slot>.save.old`. 
 |---|---|
 | Packaged | `saves/` in the player's data folder for the project's name |
 | Play in the editor, `cargo run` | `<project>/.pulsar/saves/` (declared in `engine_fs::disk_budget`) |
+
+The project's name is `name` in `Pulsar/project.json`, or else `name` under `[project]` in `Pulsar.toml`, or else the name of the project's folder. Choose it before you ship: a game that is packaged under another name looks in another folder and does not find the player's saves.
 
 The engine never deletes a player's saves. The declared limit of `.pulsar/saves` only warns. The file `player.key` next to the saves is what identifies the player to servers (see the multiplayer game page, "Who a player is").
 
