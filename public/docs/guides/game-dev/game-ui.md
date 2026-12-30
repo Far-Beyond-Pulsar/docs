@@ -274,6 +274,25 @@ With the same speed all the way, a movement looks mechanical. Select a key and c
 - **Draw back, then go** and **Overshoot, then settle** go a little past the key and return.
 - **Hold** keeps the value until the next key. Text, images, choices and check marks always do this.
 
+### Bring in letters and rows one after another
+
+A title is livelier when its letters fly in one by one, and a list is easier to read when its rows arrive in turn. Keys for every letter would be a lot of work, and they would be wrong again after a translation. One track can move all of them instead, each a little later than the one before.
+
+1. Give the text two keys for what should happen to one letter. For letters that rise into place, key **Translation** under **Render transform** with a value below the text at the start, and with `0, 0` a moment later.
+2. Click the name of the track in the Timeline. The bar now has a button that says **As a whole**.
+3. Click it and choose **Letters**, **Words** or **Lines**.
+4. Set **Delay**, the seconds between one letter and the next.
+
+The same button chooses which part goes first: the first, the last, the middle, both ends, or a mixed order that is the same each time. **Share the delay among all** makes **Delay** the time between the first part and the last. The effect then takes as long for a long word as for a short one, which suits text that is translated.
+
+You can do this with the translation, scale, angle, opacity and colour of a text. For a widget that holds others, such as a vertical box, choose **Children**: each widget inside it then goes through the keys in turn.
+
+The animation must be long enough for the last part to finish. If it is not, **Issues** says so, and its button makes the animation longer.
+
+### Count a number up
+
+A score that counts up says more than one that jumps. Tick **Content > Number** on a text and animate the number. It replaces the text, or stands where the text says `{number}`, as in `Score: {number}`. **Decimals** and **Number format** set how it is written, for example `1,234`.
+
 ### Choose how it runs
 
 The right end of the Timeline's bar sets how the animation runs:
@@ -318,6 +337,7 @@ From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`.
 - **Get** returns the value that was set, not the one an animation shows.
 - A path is a line. It cannot be filled, and it has no dashes.
 - A key on the shape of a path changes it at once, without a movement in between. The trim, colours and width of a path move as other values do.
+- The Designer does not turn single letters, and it stretches them evenly. The game draws both as they are.
 - A widget follows only a path of the same `.widget` file.
-- Moving, turning, scaling and fading a widget costs little. Animating its size or its text lays the widget out again on every frame.
+- Moving, turning, scaling and fading a widget costs little. Animating its size, its text or its number lays the widget out again on every frame.
 - World-space widgets and screen anchoring of the component are not covered here.
