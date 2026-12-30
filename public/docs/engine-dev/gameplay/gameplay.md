@@ -366,6 +366,8 @@ A blend follows these rules:
 
 The renderer drops what it keeps from frame to frame when the view changes to another camera. It does not do so during a blend, because the picture moves continuously: `engine_backend::scene::Shots` counts the cuts, and the renderer is given that count instead of the camera. A sequence that blends to or from the player's view with `ViewOverride` follows the same rule.
 
+A camera that jumps without changing is not seen as another camera: its object is teleported, or gameplay pushes a camera of its own to another place. The code that moves it says so with `cx.cut_camera()` in a Rust class, or `game::camera_cut` (**Camera Cut**) in a Blueprint or script. Both count on the world (`pulsar_scene_model::camera_cuts`). Choosing the frame's camera copies the count into `RenderCamera::cuts`, so it reaches the renderer with the position it belongs to, and `Shots` starts a new shot when it changes. The call is made on the machine whose view jumped, so a server's call does not cut a client's view. The engine does not guess a cut from the distance moved.
+
 There are no Blueprint helper nodes such as Get Control Rotation, Get Actor Forward or Right Vector, or make rotation from yaw only. The properties can be read and set from a graph, but there are no dedicated nodes.
 
 ## Collision with a level's geometry
