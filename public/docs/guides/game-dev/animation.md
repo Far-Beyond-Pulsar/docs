@@ -124,6 +124,8 @@ Set both **Playing** and **Playback Rate**, or nothing moves. **Playing** pauses
 
 **Root Motion Mode** decides whether the movement stored in a clip moves the object itself. Leave it on **IgnoreRootMotion**. The character then animates on the spot, and your game code decides where it goes.
 
+For attacks and dodges you can let a Montage move the character: choose **RootMotionFromMontagesOnly**. When the object has a **CharacterControllerComponent**, the controller walks that movement, so a wall stops the character and it falls past a ledge. An object without a controller goes through walls.
+
 ## 6. Play
 
 Press Play. The character is in the **Game** tab, using the graph.
