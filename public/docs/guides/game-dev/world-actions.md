@@ -27,8 +27,14 @@ The questions are about the water at rest and do not include its waves. A water 
 
 ## Decal
 
+To place a decal in the editor, choose the **Decals** tool in the mode picker and click a surface. The decal is put
+there, projecting into it, with the settings of the decal you had selected. Drag the handles on the faces of its box
+to size it. A selected decal shows the box it projects through and an arrow along the way it projects.
+
 | Node | What it does |
 |---|---|
+| Spawn At | Puts a copy of this decal on a new object at a point, lying on the surface there. With a lifetime above 0 the copy stays that long, then fades and is removed. Give it the point and normal of a raycast hit |
+| Remove After | Lets this decal stay for some seconds, then fades it out and removes it |
 | Place On | Moves the decal to a point and lays it on the surface there. Give it the point and normal of a raycast hit |
 | Fade To | Brings the opacity to a value over some seconds |
 | Fade By | Lowers the opacity by an amount and returns what is left |
