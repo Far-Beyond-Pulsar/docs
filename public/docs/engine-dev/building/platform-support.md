@@ -64,7 +64,7 @@ The icon and version resource is written into the packaged program before signin
 
 ## Linux
 
-Nothing has been run on Linux. A code review fixed three problems: a build for the host machine and `pulsar package` were not given the Linux link flags, the flags replaced a user's own `CARGO_TARGET_<TRIPLE>_RUSTFLAGS`, and users sharing `/tmp` shared one asset cache. Two limits remain. A folder packaged on Windows has no executable bits, so it needs `chmod +x` after copying. The asset cache is in `/tmp`, which is held in memory on many distributions.
+Nothing has been run on Linux. A code review fixed three problems: a build for the host machine and `pulsar package` were not given the Linux link flags, the flags replaced a user's own `CARGO_TARGET_<TRIPLE>_RUSTFLAGS`, and users sharing `/tmp` shared one asset cache. One limit remains. Windows cannot mark a file as a program, so a game packaged for Linux on Windows needs `chmod +x <game>` after it is copied, and the build says so. A packaged game unpacks its assets into `~/.cache/pulsar-asset-cache` (or under `XDG_CACHE_HOME`), which keeps the last four builds or games that ran; `PULSAR_ASSET_CACHE` names another folder.
 
 ## macOS and iOS
 
