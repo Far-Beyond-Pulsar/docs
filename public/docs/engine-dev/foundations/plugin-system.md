@@ -432,7 +432,7 @@ This is handled by `pulsar_project::local_plugins::editor` and `ui_core::app::pr
 
 **Opening a project never builds anything.** After the editor's plugins are installed (and after Allow or Refresh in the Extensions window), an editor task loads each enabled plugin whose library was already built from the same key: the files in its folder, the engine version, the toolchain and the profile (`library_key`; the key is stored in a file beside the library). Any other plugin shows "needs building" in the Extensions window and the Problems panel.
 
-**Building** happens only through "Build for the editor" in the Extensions window, because it temporarily edits the checkout's `Cargo.toml` and `Cargo.lock`. An unchanged plugin is not built again. Building is refused while either file has uncommitted changes or while a Cargo build holds a lock on the target directory (a different target directory is not seen).
+**Building** happens only through "Build for the editor" in the Extensions window, because it temporarily edits the checkout's `Cargo.toml` and `Cargo.lock`. The window names the plugins that the button would build. A plugin that cannot be built is listed apart, with the reason and the step that helps. An unchanged plugin is not built again. Building is refused while either file has uncommitted changes or while a Cargo build holds a lock on the target directory (a different target directory is not seen).
 
 **If a build is killed**, the files are safe: the builder keeps copies of both in a journal in the application data folder (`engine_fs::edit_journal`), and the next editor start or build restores them. A manifest that someone else has changed since is left alone and reported.
 
