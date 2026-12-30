@@ -599,7 +599,7 @@ In the page, a game calls `TickLoop::connect("host:port#hash")` as it would anyw
 
 Chromium and Firefox have been tested. Safari has supported WebTransport since version 26.4 and was not tested. The session is opened using the protocol drafts that all three know. Newer drafts need QUIC's `RESET_STREAM_AT`, which `quinn-proto` does not have.
 
-The test `just page-player --check --loss 0.05` (`tools/page_player`) builds the game for the browser, opens it in a browser without a window, has a desktop player join the same server over links that drop datagrams, and compares what each sees with what the server has. Without `--check` it serves the page so that you can look at it. The continuous integration system does not run it, because it needs LLVM, `wasm-bindgen` and a browser. The tests in `game/browser/tests.rs` run everywhere, using a page written in Rust.
+The test `just page-player --check --loss 0.05` (`tools/page_player`) builds the game for the browser, opens it in a browser without a window, has a desktop player join the same server over links that drop datagrams, and compares what each sees with what the server has. Without `--check` it serves the page so that you can look at it. The continuous integration system does not run it, because it needs `wasm-bindgen` and a browser. It only checks that the page's module compiles (`scripts/check-web.sh`). The tests in `game/browser/tests.rs` run everywhere, using a page written in Rust.
 
 | Browser | Loss each way | Both players joined after | 200 objects moved and 20 ended | Largest difference |
 |---|---|---|---|---|

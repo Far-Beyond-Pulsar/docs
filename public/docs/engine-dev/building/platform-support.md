@@ -100,11 +100,13 @@ The web plugin's requirement checks report each missing tool.
 | `llvm-ar` (`AR_wasm32_unknown_unknown`, found the same way) | Archives the compiled C | `llvm-ar --version` |
 | `wasm-bindgen`, the exact version in the project's `Cargo.lock` | Generates the page's JavaScript | `wasm-bindgen --version` |
 
-Check the build with `cargo check -p pulsar_game --target wasm32-unknown-unknown --keep-going --locked`.
+To check that the game without its renderer still compiles for the browser, run `just check-web`. It runs `scripts/check-web.sh`, which checks `tools/page_player` through the compiler wrapper described below. Continuous integration (CI) runs the same script, because nothing else there compiles for `wasm32`.
 
 ### Rules for web-compatible code
 
-What a browser lacks is a target-specific dependency of the crate that owns it, so native dependency graphs stay unchanged. The test `pulsar_game/tests/web_dependencies.rs` keeps this true. For example, `engine_fs` has no SQLite file index on the web, `profiling_api` has no database module, `engine_backend` uses only tokio's channels, `pulsar_core`'s `TaskPool` runs on the browser's event loop, `helio_component` cooks only RGBA8, and `pulsar_script_vm` loads no libraries.
+What a browser lacks is a target-specific dependency of the crate that owns it, so native dependency graphs stay unchanged. The test `pulsar_game/tests/integration/web_dependencies.rs` checks this for `pulsar_game` and for `page_player`. For example, `engine_fs` has no SQLite file index on the web, `profiling_api` has no database module, `engine_backend` uses only tokio's channels, `pulsar_core`'s `TaskPool` runs on the browser's event loop, `helio_component` cooks only RGBA8, `pulsar_script_vm` loads no libraries, and `pulsar_game` writes its log to the page's console (`log_web.rs`) because `tracing-appender` does not compile for a browser.
+
+A tool that runs a game without its renderer names `pulsar_game` and `engine_backend` by path, with `default-features = false`. With `workspace = true`, Cargo turns their default features on, and the renderer and the editor's interface join the build. The same test fails when that happens to `page_player` or `net_bots`.
 
 `std::time` panics in a browser. Crates of the game's graph read the clock through a `clock` module (`std::time` natively, `web-time` on wasm32), and new code in those crates must use `crate::clock`. Helio, SceneDB and `pulsar_std`'s node bodies have not been converted (the node bodies can be copied into generated code, where `crate::clock` does not exist).
 
