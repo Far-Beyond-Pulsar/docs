@@ -78,7 +78,7 @@ Only the picture has the lip. Under it there is water over water, so "how high i
 
 A crest that breaks throws **spray**: droplets that leave the lip about as fast as the wave runs, slow down in the air and fall back. The engine draws spray up to 350 m from the camera, which code can change in `WaterSpraySettings`. The engine draws it after the fog, so that a droplet is seen through the fog at its own distance.
 
-A wave that has broken runs up the beach. It leaves a film of water with foam at its front, which drains until the next wave comes. The ground it leaves is darker and shines, and it dries within seconds. Higher and longer waves run up farther. The formula is that of Stockdon and others (2006) for a beach that rises 1 in 20. The engine wets whatever stands there, such as sand, rocks and objects, because it changes the surface after all of them are drawn and before they are lit.
+A wave that has broken runs up the beach. It leaves a film of water with foam at its front, which drains until the next wave comes. The ground it leaves is dark, and it loses its shine within some seconds. Higher and longer waves run up farther. How high they can get follows the formula of Stockdon and others (2006) for a beach that rises 1 in 20. On a flat beach the water turns sooner, because it has only a part of the wave's time to run up. Not every wave comes as far as the one before it. The engine wets whatever stands there, such as sand, rocks and objects, because it changes the surface after all of them are drawn and before they are lit.
 
 ## What a gust does
 
