@@ -4,7 +4,7 @@ description: "Choose what your game starts with and how it renders"
 category: "game-dev"
 position: 23
 icon: "Settings"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 # Project settings
@@ -59,6 +59,16 @@ To find a setting by name, type in **Search settings**.
 Plugins have their own pages under **Plugins**. For example, the **NPCs** page has the time that NPCs, the characters the game controls, may use per frame.
 
 ![A plugin's page](/docs/assets/project-settings/07-plugin-page.png)
+
+## See and free disk space
+
+The engine keeps caches and other generated files in your project's `.pulsar` folder. Open the **Disk Usage** page to see how large each folder is and what limits it.
+
+A folder that the engine can make again has a **Clear** button. It asks before it deletes. Files that are in use or were written recently can stay. Your saved games, backups and other work never have the button.
+
+Some of these folders also have a **Limit** button, where you choose how large the folder may grow. The editor removes the oldest files above the limit when it next starts or opens a project.
+
+Editor Settings has its own **Disk Usage** page for the files the editor keeps for every project.
 
 ## Known limits
 

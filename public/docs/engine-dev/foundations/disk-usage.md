@@ -2,7 +2,7 @@
 title: "Disk usage"
 description: "Everything the engine writes to disk has a declared limit, and this page explains how to give a new cache, log or database one."
 order: 6
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Pulsar follows one firm rule about the disk: **everything the engine generates has a declared limit.** This page explains how that rule is applied, how it is checked, and what the limits are for the main kinds of files. Read it before you add a cache, a log, a database or anything else that writes to disk.
@@ -48,6 +48,16 @@ The sweep is the pass that enforces these budgets. `sweep_user` runs when the ed
 ### The one undeclared file
 
 The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its log is capped at 64 MB. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
+
+## The Disk Usage page
+
+The settings windows show every declared location with its size and its limit. **Project Settings > Disk Usage** lists the project's `.pulsar/` folder, and **Editor Settings > Disk Usage** lists the application data folder. The page is `ui_settings/src/components/disk_usage.rs`, and the data comes from `disk_budget::usage`.
+
+Only locations that the engine can make again can be cleared. They are listed, with what each holds, in `PROJECT_REBUILDABLE` and `USER_REBUILDABLE` in `locations.rs`. When you declare a new cache, add it to that list so that people can clear it. Never add a folder that holds something the user made, a save, a backup or a record of what happened, such as a log or a crash report.
+
+Clearing keeps what another running editor may still use: the newest entries that the budget protects, anything written within its `min_idle` period, and the file index `cache/files.db`. A location that is a link is refused.
+
+A location that is both rebuildable and `Capped` also takes a size limit of the user's choice. The limits are kept in `disk_limits.json` in the application data folder and apply to every project. The next sweep applies a new limit. Code that enforces a declared budget itself asks `disk_budget::budget`, which includes the chosen limit.
 
 ## The gate
 
