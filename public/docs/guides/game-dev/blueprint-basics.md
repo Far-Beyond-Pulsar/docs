@@ -124,6 +124,21 @@ Click **Play in Editor**. A **Game** tab opens. Click the view to control the ga
 
 The test project has no visible scene, so the view is black. The printed output of this run was not checked.
 
+## 11. Stop at a node
+
+A **breakpoint** is a mark on a node that pauses the game before the node runs. It shows you whether the node runs at all, and with which values. Right-click a node and choose the breakpoint entry. A red badge appears on the node.
+
+Click **Play in Editor**, or use **Build and Run**. When the node is about to run, the game pauses and the graph shows where it stopped. A panel at the bottom lists the values wired into the node and the variables of the object. It has four buttons:
+
+- **Continue** runs on until the next breakpoint.
+- **Step Over** runs to the next node.
+- **Step Into** also stops inside a function that the node calls.
+- **Step Out** runs until the current function returns.
+
+A class can have many objects in a level. The toolbar button with the bug icon chooses which object stops. **All objects** stops in any of them.
+
+The editor must have the Blueprint of the class open, because the breakpoints belong to the open editor. A game that was built to Rust code instead of VM bytecode cannot stop. This feature was not tried in a running editor when the page was written.
+
 ## Known limits
 
 - The compile mode starts as **Rust** again after the editor restarts. In Rust mode, a class with an event such as On BeginPlay fails with "cannot export as Rust ... Use the VM compile target for this class".
