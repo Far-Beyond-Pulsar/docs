@@ -118,6 +118,24 @@ The work in this section had not yet been run when it was written.
 
 A saved game, a level that you leave and enter again, and a kept world all hold the level's checkpoint (`game::set_spawn_point`), the match clock, phase and result (`SaveData::rules`). They are restored before anything in the level begins and again after `begin_play`, so a `begin_play` that sets up a new game does not undo them (its `set_spawn_point` is dropped when the save has a checkpoint). `MatchEnded` is not announced again, so a HUD that shows the result should read `Is Match Over` and `Was Match Won` in `begin_play` or when `GameLoaded` happens. A kept world writes the clock in steps of 10 seconds. The test is `the_checkpoint_and_the_match_come_back_with_their_level` in `pulsar_game/src/save/tests/left.rs`.
 
+## Pause the game from a script
+
+A pause menu needs the world to stand still while the menu still works. `game::set_paused` (**Set Game Paused**) does this, and `game::is_paused` reads the state. This work had not been run when it was written.
+
+While the game is paused, the tick still runs and game time does not move. The table shows what follows from that.
+
+| Stops | Keeps working |
+|---|---|
+| Physics, animation and movement that use game time | Widgets and their events |
+| Waits for a time, `schedule` timers and `timer::set` timers | Raw key and controller events |
+| Input actions, except those that are set to work while paused | Saving and loading |
+
+`wait::frames` counts ticks, so it goes on while the game is paused. Sounds also go on playing, because the pause does not reach the mixer. A level load ends the pause, and so does the end of the session. Only the server can pause a multiplayer game. A client that calls `game::set_paused` changes nothing, and a warning goes to the log.
+
+The pause of **Play in Editor** is a different thing. It stops the tick itself (`TickLoop::set_paused`), so no script runs.
+
+The script does not change the input mode or show a menu. Call **Set Input Mode** with `UI` when you pause, and with `Game` when you resume. The Coin Run sample does this in `src/classes/Menu/class.ts`.
+
 ## Variables, protection, line of sight and multiple players
 
 The features in this section also had not yet been run when they were written.
@@ -136,6 +154,7 @@ Respawning one player is done with `game::respawn`. State that belongs to a play
 The gaps are listed with the largest first.
 
 - **Templates.** The sample games in `assets/examples` (see [Sample games](/docs/guides/game-dev/sample-projects)) are whole game loops with a HUD, but the Hub offers none of them as a project template yet.
+- **Examples.** There is no template project. The Coin Run sample (`assets/examples/coin_run`) is a whole game loop with a HUD.
 - **Object to object.** A trait method's default body does not run when a class places no node for it, and a trait return value is not available as a pin of the call node (that would need the virtual machine to call into another instance).
 - **Interaction.** The key drawn in the default prompt widget is fixed text (its `Key` parameter, "E"). It does not follow the player's own key bindings or a gamepad.
 - **Zones.** A world served in zones has no match state that its players are told of.

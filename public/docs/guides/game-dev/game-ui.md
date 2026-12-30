@@ -343,6 +343,15 @@ The last call always has a progress of 1, also when the level could not be loade
 Other Blueprints can read the same number with **Get Load Progress**, and **Is Loading Level** says whether a level is loading.
 
 To turn the built-in loading screen off, open **Project Settings > Game** and turn off **Loading Screen**. The game then shows the level while it fills up, and no longer waits for its meshes and textures.
+## Pause the game
+
+A pause menu is a menu that stops the world behind it. To make one:
+
+1. When the player presses the pause key, call **Set Game Paused** with the box ticked.
+2. Call **Set Input Mode** with `UI`, and show the menu.
+3. When the player resumes, untick **Set Game Paused**, call **Set Input Mode** with `Game` and hide the menu.
+
+To read the pause key, use a raw key event such as **On KeyDown**. Input actions do not fire in `UI` mode. Sounds go on playing while the game is paused. Only the server can pause a multiplayer game.
 
 ## Known limits
 
