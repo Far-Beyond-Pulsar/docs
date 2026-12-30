@@ -22,10 +22,12 @@ The way from a project to a finished game has four stages:
 
 The build compiles your game from source code, so your machine needs two things:
 
-- A working Rust toolchain, which is the Rust compiler and its tools, and a C/C++ toolchain. See [Install the build tools](/docs/getting-started/from-install-to-game#3-install-the-build-tools). The first build compiles a lot and takes a while.
-- The engine software development kit (SDK), which is the copy of the engine source that your game is built with. If the editor cannot find one, the build fails with "no engine SDK". Engine releases up to 0.3.3 do not include an SDK, so use a newer one. You can also set the `PULSAR_SDK` environment variable to an SDK and start the editor again.
+- A working Rust toolchain, which is the Rust compiler and its tools. The first build compiles a lot and takes a while.
+- The engine software development kit (SDK), which is the copy of the engine source that your game is built with. If the editor cannot find one, the build fails with "no engine SDK". Set the `PULSAR_SDK` environment variable to an SDK and start the editor again.
 
 ![The missing SDK error](/docs/assets/build-and-package/04-build-error-dialog.png)
+
+Engine releases up to 0.3.3 do not include an SDK, so packaging needs a newer engine or an engine run from source. [From install to a packaged game](/docs/getting-started/from-install-to-game) lists the tools to install and the steps in order.
 
 > **Running the engine from a source checkout?** That is, did you download the engine's source code and run it from there? With the default plugins, the build can fail because the example levels of the voxel plugin are missing from the copied SDK. If you do not use voxels, add `"pulsar.voxel" = false` under `[plugins]` in `Pulsar.toml`.
 
