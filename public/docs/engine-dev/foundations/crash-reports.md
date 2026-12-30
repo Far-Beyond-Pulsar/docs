@@ -36,7 +36,7 @@ A crashed process cannot be trusted to record anything, so the editor records th
 
 A report therefore also appears when you end the editor from the Task Manager or a terminal, or when the computer loses power. `report.txt` says "ended without closing" in every case, and adds "it crashed" only when a dump exists.
 
-The dump is written by `crash_dump.rs` in the engine crate, from a thread made at start, so that a stack overflow can be written too.
+The dump is written by `crash_dump.rs` in the engine crate, from a thread made at start, so that a stack overflow can be written too. The `pulsar_crash` crate catches the crash and wakes that thread. Released games use the same crate (see [Logs and crash reports of released games](/docs/engine-dev/building/crash-reports)).
 
 ## Report a failure the editor survives
 
@@ -49,6 +49,6 @@ The following are not captured:
 - Linux and macOS get no dump, so their reports have the log only.
 - A crash before logging starts is not recorded.
 - A crash that ends the process without an exception, such as `abort`, leaves no dump.
-- The loss of a game's own window device is not reported, because games do not record reports.
+- The loss of a game's own window device is not reported here. A released game keeps [reports of its own](/docs/engine-dev/building/crash-reports).
 
 The disk sweep keeps `crash-reports` within 256 MiB and 20 reports (see [Disk usage](/docs/engine-dev/foundations/disk-usage)).

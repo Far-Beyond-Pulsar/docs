@@ -80,6 +80,10 @@ A size cap limits the damage of a flood of log messages but does not fix it, and
 
 A file watcher must also not wake up in response to files that the engine itself writes. See `ENGINE_OUTPUT` in `watchers.rs`.
 
+### A released game's logs
+
+A released game writes to the player's data folder, which the gate does not read. Its logs take at most the project's **Log Limit** together (50 MB unless changed), and old ones are removed when the game starts. Its crash reports are limited to 20 files or 16 MiB. See [Logs and crash reports of released games](/docs/engine-dev/building/crash-reports).
+
 ## The derived-data cache
 
 The folder `<project>/.pulsar/cache/derived` holds derived data: cooked textures, converted mesh geometry and fallback cuts. Its limit is set by `streaming.derived_cache_mb`, which defaults to 32768.

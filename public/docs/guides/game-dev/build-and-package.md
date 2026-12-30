@@ -57,9 +57,9 @@ The **build mode** trades the time it takes to compile against the speed of the 
 |---|---|
 | Debug | Fast to compile, slow to run |
 | Release | Testing real performance |
-| Shipping | Release with fat LTO, one codegen unit and stripped symbols |
+| Shipping | Release with fat LTO, one codegen unit and no symbols in the program |
 
-Fat link-time optimisation (LTO) and one codegen unit both let the compiler optimise across more of the program at once, which makes compiling slower. **Stripped symbols** means that the names used for debugging are removed from the program.
+Fat link-time optimisation (LTO) and one codegen unit both let the compiler optimise across more of the program at once, which makes compiling slower. **Symbols** are the names used for debugging. On Windows they are in a separate `.pdb` file, which you need to read a crash report.
 
 ## 2. Build
 
@@ -96,6 +96,30 @@ target/release/package/<project>_entry/
 The folder holds the `.exe`, the DLLs that it needs and a `Content` folder with your packed assets. A DLL is a library file that the program loads when it runs. If a plugin of your project brings files from another company, those files and a `Licenses` folder are there too. Share the whole folder, because the `.exe` does not work without the rest. A small test project came to about 156 MB.
 
 The build packs only the default level and the levels under **Included Levels**. A level that is not listed is missing from the game. See [Project settings](./project-settings).
+
+## 5. Prepare for crash reports
+
+A game that you gave to somebody can crash on their computer, where you cannot look. The finished game therefore writes two kinds of files there: a **log** of each run, and a **crash report** when it stops on an error. After a crash on Windows, a message tells the player and offers to open the folder. Nothing is sent to you or to anyone else. The player sends the file if they want to.
+
+On Windows, the files are in this folder, where `<game>` is the name of your project:
+
+```
+%LOCALAPPDATA%\<game>\data\
+```
+
+The folder `logs` holds the logs, and `crash-reports` holds the reports.
+
+To say where players should send a report:
+
+1. Open **Project Settings** and choose **Logs and Crash Reports**.
+2. In **Send Reports To**, type an e-mail address or a web page. The report and the message name it.
+3. Save, and build the game again.
+
+The same page has switches that turn off the log, the reports and the message.
+
+A report says where in the program the crash happened, as numbers. Only the symbols of the same build turn the numbers into names. After each build that you share, copy `<project>_game.exe` and `<project>_game.pdb` from `target/release/` to a safe place, because the next build replaces it. [Logs and crash reports of released games](/docs/engine-dev/building/crash-reports) explains how to read a report.
+
+The files leave out the name of the player's own folder. They do hold what your scripts print, so do not print anything private about a player.
 
 ## Known limits
 
