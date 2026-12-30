@@ -88,7 +88,7 @@ The server advances the game in fixed steps called **ticks**. Each tick does the
 4. For each player, in parallel, choose what is of interest, apply the byte budget and build a datagram.
 5. Send.
 
-A client sends its inputs (repeating them until the server acknowledges them), predicts the movement of its own character, corrects that prediction against the server's state and shows everyone else three of the server's updates in the past (`TickInterp`), which is 100 ms at the usual 30 updates per second. The network thread does no simulation and never locks the world for writing.
+A client sends its inputs (repeating them until the server acknowledges them), predicts the movement of its own character, corrects that prediction against the server's state and shows everyone else three of the server's updates in the past (`TickInterp`), which is 100 ms at the usual 30 updates per second. When the server's machine has too much to do and it sends fewer, the client notices and shows everyone moving at the server's pace, so they move slowly but evenly. The network thread does no simulation and never locks the world for writing.
 
 ### Prediction
 
