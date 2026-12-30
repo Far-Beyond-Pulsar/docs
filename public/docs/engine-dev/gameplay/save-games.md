@@ -23,6 +23,8 @@ A plugin takes no part in saving. Components are saved through reflection and se
 
 As an example, a player opens a chest, takes the key, walks into the cave (another level) and saves there. The save holds that the chest is open and the key is gone, although the first level is not loaded any more, and where the player stands in the cave. It does not hold the 3,000 trees of the first level, because nothing about them changed. If you move one of these trees in the editor next month and publish an update, the player who loads the old save sees the tree at its new place.
 
+A save also holds the game time and the exact pose of each [rigid frame](/docs/engine-dev/scene-data/frames#where-a-frame-is), with its velocity and spin. A planet that was in flight therefore flies on from where it was.
+
 ## Using saved games
 
 The nodes are in the Blueprint category Save Game.

@@ -620,7 +620,7 @@ All three processes also need the same secret of at least 16 characters, given w
 
 - **What belongs to a zone** is everything that a single server has to decide: objects with a script, a `ReplicationComponent` or a component whose class acts by itself (`ClassSpec::one_server`, such as NPCs and their groups), and objects made during play. The rest of a level is scenery and is present on every server, as it is on every client. The level is loaded whole everywhere, so splitting a world saves simulation work and not the memory used by scenery.
 - **A folder does not tie its things together.** A folder is an object without a component, under nothing but folders, that is neither a rigid frame nor a content space. It is on every server with the scenery in it. Each thing in it that a server decides belongs to the zone it stands in, and moves by itself, keeping its place in the world. A script that moves, hides or destroys a folder does so on its own server only. Give the parent a `ReplicationComponent` or a class if its contents have to stay together.
-- **A rigid frame or a content space**, such as a ship, belongs to one zone, with all that is in it.
+- **A rigid frame or a content space**, such as a ship, belongs to one zone, with all that is in it. A planet that several servers share is the exception; see [Planets that move](#planets-that-move).
 - **What is loose in a ship goes with the ship.** Crates, vehicles and characters inside a [physics grid](/docs/engine-dev/scene-data/physics-grids) are not under the ship in the hierarchy, but belong to the ship's zone. The ship's own place decides, and everything aboard leaves in the same save, however much there is. Whoever boards a ship of another zone goes to that zone. A player who arrives while the ship flies on is put back at the same spot aboard. Something that stands still on every server, such as a station that is scenery, takes nothing along.
 - **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
 - **When a server stops**, its players stay connected and see its objects standing still. The next server with the same store continues from the last save (at most `keep_world_every_s`, 5 seconds, earlier), and the players continue with it.
@@ -653,6 +653,43 @@ All three processes also need the same secret of at least 16 characters, given w
 - The zones in the zones file are fixed. A store knows which ground it was made for and refuses a different map. It also refuses a version of the game that divides the level in another way, because things would be lost or be there twice. For zones that change with the load, see the next section.
 
 Not built: a trade across an edge as one step, one game state shared by all zones, and copies of players or controllers across the edge of what everyone sees.
+
+### Planets that move
+
+A planet that flies through the level would leave the zones behind, because their borders stand still. The zones file can therefore also cut a [rigid frame](/docs/engine-dev/scene-data/frames) of the level. Such borders are in the coordinates of the frame, so they fly and turn with it. This works for anything that is a rigid frame, and a planet is the usual case.
+
+```json
+"frames": {
+  "earth": { "share": ["west", "north"] },
+  "moon": { "pose": "west",
+            "ground": { "y": 0, "below": "north", "above": "south" } }
+}
+```
+
+A frame is named by the id of its object. There are two ways to divide one:
+
+- `share` lists the zones that get an equal part each. The engine finds the middle and the size of the planet from its gravity when the level loads. It refuses a number of zones that it cannot divide evenly enough, and says so.
+- `ground` cuts the frame as the level's ground is cut. Each cut is at a multiple of 512 m.
+
+A zone may have a part of several frames, and of the level's ground as well. These rules apply:
+
+- **What belongs to a frame** is what is under its object in the hierarchy, and what its gravity pulls the most. A crate that lies on a planet is thus in one of the planet's zones wherever the planet is. Everything else goes by the level's ground.
+- **One server moves a frame.** It is the zone in which the frame's object begins, or the one named by `pose`. The other servers hear each new pose from it. If this server begins again from an older save, the others tell it the pose they know.
+- **All servers have the same game time.** Each asks the first zone for it and makes its own ticks up to 2% longer or shorter until the two agree. A server that is more than a second behind goes on at the right time at once.
+- **What leaves a zone keeps its place on the frame.** Its parcel says where it is on the planet, and not where it is in the level. By the time the parcel arrives, the planet has flown on.
+- **A store also keeps the poses and the time**, so a planet flies on after a restart as if nothing had happened.
+
+These limits remain:
+
+- Zones that change with the load cannot have frames.
+- A level without a frame that the zones file names is refused.
+- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves.
+- Objects just outside the reach of a planet's gravity have no copies in the planet's zones, and the other way round.
+- A player who left the game on a planet comes back at the same place in the level. The planet may have flown on by then.
+- Physics takes along what lies on moving voxel ground. It does not do so for something loose on another kind of frame, apart from a [physics grid](/docs/engine-dev/scene-data/physics-grids).
+- A frame that gets a very different speed from one tick to the next does not take along what lies on it. Give a planet its speed when the level begins.
+
+The tests are `save/tests/planets.rs` and, with real physics on a voxel planet, `plugins/installed/tests/integration/planets_zones.rs`. In the second one, a crate and a player stay within 0.1 m of their place while they go from server to server, on a planet that flies at 29.8 km/s and on one at 900 m/s.
 
 ## Zones that split and join with the load
 
