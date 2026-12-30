@@ -13,7 +13,7 @@ After a run that did not close normally, the editor shows a notification at the 
 
 1. Open the Problems panel and find the entry under **Crash reports** on the **Editor** tab.
 2. Click **Open report** to read the summary.
-3. Click **Show folder**, then look through the files for anything you do not want to share. The log and the dump hold file paths and can hold data from your project.
+3. Click **Show folder**, then look through the files for anything you do not want to share. In `report.txt` and `engine.log`, the editor writes your home folder as `~`, so your user name is not in those paths. The log can still hold other paths and data from your project, and the dump holds what was in memory.
 4. Click **File an issue** and attach the files to the new issue.
 
 The reports are in `crash-reports` in the application data folder. On Windows, that folder is `%APPDATA%\Pulsar\Pulsar_Engine\data`.
@@ -25,7 +25,7 @@ Each report is one folder with the files below.
 | File | Holds |
 |---|---|
 | `report.txt` | What happened, the engine version, the system and the last panic in the log. |
-| `engine.log` | The last 512 KiB of that run's log, which includes panic backtraces. |
+| `engine.log` | Up to the last 512 KiB of that run's log, which includes panic backtraces. |
 | `editor.dmp` | A Windows minidump, only after a native crash such as an access violation. |
 
 To read function names in a dump, you need the debug symbols of the same build. [Continuous integration](/docs/engine-dev/building/ci) uploads them for each package.
