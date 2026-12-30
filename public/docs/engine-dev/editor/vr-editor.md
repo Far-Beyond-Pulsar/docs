@@ -111,13 +111,14 @@ Open the viewport's **Overlays** menu and choose **VR Panel Preview**. The edito
 
 ### Starting VR
 
-OpenXR has to take part in creating the GPU device, so the choice is made when the editor starts. If a VR runtime's server is running and has a headset, the engine creates its one device through it, and the log says `GPU made through OpenXR`. Otherwise, or on any error, the usual device is created. Set the `PULSAR_NO_VR` environment variable to never try. The graphics backend must be Vulkan: choose Vulkan or Automatic under Editor Settings, Renderer / Device, Graphics Backend.
+OpenXR has to take part in creating the GPU device, so the choice is made when the editor starts. If a VR runtime's server is running and has a headset, the engine creates its one device through it, and the log says `GPU made through OpenXR`. Otherwise, or on any error, the usual device is created. Set the `PULSAR_NO_VR` environment variable to never try. The graphics backend must be Vulkan: choose Vulkan or Automatic under Editor Settings, Renderer / Device, Graphics Backend. On NVIDIA Spark devices, Automatic gives Direct3D 12, because [Vulkan can crash Windows there](/docs/engine-dev/foundations/settings#an-entry-that-changes-the-graphics-backend).
 
 The level editor's toolbar shows nothing about VR until a runtime is running. Then it shows one of these:
 
 | What the toolbar shows | Meaning |
 |---|---|
 | **VR: switch to Vulkan** | Another graphics backend is chosen. Clicking it chooses Vulkan, after which you must restart. |
+| **VR: not safe here** | Vulkan is dangerous on this computer. Clicking it says why. |
 | **Enter VR** | Ready. You appear at the viewport camera, facing the way it faces, on the floor of the room. |
 | **Exit VR** (put on headset) | A session is running. The part in brackets shows while the headset is not being worn. |
 | **VR: restart** | The runtime started after the editor, or startup failed (the tooltip says why). Save, close and open the editor again. |
