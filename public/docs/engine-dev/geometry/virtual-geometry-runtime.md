@@ -122,7 +122,7 @@ Starting a cull costs the GPU about the same however little it finds. The faces 
 
 Clipping at the tile needs a device with clip distances (`CLIP_DISTANCES`). On a device without them each face has a cull and a draw of its own, with the tile as the viewport.
 
-A face is drawn again only when a caster or its light has moved, and only in the parts that changed, so a scene at rest costs nothing here. The `ShadowDirty` pass (`feature/shadow-dirty`) finds those parts. It lists the casters that moved, then tests each of them against each face in a GPU thread of its own. A single thread that walked the list for a whole face would make the time grow with the number of moving characters.
+A face is drawn again only when a caster or its light has moved, and only in the parts that changed, so a scene at rest costs nothing here. The `ShadowDirty` pass (`feature/shadow-dirty`) finds those parts. It remembers every movable object from the last frame, lists the ones that moved, came or went, then tests each of them against each face in a GPU thread of its own. Faces that see none of them keep what they have. A single thread that walked the list for a whole face would make the time grow with the number of moving characters.
 
 The processor learns which faces the graphics card found only two or three frames later. When an object appears or disappears, it does not wait for that: the shadow scheduler visits the faces in the same frame, up to 192 of them, and the card still decides which ones are drawn. A new object therefore has its shadow in its first frame. A device that cannot let the graphics card count its draws (`MULTI_DRAW_INDIRECT_COUNT`) still waits.
 
