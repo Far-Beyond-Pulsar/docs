@@ -257,11 +257,34 @@ The cap applies only to standalone windows, not the editor or Play-in-Editor. It
 
 #### Window options
 
-A standalone game can change its window while it runs through `GameControl`: `set_window` (windowed, borderless or exclusive, the display and the size), `set_vsync` and `set_unfocused_frame_rate_cap`. `displays`, `window_display` and `has_focus` say what a menu needs to show. They apply over the project's settings until the game ends, and do nothing in Play-in-Editor. There are no Blueprint nodes for them yet.
+A standalone game can change its window while it runs through `GameControl`: `set_window` (windowed, borderless or exclusive, the display and the size), `set_vsync` and `set_unfocused_frame_rate_cap`. `displays`, `window_display` and `has_focus` say what a menu needs to show. They apply over the project's settings until the game ends, and do nothing in Play-in-Editor. Blueprints reach the same calls through the graphics options nodes below.
+
+#### Graphics options nodes
+
+An options menu uses the nodes of the palette category Graphics (`scripting/graphics_natives.rs`). Unlike most host requests, they act on the shared `GameControl` at once, so a script reads back what it just set. Two things are queued instead. Set Frame Rate Cap is applied after the script phase. Save Graphics Options is queued too, so that it saves a cap set just before it.
+
+| Node | Native function | Pins and notes |
+|---|---|---|
+| Set Window, Get Window Mode, Get Window Resolution | `graphics::set_window`, `window_mode`, `window_resolution` | `mode` is `Windowed`, `Borderless` or `Exclusive`. `resolution` is text such as `1920x1080`, empty for the display's size. `display` is a name from Get Displays, empty for the current one |
+| Get Displays, Get Window Display, Get Resolutions | `graphics::displays`, `display`, `resolutions` | The choices of a menu. All are empty before the window exists, so read them when the menu opens |
+| Has Window Focus | `graphics::has_focus` | A boolean |
+| Set VSync, Get VSync | `graphics::set_vsync`, `vsync` | A boolean |
+| Set Unfocused Frame Rate Cap, Get Unfocused Frame Rate Cap, Get Frame Rate Cap | `graphics::set_unfocused_frame_rate_cap`, `unfocused_frame_rate_cap`, `frame_rate_cap` | Frames a second, 0 for no cap |
+| Get Graphics Settings, Get Setting Choices | `graphics::settings`, `choices` | The names of the settings, and the values of a choice setting |
+| Set and Get Graphics Toggle, Number and Choice | `graphics::set_toggle`, `set_number`, `set_choice`, `get_toggle`, `get_number`, `get_choice` | `setting` is a `group.key` name such as `rendering.tsr_quality`, picked from a list in the editor |
+| Save Graphics Options, Reset Graphics Options | `graphics::save`, `reset` | None |
+
+The settings are those of the project's rendering groups (`pulsar_settings::project::rendering::groups`), so the groups that enabled plugins add are included, and the two bloom settings of `graphics`. Colours are left out. A number outside its range is taken to the nearest end, and a value that a setting does not take is refused with a warning. A setting of the renderer's graph rebuilds the graph off the frame, while the old one draws.
+
+Save Graphics Options writes the window, vsync, frame rate caps and chosen settings to `player_graphics.json` (`player_graphics.rs`). A packaged game keeps the file in the player's data folder, beside the folder of the saves. A game run from its project keeps it in `.pulsar/`, which Git ignores. A standalone game reads the file before the game instance starts, so `on_init` already sees the choices. The settings are applied again in the order they were chosen, because one setting can change what another follows.
+
+Reset Graphics Options puts the settings back to the project's and deletes the file. The window, vsync and frame rate caps return to the project's values at the next start.
+
+In Play-in-Editor, and on a dedicated server, the settings are the project's own. A choice is therefore remembered for the run, so that a menu shows it, but it is neither applied nor saved.
 
 #### Input mode
 
-The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
+The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. Widgets also take the keyboard and the gamepad to move the focus between their buttons (`widget_component::interaction`). The input runtime publishes every controller change as `ControllerChanged` in every mode for this. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
 
 #### Pointing with the mouse
 

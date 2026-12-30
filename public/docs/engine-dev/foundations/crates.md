@@ -91,6 +91,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `asset_preparation` | Making what an asset needs before it can be used, such as impostors (see [Preparing assets](/docs/engine-dev/rendering/asset-preparation)) |
 | `level_files` | A level as one file or as one file for each object (see [level files](/docs/engine-dev/scene-data/level-files)) |
 | `pulsar_content` | The content of a packaged game: pak files, the provider that serves them and the project settings that a game reads |
+| `pulsar_localization` | A game's translation files, its language, and the fonts of its languages (see [Translated games](/docs/engine-dev/gameplay/localization)) |
 | `pulsar_project` | Every file that the engine generates in a game project (see [Building a game](/docs/engine-dev/building/game-build)) |
 | `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
@@ -471,7 +472,7 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | [`portals`](https://github.com/Far-Beyond-Pulsar/Plugin_Portals) | `pulsar.portals` | Portals, their pairing, projection and drawing |
 | [`cables`](https://github.com/Far-Beyond-Pulsar/Plugin_Cables) | `pulsar.cables` | Cables and their connectors |
 | [`neural_fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_NeuralFluids) | `pulsar.neural_fluids` | Volumes of smoke and other fluids that are solved on the GPU |
-| [`splines`](https://github.com/Far-Beyond-Pulsar/Plugin_Splines) | `pulsar.splines` | Authored curves and their editor lines |
+| [`splines`](https://github.com/Far-Beyond-Pulsar/Plugin_Splines) | `pulsar.splines` | Authored curves, objects that follow them and their editor lines |
 | [`sequencer`](https://github.com/Far-Beyond-Pulsar/Plugin_Sequencer) | `pulsar.sequencer` | Timelines that animate component properties, call component methods and cut between cameras, with their editor |
 | `geometry` (no repository of its own yet) | `pulsar.geometry` | Level geometry: rooms, walls, stairs and openings built in the level editor |
 | [`view_icons`](https://github.com/Far-Beyond-Pulsar/Plugin_ViewIcons) | `pulsar.view_icons` | The editor viewport's icons, drawn for any plugin that registers an image |

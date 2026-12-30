@@ -45,6 +45,14 @@ The cargo steps of the smoke test job each build and then run a single package s
 - Tests that need a GPU are excluded by `.config/nextest.toml` (the `ci` profile).
 - To run a full cross-platform pass on a branch, use `gh workflow run CI --ref <branch> -f full=true`.
 
+### Tests that need a GPU
+
+A machine or container with no graphics driver has no **adapter**, which is what a program asks the graphics library for before it can use a GPU. Without one, the GPU tests of SceneDB, `engine_backend` and `engine_class_derive` print `SKIPPED` with the test's name and pass. A separate graphics card is not needed to run them: an integrated GPU or a software adapter such as lavapipe is enough.
+
+A broken driver also gives no adapter, so a skip would look like a pass. Set `PULSAR_REQUIRE_GPU=1` where you expect a GPU, and the same tests then fail.
+
+A new test of this kind passes the adapter it asked for through `gpu_test::adapter_or_skip`, from the `gpu_test` crate in the SceneDB repository, and returns when it gets nothing. It uses `gpu_test::assert_panics` in place of `#[should_panic]`, because `#[should_panic]` fails a test that returns early. Other tests that need a GPU, the plugins' among them, do not all do this yet.
+
 ### Caches
 
 Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `main` and the nightly run (`cache-save-if`), because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
