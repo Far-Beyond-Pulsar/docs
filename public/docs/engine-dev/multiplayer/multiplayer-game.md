@@ -2,7 +2,7 @@
 title: "Multiplayer in a game"
 description: "How a networked Pulsar game works, from replication and prediction to dedicated servers, zones, browsers and voice chat."
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page explains how a networked game built with Pulsar works: who decides what happens, what information is sent, how players join, how a dedicated server runs and what has been measured. Read it if you are making a multiplayer game or working on the networking code. Measurements at large scale are in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). Several people working together in one *editor* session is a different feature, described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
@@ -16,7 +16,7 @@ In Pulsar, the server is **authoritative**: its copy of the game is the true one
 
 A listen server is simply a dedicated server with a local player and a renderer added, so every rule is written only once.
 
-Unless a section says otherwise, everything on this page is built. The main things that are not built are the editor's play panel (only its number of instances does anything), join codes and a relay server for games, host migration, and prediction of anything other than the player's own character. See [Not built](#not-built) for the full list.
+Unless a section says otherwise, everything on this page is built. The main things that are not built are join codes and a relay server for games, host migration, and prediction of anything other than the player's own character. See [Not built](#not-built) for the full list.
 
 ## One shot, seen from three machines
 
@@ -110,7 +110,44 @@ An object further out leaves what players see, and is sent again when it is back
 
 ## Starting a session, and what replicates
 
-To start a session, call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. Without a password, traffic is still encrypted but anyone may join. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
+You can start a session from a script, from the command line, from Rust or from the editor's play controls.
+
+### From a script
+
+A main menu made in Blueprints uses the nodes of the **Multiplayer** category. Scripting languages call the same functions as `session::host` and so on.
+
+| Node | What it does |
+|---|---|
+| **Host Game** (port, password, level) | Becomes a listen server and starts the level. Port 0 means the project's port, and an empty level starts the current one again. |
+| **Join Game** (address, password) | Asks the server at `host:port` to take you. |
+| **Leave Game** (level) | Leaves the session, or stops hosting it, and goes on alone in the level. Name your main menu here. |
+| **Get Session State** | `offline`, `hosting`, `joining`, `joined` or `lost`. |
+| **Get Remote Player Count** | On a server, the number of players on other machines. |
+
+Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
+
+Two events report what happened. Handle them in the game instance, because the level usually changes right after.
+
+| Event | When |
+|---|---|
+| **SessionStarted** (hosting, error) | A session you asked for began, or could not. The error is empty when it worked. |
+| **SessionEnded** (reason) | The session is over. The reason is empty when you left yourself. |
+
+When the server goes away, the client's state is `lost` and its world stops changing. Call **Leave Game** to return to your menu.
+
+### From the command line or Rust
+
+Call `TickLoop::host` or `connect`, or pass `--listen [PORT]`, `--serve [PORT]`, `--connect HOST:PORT` or `--password TEXT` (also `PULSAR_NET_PASSWORD`) to a built game. The arguments work in a game with a window and in one that runs without. With `--listen`, a game with a window is a listen server: its player plays along. With `--serve`, nobody plays on the server. To try a worse network, add `--net-latency MS` and `--net-loss PERCENT` to a game that connects.
+
+### From the editor
+
+Choose a session type, the number of players and the network conditions in the multiplayer panel of the toolbar. **Play** and **Build & Run** then start one game window for each player on your machine, on the project's port. A dedicated server gets one more window of its own. The simulated latency and loss apply to the connections of the clients. With **Client**, one game joins a server that already runs on your machine.
+
+A session in the editor always runs as built games in their own windows, also for a project whose gameplay is only scripts. The first run therefore compiles the game. The **Server tick rate** choice in the panel does nothing yet: the server uses the project's setting.
+
+### Passwords and roles
+
+ Without a password, traffic is still encrypted but anyone may join. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
 
 ![Project Settings, Multiplayer page, with port, player limit, rates and bandwidth budget](/docs/assets/multiplayer-game/01-settings.png)
 
@@ -373,7 +410,7 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 The test `crates/core/pulsar_project/tests/integration/server_build.rs` guards this: it reads what a project's server is built from and compiles it. The ignored test in `plugins/installed/tests/integration/server_build.rs` also builds that server and runs 1,000 ticks.
 
-Not built: a server in the editor's build configurations and play panel, building a server for a different platform from the one doing the build, meshes reduced to what collision needs and a slower tick when nobody is connected.
+Not built: a server build in the editor's build configurations (the play panel's dedicated server is the game without a player), building a server for a different platform from the one doing the build, meshes reduced to what collision needs and a slower tick when nobody is connected.
 
 ## One world on several servers
 
@@ -589,7 +626,8 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 
 ## Not built
 
-- **The editor's play panel** does not yet run a listen server or dedicated server, or simulate latency and loss. Multiplayer play runs separate processes, as a shipped game does, and Play in Editor remains single player.
+- **A session inside the editor viewport** is not built. Multiplayer play runs separate games, as a shipped game does.
+- **The server tick rate** of the editor's multiplayer panel is not passed to the games.
 - **Join codes and NAT traversal** (connecting players behind home routers) are to be done through `pulsar-relay`, first by direct hole punching and then by relaying as a fallback.
 - **Host migration** is not built. The project owner chose to offer all three outcomes when a host leaves, as a project setting: end the session (the default), wait or move the host to another player.
 - **Lag compensation** is not built: the server does not rewind to what a player saw when they fired.

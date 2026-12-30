@@ -203,6 +203,7 @@ The effect was measured with `pulsar package --skip-build` on 2,423 files totall
 
 ## Related pages
 
+- [Logs and crash reports of released games](/docs/engine-dev/building/crash-reports)
 - [Hot reload of a game's Rust code](/docs/engine-dev/building/hot-reload)
 - [Build lessons](/docs/engine-dev/building/build-lessons)
 - [Continuous integration](/docs/engine-dev/building/ci)

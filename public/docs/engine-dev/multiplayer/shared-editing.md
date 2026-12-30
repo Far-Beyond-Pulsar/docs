@@ -115,6 +115,8 @@ A scene is a set of node JSON values. Operations are edits by path (`name`, `tra
 
 Opening a different level leaves the session, and Play is refused while a session is open.
 
+**What a plugin holds beside the nodes** (the plants of a foliage volume) is replicated by `Edit::Plugin { id, kind, data }`. The plugin registers `SharedEdits` in `ui_level_editor::extend`: it gives the changes made locally after each of its undo steps, applies a change and returns what takes it back, and lists everything changed since the level was loaded. The last goes in the snapshot, after the nodes, for someone joining or resyncing; it is not part of the digest. A change must say what is to be true afterwards rather than what to do, so that it can be applied twice and replayed after a rollback. The data of one edit is at most 512 KiB.
+
 ## The net thread
 
 The session once ran on the UI thread under the editor's state lock, and an edit took about 150 ms with jumpy drags. Changing timing constants did not help, so none of it runs on the frame loop now. Each session has one net thread, a registered service (category `collab`), which owns the transport, the host or client, the replica and the pose endpoints. It keeps stepping for 40 ms after any activity and otherwise sleeps, and the UI wakes it when it queues a command.
