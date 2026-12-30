@@ -217,11 +217,12 @@ The first page of the Project Settings window, **Game**, is different from the o
 
 - **Default Level** (`startup_level`). When the key is absent, the page shows the level that would load, marked "(default)". Choosing None writes `""`, meaning no level, and reset removes the key.
 - **Game Instance** (`game_instance`, a class folder). Choosing None, or reset, removes the key.
+- **Loading Screen** (`loading_screen`). Whether levels load behind a [loading screen](/docs/engine-dev/scene-data/level-loading#the-loading-screen). It is on when the key is absent, and turning it off writes `false`.
 - **Included Levels** (`levels`, a list of paths). The levels that the game ships besides the default level. The packager cooks only these.
 - **Ship Only Used Package Files** (`only_used_package_files`). Whether a packaged game leaves out the files of [packages](/docs/engine-dev/foundations/packages) that it does not use.
 - **Always Include** (`always_include`, a list of paths and patterns). Files that the game ships although nothing the packager can read names them. [What a build includes](/docs/engine-dev/building/cook-reference-graph) has the rules.
 
-The first three use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
+Default Level, Game Instance and Included Levels use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
 
 ## Viewport settings
 
