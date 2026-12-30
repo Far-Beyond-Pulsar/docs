@@ -58,6 +58,21 @@ The Geometry tool can make level geometry from a spline. A wall, a kerb or a roa
 
 The result is an ordinary shape that you can edit and give materials. It does not change when you change the spline. To follow a new curve, delete it and sweep again.
 
+## Plant trees and rocks along it
+
+A row of trees beside a road is slow to paint by hand and hard to space evenly. The Foliage tool can place them along a spline for you.
+
+1. Select the object with the spline.
+2. Choose the **Foliage** tool mode (see [Foliage](./foliage)).
+3. Under **Meshes**, leave the box ticked for each mesh that you want.
+4. Under **Along Spline**, set **Spacing**, the distance between plants in metres.
+5. Set **Side Offset** to move the row to the right of the path. A negative value moves it to the left. **Side Jitter** moves each plant sideways by a random amount, up to that distance.
+6. Click **Place Along Spline**.
+
+The engine picks one of the ticked meshes for each place and puts it on the ground under that place. The brush settings of the volume give its size. A mesh that the volume turns at random is turned at random. Any other mesh faces along the path, which suits a fence post or a kerb stone.
+
+The placed plants are ordinary painted plants. One undo removes them all, and they do not move when you change the spline. Only meshes that a foliage volume already holds can be placed, as with the **Paint** brush.
+
 ## Limits
 
-The engine cannot yet bend a model along a spline or scatter objects along one.
+The engine cannot yet bend a model along a spline, or place objects with behaviour, such as lamps with lights, along one.
