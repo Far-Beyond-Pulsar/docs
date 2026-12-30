@@ -46,6 +46,8 @@ Open **Dependencies** at the bottom of the Hub's sidebar. The dialog shows a row
 2. If the build tools are missing, follow the instruction that the dialog shows. On Windows, install the Visual Studio Build Tools with the **Desktop development with C++** workload.
 3. Close the Hub, open it again and check that both rows report no problem.
 
+The Hub installs the newest stable Rust. The engine is developed with Rust 1.99.1, and an installed engine does not choose that version for your project. If the two differ and a build fails, see [If something goes wrong](#if-something-goes-wrong).
+
 In some Hub versions, the dialog says that installed engines do not need these tools. That is true for the editor, but not for packaging a game.
 
 ## 4. Create the project
@@ -95,11 +97,13 @@ Share the whole folder, for example as a zip file, because the program does not 
 | --- | --- |
 | "no engine SDK" | Use an engine newer than 0.3.3, or [run the engine from source](../engine-dev/building-from-source). |
 | The build fails early and mentions `cargo`, `rustc` or `link.exe` | Check both rows under **Dependencies** in the Hub. |
+| The build fails with compiler errors in code that you did not write | Open a terminal in your project folder, run `rustup toolchain install 1.99.1`, then `rustup override set 1.99.1`, and build again. |
 | Your change is missing from the game | Save the level, and check that it is the **Default Level** or listed under **Included Levels**. |
 | The build fails for another reason | Read the log in the **Build Dashboard**. It names the step that failed. |
 
 ## Known limits
 
 - Nobody has followed these steps from start to finish on a clean computer. They come from the engine's and the Hub's source code and from the existing guides.
-- Building a game with the SDK of an installed engine has not been tried.
+- With a packaged SDK, only the Coin Run sample has been built, on Linux with a software graphics driver. It started to its title menu and was not played. It has not been tried on Windows.
+- The Rust 1.99.1 commands above have not been tried as a repair.
 - The package has not been tried on a second computer, which may lack files that the building computer has.
