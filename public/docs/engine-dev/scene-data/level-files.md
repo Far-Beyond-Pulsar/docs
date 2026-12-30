@@ -1,12 +1,32 @@
 ---
 title: "Level files: one file per object"
-description: "How a level that is split into regions is stored, how it is saved, converted, merged and packaged."
+description: "How a level is stored in one file or split into regions, how it is saved, converted, merged and packaged."
 order: 55
 ---
 
 A level is normally one `.level` file. That is simple, but two people who edit the same level always edit the same file, and every save writes all of it. A level can instead be *split into regions*. Each object is then a file of its own, so people who change different objects change different files, and a save writes only the objects that changed. A split level always [streams](/docs/engine-dev/scene-data/level-streaming).
 
 Both forms are the same level. Everything that opens a level goes through the `level_files` crate, which gives either form as the same JSON value, so a component, a plugin or a tool does not need to know which one it has.
+
+## A level in one file
+
+The order of the objects in the file is the order of the Hierarchy, and a parent comes before what is under it. The keys of an object's settings and components are sorted. A level that nobody changed is therefore saved as the same text again, apart from the time of the save in its metadata, and version control shows only what somebody did change.
+
+Two branches can leave objects in the file that do not fit together. The engine puts them right when it reads the file, in the editor, in the game and in the packager. No object is dropped:
+
+- An object that comes before its parent is read after it.
+- An object whose parent is not there, or that is under itself, is at the top of the level.
+- When several objects have the same id, the first keeps it. Each other one gets an id of its own, with its own components. The new id is worked out from the old one, so everybody who opens the file gets the same ids. An object that is there twice without any difference is there once.
+
+The Problems panel lists what was put right under **Project**. The next save writes the level in order, and the problems are gone.
+
+While the level is open, the editor remembers what the file held. When another program changes the file:
+
+- A level without unsaved edits is opened again.
+- With unsaved edits the Problems panel offers **Keep the editor's** and **Open the file's**.
+- A save does not write over the other version. The editor asks first, and **Save Over It** replaces the file.
+
+Line ends do not count as a change, because version control can rewrite them.
 
 ## Turning it on
 
@@ -48,8 +68,8 @@ To split a level into cells, the engine must know how far each object matters an
 
 | Key | What it holds |
 |---|---|
-| `props` | The object's settings that the split into cells depends on, as the object has them: `always_loaded`, `layer`, `content_space` and `rigid_frame`. |
-| `reach` | How far the object's components matter, by class, in the unit the class declares: the object's own units or metres. When an object has several components of a class, it is the furthest of them. |
+| `props` | The object's settings that the split into cells depends on, as the object has them: `always_loaded`, `layer`, `load_range`, `content_space` and `rigid_frame`. |
+| `reach` | How far the object's components matter, by class, in the unit the class declares: the object's own units or metres. When an object has several components of a class, it is the furthest of them. Something solid is only in it when its reach is in metres (`HowFar::Metres`). |
 | `assets` | By class, the assets that its reach was read from, such as a mesh and its skeleton, each with a stamp of the version that was read. The stamp is made from the content of the file, so it is the same on every machine. |
 
 A key with nothing to say is left out. A class is left out of `reach` when one of its components on the object has no known reach, or when an asset the reach comes from cannot be read. The object's `classes` still name it, so a reader can tell that something is missing and has to look at the component itself. What a class declares as its `role` is not in the head, because it is the same for all its objects and belongs to the plugin.
@@ -99,11 +119,11 @@ While a split level is open, the editor watches its files, so a git pull or anot
 
 The level is not changed while a game plays in it, while it loads or saves, or in a shared session. It catches up afterwards.
 
-A save never writes over a change that nobody has chosen about. It saves everything else and says what it left out, and the level counts as unsaved until all of it is written. A level in one file is not saved over one that was split meanwhile, and Save As does not replace a split level that cannot be read.
+A save never writes over a change that nobody has chosen about. It saves everything else and says what it left out, and the level counts as unsaved until all of it is written. A level in one file is not saved over one that was split meanwhile or [changed by another program](#a-level-in-one-file), and Save As does not replace a split level that cannot be read.
 
 ## Opening part of a level
 
-The **Regions** tab of the level editor shows a split level from above, as squares of 512 m. A click opens or closes one. An object is in the region its topmost parent stands in, so what belongs together opens together. No file says which region an object is in.
+The **Regions** tab of the level editor shows a split level from above, as squares. A click opens or closes one. **Region Size** in World Settings says how large they are: 512 m unless the level says otherwise, and 64 m at least (`streaming_region_size`). A dense city may want smaller squares than an open landscape. An open level keeps the size it was opened with, so a new size counts from the next time it is opened. An object is in the region its topmost parent stands in, so what belongs together opens together. No file says which region an object is in.
 
 What has no place is in no region and is always open: the sun, a sky, music, a camera or a script on an object with nothing around it. An object has a place as soon as one component on it, or on something under it, says how far it reaches (see [Which objects may stream](/docs/engine-dev/scene-data/level-streaming#which-objects-may-stream)). A save works this out and writes `placeless` in the descriptor of the topmost object.
 
@@ -115,7 +135,9 @@ What is in a closed region is only in its files. The Hierarchy lists it in grey 
 - A navmesh keeps its saved tiles where a region is closed, because the colliders to build them from are not there. When the region opens, its tiles are checked again. Something large that stands in a closed region and reaches into an open one is missing there meanwhile.
 - No region opens or closes while the level loads, saves or plays, or in a shared session.
 
-Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels. Without that file a level opens as a whole, and so does one that was just split or converted.
+Which regions are closed is remembered for each user in `.pulsar/cache/level_regions.json`, for the last 64 levels, together with their size. After a change of the size the level opens as a whole. Without that file a level opens as a whole, and so does one that was just split or converted.
+
+The editor camera is not in the files of a split level either, because everybody who works on the level shares them. Each save remembers it for the user in `.pulsar/cache/level_cameras.json`, for the 64 levels that were saved last, and so does **Split into Regions**. Without that file the camera starts at its default place. A level in one file keeps its camera in that file.
 
 When a level opens, the files of its closed regions are not read, except for the descriptor at the start of each. The descriptors are kept in `.pulsar/cache/level_heads/`, so the next open reads only those that changed. A closed object whose file is damaged after its descriptor is therefore reported when its region opens, or by the check in the Problems panel. When something else is wrong with the files, the level is read as a whole.
 
@@ -153,7 +175,8 @@ The whole level is still in the package. A saved game and a zone of a server cha
 | What | Where |
 |---|---|
 | Reading, saving, converting, the index | `crates/core/level_files` |
-| The open files of a level in the editor | `ui_level_editor::scene_edit::split_files` |
+| Putting a level in one file right | `level_files::one_file` |
+| The open files of a level in the editor | `ui_level_editor::scene_edit::split_files`, and `scene_edit::one_file` for a level in one file |
 | The journal of a save, and the lock of a level | `level_files::journal` and `level_files::lock` |
 | Changes from outside | `ui_level_editor::scene_edit::outside`, `state::outside` and `ui::outside_changes` |
 | Regions | `level_files::regions`; in the editor `ui_level_editor::state::regions`, `ui::regions` and the `RegionsPanel` |

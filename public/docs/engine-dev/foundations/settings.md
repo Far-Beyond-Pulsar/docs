@@ -90,7 +90,13 @@ This has consequences for code that reads or writes settings:
 - Write with `rendering::set` (in `engine_state::settings::renderer_settings`). It turns the drivers above the setting to Custom and keeps every other follower at the value it had.
 - To make a temporary change, such as a preview, use `rendering::Held`, which puts the value back.
 
-A follower's default must equal what its driver's default gives. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/foliage_settings.rs`.
+A follower's default must equal what its driver's default gives, except under a driver whose default is `custom`, such as the quality preset. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/foliage_settings.rs`.
+
+### The quality preset
+
+`rendering.quality_preset` (`helio_settings::QUALITY_PRESET`) is the driver over every group, with the options `low`, `medium`, `high`, `ultra` and `custom`, its default. A plugin puts a setting under it with `following(quality_preset!(Text: "low", "medium", "high", "ultra"), ..)`, so the plugin that knows what a setting costs says what each preset gives it. A new setting that trades cost for quality belongs under the preset. A limit that depends on the project's content, such as the most decals or sprites drawn at once, does not, because a low preset would drop content. A setting can follow only one driver, so a setting that already follows one (the foliage details under `foliage.overall`) reaches the preset through that driver.
+
+The `project.platform_quality` settings (`pulsar_settings::project::platform_quality`) name the preset that a game starts with on each platform. A standalone host applies it in `load_player_graphics`, before the player's saved choices. The editor and Play-in-Editor show the project's own settings.
 
 ### Upgrading older project files
 
@@ -177,6 +183,8 @@ The editor state of a text, number or color control is kept per setting (namespa
 
 The packager ships `<project>/.pulsar/project/*.toml` (`pulsar_content::ENGINE_SETTINGS_DIR`), and a game loads these files in `pulsar_game::standalone::prepare_engine`. Project Settings therefore apply to the game exactly as they do in the editor. Values in the `editor` and `plugin` namespaces are not shipped, so a setting that a game reads must be a `project` setting.
 
+A `project` setting that only concerns the developer, such as a folder on their machine or the account they upload builds with, carries the tag `pulsar_settings::project::TAG_NOT_SHIPPED`. The packager leaves its value out of the files it ships.
+
 When a `project` setting is of type `FieldType::PathSelector { directory: false }`, the file it names ships too (physics' `collision_layers` is an example). It is cooked in the same way as a level's assets, with a warning if there is no such file (`pulsar_package`, `saved_settings`).
 
 Before it cooks, the packaging step saves the project (`ProjectSettings::save_changed`, in `ui_build::runner::pack`). Settings that were edited but not yet saved therefore still reach the game, and a build in which nothing changed writes nothing.
@@ -194,20 +202,33 @@ Both offer the graphics backend, GPU preference, hardware ray queries, static BL
 
 When Hardware Ray Queries differs between the two, the editor and a build do not look alike. Without it, no ray meets a mesh, so sky light passes through walls and interiors come out brighter. The Problems panel lists the difference (`ui_core/src/app/findings/device.rs`).
 
+A computer may not offer the graphics backend that is set, for example Direct3D 12 on Linux or a project's choice on a player's computer. `DevicePolicy::choose_backends` then answers what Automatic would give, and names the missing backend. A game writes this to its log. The editor also lists it in the Problems panel, because the setting no longer describes what is drawn.
+
+### When no graphics card can be used
+
+A card can also lack a feature that the renderer needs, or there may be no card at all. Then no window can open, so the editor and a game show a message of the system's own instead, and end. The message says what to do, such as installing the newest driver (`render_runtimes::no_gpu_advice`), and names the reason, such as the card, its driver and the features it lacks.
+
+| Program | Where the reason comes from | Who shows the message |
+|---|---|---|
+| The editor | `gpui::Application::gpu_error`, which `engine::startup` asks before it runs the application | The dialogue helper, or the system's message box |
+| A packaged game | `GpuError` in `pulsar_game::windowed_app::gpu` | A second copy of the game, through `pulsar_crash::tell` ([crash reports](/docs/engine-dev/building/crash-reports)) |
+
 ## The startup compatibility notice
 
 The editor may show a notice about known compatibility issues when it starts. The setting `editor.compatibility.dismissed_issues` (a comma-separated list of issue IDs, on the Startup page) is what the notice's "Don't show this again" option writes. An issue from `ui_loading_screen/data/known_issues.json` that is listed there no longer opens the notice, while any other still does. A scripted run can skip the notice without saved settings by using `--skip-compatibility-notice` or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`; the matched issues are then logged.
 
 ## The Game page
 
-The first page of the Project Settings window, **Game**, is different from the others. It edits four keys of the project file `Pulsar/project.json`, which the game reads, rather than the settings database.
+The first page of the Project Settings window, **Game**, is different from the others. It edits five keys of the project file `Pulsar/project.json`, which the game reads, rather than the settings database.
 
 - **Default Level** (`startup_level`). When the key is absent, the page shows the level that would load, marked "(default)". Choosing None writes `""`, meaning no level, and reset removes the key.
 - **Game Instance** (`game_instance`, a class folder). Choosing None, or reset, removes the key.
+- **Loading Screen** (`loading_screen`). Whether levels load behind a [loading screen](/docs/engine-dev/scene-data/level-loading#the-loading-screen). It is on when the key is absent, and turning it off writes `false`.
 - **Included Levels** (`levels`, a list of paths). The levels that the game ships besides the default level. The packager cooks only these.
 - **Ship Only Used Package Files** (`only_used_package_files`). Whether a packaged game leaves out the files of [packages](/docs/engine-dev/foundations/packages) that it does not use.
+- **Always Include** (`always_include`, a list of paths and patterns). Files that the game ships although nothing the packager can read names them. [What a build includes](/docs/engine-dev/building/cook-reference-graph) has the rules.
 
-The first three use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
+Default Level, Game Instance and Included Levels use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
 
 ## Viewport settings
 
