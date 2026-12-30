@@ -73,6 +73,27 @@ The engine picks one of the ticked meshes for each place and puts it on the grou
 
 The placed plants are ordinary painted plants. One undo removes them all, and they do not move when you change the spline. Only meshes that a foliage volume already holds can be placed, as with the **Paint** brush.
 
+## Bend a model along it
+
+A fence, a pipe or a rail is one short piece repeated along a curve. A **SplineMeshComponent** repeats a model along the spline and bends each copy to follow it. It needs the meshes plugin, which a new project has enabled.
+
+1. Select the object with the spline.
+2. In Properties, add the **SplineMeshComponent**. The engine adds a **StaticMeshComponent** with it.
+3. Set **Source** to the mesh of one piece.
+
+The engine bakes the copies into one new mesh in `assets/spline_meshes` and shows it on the object. The result draws, casts shadows and collides like any other mesh.
+
+| Setting | What it does |
+|---|---|
+| **Source** | The mesh of one piece |
+| **Forward Axis** | The direction in the source mesh that runs along the path |
+| **Scale** | The size of the source before it is bent |
+| **Roll Start** and **Roll End** | A twist about the path, in degrees, from one end to the other |
+
+A whole number of copies always fills the path, so the engine stretches or squeezes each copy a little. The mesh bakes again when you change a setting. After you move the points of the spline, it bakes again when you save the level or press Play.
+
+A copy bends only where the source has points of its own. A plain box has points at its two ends only, so model a long piece with several cuts along it. The new file takes space in your project, and a long path under a detailed piece makes a large file. The engine refuses a bake of more than two million points.
+
 ## Limits
 
-The engine cannot yet bend a model along a spline, or place objects with behaviour, such as lamps with lights, along one.
+The engine cannot yet place objects with behaviour, such as lamps with lights, along a spline.
