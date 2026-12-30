@@ -2,7 +2,7 @@
 title: "What a build includes"
 description: "How a build chooses the levels, classes and assets it ships, and the planned reference graph that is not built yet."
 order: 51
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A packaged game should ship exactly what its levels can reach, say why each item is there, and fail with a clear reason when a reachable item cannot be cooked. Today only part of that is true. This page describes the current selection rules and the design that would complete them. For the mechanics of cooking and packing, see [Building a game](/docs/engine-dev/building/game-build).
@@ -41,3 +41,5 @@ The planned design replaces the guessing with a graph. Nothing of it exists in c
 - An **incremental cook** could then cache output per node, keyed by source hash and extractor version.
 
 The animation editor already extracts asset references for the file index, but only when it opens or saves an asset, which is why the cook cannot trust that index.
+
+The editor's **Show References** view and its delete warning do not wait for that graph. `pulsar_content::references` searches the project's files. It keeps what each file names in memory, for one project at a time, as hashes of the strings. Each search still looks at the size and time of every file and reads again what changed, so it does not depend on a file event arriving. A file whose time may not show another change yet is not kept. The file browser reads the project ahead, when it opens. It counts a string that is another file's id or path, and what an `AssetIdReader` lists for a binary file, and it adds the edges recorded in `asset_deps`. It therefore needs no extractor for a format to be seen. It can list more than the cook would ship, because it does not look at what key a string has.
