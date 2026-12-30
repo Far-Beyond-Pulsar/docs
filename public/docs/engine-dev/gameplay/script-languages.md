@@ -139,7 +139,15 @@ The types (`Type`) are `Unit`, `Bool`, `Int` (`i64`), `Float` (`f64`), `Str`, `E
 
 ### What is missing by design
 
-The virtual machine has **no closures, no user-defined structs or classes, no references to functions, no exceptions, no recursion limit beyond its own depth cap, no dynamic dispatch and no strings as indexable sequences.** A function is either a module function (called by index) or a native function (called by import), and state is the class's variables. Engine types are used only through their native functions (`Vec3.new_`, `v.add(w)`). There are no operators on `Object` values except equality, and only when the type registers it (`script_value_ops!`).
+The virtual machine has **no closures, no user-defined classes (structs and enums are lowered to tuples and integers, above), no references to functions, no exceptions, no recursion limit beyond its own depth cap, no dynamic dispatch and no strings as indexable sequences.** A function is either a module function (called by index) or a native function (called by import), and state is the class's variables. Engine types are used only through their native functions (`Vec3.new_`, `v.add(w)`). There are no operators on `Object` values except equality, and only when the type registers it (`script_value_ops!`).
+
+### Structs and enums
+
+The structs and enums a game maker defines (`.struct.json` and `.enum.json`, the `StructAsset` and `EnumAsset` types of `ui_types_common`) exist only in the compiler. A language lowers a **struct** to a `Tuple` of its fields and an **enum** to the `Int` number of its variant. The Blueprint compiler does this in `blueprint_compiler::user_types`, and `Collection` instructions (`MakeTuple`, `TupleGet`) build and read the values. A variable default for a struct is `Constant::Tuple`.
+
+Each field has a **slot** and each variant a **number**, which its asset keeps through renames and reordering. The tuple is ordered by slot, so saved values stay with their field. Two struct types with the same field types are the same `Type`, so the compiler is what keeps them apart, by the type names on the pins. A struct that gains or loses a field is a new `Type`, and a hot reload or a saved game starts its variables at the default.
+
+A module takes nothing else from the assets, so a packaged game does not read them. Changing a type makes the modules of the classes that use it stale, and Play compiles them again.
 
 ### Waiting, events and reloading
 

@@ -27,6 +27,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 
 - [Blueprint basics](./blueprint-basics): make a class without writing code
 - [Gameplay with Blueprints](./blueprint-gameplay): health, score and respawning
+- [Structs and enums](./structs-and-enums): your own data types for scripts
 - [Writing game code in Rust](../rust-game-code): the same as code
 - [Hot reload](./hot-reload): change that code while the game runs
 - [Input actions and mappings](./input-actions): connect keys and buttons to your game
