@@ -149,7 +149,7 @@ The error of a level of cells is the size of a cell, so the rule above for drawi
 
 ## File format and layouts
 
-The cluster data is a `.vgeo` image. It is stored as an optional chunk inside the native `.mesh` file (`PMSH`, version 4 and later), after the untouched classic geometry. For geometry without a native `.mesh`, it is kept at `.pulsar/cache/vgeo/<content id>.v<FORMAT_VERSION>.vgeo`. It is keyed by the content id of the source geometry. Two constants decide when caches are rebuilt: `FORMAT_VERSION` (10) in `vg/format` and `COOK_REVISION` (26) in `vg/build`. Raise `COOK_REVISION` when the builder's output changes.
+The cluster data is a `.vgeo` image. It is stored as an optional chunk inside the native `.mesh` file (`PMSH`, version 4 and later), after the untouched classic geometry. For geometry without a native `.mesh`, it is kept at `.pulsar/cache/vgeo/<content id>.v<FORMAT_VERSION>.vgeo`. It is keyed by the content id of the source geometry. Two constants decide when caches are rebuilt: `FORMAT_VERSION` (10) in `vg/format` and `COOK_REVISION` (27) in `vg/build`. Raise `COOK_REVISION` when the builder's output changes.
 
 | Item | Layout |
 |---|---|
@@ -158,7 +158,7 @@ The cluster data is a `.vgeo` image. It is stored as an optional chunk inside th
 | Page (128 KiB on the GPU) | A 32-byte header, then cluster records, cluster bounds, positions, attributes and indices. |
 | Cluster record (`GpuCluster`, 64 bytes) | Own and parent error spheres, backface cone, own and parent error, triangle and vertex counts with the material slot, stream offsets, producing group, flags. |
 | Cluster bounds (`GpuClusterBounds`, 28 bytes) | The box of the cluster's own vertices and its longest edge. |
-| Attributes (16 bytes a vertex) | Normal and tangent (snorm8), UV0 and UV1 (f16). A cell stores its cover in the fourth byte of the normal. |
+| Attributes (16 bytes a vertex) | Normal and tangent (snorm8), UV0 and UV1 (f16). The fourth byte of the normal holds the vertex's [facet](/docs/engine-dev/rendering/material-import#thin-bevels-seen-from-far-away), or the cover of a cell. |
 | Vertex colours (4 bytes a vertex, painted meshes only) | One block for each cluster, after its attributes. The cluster flag `FLAG_COLORED` says that the block exists. sRGB red, green and blue, and alpha. |
 | Positions | Quantised on an 18-bit lattice for the whole asset, so that neighbouring clusters decode to identical values. |
 
