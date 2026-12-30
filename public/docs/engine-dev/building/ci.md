@@ -2,7 +2,7 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
@@ -11,22 +11,22 @@ Continuous integration (CI) is the set of automated jobs that check every change
 
 You open a draft pull request. Almost nothing runs, because a draft is not finished and machines cost money. The workflows themselves are checked, and that is all.
 
-You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. While the engine's version is below 1.0.0, most tests do not run here (see [Tests below version 1.0.0](#tests-below-version-100)), so run the tests of what you changed on your own computer.
+You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
 
 It is merged. The same checks run once more on `main`, and every night.
 
-Later somebody raises the version number and starts a release. Now the engine is built for five platforms, packaged, and each package is started once to see whether the editor opens. The Hub offers the release to users.
+About once a week, a version is cut from `main` to be tested. The engine is built for five platforms and packaged, and most packages are started once to see whether the editor opens. When people have tried those packages, the same commit is released, and the Hub offers it to users (see [Release branches](#release-branches)).
 
 ## The workflows
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| `ci.yml` | Pull requests that are not drafts, pushes to `main`, nightly and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
+| `ci.yml` | Pull requests that are not drafts, pushes to `main` and `staging`, nightly and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
 | `workflow-lint.yml` | Pull requests, pushes to `main`, nightly and manually | Lints the workflows, actions and Dependabot configuration with `jactionlint` |
 | `live-edit.yml` | Pull requests that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
-| `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `main`, nightly and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
+| `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `main`, `staging`, nightly and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
 | `security.yml` | Pull requests that touch manifests, and weekly | A dependency review (which needs the repository's dependency graph enabled) and `cargo audit` |
-| `release.yml` | A push to `main` with a version bump | The full release gate, then `package-engine.yml`, signing and publishing. The release stays a draft without the Windows x64 editor. |
+| `release.yml` | A push to `staging`, and a tag `v<version>` on `prod` | The full release gate, then `package-engine.yml`. For a tag also signing and publishing. The release stays a draft without the Windows x64 editor. |
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
 | `pr-release-guard.yml` | Pull requests | Blocks commits marked `[FORCE-RELEASE]` |
 | `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
@@ -41,7 +41,7 @@ The cargo steps of the smoke test job each build and then run a single package s
 
 - Pushing a branch does not run CI; the pull request does. A new push cancels the superseded run for that pull request.
 - Changes that touch only documentation, and draft pull requests, skip CI.
-- Tests run on Linux only. Windows and macOS minutes are spent on `main` and nightly.
+- Tests run on Linux only. Windows and macOS minutes are spent on `main`, `staging` and nightly.
 - Tests that need a GPU are excluded by `.config/nextest.toml` (the `ci` profile).
 - To run a full cross-platform pass on a branch, use `gh workflow run CI --ref <branch> -f full=true`.
 
@@ -61,15 +61,50 @@ Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache
 
 The Linux job also runs `cargo run -p todo_check`. It scans the source and configuration files tracked by Git in this repository (not the submodules) for TODO comment markers that lack an issue reference, such as `#123` or a GitHub issue URL. Existing TODOs without a reference are reported too, and they must be linked to issues before this check can pass.
 
+## Release branches
+
+Many changes reach `main` every day, and nobody has seen all of them on a screen. People who make games need a version that was tried first. Pulsar-Native therefore has three branches, and a commit moves from one to the next:
+
+| Branch | What it holds | What is built from it |
+|---|---|---|
+| `main` | All development. Every pull request goes here | The nightly |
+| `staging` | The version being tested, cut from `main` about once a week. It takes only fixes | Packages to try, attached to the run of `release.yml` for people signed in to GitHub |
+| `prod` | The released version | The release `v<version>` |
+
+The plugin repositories have no such branches. Pulsar-Native pins the exact commit of each plugin, so a tested engine version fixes the plugins too.
+
+The script `scripts/release-branch.sh` (`just release-branch`) moves the branches. It prints what it would do, and pushes only with `--apply`. A branch only moves forward, to a commit that was on the branch before it.
+
+1. Raise the version in `crates/core/engine/Cargo.toml` with a pull request into `main`.
+2. Run `just release-branch cut --apply`. `staging` moves to `main`, and `ci.yml` and `release.yml` check it and build the packages.
+3. Try the packages. Merge fixes into `staging` until they are good.
+4. Run `just release-branch release --apply`. The script checks that both workflows passed. `prod` then moves to `staging`, and the tag `v<version>` starts the release.
+
+If a release run fails after the tag was pushed, run its failed jobs again. Never move a tag.
+
+### Fixes on staging and prod
+
+A fix for the version being tested is a pull request into `staging`. An urgent fix for the released version is a pull request into `prod` that also raises the last number of the version. After it is merged, `just release-branch release-fix --apply` releases it.
+
+Merge the branch back into `main` afterwards, with a merge commit and not a squash. An urgent fix also goes into `staging` if a version is being tested there. Without this, the fix would be missing from the next version, so the script refuses to cut or release until every fix is back. If the version number conflicts, keep the higher one.
+
+A fix may need a change in a plugin or another submodule. Its `main` has moved on since the cut, and pinning it would bring untested work into the version. Fix it in the submodule's `main` first. Then make a branch `release/<version>` there, from the commit that is pinned, copy only the fix to it, and pin that. The pin check accepts these branches on `staging` and `prod`, and not on `main`. When you merge back, keep the pin of `main`. Never delete such a branch, because a released version is built from it.
+
+### Documentation versions
+
+The website shows the documentation of the newest release at `/docs`, of `main` at `/docs/next` and of older releases under their number, such as `/docs/0.4.0`. The pages of a release are the commit of the docs repository that the release pins. A merge into the `main` of the docs repository therefore shows under `/docs/next`, and reaches `/docs` with the next release. Until 0.4.0 is released there is only one set of pages, built from `main`.
+
+To correct a page of a version that is already released, fix it in the `main` of the docs repository first. Then copy the fix to a branch `release/<version>` there, made from the pinned commit. The website uses that branch in place of the pin, and looks for changes every hour. It keeps the newest four versions, because a site on GitHub Pages can hold 1 GB. Older versions are linked on GitHub. The script `scripts/build-versions.mjs` in the docs repository builds all of this.
+
 ## Release versions
 
-The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. Every version below 1.0.0 is an alpha by policy, but it is released normally: a full release that is marked Latest, with the `:latest` image and the normal Discord post. A suffix such as `0.4.0-beta.1` is only for a declared beta. In that case `release.yml` publishes a pre-release that is not Latest, pushes no `:latest` image and posts a pre-release message. The Hub and the update check follow the Latest release.
+The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. A release from `staging` raises the middle number, and an urgent fix on `prod` raises the last one. Every version below 1.0.0 is an alpha by policy, but it is released normally: a full release that is marked Latest, with the `:latest` image and the normal Discord post. A suffix such as `0.4.0-beta.1` is only for a declared beta. In that case `release.yml` publishes a pre-release that is not Latest, pushes no `:latest` image and posts a pre-release message. The Hub and the update check follow the Latest release.
 
-## Tests below version 1.0.0
+## Tests
 
-While the engine version is 0.x.y, only two tests run. `ci.yml` skips its test steps (the SceneDB test gates and both nextest steps) and the packaging smoke test job, and `release.yml` skips the unit tests. Formatting, clippy, the guards, the compile checks, the lockfile check and the audit still run and block as always, and `package-engine.yml` still checks that the packaged editor loads. From 1.0.0 onwards, everything runs, and the unit tests block a release.
+Tests run at every engine version. The Linux job of `ci.yml` runs the SceneDB GPU layout tests and then `scripts/run-tests.sh`, and the packaging smoke test job follows it. `release.yml` runs `scripts/run-tests.sh` on Linux, Windows and macOS, and a failing test blocks the release. The crates that come from submodules are left out, because their own repositories test them.
 
-The two tests that do run share the job `plugin-costs`, which runs on `main` and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
+Two more tests make up the job `plugin-costs`, which runs on `main` and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
 
 The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
