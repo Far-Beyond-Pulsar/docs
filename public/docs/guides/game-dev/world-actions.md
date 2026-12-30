@@ -1,6 +1,6 @@
 ---
 title: "World component actions"
-description: "Drive water, decals, portals, 2D lights, sprites, fluid volumes and the wind from scripts"
+description: "Drive water, decals, portals, 2D lights, sprites, fluid volumes, the time of day and the wind from scripts"
 category: "game-dev"
 position: 32
 icon: "Wand"
@@ -75,6 +75,15 @@ This is the box of smoke, cloud or simulated fluid that **FluidVolumeComponent**
 | Set Emitting | Starts or stops the emitter |
 | Move Emitter To | Moves the emitter to a point, or to the side of the box nearest to it |
 | Contains | Says whether a point is inside the box |
+
+## Time of day
+
+A **Time of Day** component stands the level's sun. See [Lighting and sky](./lighting-and-sky).
+
+| Node | What it does |
+|---|---|
+| Set Time | Makes it an hour of the day, 0 to 24. Hours past 24 begin again from 0 |
+| Get Time | Gives the hour of the day |
 
 ## Wind
 
