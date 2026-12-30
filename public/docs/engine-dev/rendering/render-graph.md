@@ -292,6 +292,7 @@ The tables below are a map of the frame and not the registry. The render graph e
 | particles | `corona_feedback` | Feedback: Particle Textures | `Feedback` 60 |
 | voxel | `voxel_chunks` | Voxel: Chunk Terrain | `GBuffer` drawer 40, once per frame: residency, generation, G-buffer, the cut that ray streams walk and the sun pages |
 | voxel | `voxel_capture` | Voxel: Terrain in Views | `GBuffer` drawer 41, secondary views only; draws from the chunk node's world |
+| voxel | `voxel_portals` | Voxel: Terrain through Portals | `GBuffer` drawer 70, primary view only, a member only while the frame has portal chains; draws from the chunk node's world |
 | voxel | `voxel_bodies` | Voxel: Bodies | `GBuffer` drawer 30 |
 | voxel | `voxel_feedback` | Feedback: Voxel Textures | `Feedback` 30. Records texture demand of the terrain on screen, one pixel of each 4x4 block |
 | post | `camera_capture` | Views: Camera Captures | `Display` 0. See "Camera captures" in [Render runtimes](/docs/engine-dev/rendering/render-runtimes). |
