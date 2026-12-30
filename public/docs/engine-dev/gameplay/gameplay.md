@@ -409,8 +409,6 @@ A collider under objects that never move stays fixed scenery.
 
 The game thread keeps a list of the colliders under each object (`hierarchy.rs`). An object that moves is one message to the simulation, however many colliders are under it. The colliders are read again only when an object gets another parent or another scale. The simulation thread still updates every collider under a parent that moves, so its work grows with their number.
 
-Character controllers and force fields do not follow parents. They use the `Transform` of their own object as if it were in the world.
-
 ### Rigid bodies under other objects
 
 A rigid body starts where its object is in the world, under any number of parents. Its colliders take the scale of the parents as described above. When something above the body moves, the body type decides what happens.
@@ -430,6 +428,24 @@ Giving a body another parent puts the body where its `Transform` says under that
 A physics grid has rules of its own for the bodies under its object. See [physics grids](/docs/engine-dev/scene-data/physics-grids).
 
 Bodies under parents at rest cost nothing extra. Under a parent that moves, each kinematic or static body is one message to the simulation in every frame, and each dynamic body is one write to its `Transform`. In an unoptimised build, 5,000 bodies under one moving parent took 28 to 35 ms of the game thread in each frame, and about 2.5 ms while the parent was at rest. For scenery that moves in large numbers, use colliders without rigid bodies.
+
+### Characters under other objects
+
+A character controller starts where its object is in the world. From then on it behaves like a dynamic body. When something above it moves, the character stays where it stands and keeps the way it faces. Its `Transform` is written again relative to the parent (`apart.rs`). A script that writes the position of the `Transform` puts the character at that place, relative to the parent.
+
+What the character stands on still takes it along, whether or not that object is its parent. A child of a ship with a physics grid is therefore aboard like any other character in the grid.
+
+Three things stay as they are in the world, whatever the parent does:
+
+- `desired_velocity` and the control rotation are directions in the world. `CharacterComponent` turns the body in the world as well, so a character under a turned folder faces where it walks.
+- The capsule keeps its `height` and `radius` in metres. No scale changes it, neither that of its own object nor that of a parent.
+- A character that another machine moves (`Mirrored`) is put where the scene shows it, so it does go along with its parent.
+
+### Force fields under other objects
+
+A force field is centred where its object is in the world, and it goes along with its object and with everything above that. Its axes turn with the object too. A `Directional` field pushes along `direction` in the axes of the object, and a `Vortex` field turns around the object's Y axis. The `radius` is in metres and ignores every scale.
+
+On a body, or under one, the field is where the simulation has that body (`stands` in `force_field.rs`). The scene is a frame behind, which at 60 m/s is a metre. On or under a character the field uses the scene, because the capsule does not turn with the object.
 
 ## Input latency
 
