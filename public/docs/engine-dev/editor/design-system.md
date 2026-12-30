@@ -69,6 +69,7 @@ Margins, padding and gaps use the scale (`p_2`, `px_3`, `gap_2`), never `px(..)`
 - A border is one pixel in `cx.theme().border`. Use it between panels, and prefer space to a line inside one.
 - Corners come from the theme: `.rounded(cx.theme().radius)`.
 - Colours come from `cx.theme()`, which the [theme system](/docs/engine-dev/editor/theming) describes. A severity is `danger`, `warning`, `success` or `info`, and always has an icon or a word beside the colour, because some people cannot tell the colours apart.
+- `accent` is a background, for a hovered or selected item. Text on it is `accent_foreground`. Do not use `accent` for text, because on a dark theme it is almost the colour of the panel. A selected label without a background is `foreground`, beside labels in `muted_foreground`.
 
 ## Text
 
