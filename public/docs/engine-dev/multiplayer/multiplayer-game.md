@@ -745,7 +745,9 @@ A server can crash after it told a gateway of an entry and before the entry reac
 
 The edits of a voxel terrain are a log (`journal/entries.rs` in `helio_voxel_data`). Each edit has a name made of an order number and its author, and a new edit gets a higher order number than all edits that its server knows of. All copies sort the edits by name. An edit that arrives late is put in its place among the others, so every copy ends with the same ground. Edits in the level's own edit file are not sent, because players already have it.
 
-Not built: logs of asteroid fields in a world in zones, prediction of a player's own edit and keeping only what is near a player.
+The edits of an asteroid field are a log in the same way. A late edit of a rock rebuilds only the rocks that it changes.
+
+Not built: prediction of a player's own edit and keeping only what is near a player.
 
 ## States: what a plugin simulates for the whole level
 
@@ -759,7 +761,9 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
-The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
+The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. Telling a player only about what is near is not built.
+
+In a world with [several servers](#how-zones-work), each server simulates its own states, and players are told of none of them. The exception is a state that is the same everywhere: one that is also registered as a [shared state](#shared-states-what-is-the-same-in-every-zone) under the same name. Every zone's server sends such a state to the gateways. The gateway keeps the newest value of each key and sends it to its players, also to those who join late.
 
 ## Shared states: what is the same in every zone
 
@@ -769,7 +773,7 @@ Some things belong to no zone of a world with [several servers](#how-zones-work)
 - **`hear`** takes in what another server has. The state itself defines which of two is newer, by an order that is the same on every server. All servers then agree in the end, in whatever order they hear of one another. The number of times a state was set makes a good order, with a second value for two that were set equally often.
 - **`class`** names the component that holds the state, if there is one. An object made during play for such a component stays on its server, since every server has its own.
 
-The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/npcs_zones.rs`. Without zones, a shared state is never asked.
+The code is in `tick/zones/shared.rs`. The level's layers, the NPC plugin's day clock and the age of the rocks in asteroid fields are the shared states so far. The age of the rocks is also a state for players, because every player has to see a rock turned the same way. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/npcs_zones.rs`. Without zones, a shared state is never asked.
 
 ## Project settings
 
