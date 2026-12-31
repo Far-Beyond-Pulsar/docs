@@ -75,6 +75,14 @@ The hero is one object with several components. **Character2DComponent** walks a
 
 To try a change, make the hero jump higher. Select it in the level and raise **Jump Speed** on its **Character2DComponent**.
 
+## Portal Walk
+
+A **portal** is a rectangular opening that shows what is on the other side of its partner. In the `portal_walk` folder, you walk into the portal in the first room, arrive in a second room a hundred metres away and reach the green pad. Walk with **W**, **A**, **S** and **D** and look with the mouse.
+
+Each opening is an object with a **PortalComponent**. The two are a pair because they have the same **Link ID**. A portal is looked at from its local -Z side, so the sample turns the first one to face you.
+
 ## What was not tried
 
 The two new samples were written without running them in the editor. An automated test packages each one and plays part of it without a window. It does not check how the samples look, and it does not reach the flag or the gap of the 2D Platformer.
+
+The Portal Walk sample was also written without running it in the editor. Its test walks through the portal and reaches the pad without a window, so nobody has checked how the portal looks.

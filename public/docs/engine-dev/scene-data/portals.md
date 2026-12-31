@@ -2,7 +2,7 @@
 title: "Portals as coordinate spaces"
 description: "How portals draw their destination into the main frame, how the camera crosses them and what they cost."
 order: 51
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 A portal is a **rigid map between two coordinate spaces**. It is never a second camera view. Whatever a chain of portals shows is drawn into the main frame's G-buffer at its true depth. Portals share the coordinate-space table with rigid frames and sublevels; see [Object groups, rigid frames and sublevels](/docs/engine-dev/scene-data/frames).
@@ -47,7 +47,7 @@ The checkerboard drawn over openings is an editor overlay and appears only in ed
 
 The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. A camera that arrives in a space of its own, such as a room that is a rigid frame, sees only the content of that space. One that arrives in the world sees everything, including the [rigid frames](/docs/engine-dev/scene-data/frames) in it, and can go through the portals of those frames. In this editor mode the W and S keys follow the view direction, including pitch.
 
-The standalone game window's free camera crosses through `SceneRenderer::traverse_camera`. The Play in Editor free camera only looks. The camera of a pawn or of any other object is never restricted to a space, and a pawn walking into an opening is not carried across. Pawn traversal does not exist.
+The standalone game window's free camera crosses through `SceneRenderer::traverse_camera`. The Play in Editor free camera only looks. The camera of a pawn or of any other object is never restricted to a space. A character with a character controller that walks into an opening comes out of the other end, because the physics plugin moves it. Nothing in a physics grid goes through. The `portal_walk` sample in `assets/examples` shows the walk.
 
 ## A frame with portals
 
