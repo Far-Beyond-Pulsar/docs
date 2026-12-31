@@ -97,6 +97,14 @@ If you delete something that other files still use, the editor lists those files
 
 The editor reads the files of your project to build these lists. A file name that a script puts together while the game runs is not found. Changes that you have not saved yet are not seen either.
 
+## Opening a project with another version of Pulsar
+
+Pulsar notes in the project which version last opened it, in `.pulsar/engine.toml`. Commit that file with the project.
+
+When you open the project with a different version, Pulsar asks before it does anything. **Back up and open** copies the project to `.pulsar/backups/` and then opens it. **Don't open** leaves the project as it is. A project that has no note yet is copied without asking.
+
+To go back to a backup, close Pulsar and copy the files from the backup folder over your project. Files that the newer version added stay until you delete them. A project with a linked folder cannot be backed up: Pulsar says so and lets you open it without a backup. The three newest backups are kept. A large project needs that much free disk space for each one.
+
 ## Viewport overlays
 
 An **overlay** is information or a control drawn on top of the 3D view. The **Overlays** menu turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
@@ -136,3 +144,17 @@ The table lists the main shortcuts for selecting and transforming objects.
 | Ctrl+A | Select everything |
 
 Shortcuts apply to the viewport. Before you type in a search box, click in the box. Otherwise the letters may switch tools instead.
+
+You can change any of these in the Keyboard Shortcuts window (`Help > Shortcuts`), where the level editor's keys are listed. Delete removes the selection, Ctrl+D duplicates it and Ctrl+S saves the level. On macOS, use Cmd instead of Ctrl.
+
+## Placing objects precisely
+
+Three tools put an object exactly where it belongs without typing numbers.
+
+- **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely.
+- **Vertex snapping** works while you hold V during a move. Grab the object near one of its corners and move the pointer to a corner of another object, and the two corners meet. It works with static meshes.
+- **Drop to floor** (the End key, or `Edit > Drop to floor`) lowers each selected object until it stands on what is below it. One undo puts them back.
+
+## Camera bookmarks
+
+A bookmark remembers a view of the level. Press Ctrl and a number from 1 to 9 to store the current view, then press the number alone to fly back to it. Each level has its own nine bookmarks, kept for you alone, and the level must have been saved once. When a shape is selected, the keys 1 to 3 still enter its edit mode.

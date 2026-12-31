@@ -371,7 +371,8 @@ The table below lists common symptoms and their likely causes.
 - **Play in Editor** cannot run a project's own Rust code inside the editor.
   Pressing Play builds the game and runs it in a window of its own, starting on
   the level you have open, with your unsaved changes. Press **Stop** to close
-  it. Pause and step are not available for that game.
+  it. **Pause** and **Step** in the toolbar work on that game, and the **Events**
+  button of the Game tab lists what happens in it.
 - No starter code is created for a new project.
 - Game code can use what `pulsar_game` exposes and what is in `crate::plugins`.
 - Do not name your own module `plugins`.
