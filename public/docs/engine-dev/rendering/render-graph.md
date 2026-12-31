@@ -2,7 +2,7 @@
 title: "Render pipelines and render graphs"
 description: "How a level chooses a render pipeline, how render graph files are built from pass nodes, and how the editor and engine work with them."
 order: 1
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A **render pipeline** is the whole recipe for turning a scene into a picture. In Pulsar, a pipeline is usually a **render graph**: a graph of **pass nodes**, where each node builds one rendering pass (one step of GPU work), and the pins of a node come from what its pass declares. 
@@ -433,7 +433,7 @@ Editor markers are things an editor shows inside the scene that are not scene co
 
 **Not built:** orthographic views (the minimum size assumes a perspective projection), names outside ASCII and a frustum outline.
 
-The tests are in `plugins/installed/tests/render_acceptance.rs` (`another_participants_avatar_is_drawn_in_the_scene_with_a_view_plane_a_laser_and_a_name_tag_dimmed_behind_geometry_and_gone_when_withdrawn`, which writes `editor_markers_*.png` images at 3x when `RENDER_ACCEPTANCE_DUMP_DIR` is set) and `plugins/installed/tests/editor_markers.rs` (the shader program validates, the row matches the program's struct, and the node is editor only).
+The tests are in `plugins/installed/tests/render_acceptance.rs` (`another_participants_avatar_is_drawn_in_the_scene_with_a_view_plane_a_laser_and_a_name_tag_dimmed_behind_geometry_and_gone_when_withdrawn`, which writes `editor_markers_*.png` images at 3x when `RENDER_ACCEPTANCE_DUMP_DIR` is set) and `plugins/installed/tests/plugin_contracts/editor_markers.rs` (the shader program validates, the row matches the program's struct, and the node is editor only).
 
 ## Known gaps
 

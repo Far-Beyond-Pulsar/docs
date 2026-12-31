@@ -2,7 +2,7 @@
 title: "Script languages"
 description: "This page explains how a text or visual language becomes a scripting language of the engine, including its language server."
 order: 1
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 The engine lets game developers write behavior in more than one language. This page explains how a language, whether textual or visual, becomes a scripting language of the engine. It covers the registration a language plugin makes, the contract its compiler implements, language servers in the editor, what the engine's virtual machine can express, and the builder that helps a compiler produce modules. Read it before adding a language or changing how languages work.
@@ -136,6 +136,8 @@ A module is a set of functions over **typed registers** with explicit jumps. The
 ### Types
 
 The types (`Type`) are `Unit`, `Bool`, `Int` (`i64`), `Float` (`f64`), `Str`, `Entity`, `Component(name)` (a reference to a component on some entity that is checked to be alive), `Object(name)` (a registered value type such as `Vec3`), `List(T)`, `Map(K, V)` with a `bool`, `int` or `string` key, and `Tuple(..)`, which is what a native function with several results returns. Collections have value semantics.
+
+A registered value type says nothing about what its values contain. One whose values refer to no object can say so with `script_plain_value!(Type, "Name")`, beside its `script_value_type!`. A script that holds such a value can then be put away with its object (see [Component lifecycle](/docs/engine-dev/scene-data/component-lifecycle#scripts-that-are-put-away)). A type without the declaration keeps the object in the world, because a value could hide a reference.
 
 ### What is missing by design
 

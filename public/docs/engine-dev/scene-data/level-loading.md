@@ -2,7 +2,7 @@
 title: "Level loading: what blocks, and the rule"
 description: "How a level loads without freezing the editor or the game, and the rule every new load must follow."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Opening a level means reading files, parsing them, creating thousands of objects and fetching textures and meshes. If any of that happened on the thread that draws the screen, the program would freeze. This page explains how Pulsar loads levels and assets without stalling, what it costs and what is still unfinished. Read it before you add any new kind of load.
@@ -124,7 +124,7 @@ Profiling a level with 560 textures (the Bistro scene, recorded under "Streaming
 
 Some work still happens on the frame thread: the renderer's first-use work such as pipeline creation (which the renderer owns), the SceneDB mirror's scatter writes for rows that a step changed (10 to 21 ms at worst), and the per-instance copy of mesh geometry when a static mesh component binds (issue 8 in the game performance log).
 
-When you run the application on a level with many textures, the textures should appear blurry within moments and then sharpen, nearest first, while the frame time stays flat (check the `scene::pump_assets` scope in the Tasks window). The test `plugins/installed/tests/texture_heavy_level_probe.rs` (which reads `PROBE_PROJECT`, `PROBE_LEVEL` and optionally `PROBE_FRAME_BUDGET_MS`) now streams the level and prints the median, 99th percentile and worst frame times and when assets settled. It has **not been run**: no project heavy in textures was available, and the workspace did not build `installed_plugins` while `plugins/vendor/materials` had other changes in progress.
+When you run the application on a level with many textures, the textures should appear blurry within moments and then sharpen, nearest first, while the frame time stays flat (check the `scene::pump_assets` scope in the Tasks window). The test `plugins/installed/tests/gpu_local/texture_heavy_level_probe.rs` (which reads `PROBE_PROJECT`, `PROBE_LEVEL` and optionally `PROBE_FRAME_BUDGET_MS`) now streams the level and prints the median, 99th percentile and worst frame times and when assets settled. It has **not been run**: no project heavy in textures was available, and the workspace did not build `installed_plugins` while `plugins/vendor/materials` had other changes in progress.
 
 The following are not done:
 
