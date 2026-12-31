@@ -156,6 +156,7 @@ The rules of the plugin are held by tests that check behaviour or an exact solut
 
 ## Known limits
 
+- At most 2048 squares move at once (`Settings::most_tiles`), so that a flood cannot take all memory. At that number the fluid stands at the edge, the log says so once, and it spreads on when some squares come to rest or dry up. No fluid is lost.
 - A cave of more than 4096 squares, which is about one square kilometre, counts as open to the sea without proof.
 - The first question about a cave that nothing came near is answered as if it were sea. The next steps search it, and later answers are right.
 - No fluid world runs while a level is edited and not played, so caves below the level of a sea look flooded in the editor's viewport.

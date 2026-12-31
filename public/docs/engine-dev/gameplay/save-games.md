@@ -40,6 +40,7 @@ The nodes are in the Blueprint category Save Game.
 | Delete Save | `save::delete(slot)` | Deletes a slot; an empty slot is not an error |
 | Does Save Exist | `save::exists(slot)` | Says whether a slot is in use |
 | Get Save Slots | `save::slots()` | Lists the slots in use, newest first |
+| Is Save Newer | `save::is_newer(slot)` | Says whether a newer version of the game made the save |
 | Get Save Level, Time and Play Time | `save::level_of`, `time_of`, `play_time_of` | Read from the head of the file, for a load menu |
 | Forget Level | `save::forget_level(level)` | The level starts over the next time it loads |
 | Forget All Levels | `save::forget_levels()` | Every level starts over; for New Game |
@@ -173,7 +174,7 @@ The store's keys are `session`, `level/<n>/about`, `level/<n>/object/<id>`, `...
 
 ## The save file
 
-A save is stored as `<slot>.save`, with the previous save as `<slot>.save.old`. The file has a header with a checksum, a small JSON head for a load menu and a JSON body compressed with zstd (`save/store.rs`). The new file is written next to the slot and swapped in whole. A file with a wrong checksum is not loaded, and the previous one is loaded instead with a warning. A file of a newer format is refused and left alone. The format is 2 since a save can say that a layer was unloaded, and so is that of a kept world. This version still reads format 1, but an older version of the game refuses every save and every world that this one has written.
+A save is stored as `<slot>.save`, with the previous save as `<slot>.save.old`. The file has a header with a checksum, a small JSON head for a load menu and a JSON body compressed with zstd (`save/store.rs`). The new file is first written whole as `<slot>.save.new`. Only then does the save become `<slot>.save.old` and the new file take its place. When the disk is full, the save fails with an error, and the slot and its previous save stay as they were. A file with a wrong checksum is not loaded, and the previous one is loaded instead with a warning. A file of a newer format is refused and left alone: the slot is still listed, a game can ask with Is Save Newer, and saving to the slot is an error. To free the slot, use Delete Save. The format is 2 since a save can say that a layer was unloaded, and so is that of a kept world. This version still reads format 1, but an older version of the game refuses every save and every world that this one has written.
 
 | Game | Folder |
 |---|---|
@@ -259,7 +260,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `save/tests/served.rs` | The server program with `--world`, started twice |
 | `save/tests/sublevels.rs` | Nested sublevels, two displays of one level, sublevels that arrive during play, hidden and shown again, an old file and a missing one |
 | `save/earlier.rs` | Saves from the folder's name are copied once, and those of another game are left behind |
-| `save/store.rs` | Damaged, truncated and newer files, slot names and the previous save |
+| `save/store.rs` | Damaged, truncated and newer files, a save that cannot be written, slot names and the previous save |
 | `plugins/installed/tests/save_game.rs` | A packaged game whose Blueprint saves and loads with every plugin and a falling physics body, and one that leaves a level and returns to its sublevel, from a save too |
 | `plugins/installed/tests/integration/loose_ground_saved.rs` | Footprints and tracks, which are not in a component either: saved and loaded |
 | `plugins/installed/tests/fluids_saved.rs` | A flood in progress whose state is not in a component: saved and loaded, in a level that was left and in a kept world |
