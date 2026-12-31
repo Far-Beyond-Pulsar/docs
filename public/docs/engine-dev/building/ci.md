@@ -138,6 +138,20 @@ A **flaky** test fails now and then without a fault in what it tests. nextest ru
 
 A test that makes its choices from random numbers takes them from a seed, so that a failure can be run again. It prints `rerun with NAME=N`, which the output of a failed test shows, and reads the variable `NAME`. The zone tests use `PULSAR_ZONE_SEED`, the test that kills a server uses `PULSAR_KILL_SEED`, and the tests that damage saves, level files and pak sets use `PULSAR_FUZZ_SEED`. A new randomized test does the same. A test that depends on timing, such as the one that kills a process, makes the same choices again but not at the same moments.
 
+### Coverage of the file formats
+
+Coverage says which lines the tests run. CI does not measure it. These are one measurement with `cargo llvm-cov`, of the code that reads and writes files a player or a colleague can hand you:
+
+| Code | Tests that ran | Lines run |
+|---|---|---|
+| `level_files` | the crate's own | 93% |
+| `pulsar_content` | the crate's own | 84% |
+| Save games (`pulsar_game`, the `save` modules) | the `save::` unit tests | 93% |
+
+The least covered parts are `asset_ids.rs`, `packer.rs` and `path_files.rs` of `pulsar_content`, which no test of that crate runs, and the native script values in `save/natives.rs`. Damaged pak, save and level files are also fuzzed from a seed (see above).
+
+Differential fuzzing compares two implementations of one format. Each of these formats has one reader and one writer, so it would compare them only with each other, which the round-trip tests already do. It is not worth adding until a second implementation exists.
+
 ## Features
 
 An optional feature can stop compiling on its own while the workspace still builds, because another crate turns on what it lacks. `scripts/check-features.sh` compiles each optional feature of the engine without the others, on Linux, and the job `features` of `ci.yml` runs it every night. Add a new feature to the list in the script. Code for DirectX 12 and Metal is compiled by the Windows and macOS lanes instead.
