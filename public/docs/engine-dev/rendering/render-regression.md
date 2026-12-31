@@ -40,7 +40,7 @@ If you changed the fog on purpose and the new picture is better, the old referen
 
 ## Where things are
 
-**Cases.** Each plugin keeps its cases in `regression/cases.toml`, beside its `pulsar-plugin.toml`. Today the plugins with cases are `plugins/vendor/fog`, `gi`, `lights`, `materials`, `meshes`, `particles`, `sky` and `voxel`. A case names:
+**Cases.** Each plugin keeps its cases in `regression/cases.toml`, beside its `pulsar-plugin.toml`. Today the plugins with cases are `plugins/vendor/fog`, `gi`, `lens`, `lights`, `materials`, `meshes`, `particles`, `portals`, `sky` and `voxel`. A case names:
 
 - an executable that the workspace builds (a binary or an example of a package);
 - its arguments and environment, where `{out}` is the run's folder, `{cache}` is a persistent working folder, and `{repo}` and `{plugin}` are also available;
@@ -70,7 +70,7 @@ Because the tool names the cases' executables, the recipe builds the tool first 
 
 ### Choosing cases
 
-A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing; see section 7 of `rendering.md`) and those marked `reference_only` (the path tracer's image).
+A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing, see section 7 of `rendering.md`; and `lens_reference` and `portal_showcase`, whose reference pictures are not stored yet) and those marked `reference_only` (the path tracer's image).
 
 When you name cases, the name is a prefix: `run voxel_craft` runs every case whose name starts with it. Pass `--exact` to match names exactly, so that sibling variants and `*_reference` or `*_path_traced` cases are not picked up.
 
