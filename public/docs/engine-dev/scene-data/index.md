@@ -32,6 +32,7 @@ These pages go deeper into individual systems, including their limits and the ch
 - [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals): How portals draw their destination into the main frame, how the camera crosses them and what they cost.
 - [Level streaming: ordinary objects by distance](/docs/engine-dev/scene-data/level-streaming): How a level can keep only the objects near the viewer in the world, which objects may stream and what it costs.
 - [Level files: one file per object](/docs/engine-dev/scene-data/level-files): How a level that is split into regions is stored, saved, converted, merged and packaged.
+- [Component versions](/docs/engine-dev/scene-data/component-versions): How to change what a component saves without breaking files that were saved before.
 - [File format versions](/docs/engine-dev/scene-data/file-formats): How project files are versioned and migrated, and what to do when you change one.
 - [Physics and shared access to the scene](/docs/engine-dev/scene-data/physics-shared-access): How the physics step exchanges data with SceneDB, what it costs and what is needed to write without the scene-wide lock.
 - [Physics grids: moving interiors](/docs/engine-dev/scene-data/physics-grids): How things aboard a ship or a train are simulated in its frame, and what crosses the boundary.

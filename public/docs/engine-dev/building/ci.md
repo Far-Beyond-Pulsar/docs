@@ -78,9 +78,24 @@ The script `scripts/release-branch.sh` (`just release-branch`) moves the branche
 1. Raise the version in `crates/core/engine/Cargo.toml` with a pull request into `main`.
 2. Run `just release-branch cut --apply`. `staging` moves to `main`, and `ci.yml` and `release.yml` check it and build the packages.
 3. Try the packages. Merge fixes into `staging` until they are good.
-4. Run `just release-branch release --apply`. The script checks that both workflows passed. `prod` then moves to `staging`, and the tag `v<version>` starts the release.
+4. Run `just release-branch release --apply`. The script checks that both workflows passed (see the next paragraph). `prod` then moves to `staging`, and the tag `v<version>` starts the release.
+
+`ci.yml` does not run for a push that changes only files it ignores (`paths-ignore`), such as documentation. When `staging` has no run of `ci.yml`, the script finds the last commit before it that passed `ci.yml`. It refuses the release if a file that `ci.yml` does not ignore changed since that commit. Runs of pull requests do not count, because they test a merge on Linux only. The script holds its own copy of the ignored paths, so change both lists together.
 
 If a release run fails after the tag was pushed, run its failed jobs again. Never move a tag.
+
+### Withdraw a bad release
+
+A published release can turn out to be badly broken, for example when it damages projects. The Hub and the update check follow the release marked **Latest**, so take that mark away first. This stops new users from getting the version. It does not change copies that are already installed.
+
+1. Mark the last good release as Latest: `gh release edit v<good version> --latest`.
+2. Mark the bad release as a pre-release: `gh release edit v<bad version> --prerelease --latest=false`.
+3. Point the `latest` image of the relay back, after you log in to `ghcr.io` with the right to write packages: `docker buildx imagetools create -t ghcr.io/far-beyond-pulsar/pulsar-relay:latest ghcr.io/far-beyond-pulsar/pulsar-relay:v<good version>`.
+4. Edit the notes of the bad release. At the top, say what is wrong, who it affects and which version to use.
+5. Tell users the same in Discord, and in an issue that they can follow. If projects are affected, say how to get them back.
+6. Release the fix under a higher version (see [Fixes on staging and prod](#fixes-on-staging-and-prod)).
+
+Do not delete the release or its tag. People who installed it need its debug symbols and checksums. Do not run jobs of its release run again, because that can mark it as Latest once more.
 
 ### Fixes on staging and prod
 
@@ -124,6 +139,8 @@ The build of the whole workspace's tests links only while `tools/workspace_hack`
 
 The body of a release is written by AI. If that job fails, the list of commits since the previous tag is used, if it fits in a release body. Otherwise the body says "Release notes coming soon.", and you edit the release afterwards. Missing notes never stop a release.
 
+Generated notes always have two sections, **Known Incompatibilities** and **Migration Steps**. The model is told to base them on the commits, and it reads the lines of a commit body that start with `BREAKING CHANGE:`, `Migration:`, `Incompatible:` or `Known issue:`. Write such a line when a change breaks something or asks something of the user when they upgrade. If the model leaves a section out, the script adds it and says that it was not assessed. The list of commits and the "Release notes coming soon." text have neither section, so add them by hand when you edit such a release.
+
 The script `.github/scripts/generate_release_notes.py` checks each response before parsing it (the call to compare or list commits, and then the call to GitHub Models). A status other than 200, an empty body, a content type that is not JSON or invalid JSON fails the job, naming the request, the status, the content type and the first 300 characters of the body.
 
 ## Release packages
@@ -138,6 +155,8 @@ The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`
 - the engine SDK in an `sdk/` folder beside the editor, which holds the sources that games are built from (see [Game build](/docs/engine-dev/building/game-build));
 - `THIRD-PARTY-NOTICES.txt` and `RUST-STD-COPYRIGHT.html`, the licences of what the package contains;
 - `manifest.json`, which records the version, target, commit and `entry`, and lists every file with its size and hash. An installer checks this file and runs from it.
+
+A release must not ship a package of another source than its tag. Before the job `upload-release` uploads anything, it reads the `manifest.json` of every editor archive. The job fails when an archive has no manifest, or when its commit is not the commit of the tag. The release then stays a draft, and the image of the relay is not pushed.
 
 The layouts are chosen so that Hubs released before the packages existed can still install them, so keep them.
 
