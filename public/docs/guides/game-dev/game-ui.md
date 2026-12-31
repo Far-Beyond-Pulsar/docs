@@ -4,7 +4,7 @@ description: "Design a widget, show it on screen and make menus with buttons, sl
 category: "game-dev"
 position: 22
 icon: "LayoutDashboard"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Game UI and HUD widgets
@@ -68,7 +68,7 @@ Go back to the level, select any object and add a **WidgetComponent** with the *
 
 ![WidgetComponent](/docs/assets/game-ui/10-widget-component.png)
 
-Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin.
+Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin, among them a pause menu (`PauseMenu`) and an inventory (`Inventory`). Both work with a keyboard and a gamepad.
 
 ![Choosing the widget](/docs/assets/game-ui/11-choose-widget.png)
 

@@ -106,12 +106,13 @@ If the editor or a game that runs inside it crashes, open the project again and 
 
 Pulsar asks once for each copy. If you cancelled by mistake, the copy is still in `.pulsar/recovery/`, in a folder named after the level and ending in `.kept`. It stays there until Pulsar offers a newer copy of that level.
 
-While a level has unsaved changes, Pulsar writes a copy of it every two minutes, and once more when you click Play. The level file itself changes only when you save. To choose another interval, or to turn the copies off, open **Editor Settings** and go to **Autosave**.
+While a level has unsaved changes, Pulsar writes a copy of it every two minutes, and once more when you click Play. The level file itself changes only when you save. To choose another interval, or to turn the copies off, open **Editor Settings** and go to **Autosave**. Each level's copy is in its own folder in `.pulsar/recovery/`, and a level that you have never saved is in `untitled`. Saving the level, or discarding its changes, removes the copy.
 
 Keep these limits in mind:
 
 - **Only levels are copied.** Unsaved changes in the code editor and other editors are not.
 - **The undo history is not kept.**
+- **Unsaved changes to a navigation mesh are not copied.** Save after you edit one.
 - **Changes made while the game runs are not kept.** They also go away when you click Stop.
 - **A copy older than the level file is not offered**, for example after you restored the file from version control.
 
