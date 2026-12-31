@@ -98,7 +98,7 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 
 The server does not send every object to every player. A player is told about whole cells of a grid around its camera, set by an entry radius, an exit margin and a maximum number of objects. Near objects are sent more often than far ones, and within a byte budget the most overdue are sent first, as described in [Replication for many players](#replication-for-many-players). An object can be visible to everyone or to its owner only. A separate maximum viewing distance per class is not built.
 
-An object that only the players near it are told of is seen up to a distance from the origin of the world. The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
+An object that only the players near it are told of is seen up to a distance from the origin of the world, or of [the frame it is on](#things-on-a-planet-or-a-ship). The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
 
 | Cell size | Reach along each axis |
 |---|---|
@@ -108,6 +108,33 @@ An object that only the players near it are told of is seen up to a distance fro
 | 4,096 m or more | 8.8 billion km, which is the most |
 
 An object further out leaves what players see, and is sent again when it is back within reach. The same happens while its scale is above 524,288 along any axis, so a planet should not be a small sphere scaled up to its size. A player keeps their own character on their own machine, so that they can bring it back. An object whose position, rotation or scale is not a finite number stays where players last had it. The log names the first objects to which this happens and says which value was wrong. After that it only names one now and then, with the count so far.
+
+### Things on a planet or a ship
+
+A player is told where something is relative to what it is on. A planet that flies at 30 km/s would otherwise change the position of everything on it in every tick, and a machine that shows the planet a moment later would show its things in the wrong place.
+
+What a thing is on is the first of these that applies:
+
+1. Its parent in the hierarchy.
+2. The ship whose [physics grid](/docs/engine-dev/scene-data/physics-grids) it is inside.
+3. The [rigid frame](/docs/engine-dev/scene-data/frames) whose gravity pulls it the most. It is let go a little further out than it is taken, so that something at the edge does not go back and forth.
+4. The level.
+
+A crate that lies on a flying planet therefore sends nothing. Two players on two planets, 150 million km apart, each see their surroundings to within 3 mm.
+
+- **Everyone is told where the frames are.** A frame that is replicated sends its pose, velocity and spin to every player, and each machine works out its way from there. A new pose is sent only when that way is wrong by more than 1 mm or a billionth of a radian.
+- **The server sends its game time** while a frame moves. A player's machine shows the frames, and what is on them, at the same moment of that time.
+- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship.
+- **A player's own character** is said to stand on its planet or in its ship. The server's machine and the player's show the planet at different places, and agree about the spot on it. The player is not set back for how the planet flies.
+- **A shot** is judged where the shooter saw the target relative to the ground of the shooter.
+
+Give the object of the frame a `ReplicationComponent`, so that players hear of its pose. Scripts have nothing else to do: `Transform` is still where a thing is in the level, or under its parent. These limits remain:
+
+- A frame that something steers, such as a ship under thrust, has a new pose in every send, about 140 bytes for each player.
+- Something on a frame that a player's machine does not have yet is shown once the frame is there.
+- In a world on several servers, players are still told positions in the level.
+
+The tests are `net/frames_tests.rs` in `pulsar_game` and, with real physics and a bad network, `plugins/installed/tests/integration/planets_players.rs`.
 
 ## Starting a session, and what replicates
 
@@ -274,7 +301,7 @@ The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 obj
 ### Limits
 
 - Scripts still run on clients, including `world::spawn`, which creates an object that exists only on that machine. Use `game::has_authority` (see [Replicated variables and properties](#replicated-variables-and-properties)).
-- A replicated child object sends its transform relative to its parent. One spawned at run time under a parent arrives without the parent, and interest measures its relative position.
+- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. In a world on several servers, one spawned at run time arrives without the parent, and interest measures its relative position.
 - A plain object spawned from nothing has no mesh on the client. Only class instances and level objects look right.
 
 ## Replication for many players
@@ -296,6 +323,8 @@ flowchart LR
 ```
 
 **Segments.** The objects in a cell (50 m across) are stored in segments of a few slots. Each segment is a block of bytes holding a record of fixed size per object. An object that moves into another cell changes segment, but only a little past the edge, so that an object standing on the edge does not flip back and forth. Positions are whole steps from the corner of the cell, so they are as precise 100 km away as at the origin.
+
+**Frames.** Objects that are on a planet, on a ship or under a parent are kept in cells of their own for each such frame, in its coordinates (`Publisher::set_in`). The server tells the network thread where each frame is in the world (`Fanout::set_anchor`). A frame that moves therefore changes no segment, while how near a player is to an object is still measured in the world. The key of the frame is sent once with each segment that is new to a player, and takes one byte for the level.
 
 **Publishing takes no lock.** The game hands the network thread a `Frame` containing the blocks that changed, which then belongs to that thread. Four frames may be waiting. Beyond that, changes stay with the publisher until there is room, so a slow network thread costs a bounded amount and receives the newest state. A segment in which nothing changed is not included.
 
@@ -687,7 +716,7 @@ These limits remain:
 
 - Zones that change with the load cannot have frames.
 - A level without a frame that the zones file names is refused.
-- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves.
+- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves, as they do [with one server](#things-on-a-planet-or-a-ship).
 - Objects just outside the reach of a planet's gravity have no copies in the planet's zones, and the other way round.
 - A player who left the game on a planet comes back at the same place in the level. The planet may have flown on by then.
 - Physics takes along what lies on moving voxel ground. It does not do so for something loose on another kind of frame, apart from a [physics grid](/docs/engine-dev/scene-data/physics-grids).
