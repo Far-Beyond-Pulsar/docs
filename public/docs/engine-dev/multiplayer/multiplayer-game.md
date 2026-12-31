@@ -44,7 +44,7 @@ The sections below take these parts one by one: roles, what replicates, the serv
 
 ## Roles
 
-Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks only two questions of it: `has_authority()` (true on a server or in a standalone game) and `has_local_player()`.
+Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks one question of it: `has_authority()`, which is true on a server and in a standalone game.
 
 Objects with a special role in a session exist in different places:
 
@@ -98,7 +98,9 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 
 The server does not send every object to every player. A player is told about whole cells of a grid around its camera, set by an entry radius, an exit margin and a maximum number of objects. Near objects are sent more often than far ones, and within a byte budget the most overdue are sent first, as described in [Replication for many players](#replication-for-many-players). An object can be visible to everyone or to its owner only. A separate maximum viewing distance per class is not built.
 
-An object that only the players near it are told of is seen up to a distance from the origin of the world. The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
+A player's place is the camera only while they have no character. As soon as the server has a character for them, that character's place counts, whatever the client says. The camera of a player without a character, such as a spectator or someone who waits to play again, counts as they report it. The setting **Free Camera without a Character** (`free_view`) turns that off. Such a player then sees what is around the last place where the server had their character, and nothing nearby before the first. Turn it off when nobody should be able to look around the level without playing. A connection that has not yet said who the player is gets nothing nearby in either case.
+
+An object that only the players near it are told of is seen up to a distance from the origin of the world, or of [the frame it is on](#things-on-a-planet-or-a-ship). The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
 
 | Cell size | Reach along each axis |
 |---|---|
@@ -108,6 +110,33 @@ An object that only the players near it are told of is seen up to a distance fro
 | 4,096 m or more | 8.8 billion km, which is the most |
 
 An object further out leaves what players see, and is sent again when it is back within reach. The same happens while its scale is above 524,288 along any axis, so a planet should not be a small sphere scaled up to its size. A player keeps their own character on their own machine, so that they can bring it back. An object whose position, rotation or scale is not a finite number stays where players last had it. The log names the first objects to which this happens and says which value was wrong. After that it only names one now and then, with the count so far.
+
+### Things on a planet or a ship
+
+A player is told where something is relative to what it is on. A planet that flies at 30 km/s would otherwise change the position of everything on it in every tick, and a machine that shows the planet a moment later would show its things in the wrong place.
+
+What a thing is on is the first of these that applies:
+
+1. Its parent in the hierarchy.
+2. The ship whose [physics grid](/docs/engine-dev/scene-data/physics-grids) it is inside.
+3. The [rigid frame](/docs/engine-dev/scene-data/frames) whose gravity pulls it the most. It is let go a little further out than it is taken, so that something at the edge does not go back and forth.
+4. The level.
+
+A crate that lies on a flying planet therefore sends nothing. Two players on two planets, 150 million km apart, each see their surroundings to within 3 mm.
+
+- **Everyone is told where the frames are.** A frame that is replicated sends its pose, velocity and spin to every player, and each machine works out its way from there. A new pose is sent only when that way is wrong by more than 1 mm or a billionth of a radian.
+- **The server sends its game time** while a frame moves. A player's machine shows the frames, and what is on them, at the same moment of that time.
+- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship.
+- **A player's own character** is said to stand on its planet or in its ship. The server's machine and the player's show the planet at different places, and agree about the spot on it. The player is not set back for how the planet flies.
+- **A shot** is judged where the shooter saw the target relative to the ground of the shooter.
+
+Give the object of the frame a `ReplicationComponent`, so that players hear of its pose. Scripts have nothing else to do: `Transform` is still where a thing is in the level, or under its parent. These limits remain:
+
+- A frame that something steers, such as a ship under thrust, has a new pose in every send, about 140 bytes for each player.
+- Something on a frame that a player's machine does not have yet is shown once the frame is there.
+- In a world on several servers, players are still told positions in the level.
+
+The tests are `net/frames_tests.rs` in `pulsar_game` and, with real physics and a bad network, `plugins/installed/tests/integration/planets_players.rs`.
 
 ## Starting a session, and what replicates
 
@@ -274,7 +303,7 @@ The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 obj
 ### Limits
 
 - Scripts still run on clients, including `world::spawn`, which creates an object that exists only on that machine. Use `game::has_authority` (see [Replicated variables and properties](#replicated-variables-and-properties)).
-- A replicated child object sends its transform relative to its parent. One spawned at run time under a parent arrives without the parent, and interest measures its relative position.
+- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. In a world on several servers, one spawned at run time arrives without the parent, and interest measures its relative position.
 - A plain object spawned from nothing has no mesh on the client. Only class instances and level objects look right.
 
 ## Replication for many players
@@ -296,6 +325,8 @@ flowchart LR
 ```
 
 **Segments.** The objects in a cell (50 m across) are stored in segments of a few slots. Each segment is a block of bytes holding a record of fixed size per object. An object that moves into another cell changes segment, but only a little past the edge, so that an object standing on the edge does not flip back and forth. Positions are whole steps from the corner of the cell, so they are as precise 100 km away as at the origin.
+
+**Frames.** Objects that are on a planet, on a ship or under a parent are kept in cells of their own for each such frame, in its coordinates (`Publisher::set_in`). The server tells the network thread where each frame is in the world (`Fanout::set_anchor`). A frame that moves therefore changes no segment, while how near a player is to an object is still measured in the world. The key of the frame is sent once with each segment that is new to a player, and takes one byte for the level.
 
 **Publishing takes no lock.** The game hands the network thread a `Frame` containing the blocks that changed, which then belongs to that thread. Four frames may be waiting. Beyond that, changes stay with the publisher until there is room, so a slow network thread costs a bounded amount and receives the newest state. A segment in which nothing changed is not included.
 
@@ -443,7 +474,7 @@ To show a vehicle, another player's machine makes its body kinematic, so that on
 
 ### Measurements
 
-The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and four clients playing a Blueprint game over a link with 100 ms of delay each way and 5% packet loss. The players walk and sprint in four directions, jump and crouch.
+The test `plugins/installed/tests/integration/multiplayer.rs` runs a dedicated server and four clients playing a Blueprint game over a link with 100 ms of delay each way and 5% packet loss. The players walk and sprint in four directions, jump and crouch.
 
 | What was measured | Result |
 |---|---|
@@ -651,12 +682,26 @@ A large world can be split across several servers. It is cut into **zones**, eac
 
 All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A cut can be across x, y or z. A cut across y divides the world by height, so a tower or the space above a town can have a server of its own. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
 
+### Trying it on one machine
+
+To see a world on several servers without writing the files by hand, run `scripts/local-zones.sh`. It builds a server, writes a zones file and a secret, and starts a gateway and two zone servers. Players connect to port 7777. It prints the folder that has the logs and the worlds, and Ctrl+C stops every server.
+
+```
+scripts/local-zones.sh                                   two zones with the engine's own content
+scripts/local-zones.sh --zones 4 --port 9000
+scripts/local-zones.sh --server out/mygame-server --content out/Content --level levels/town.level
+scripts/local-zones.sh --seconds 60                      stop after a minute; fails if a server ended
+```
+
+The zones are cut across x, 200 m apart, so the script is for trying a deployment, not for a level with its own zones file.
+
 ### How zones work
 
 - **What belongs to a zone** is everything that a single server has to decide: objects with a script, a `ReplicationComponent` or a component whose class acts by itself (`ClassSpec::one_server`, such as NPCs and their groups), and objects made during play. The rest of a level is scenery and is present on every server, as it is on every client. The level is loaded whole everywhere, so splitting a world saves simulation work and not the memory used by scenery.
 - **A folder does not tie its things together.** A folder is an object without a component, under nothing but folders, that is neither a rigid frame nor a content space. It is on every server with the scenery in it. Each thing in it that a server decides belongs to the zone it stands in, and moves by itself, keeping its place in the world. A script that moves, hides or destroys a folder does so on its own server only. Give the parent a `ReplicationComponent` or a class if its contents have to stay together.
 - **A rigid frame or a content space**, such as a ship, belongs to one zone, with all that is in it. A planet that several servers share is the exception; see [Planets that move](#planets-that-move).
 - **What is loose in a ship goes with the ship.** Crates, vehicles and characters inside a [physics grid](/docs/engine-dev/scene-data/physics-grids) are not under the ship in the hierarchy, but belong to the ship's zone. The ship's own place decides, and everything aboard leaves in the same save, however much there is. Whoever boards a ship of another zone goes to that zone. A player who arrives while the ship flies on is put back at the same spot aboard. Something that stands still on every server, such as a station that is scenery, takes nothing along.
+- **A driver stays the driver.** The [owner](#control-of-vehicles-and-other-things) of a vehicle still owns it in the next zone, and their pedals count there from the first moment. If the character is under the vehicle in the hierarchy, it goes along and keeps its seat. If not, it stays in its own zone while its player drives on.
 - **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
 - **What waits for a stopped server has a limit.** Parcels for a zone whose server is gone stay in the memory and the store of the sender. When 4,096 parcels or 64 MiB wait for one zone, nothing more goes there. Objects and players that walk into its ground stay with the server they are on, and play goes on for them. They go on by themselves when the zone takes something again. No parcel is ever dropped. The log says when a zone reaches the limit and when things go there again.
 - **All servers of zones run the same game.** When two of them connect, each says which component classes its program has and which classes its content has, and packaged content also says which levels (`zones/runs.rs`). If these differ, the connection is refused, and the log of the servers says whether the build or the content is another one. Until both run the same, nothing moves between them, and what is on its way waits in the store of the zone it leaves. In a project folder, levels are not compared.
@@ -675,6 +720,8 @@ All three processes also need the same secret of at least 16 characters, given w
 |---|---|---|
 | `zones/moves.rs`, the rules alone | 1,000,000 moves with random crashes and lost messages. | 0 lost, 0 doubled. |
 | `save/tests/zones.rs`, `PULSAR_ZONE_MOVES` | Three game worlds with players, trades, objects and crashes. | 1,000,041 moves and 4,639 crashes: 0 lost, 0 doubled. |
+| `save/tests/zones_by_height.rs` | Two server processes cut across y, with a crate that moves up and down between them. | One owner at a time, and it keeps what is in it. |
+| `save/tests/zones_nested.rs` | Objects deep in folders or under other things. | The place in the world decides under folders, and the parent decides under another thing. |
 | `save/tests/killed_zones.rs`, `PULSAR_ZONE_KILLS` | Three server processes killed at random moments. | 1,000 kills and 151,963 moves: 0 lost, 0 doubled. |
 | `net_bots --zones 4 --check` | Many players through a gateway, with objects walking across zones. | See [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). |
 
@@ -721,7 +768,7 @@ These limits remain:
 
 - Zones that change with the load cannot have frames.
 - A level without a frame that the zones file names is refused.
-- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves.
+- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves, as they do [with one server](#things-on-a-planet-or-a-ship).
 - Objects just outside the reach of a planet's gravity have no copies in the planet's zones, and the other way round.
 - A player who left the game on a planet comes back at the same place in the level. The planet may have flown on by then.
 - Physics takes along what lies on moving voxel ground. It does not do so for something loose on another kind of frame, apart from a [physics grid](/docs/engine-dev/scene-data/physics-grids).
@@ -775,7 +822,7 @@ Not built: starting and stopping machines automatically (the numbers are availab
 
 **Copies of level objects.** An object that the server creates during play is either an instance of a class, which clients also have, or a bare object. One that is a copy of a level object carries `CopyOf` with that object's id, and `Spawn` sends it. The client builds the copy from the level file, not from the object in its own world, because play may have changed that object or destroyed it (`net::copies`, `LevelPart`). The file is read once more, on a worker thread, when the first copy arrives, and a level shown inside the level is read the same way. The contents of a copy get the id `copied_child_id(copy, child)` on every machine. A saved game keeps `CopyOf`.
 
-**NPCs across zones.** In a world on several servers, an NPC thinks on the server where it is. A neighbouring server's copy of it walks as it is told, and other NPCs there see it and step around it. The starting point of its patrol moves with it, so its route does not shift. What it was doing and what it remembered starts again on the next server (`plugins/installed/tests/npcs_zones.rs`).
+**NPCs across zones.** In a world on several servers, an NPC thinks on the server where it is. A neighbouring server's copy of it walks as it is told, and other NPCs there see it and step around it. The starting point of its patrol moves with it, so its route does not shift. What it was doing and what it remembered starts again on the next server (`plugins/installed/tests/integration/npcs_zones.rs`).
 
 Not built: changes that the server made to a level object before copying it are not in the copy that a client builds, except for what is replicated.
 
@@ -844,7 +891,7 @@ Opus is the audio codec that compresses the speech.
 
 With zones, the gateway passes voices on according to what the speaker's zone says. With several gateways, the speaker's gateway checks what the speaker may send, passes it to its own listeners and hands it on with who may hear it and from where (`orders::Speech`). Gateways do not know about each other, so the speaker's zone relays the message (`net/post.rs`, on its network thread, never through the game); while that zone is down, another zone does. Each gateway then finds the listeners among its own players, and the limit of eight voices is applied there, whichever gateway the speakers use. Everything said within one step of a gateway goes as one message. A zone tells the gateways whether there are others, so with a single gateway nothing extra is sent. A dedicated server opens no audio device and links no codec.
 
-The tests are `net/voices.rs` (distance, channels, crowds, floods, and cells compared with checking everyone), `net/voice_tests.rs` (server, clients and hosting player), the gateway merging tests (`who_hears_a_player_is_said_by_the_zone_they_are_in` and `what_a_player_says_goes_to_the_other_gateways_through_a_zone`), `save/tests/gateway.rs` (`players_hear_who_came_through_another_gateway`: two gateways and three zones, across a border, over a channel and with the speaker's zone gone) and `plugins/installed/tests/multiplayer.rs`, in which a packaged game with a dedicated server and four players over a link with 100 ms delay and 5% loss hear exactly whom they should.
+The tests are `net/voices.rs` (distance, channels, crowds, floods, and cells compared with checking everyone), `net/voice_tests.rs` (server, clients and hosting player), the gateway merging tests (`who_hears_a_player_is_said_by_the_zone_they_are_in` and `what_a_player_says_goes_to_the_other_gateways_through_a_zone`), `save/tests/gateway.rs` (`players_hear_who_came_through_another_gateway`: two gateways and three zones, across a border, over a channel and with the speaker's zone gone) and `plugins/installed/tests/integration/multiplayer.rs`, in which a packaged game with a dedicated server and four players over a link with 100 ms delay and 5% loss hear exactly whom they should.
 
 Not built: every other gateway receives every packet that is spoken, even one with no listener for it. Speech is about 4 KB/s for each player who is talking.
 
@@ -903,7 +950,7 @@ The engine tells the match this way too, as the state `game.match` (`pulsar_game
 
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
-The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
+The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/integration/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
 
 ## Shared states: what is the same in every zone
 
@@ -913,7 +960,19 @@ Some things belong to no zone of a world with [several servers](#how-zones-work)
 - **`hear`** takes in what another server has. The state itself defines which of two is newer, by an order that is the same on every server. All servers then agree in the end, in whatever order they hear of one another. The number of times a state was set makes a good order, with a second value for two that were set equally often.
 - **`class`** names the component that holds the state, if there is one. An object made during play for such a component stays on its server, since every server has its own.
 
-The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/npcs_zones.rs`. Without zones, a shared state is never asked.
+The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/integration/npcs_zones.rs`. Without zones, a shared state is never asked.
+
+## The protocol number
+
+Two builds can play together only if they read each other's bytes the same way. The number `PROTOCOL` in `pulsar_game/src/net/protocol.rs` says which way that is, and a server refuses a player with another one.
+
+The test `wire_bytes_are_those_of_this_protocol` keeps the bytes of one sample of every message in `net/protocol/golden.txt`. It also keeps the fingerprint of the layout of an object's state. If you change what goes on the wire, the test fails. Raise `PROTOCOL` and write the file again:
+
+```
+PULSAR_WRITE_WIRE=1 cargo test -p pulsar_game --lib wire_bytes
+```
+
+The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`.
 
 ## Project settings
 
@@ -925,7 +984,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 | Session | Maximum players, maximum players per address, how often a kept world is written, lag compensation and server log limit | 16, 8, 5 s, 400 ms and 50 MB |
 | Rates | Sends per second and server ticks per second | 30 and 30 |
 | Bandwidth | Budget and burst per player | 64 kB/s and 16 kB |
-| Interest | Radius, exit margin, cell size and most objects per player | 150 m, 20 m, 50 m and no limit |
+| Interest | Radius, exit margin, cell size, most objects per player and free camera without a character | 150 m, 20 m, 50 m, no limit and on |
 | Quantisation | Position step | 2 mm |
 
 ## Not built

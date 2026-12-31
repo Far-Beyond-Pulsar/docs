@@ -128,6 +128,7 @@ A Rust class is the same kind of thing as a Blueprint or TypeScript class: it is
 - **Components.** `requires(SomeComponent)` takes the type. The generated module `crate::plugins` re-exports the component crate of each enabled plugin (`plugins/vendor/<kind>/component`), which exports its components at its root. A plugin that is a single crate and provides classes (physics and input) is its own component crate.
 - **Discovery.** The editor learns the classes when the game first runs (Play or Run), not after a Build alone. A packaged game does not depend on this.
 - `end_play` is not called for an object that is despawned.
+- **Panics.** A method that panics stops that one instance. It is not called again until the next session, its value is kept, and the other objects go on. The log and, in Play in the editor, the problems panel name the class and the method.
 
 A script class whose `compile_target` is `rust` is generated as Rust into the game crate and compiled, but the game still runs its module, because nothing yet binds a placed object to the compiled form.
 
@@ -198,7 +199,7 @@ The packer reads what the editor already cooked from the project's derived-data 
 
 The effect was measured on a forest level packaged as loose files, on a 16-core Ryzen 9 9950X3D with an RTX 4090. Both packages were the same, except that one had its prepared textures removed (88 files, 259 MB). These are medians of three first starts, each with an empty game cache. The level loaded after 5.0 seconds with prepared textures and after 5.8 seconds without them. Without them, the game went on making textures until 8.9 seconds. The processor time of the first 13 seconds was 36.5 seconds with prepared textures and 81.3 seconds without them, added up over all cores. A processor with fewer cores has not been measured.
 
-A package does not carry `.pulsar/texture_groups.json`, the project's overrides for single textures, so neither the game nor the prepared textures follow it.
+The project's settings for single textures (`.pulsar/texture_groups.json`) ship too, and the prepared sizes follow them. The packager writes a file for the game, because an image has another path there: `textures/ui/a.png` in the project is `assets/textures/ui/a.png` in the game, and a rule for `textures/ui/**` would match nothing. The game's file therefore has one entry for each shipped texture that an entry or a rule of the project applies to, and no rules. The build gives a warning when the project's file cannot be read, or when the game's file is over the limit in **Streaming > Texture Overrides File Limit**.
 
 ## What is not built
 
