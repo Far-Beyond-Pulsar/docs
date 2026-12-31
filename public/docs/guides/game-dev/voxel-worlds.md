@@ -4,7 +4,7 @@ description: "Add a planet you can dig into, sculpt it, change what grows on it 
 category: "game-dev"
 position: 7
 icon: "Mountain"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Voxel worlds
@@ -58,6 +58,12 @@ The panel holds the tools:
 | Paint | Changes the material and leaves the shape as it is |
 | Flatten | Levels the ground to the height where your stroke started |
 | Smooth | Evens out bumps |
+
+Press **Escape** while you drag to take the whole stroke back. **Flatten** and **Smooth** also have a **Strength**, which is how far one touch goes towards the level, and a **Falloff**, which fades the effect towards the edge of the brush.
+
+To edit an exact place, type it under **Position (x, y, z) in metres** and press **Apply at position**. The brush is applied there once, in whole blocks, wherever the camera is.
+
+If the status bar says that the world is still building, wait until it has finished before you sculpt.
 
 The brush is a sphere or a cube with a radius that you set. **One block** makes it exactly one block, for detailed work. In a world made of blocks, you can also place slabs, stairs, corner stairs, panels and posts.
 

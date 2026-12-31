@@ -4,7 +4,7 @@ description: "Make a sound graph and play it from an object"
 category: "game-dev"
 position: 23
 icon: "Volume2"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 # Audio
@@ -81,7 +81,29 @@ You can replace a sound file while the editor or a game from it is running, for 
 
 One recording that repeats still sounds like a machine. To make footsteps sound like walking, add a second and a third step recording and connect each of them to **Random**. The shares then divide between them, and **Vary** makes even the same recording a little different each time.
 
+## Doppler
+
+A sound that moves towards you sounds higher, and lower when it moves away. This is the **Doppler effect**. It is off by default, so that a project sounds as it did before you turn it on.
+
+To turn it on, open the project settings and set **Doppler** on the **Spatial** page. `0` turns it off, `1` is the effect as it happens in air, and larger values up to `4` exaggerate it.
+
+Sounds that share one reading of a file keep their pitch, because the engine cannot bend one of them without bending the others.
+
+## Check what the computer plays
+
+The **Audio Mixer** window shows the number of channels, the sample rate and the sample type of the output. It also counts **Gaps**, the times when the sound was not ready in time and you may have heard a click. A count that keeps rising means that the computer cannot keep up.
+
+## Sounds in a large level
+
+A level that streams takes objects out of the world when they are far away. A sound leaves only if it can come back without anyone noticing:
+
+- An Audio Source leaves when it loops, plays on start and has no **Noise Reach**. It leaves beyond its largest distance, and it starts from the beginning when it returns.
+- An ambient zone leaves when it plays on start and has a radius.
+
+Every other sound stays, such as one that plays once or one that a script starts.
+
 ## Known limits
 
 - Nothing was listened to while writing this page, so what you should hear is not verified, including the editor's preview button.
-- The mixer, music and the Blueprint play and stop nodes are not covered here.
+- The mixer's buses and saved mixes, music and the Blueprint play and stop nodes are not covered here.
+- The Doppler effect and the gap count were checked by tests, not by ear or on a real sound card.

@@ -57,6 +57,12 @@ The mouse has a different job in the viewport depending on what you are editing.
 | **Voxel Sculpt** | Digs into voxel ground and builds on it |
 | **Foliage** | Paints plants ([Foliage](./foliage)) |
 | **Navigation** | Shows and tests where [NPCs](./npcs) can walk |
+| **Decals** | Places decals on surfaces and sizes them |
+| **Water** | Makes rivers along splines and sizes water volumes |
+| **Fluid** | Outlines and sizes [fluids](./fluids), and shows where a liquid will rest |
+| **Colliders** | Resizes the colliders of [physics](./physics-and-collisions) objects |
+| **2D Colliders** | Resizes colliders in 2D levels |
+| **Tile Paint** | Paints the tiles of a [tilemap](./tilemaps) |
 
 The plugins of your project add most of them, so a mode is missing when its plugin is disabled. If the mouse does not do what you expect, look at this menu first.
 
@@ -114,12 +120,13 @@ If the editor or a game that runs inside it crashes, open the project again and 
 
 Pulsar asks once for each copy. If you cancelled by mistake, the copy is still in `.pulsar/recovery/`, in a folder named after the level and ending in `.kept`. It stays there until Pulsar offers a newer copy of that level.
 
-While a level has unsaved changes, Pulsar writes a copy of it every two minutes, and once more when you click Play. The level file itself changes only when you save. To choose another interval, or to turn the copies off, open **Editor Settings** and go to **Autosave**.
+While a level has unsaved changes, Pulsar writes a copy of it every two minutes, and once more when you click Play. The level file itself changes only when you save. To choose another interval, or to turn the copies off, open **Editor Settings** and go to **Autosave**. Each level's copy is in its own folder in `.pulsar/recovery/`, and a level that you have never saved is in `untitled`. Saving the level, or discarding its changes, removes the copy.
 
 Keep these limits in mind:
 
 - **Only levels are copied.** Unsaved changes in the code editor and other editors are not.
 - **The undo history is not kept.**
+- **Unsaved changes to a navigation mesh are not copied.** Save after you edit one.
 - **Changes made while the game runs are not kept.** They also go away when you click Stop.
 - **A copy older than the level file is not offered**, for example after you restored the file from version control.
 
@@ -129,7 +136,11 @@ Pulsar notes in the project which version last opened it, in `.pulsar/engine.tom
 
 When you open the project with a different version, Pulsar asks before it does anything. **Back up and open** copies the project to `.pulsar/backups/` and then opens it. **Don't open** leaves the project as it is. A project that has no note yet is copied without asking.
 
-To go back to a backup, close Pulsar and copy the files from the backup folder over your project. Files that the newer version added stay until you delete them. A project with a linked folder cannot be backed up: Pulsar says so and lets you open it without a backup. The three newest backups are kept. A large project needs that much free disk space for each one.
+To go back to a backup, close Pulsar and copy the files from the backup folder over your project. Files that the newer version added stay until you delete them. A project with a linked folder cannot be backed up: Pulsar says so and lets you open it without a backup. Up to three backups are kept, as long as they take no more than 20 GB together. The newest one always stays. A large project needs that much free disk space for each one.
+
+## The View menu of the level toolbar
+
+The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back. **Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
 
 ## Viewport overlays
 

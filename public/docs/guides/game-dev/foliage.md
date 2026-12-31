@@ -4,7 +4,7 @@ description: "Grow grass across a level with a foliage volume"
 category: "game-dev"
 position: 6
 icon: "Leaf"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Foliage
@@ -23,7 +23,7 @@ The panel on the left has the brushes **Paint**, **Scatter**, **Replace type** a
 
 ![The Foliage mode](/docs/assets/foliage/02-foliage-mode.png)
 
-These brushes place **stored** plants, such as trees, one by one. The panel can also place them along a spline (see [Paths and splines](./splines#plant-trees-and-rocks-along-it)). Painting is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
+These brushes place **stored** plants, such as trees, one by one. The panel can also place them along a spline (see [Paths and splines](./splines#plant-trees-and-rocks-along-it)). To paint in a new level, save the level once, click **New foliage volume** and then **Add mesh…**, and choose a `.mesh` file. Painting itself is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
 
 ## Grow grass
 

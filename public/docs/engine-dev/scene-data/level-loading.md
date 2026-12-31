@@ -34,6 +34,8 @@ Loading is split into two halves so that each can run on the right thread.
 
 `apply_prepared` never waits for assets. The renderer's per-frame `pump_assets` step binds them as they arrive, and sublevels are requested from workers (`sublevel_display::sync_level_instances_deferred`).
 
+What a sublevel display shows is read only in the editor. A scene command that would change one of those objects, or put something inside one, does nothing, and neither the gizmo nor a nudge moves one. Each is marked `LevelInstanceMember`, and is edited by opening the sublevel's own level.
+
 Blocking versions still exist, named and documented as blocking, for headless runs, tools and tests. These are `RuntimeLevel::load_into` (and `load_into_with_classes`), `load`, the `from_scene_file` family, `sublevel_display::sync_level_instances` and `scene::resolve_level_assets`, which waits up to `LEVEL_ASSET_WAIT` (120 seconds).
 
 ## Where loads happen

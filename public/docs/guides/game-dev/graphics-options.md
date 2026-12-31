@@ -4,7 +4,7 @@ description: "Let players choose their window, frame rate and picture quality, a
 category: "game-dev"
 position: 35
 icon: "SlidersHorizontal"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Graphics options menu
@@ -63,6 +63,59 @@ The project also chooses a preset for each platform, in **Project Settings**, on
 | Web | Medium |
 
 The presets do not change texture quality, bloom, or the limits that depend on your content, such as the number of decals or sprites.
+
+### What each preset sets
+
+The table lists every setting that the presets decide, with its value at each level. A plugin that is turned off has no settings here.
+
+| Group | Setting | Low | Medium | High | Ultra |
+|---|---|---|---|---|---|
+| Rendering | Upscaling | performance | balanced | quality | native |
+| Rendering | Motion Blur Quality | low | medium | high | ultra |
+| Rendering | Capture Depth | 1 | 1 | 2 | 3 |
+| Ambient Occlusion | Quality | low | medium | high | ultra |
+| Denoiser | Shadow Filter Passes | 1 | 1 | 2 | 2 |
+| Global Illumination | GI Quality | probes | pixels_16 | pixels_16 | pixels_4 |
+| Global Illumination | Pixel Hit Light Samples | 2 | 3 | 4 | 8 |
+| Global Illumination | Traced Reflections | off | half | half | full |
+| 2D Lighting | Light Texture Resolution | eighth | quarter | half | full |
+| Texture Feedback | Feedback Resolution | 8 | 4 | 4 | 2 |
+| Portals | Recursion Depth | 1 | 2 | 3 | 4 |
+| Cables | Cable Smoothness | low | medium | high | ultra |
+| Volumetric Fog | Fog Resolution | standard | standard | standard | high |
+| Ray Fog | Ray Fog Preset | low | medium | high | high |
+| Foliage | Overall Quality | low | medium | high | ultra |
+| Camera Lens | Depth of Field Quality Limit | 0 | 1 | 2 | 2 |
+| Camera Lens | Max Blur Size (pixels) | 32 | 64 | 128 | 128 |
+| Shadows | Shadow Quality | low | medium | high | ultra |
+| Shadows | Shadow Memory (MB) | 96 | 160 | 256 | 384 |
+| Shadows | Shadow Max Resolution | 1024 | 2048 | 2048 | 2048 |
+| Shadows | Shadow Updates per Frame | 16 | 32 | 32 | 64 |
+| Shadows | Shadow Distance | 250 | 500 | 800 | 1500 |
+| Shadows | Sun Shadow | maps | rays | rays | rays |
+| Direct Light | Light Candidates | 4 | 8 | 8 | 16 |
+| Direct Light | Traced Pixels | 16 | 4 | 4 | 1 |
+| Direct Light | Sun Traced Pixels | 4 | 1 | 1 | 1 |
+| Virtual Geometry | Shape Error | 2.5 | 1.75 | 1.33 | 1 |
+| Ray Tracing | Ray Tracing Culling Radius | 150 | 300 | 500 | 1000 |
+| Ray Tracing | Traced Plant Radius | 250 | 500 | 1000 | 2000 |
+| Transparency and Glass | Rough Glass Blur Levels | 3 | 4 | 6 | 6 |
+| Transparency and Glass | Lamp Shadow Rays | 1 | 2 | 4 | 8 |
+| Neural Fluids | Neural Fluids Resolution | quarter | half | half | full |
+| Neural Fluids | Neural Fluids Steps | 32 | 64 | 64 | 128 |
+| Neural Fluids | Neural Fluids Network Rate | 4 | 2 | 2 | 1 |
+| Neural Fluids | Neural Fluids Simulation Resolution | 32 | 48 | 64 | 96 |
+| Particles | Particle Pool | 262144 | 1048576 | 1048576 | 2097152 |
+| Particles | Timeline Catch-Up | 262144 | 1048576 | 1048576 | 4194304 |
+| Particles | Rain and Snow | 12288 | 24576 | 49152 | 98304 |
+| Sky | Cloud Quality | low | medium | high | ultra |
+| Voxels | Detail (pixels a cell) | 2 | 1.5 | 1 | 0.75 |
+| Voxels | Voxel Memory | 1024 | 2048 | 3072 | 4096 |
+| Voxels | Sky Occlusion Quality | 1 | 2 | 4 | 8 |
+| Water | Reflection Resolution | 0.25 | 0.5 | 0.5 | 1 |
+| Water | Caustics Resolution | 256 | 512 | 512 | 1024 |
+| Water | Underwater Light Shafts | off | low | medium | high |
+| Water | Spray Density | low | medium | high | ultra |
 
 ## Change the quality
 

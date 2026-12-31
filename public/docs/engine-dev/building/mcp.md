@@ -2,7 +2,7 @@
 title: "MCP server"
 description: "How the editor serves tools to external AI clients, and how to connect one."
 order: 7
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 The editor hosts a server for the **Model Context Protocol** (MCP), a standard way for AI applications to call tools in another program. An external AI client, such as Claude Code or an IDE, connects to the running editor and calls its tools. It can build and run the game, read the engine's log, list tasks, threads, problems and plugins, and drive the open level through the same tools that the editor's chat panel uses. This page explains the protocol and its security, how to connect a client, how tools are registered, and what the available tools do.
@@ -296,7 +296,7 @@ A tool result with structured content (or JSON text) is printed as aligned table
 
 ## Tests
 
-- `pulsar_mcp`: unit tests of the protocol; `tests/http.rs` over a real socket (initialize, list a registered tool, call it, a missing argument, a missing, wrong or wrongly formed token giving 401, a foreign Host or Origin giving 403, `GET` giving 405, and the endpoint file); and `tests/endpoints.rs` (one file per editor process, where two servers keep their own and each names its project, a taken port falls back to a free one, and the listing skips what it cannot read).
+- `pulsar_mcp`: unit tests of the protocol; `tests/integration/http.rs` over a real socket (initialize, list a registered tool, call it, a missing argument, a missing, wrong or wrongly formed token giving 401, a foreign Host or Origin giving 403, `GET` giving 405, and the endpoint file); and `tests/integration/endpoints.rs` (one file per editor process, where two servers keep their own and each names its project, a taken port falls back to a free one, and the listing skips what it cannot read).
 - `ui_log_viewer`: log filters and cursors, and `logs_wait` (it returns when a line arrives and times out when none does).
 - `editor_task_queue`: a multi-line message produces one log row per line.
 - For a tool registered by a plugin, see `plugins/installed/tests` (the fixture plugin).

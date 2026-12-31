@@ -41,7 +41,7 @@ In full, the march integrates for each pixel, from the camera to the first surfa
 2. A resolve pass that picks the view's volumes.
 3. A march at a quarter of the resolution (by default), with jittered steps.
 4. A temporal pass at the same resolution. History is dropped unless the camera and world origin are unchanged.
-5. The result is published as a media layer (`ray_fog_layer` and `ray_fog_layer_info`), and Helio's media composite places it at its depth among fog, smoke and clouds.
+5. The result joins the frame's media as a layer (`media::join_layer`), and Helio's media composite places it at its depth among fog, smoke and clouds.
 
 With the setting off, the graph has no ray fog pass and the picture is bit-identical.
 

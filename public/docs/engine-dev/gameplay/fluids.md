@@ -169,6 +169,6 @@ The rules of the plugin are held by tests that check behaviour or an exact solut
 - One brick of gas has one wind, so a gust that is narrower than 8 m moves the whole brick.
 - At most 96 bricks hold gas at the same time.
 - A thin wall that leans more than 20 degrees may leak gas.
-- Physics colliders do not follow a planet that moves, so walls made of them hold fluid only on a planet that stands still.
+- Only colliders that do not move hold fluid (`physics_plugin/src/solids.rs`). A wall on a planet that moves goes along with the planet, so it holds none.
 - A server that has one zone of a larger world does not tell its players about fluid.
 - The graph of a frame combines at most four layers of clouds, fog and smoke.

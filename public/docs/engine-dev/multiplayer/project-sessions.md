@@ -193,6 +193,21 @@ Reproduce with `cargo test -p engine_fs --release --test integration sync_sessio
 
 A setting appears only once what it controls exists.
 
+## Run your own relay
+
+A relay is the server through which people who cannot reach each other directly share a session. To run one, start it from the engine's repository:
+
+```bash
+cargo run --release -p pulsar-relay
+```
+
+It listens on port 8080 for HTTP and on port 8443 (UDP) for QUIC, so both must be open. Everything can be set by a flag, an environment variable or a file. Two settings matter for a relay that others use:
+
+- **`PULSAR_JWT_SECRET`** signs the sign-in for notifications. Without it, the relay makes a new secret at each start, and people have to sign in for notifications again. Put the output of `openssl rand -base64 32` in it.
+- **`PULSAR_TLS_CERT`** and **`PULSAR_TLS_KEY`** name the certificate. Without them the relay makes its own, which is for development only. Set both or neither. The relay does not check client certificates, and it refuses to start when `mtls_enabled` or `client_ca_path` is set.
+
+Anybody can create a session on a relay. One address can therefore create 10 sessions at once and then 10 a minute, and a relay holds at most 10,000. The [README of the relay](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/crates/core/pulsar-relay/README.md) lists every setting and route.
+
 ## Where the code is
 
 One session exists per process. It lives in `crates/editor/project_session`: `Session::host` and `Session::join` run a network thread and, as the "Project file sync" service, the file-sync replica from `engine_fs::sync`. The transport is `pulsar_net`, either directly over TCP or inside the relay's `CollabFrame`s. Both are encrypted and the host checks the join password. There are channels for control (people and levels), file sync, shared fields and levels. Direct connections reconnect by themselves, and the relay window rejoins its relay session with backoff, after which both ends repeat the handshake.
