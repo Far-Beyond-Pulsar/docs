@@ -352,6 +352,20 @@ Stop restores the editor's world from the undo snapshot taken before Play, so th
 
 Pressing Play while the game runs keeps the Play snapshot the session began with, because the world then holds only part of the level. If the project's native code changed, the new game library starts the level over from that snapshot; a level that does not stream keeps its world across such a reload. Changes to script classes alone reload in place in both cases.
 
+### Seeing which cells are in
+
+To see why a part of the level is missing or slow to come, open the **Events** panel of the Game tab while the game runs. Its table **Streaming cells** lists every cell that is in the world, on its way in or leaving. What waits is at the top. The table has these columns:
+
+| Column | Meaning |
+|---|---|
+| Place | The box around the cell's objects, in metres, and the rigid frame it is in |
+| State | Waits to be read, Reading, Waits to enter, Waits for its layer, Entering, Loaded, Leaving or Failed |
+| Kept for | What needs the cell: the viewer, another source by its number, a moving object, or a place that a script or plugin asked for |
+| Time | How long the cell has been in that state |
+| Objects, Size, Layer | How many objects it has, its size on disk once it is read, and its layer |
+
+The table shows at most 64 cells, and the line above it counts all of them. The size is missing for a level whose cells are kept in memory. A game in a window of its own shows the same table in the editor that started it. Rust code reads the same facts from `LevelStreaming::cell_reports`.
+
 ## In a multiplayer session
 
 The server streams around the character of every player, wherever they are, so each player has ground and scenery around them on the machine that simulates. A client streams around its own camera and character from its own copy of the level. Which of the level's scenery is in the world is never sent over the network.
@@ -410,6 +424,7 @@ A few limits follow from this:
 | What play changed, for the players of a session | `engine_backend::scene::level_streaming::share` on the server and `heard` on the player's machine; `pulsar_game::net::scenery` sends it |
 | What scripts hold | `LevelStreaming::ask_what_is_held`, `ScriptRuntime::each_entity_held` |
 | Objects of script classes | `pulsar_class::streaming_rule` for the component; `engine_backend::scene::level_streaming::plan::classes` puts them into cells; `LevelScripts` in `scripted` is the interface to the scripts, which `pulsar_game::scripting::driver::streamed` implements |
+| The state of each cell, for the Events panel | `LevelStreaming::cell_reports` (`report.rs`); `engine_backend::scene::debug_tables` makes the table |
 | Layers | `engine_backend::scene::level_streaming::layers` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |

@@ -126,7 +126,7 @@ A crate that lies on a flying planet therefore sends nothing. Two players on two
 
 - **Everyone is told where the frames are.** A frame that is replicated sends its pose, velocity and spin to every player, and each machine works out its way from there. A new pose is sent only when that way is wrong by more than 1 mm or a billionth of a radian.
 - **The server sends its game time** while a frame moves. A player's machine shows the frames, and what is on them, at the same moment of that time.
-- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship.
+- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship. An object that rests goes with what it is on until the moment it is put under something else, and stays there from then on.
 - **A player's own character** is said to stand on its planet or in its ship. The server's machine and the player's show the planet at different places, and agree about the spot on it. The player is not set back for how the planet flies.
 - **A shot** is judged where the shooter saw the target relative to the ground of the shooter.
 
