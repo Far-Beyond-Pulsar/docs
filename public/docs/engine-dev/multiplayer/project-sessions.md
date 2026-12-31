@@ -43,6 +43,19 @@ In an open level it is the participant's own editor that holds their edits back.
 
 The authority of a level is a person who may edit it, when one of them has it open. The role moves when its holder becomes view only, or when an editor opens a level that only view-only participants hold.
 
+## How each connection is doing
+
+The Collaboration window says on each participant's row how their connection to the host is, and everyone sees the same.
+
+| The row says | Meaning |
+|---|---|
+| **Connected, 40 ms** | An edit takes this long to the host and back. |
+| **Slow, 600 ms: edits arrive late** | The same, from 250 ms on. |
+| **Not responding** | Nothing was heard from them for 5 seconds. On the host's row, this editor hears nothing from the host. |
+| **Connected** | Nothing is measured yet. The host's own row always reads like this while the host answers. |
+
+The host asks each participant once a second and times the answer. The question goes the way edits go, so the time includes waiting behind a large transfer. The figure is shown again only when it moved by 20 ms and by a quarter. Over MCP, `session_status` shows `lag_ms` and `stalled` for each person. Everyone in a session needs the same version of the editor.
+
 ## File status
 
 `engine_fs::sync_status` is the one store the whole engine reads. A path has no entry outside a session.
