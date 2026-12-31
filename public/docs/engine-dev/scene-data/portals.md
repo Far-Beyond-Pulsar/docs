@@ -118,6 +118,7 @@ Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every r
 - The spray of breaking waves is not drawn through a portal, and neither is the murk of water that a portal's opening stands in.
 - Fog and media are integrated only up to the portal's plane. Destination fog and scattering beyond the plane would need a separate ray segment.
 - Portal chain composition and rigid frame composition are two separate code paths.
+- What goes through an opening keeps its speed, turned to the way out. The speed of the openings themselves is not counted. Send bodies and characters only through openings that rest: one that comes out on a flying ship does not get the speed of the ship.
 
 ## Testing portals
 
