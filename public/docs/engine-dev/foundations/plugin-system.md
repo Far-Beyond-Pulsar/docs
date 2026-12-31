@@ -151,6 +151,16 @@ The `requires` list declares what a plugin uses, as `{ id, optional, version }` 
 
 `pulsar_plugins::resolve` enables a provider of each required contract that the project does not turn off. If a requirement cannot be met, it disables the plugin and reports a problem naming the consumer, the contract and the provider (`pulsar_plugins::Problem`). A typical message reads: `plugin pulsar.asset_viewer needs contract pulsar.meshes.api, provided by pulsar.meshes, which the project disables; pulsar.asset_viewer is disabled`.
 
+When the provider is itself disabled for a requirement of its own, that direct link does not say what to change. `Resolution::explain` follows the chain down to its cause, as in `plugin a needs contract b.api, provided by b, which needs contract c.api, which no installed plugin provides; a is disabled`. The log, the Problems panel and the Extensions window all show this text.
+
+A game is not built when a plugin it needs is absent or does not fit. Play, Build & Run and packaging stop with the whole chain in the error (`SyncReport::ready_to_build`) in these cases:
+
+- The project turns on a plugin that is not installed.
+- A plugin needs a contract that no installed plugin provides, or a version that no provider has.
+- The project turns on a plugin and also turns off what it needs.
+
+Turning off a provider also turns off the plugins that are on by default and need it. That is the project's choice, so it is reported and the game is built. An editor tool stops no game. Neither does a project or package plugin that is [left out](#in-a-game). Generating the project files succeeds in every case, so the project can still be opened and repaired.
+
 An optional contract that no enabled plugin provides is recorded in `Resolution::absent_optional`, and the plugin runs without it, using the frame's stand-ins. A `version` pins one exact contract version (there are no version ranges), and a mismatch is reported as `Incompatible`. Two enabled providers of the same contract are a `Conflict`. To replace a plugin, a replacement provides the same contract IDs and the project disables the original; there is no `replaces =` setting.
 
 #### What keeps descriptors accurate

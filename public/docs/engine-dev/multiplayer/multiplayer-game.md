@@ -2,7 +2,7 @@
 title: "Multiplayer in a game"
 description: "How a networked Pulsar game works, from replication and prediction to dedicated servers, zones, browsers and voice chat."
 order: 1
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This page explains how a networked game built with Pulsar works: who decides what happens, what information is sent, how players join, how a dedicated server runs and what has been measured. Read it if you are making a multiplayer game or working on the networking code. Measurements at large scale are in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). Several people working together in one *editor* session is a different feature, described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
@@ -261,7 +261,7 @@ Not built: joining by code from a browser, codes for a world on several servers 
 
 ### Passwords and roles
 
- Without a password, traffic is still encrypted but anyone may join. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
+Without a password, traffic is still encrypted, but anyone may join and a player cannot check that the server is the one it claims to be. Set a password when that matters. A password should be long, because a short one can be guessed. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
 
 ![Project Settings, Multiplayer page, with port, player limit, rates and bandwidth budget](/docs/assets/multiplayer-game/01-settings.png)
 
@@ -311,7 +311,7 @@ flowchart LR
 
 **What a client reads cannot reach outside a block.** Every difference in a datagram is checked against the size of its block before any byte of it is written, in safe code, into the client's own copy and never directly into a `World`. Both sides compare a fingerprint of the layout when a client joins (`Welcome`). The server reads no differences from players.
 
-The limits are 2^17 segments, 32 versions of each, 64 datagrams in flight per player, 4,096 players and 4,096 destroyed level objects remembered for those who join later.
+The limits are 2^17 segments, 32 versions of each, 64 datagrams in flight per player, 4,096 players and 65,536 destroyed level objects remembered for those who join later. When more than that are destroyed, the log says so once, and players who join from then on still see the objects that are destroyed afterwards.
 
 Not built: velocity in the blocks (so a steadily moving object still changes on every send) and sending many datagrams per system call. See also [Replicated variables and properties](#replicated-variables-and-properties), [The transport](#the-transport) and [One world on several servers](#one-world-on-several-servers).
 
@@ -355,6 +355,8 @@ A Blueprint event has "Runs on" (Where It Is Called, Server, Owner or Everyone) 
 - a call on an object that the client does not own;
 - arguments that do not read as the function's arguments, or that are longer than 4096 bytes;
 - more than 60 calls a second.
+
+Each refused call is dropped. The log names the player at most once every 10 seconds, with the number of calls that were refused since, so a client that sends too much cannot fill the log.
 
 ### Judging shots by what the player saw
 
@@ -656,6 +658,7 @@ All three processes also need the same secret of at least 16 characters, given w
 - **A rigid frame or a content space**, such as a ship, belongs to one zone, with all that is in it. A planet that several servers share is the exception; see [Planets that move](#planets-that-move).
 - **What is loose in a ship goes with the ship.** Crates, vehicles and characters inside a [physics grid](/docs/engine-dev/scene-data/physics-grids) are not under the ship in the hierarchy, but belong to the ship's zone. The ship's own place decides, and everything aboard leaves in the same save, however much there is. Whoever boards a ship of another zone goes to that zone. A player who arrives while the ship flies on is put back at the same spot aboard. Something that stands still on every server, such as a station that is scenery, takes nothing along.
 - **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
+- **What waits for a stopped server has a limit.** Parcels for a zone whose server is gone stay in the memory and the store of the sender. When 4,096 parcels or 64 MiB wait for one zone, nothing more goes there. Objects and players that walk into its ground stay with the server they are on, and play goes on for them. They go on by themselves when the zone takes something again. No parcel is ever dropped. The log says when a zone reaches the limit and when things go there again.
 - **All servers of zones run the same game.** When two of them connect, each says which component classes its program has and which classes its content has, and packaged content also says which levels (`zones/runs.rs`). If these differ, the connection is refused, and the log of the servers says whether the build or the content is another one. Until both run the same, nothing moves between them, and what is on its way waits in the store of the zone it leaves. In a project folder, levels are not compared.
 - **What cannot be read stays where it was.** If a zone still receives a parcel that it cannot read, it puts nothing of it into its world and does not confirm it. The other zone keeps that parcel and everything that goes there after it, and sends it again when the two servers next connect, for example after the server that could not read it was replaced. Until then nothing more arrives from that zone, and the log says so as an error.
 - **When a server stops**, its players stay connected and see its objects standing still. The next server with the same store continues from the last save (at most `keep_world_every_s`, 5 seconds, earlier), and the players continue with it.
@@ -731,7 +734,7 @@ The tests are `save/tests/planets.rs` and, with real physics on a voxel planet, 
 With one more program, the **director**, the borders between zones change automatically. The director splits a zone in two, across x or z, when its server has too much to do, lets a server with little to do give its ground to its neighbours and gives the zone of a stopped server to another one. All servers are alike, and each waits until it is given a zone. Everything else works as described in the previous section.
 
 ```text
-<project>-server --zones world.json --director --metrics 0.0.0.0:9100 --world 'postgres://server@db/game#{zone}'
+<project>-server --zones world.json --director --metrics 127.0.0.1:9100 --world 'postgres://server@db/game#{zone}'
 <project>-server --zones world.json --host 10.0.0.11:7101             --world 'postgres://server@db/game#{zone}'
 <project>-server --zones world.json --host 10.0.0.12:7101             --world 'postgres://server@db/game#{zone}'
 <project>-server --zones world.json --gateway 1 --port 7777
@@ -751,7 +754,7 @@ The `--host` option is the address at which the other servers reach this one. In
 - **A server that stops unexpectedly** is replaced as soon as its connection breaks. One that is told to stop (Ctrl+C, a terminate signal, or `stop` with `--stdin`) asks to be replaced first and exits when another server has its zone, which is how to take a machine out of service.
 - **If the director stops**, the world continues with the current borders and servers. Only a server that stops in the meantime is not replaced until the director restarts. The director remembers its decisions, waits 7 seconds for the existing servers and continues.
 - **The first zone**, `zone-0`, begins with the level, receives new players and never gives its ground away.
-- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, and each zone's server, load, players and objects, in the format Prometheus reads.
+- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
 
 The code is `zones/directory.rs` (the borders and how they may change), `zones/director.rs` (the decisions, with no knowledge of clock, network or disk), `zones/{office,desk}.rs` (the director's and servers' ends of their connections) and `server/{host,direct}.rs` (the two programs).
 
