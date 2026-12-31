@@ -131,6 +131,31 @@ An editor that holds a file uses `ui_common::document_io`. `read` and `read_in` 
 
 Two things are not covered yet. Observer and subscription callbacks are timed together as one "effects" piece rather than individually. Copies of GPUI inside dynamic plugin libraries have their own static variables, so their work is not measured.
 
+## Locks and blocking on critical threads
+
+A **critical thread** is one whose delay a person sees: the user interface (UI) thread, the threads that draw, the game thread of Play in Editor and the network thread of a game. This section records an audit of the locks and blocking calls on those threads. The audit read the code of `crates/core`, `crates/editor` and `crates/subsystems`. It did not run the code, and it did not cover the plugins or the renderer.
+
+The check in `editor_task_queue::blocking_call` only sees calls that report themselves, which today are file operations of `engine_fs`. It does not see a wait for a lock or a thread.
+
+### Places that can freeze the editor
+
+| Where | What happens |
+|---|---|
+| `ui_level_editor`, `helio_viewport/assets.rs` and `panel/handlers/objects.rs` | The UI thread locks the renderer, which is held during each frame and during the whole first build of a renderer. There is no time limit. When an asset drag ends, the UI thread also holds the shared state for writing while it waits, so every reader of the state waits too. |
+| `ui_level_editor`, `GameThread::stop` | The UI thread joins the game thread. The game thread reads the stop command only between frames and after it has started, so a long load or a script that loops freezes the editor. |
+| `engine_backend`, `pie_host.rs` | The scene stays locked for writing from the time the game library takes the lock until it gives it back. A library that hangs blocks every UI read of the scene. |
+| `ui_build`, `Drop` of the configurator | The UI thread waits for all saves on their way, with no time limit. |
+| `ui_level_editor`, after a save and on discard | The UI thread deletes recovery files itself, and can wait for the autosave that holds the same lock. |
+| `ui_level_editor`, `workspace/panels/hierarchy.rs` | A plugin callback that creates an object runs while the shared state is locked for writing. A callback that locks the same state again never returns. No plugin does that today. |
+
+`ui_build`'s Cargo runner has a smaller problem of the same kind: it holds the child process's lock while it waits for the process to end, so **Cancel** cannot stop a child that closed its output and kept running.
+
+### Lock order
+
+The audit found one pair of locks that two places take in opposite orders. `ui_level_editor`'s `state/scene.rs` takes the collaboration session while it holds the scene for writing, and in other functions reads the scene while it holds the session. The two cannot deadlock today, because every caller first holds the outer editor state, and the first path holds that state exclusively. A new caller that skips the outer state can deadlock, so take the scene before the session in new code.
+
+No other opposite order was found. The search followed nested locks line by line, so it misses a second lock that a called function takes.
+
 ## The Tasks window
 
 The Tasks window is implemented in `ui_log_viewer::components::task_panel` under the window name `EditorTasksWindow`, and the status bar opens it by that name. It lives in the Mission Control crate, which is a tool rather than part of the core editor, because it embeds that crate's log view (`LogDrawer`). The core editor shell opens it by name and depends on no tool.
