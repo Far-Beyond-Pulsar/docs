@@ -108,6 +108,10 @@ A saved tab is resolved by trying these in order (`resolve_in_order`):
 3. A restorer registered for the tab's restore `kind` is used.
 4. Otherwise a file editor is created through the plugin manager (`create_editor_for_file`).
 
+## Named layouts of the level editor
+
+The level editor has a dock of its own inside its tab, and `layout.json` does not record it. A person can save its right dock under a name from **View ▸ Panel Layouts** (`ui_level_editor::ui::panel::layout_presets`). A layout is the dock's own `DockState`. Applying one rebuilds the dock from the panels that are alive, so they keep their scroll and search; a panel the layout does not name joins its last group, and a popped-out panel is left in its window. The layouts are kept in `configs/level_layouts.json` in the per-user app data folder, at most 32, so every project offers them. The file is read and written in editor tasks, and a file that cannot be parsed is never written over.
+
 ## Restorable, ephemeral and dormant tabs
 
 A tab is identified by the `PanelInfo::Panel(json)` value in its `PanelState`, which takes one of these forms:
