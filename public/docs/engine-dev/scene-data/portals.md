@@ -71,6 +71,7 @@ Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every r
 - A camera that went into a space sees only what is directly in it. A rigid frame inside that space is hidden.
 - Voxel terrain is streamed for the camera alone. Ground that only a portal shows is as fine as the camera's distance to it asks, so it looks coarse when the destination is far from the camera.
 - Directional shadow coverage and screen-space visibility still depend on the primary camera. Resident local-light shadows can be sampled for unpartitioned portal content, but light does not travel across an opening.
+- Content that a portal shows gets no indirect light from global illumination at its pixels, except content in the unpartitioned world, which is lit from the place where it stands. Light that bounces between the two sides of an opening is not computed.
 - Fog and media are integrated only up to the portal's plane. Destination fog and scattering beyond the plane would need a separate ray segment.
 - Portal chain composition and rigid frame composition are two separate code paths.
 

@@ -148,11 +148,24 @@ A lens whose ray map looks beyond the edge of the frame, such as a fisheye or ba
 
 The render keeps the same number of pixels, so the centre of the image loses `1 / R` of its sharpness, where `R` is the overscan factor. Scaling the render target by `R` instead would cost `R^2` and would reallocate on every lens edit.
 
+### Clicks and handles through a lens
+
+A lens that bends the picture shows a thing away from where a straight camera would. If the editor ignored that, a click on an object near the edge of a fisheye picture would miss it. `camera_lens_view_ray_map` in `lens_component` therefore gives the engine the lens's ray map, through the plugin's `ViewRayMapRegistration`. `SceneRenderer::prepare_frame` returns it with the overscan as `PreparedFrame::lens`, and the editor viewport keeps it for the frame it drew (`DrawnLens`).
+
+- **Picking**: `DrawnLens::seen_at` turns a place in the picture into the place of the straight picture that is shown there. Every pointer ray goes through it: selection, dropping an object, tools and the gizmo.
+- **Projecting**: `DrawnLens::shown_at` is the inverse. `HelioRenderer::project_world_point`, box selection and tool labels use it.
+- **Drawing over the picture**: the gizmo and a tool's lines on top are drawn after the lens. The renderer moves their vertices to where the lens shows the scene under them, so a handle sits on its object. Only the ends of a line move, so a long line stays straight while the picture under it curves.
+
+The map has these limits:
+
+- It is for the middle of the spectrum and ignores prisms, which show several copies of one thing.
+- The map of a `User` element, the breathing of a lens that focuses by itself and a project's own `PrescriptionBank` exist only on the GPU, so clicks do not follow them.
+- `DrawnView`, which game code uses to place a marker over a thing in the world, still projects straight. So do the editor tools that project with `CameraFrame::fov`, such as the spline tool.
+
 The known limits of overscan are these:
 
 - The reach of a `User` ray map is not included in the CPU value.
 - Two renderers that share a world and a view id but not an aspect ratio (the editor viewport and play-in-editor) take turns rewriting the row. This is correct only when each calls the function right before its own frame.
-- Screen-space overlays drawn after the lens, such as gizmos and flare sources, use the widened camera, while mouse picking uses the unwidened projection.
 
 ## User WGSL hook
 
