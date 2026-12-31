@@ -58,6 +58,14 @@ The built-in generator, `helio.terrain`, reads a second component on the same ob
 
 The ground is the same on every machine, because the players of one world each make it for themselves. The operating system's sines and powers differ in their last digits, so code that makes ground takes them from `exact.rs` in `helio-voxel-world`. The test `golden_ground.rs` holds several worlds to numbers that were written down once. If you change what a recipe makes, that test fails and prints the new numbers.
 
+### Terrain rule graphs
+
+The layer stack can name a **terrain rule graph**, a `.terrainrules` file that says which material the ground gets. When it names one, the graph replaces the material style, the rules and the rock of the stack. [Voxel worlds](/docs/guides/game-dev/voxel-worlds) shows how to draw one.
+
+A graph costs a world no more than its rules do, because it is not run on its own. `component/src/rule_graph.rs` compiles it into the generator's material rules, which the processor and the graphics card already evaluate alike. The conditions become an ordered list in which the first rule that holds wins. A list is at most 16 rules long, and a graph that needs more is refused. The graph cannot blend materials or calculate with values, because the rules cannot.
+
+The plugin reads each file once. Saving in the editor publishes an asset update, the plugin drops what it read, and the terrains are made again.
+
 ### Dunes
 
 The **Dunes** layer heaps sand or snow into **dunes**: hills with a long gentle side that faces the wind and a steep side behind a sharp crest. They are part of the ground, so they can be climbed, dug and seen from far away. They lie on gentle and dry ground, in regions whose size and share of the land you set. The layer also sets how high they are, how far apart they stand and which way the wind blows over them. The ready-made desert, ice and Earth worlds have dunes. A world that was made before this layer existed keeps its own list of layers, so add the layer to it if you want dunes there.

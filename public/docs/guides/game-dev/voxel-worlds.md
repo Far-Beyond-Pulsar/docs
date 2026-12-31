@@ -94,7 +94,21 @@ The recipe itself is a list of **layers** on a second component, **VoxelTerrainL
 
 Your edits belong to the size of the world and of its blocks. If you change either, the edits are set aside. They come back when you set the old size again.
 
-## 5. Dig from a Blueprint
+## 5. Paint the ground with a rule graph
+
+A world decides by rules which material lies where, such as grass on flat ground and rock on slopes. A **rule graph** lets you draw those rules as connected boxes, called **nodes**.
+
+1. In the Files drawer, right-click and choose **New > Terrain > Terrain rule graph**.
+2. Open the new file. It already holds a small graph: snow high up, grass and dirt on gentle ground and stone elsewhere.
+3. Select a node to change its settings, such as the angle in **Slope**. Click **Add node** for more. Drag from one node's pin to another to connect them.
+4. Click **Save**.
+5. Select the terrain. In **VoxelTerrainLayersComponent**, open **Terrain stack**, then **Materials**, and choose your file under **Rule graph**.
+
+The world is made again with the new materials, and again each time you save the graph. Your edits stay.
+
+The **Ground** node at the end is the result. A **Paint** node takes one ground where its **Condition** holds (**Then**) and another elsewhere (**Otherwise**). **All of** and **Any of** join several conditions. The bar at the bottom of the editor shows how many of the 16 material rules the graph uses, or what is wrong and at which node.
+
+## 6. Dig from a Blueprint
 
 A pickaxe, a bomb or a mining laser needs to dig while the game runs. The terrain component has nodes for this, in the category **Voxel**. The two that you need first are these:
 
@@ -115,6 +129,7 @@ The server digs, and every player sees it, also those who join later. On a playe
 
 ## Known limits
 
+- A rule graph cannot blend two materials into each other, and it may not make more than 16 rules.
 - The steps of this guide come from the plugin's source and its notes. They were not followed in a running editor for this page, which is why it has no pictures.
 - NPCs can walk on a planet, but only around its top.
 - Slabs, stairs, panels and posts exist only in worlds with a block surface.
