@@ -80,7 +80,7 @@ A plugin class opts in by declaring a reach in its `ClassSpec`:
 .class::<StaticMeshComponent>(ClassSpec { streams: Some(reach), ..Default::default() })
 ```
 
-The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static and skinned meshes, LOD groups, virtual geometry and lights declare themselves. A skinned mesh counts as twice as large as it is at rest, because a pose can stretch it. One with an animator stays in the world, because the animator does.
+The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is neither a native `.mesh` file nor one of the engine's basic shapes (`meshes/primitives/`). Static and skinned meshes, LOD groups, virtual geometry and lights declare themselves. A skinned mesh counts as twice as large as it is at rest, because a pose can stretch it. One with an animator stays in the world, because the animator does.
 
 A class whose reach does not follow its object's scale declares `streams_metres` in place of `streams`. The audio plugin uses it, because a sound is heard as far from a small object as from a large one:
 
@@ -176,7 +176,7 @@ When a level streams less than expected, the [Problems panel](/docs/engine-dev/f
 | Class does not say its objects may leave | The script class has no [Level Streaming component](#objects-with-a-script) that lets it leave, or `leaves_when_far` is off. |
 | Class has a construction script | The script makes the objects of the class when the level loads, so they cannot be put into cells before that. |
 | Class cannot be put into cells | The engine cannot read the class or one of its components, the class is turned off on the object, or the level already has an object that the class makes. |
-| No known size | The class declares a reach, but this component has none: a mesh that is not a `.mesh` file, or a directional light. |
+| No known size | The class declares a reach, but this component has none: a mesh that is neither a `.mesh` file nor a basic shape, or a directional light. |
 | Referenced by an object or by World Settings | Something outside the subtree names an object in it. |
 | Rigid frames or content spaces | The object defines a coordinate space or belongs to a content space. |
 | Old Blueprint bindings | The level still has a legacy binding. Opening and saving the level turns it into a class instance. |
