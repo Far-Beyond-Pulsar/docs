@@ -40,6 +40,7 @@ The nodes are in the Blueprint category Save Game.
 | Delete Save | `save::delete(slot)` | Deletes a slot; an empty slot is not an error |
 | Does Save Exist | `save::exists(slot)` | Says whether a slot is in use |
 | Get Save Slots | `save::slots()` | Lists the slots in use, newest first |
+| Is Save Newer | `save::is_newer(slot)` | Says whether a newer version of the game made the save |
 | Get Save Level, Time and Play Time | `save::level_of`, `time_of`, `play_time_of` | Read from the head of the file, for a load menu |
 | Forget Level | `save::forget_level(level)` | The level starts over the next time it loads |
 | Forget All Levels | `save::forget_levels()` | Every level starts over; for New Game |
@@ -126,6 +127,10 @@ A variable whose name starts with `__` is never saved. A compiler records the ot
 3. When the level's components are attached, a `Restoring` stage writes the saved values, a portion per tick within the level load's time budget.
 4. In the first script frame the variables are put back, `begin_play` runs, and then the variables and values are put back again. This is because `begin_play` sets up a new game and must not undo the saved one. Anything it asked to spawn that the save already has is dropped. Then `GameLoaded` is sent.
 
+### Animation
+
+An **animator** (`AnimationComponent`) keeps two parts of its running state in the component, so they are saved like any other field. The first is every parameter of its Animation Graph that a script or Rust code wrote. The second is the time of its single sequence, when it plays one without a graph. The time is copied into the component immediately before a capture. After a load, the animator applies both as soon as the assets that it plays have loaded. A door that a script opened with a parameter therefore stays open. The rest of the running state is not saved; see [What is not saved](#what-is-not-saved).
+
 ### State that is not in a component
 
 A plugin with a simulation of its own registers a `BeforeSaveRegistration` (in `engine_backend::scene::game_hooks`, next to `LevelEndRegistration`). It runs on the tick immediately before a capture: for a save, for a level being left and for each cut of a kept world. The plugin writes its state into components, on its own objects if necessary (with a StableId and not `Transient`), and reads it back from them when its components begin play. It should write only what changed since the last time, because a kept world asks every few seconds, and it should copy rather than encode, because the components are encoded on the worker. It is not called in a zone of several (see [the multiplayer game page](/docs/engine-dev/multiplayer/multiplayer-game), "One world on several servers"), because objects move from one server to another there, and what a simulation knows about its whole world is not such an object.
@@ -173,7 +178,7 @@ The store's keys are `session`, `level/<n>/about`, `level/<n>/object/<id>`, `...
 
 ## The save file
 
-A save is stored as `<slot>.save`, with the previous save as `<slot>.save.old`. The file has a header with a checksum, a small JSON head for a load menu and a JSON body compressed with zstd (`save/store.rs`). The new file is written next to the slot and swapped in whole. A file with a wrong checksum is not loaded, and the previous one is loaded instead with a warning. A file of a newer format is refused and left alone. The format is 2 since a save can say that a layer was unloaded, and so is that of a kept world. This version still reads format 1, but an older version of the game refuses every save and every world that this one has written.
+A save is stored as `<slot>.save`, with the previous save as `<slot>.save.old`. The file has a header with a checksum, a small JSON head for a load menu and a JSON body compressed with zstd (`save/store.rs`). The new file is first written whole as `<slot>.save.new`. Only then does the save become `<slot>.save.old` and the new file take its place. When the disk is full, the save fails with an error, and the slot and its previous save stay as they were. A file with a wrong checksum is not loaded, and the previous one is loaded instead with a warning. A file of a newer format is refused and left alone: the slot is still listed, a game can ask with Is Save Newer, and saving to the slot is an error. To free the slot, use Delete Save. The format is 2 since a save can say that a layer was unloaded, and so is that of a kept world. This version still reads format 1, but an older version of the game refuses every save and every world that this one has written.
 
 | Game | Folder |
 |---|---|
@@ -214,6 +219,8 @@ The following was measured on a 4-core cloud machine with a release build and no
 - An object of the level that is not replicated and that a returning player brings back exists on the server but not on the players' machines.
 - **Timers of global scripts** that were set with `timer::set`. Their waiting calls and `schedule` timers are saved.
 - **Variables that are left out** (see "Leave a variable out").
+- **Animation state machines and Montages.** A graph starts in its first state again, and a Montage that was playing does not go on. Saved parameters can move a state machine back to where it was, through its transitions.
+- **The animation time on a server with several zones**, because no capture hook runs there. Parameters are saved.
 - **What physics keeps for itself**: contacts, stored joint impulses and sleep state. A rigid body's velocity is a field of its component and is saved, so a falling body keeps falling.
 - Fields of a **Rust class** that are not `#[property]` and not serialized.
 - The position in the component tree of a component **added during play**. It comes back on its object.
@@ -260,7 +267,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `save/tests/served.rs` | The server program with `--world`, started twice |
 | `save/tests/sublevels.rs` | Nested sublevels, two displays of one level, sublevels that arrive during play, hidden and shown again, an old file and a missing one |
 | `save/earlier.rs` | Saves from the folder's name are copied once, and those of another game are left behind |
-| `save/store.rs` | Damaged, truncated and newer files, slot names and the previous save |
+| `save/store.rs` | Damaged, truncated and newer files, a save that cannot be written, slot names and the previous save |
 | `plugins/installed/tests/save_game.rs` | A packaged game whose Blueprint saves and loads with every plugin and a falling physics body, and one that leaves a level and returns to its sublevel, from a save too |
 | `plugins/installed/tests/integration/loose_ground_saved.rs` | Footprints and tracks, which are not in a component either: saved and loaded |
 | `plugins/installed/tests/integration/voxel_saved.rs` | Terrain that is dug in every tick while five saves are made: each holds the ground of its own moment, and the level's own edits stay in the file beside it |

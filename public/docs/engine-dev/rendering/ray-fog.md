@@ -2,7 +2,7 @@
 title: "Ray fog"
 description: "A fog that is seen only where light crosses it, used for shafts under foliage and light beams, with its components, settings and limits."
 order: 52
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 Stand in a forest on a sunny morning. Between the leaves the sun comes through in bright beams, and between the beams the air is clear. Ordinary fog cannot give you that picture cheaply: if it is dense enough for bright beams, it also covers the whole forest in grey.
@@ -99,6 +99,8 @@ Project Settings, group `ray_fog`.
 All loops are bounded by constants shared with the shader: 8 global rows, 1024 volume rows of which 64 are used a view (those the frustum touches, nearest first) and 8 a pixel, 8 lights a volume, 2 suns, 256 lights scanned, 32 steps and 64 visibility taps a pixel. What is cut is counted and reported.
 
 Transparent surfaces do not receive ray fog in front of them.
+
+A camera that is in a coordinate space sees only the ray fog and the lights of that space (see [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals)).
 
 ## Debugging and cost
 

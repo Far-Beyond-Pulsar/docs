@@ -2,7 +2,7 @@
 title: "Problems panel and findings"
 description: "This page explains what the Problems panel shows and how code in the engine or a plugin can report a finding to it."
 order: 9
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 The Problems panel is the place where the editor tells its user what needs attention. It lists two kinds of items: code diagnostics, such as compiler errors, and **findings**, which are actionable facts about performance, the project and the editor itself. If you write code that can detect a problem its user should know about, publishing a finding is the way to surface it.
@@ -111,6 +111,13 @@ Three sources in `helio_component` concern textures. Each is a `FindingSource`.
 - **Editor tasks** (`ui_core/src/app/findings/editor.rs`) report stalled tasks, recently failed tasks, UI freezes and slow UI work. See [editor tasks](/docs/engine-dev/foundations/editor-tasks).
 - **Blueprint event nodes** (`blueprint_editor_plugin`, in `features/events/retarget.rs`) have one source per open graph canvas. A family node whose action is gone is a Project error, and one whose component is gone is a Project warning. Both offer Show node and Retarget actions, and they are listed only while the class is open.
 - **Material import** (`materials_graph_editor`, `unstated_sidedness`) has one source per imported FBX or OBJ file. It flags a material whose name says it is double sided although the file format states nothing about sidedness, so the material is drawn one-sided. It is published by each import and re-import, and it goes away once the material graph says `double_sided`. After a restart it does not reappear until the next import.
+
+### Water
+
+The water plugin (`water_component`, `findings.rs`) publishes two Project findings from the water volumes of the level it draws, one source per world.
+
+- **Some water is not drawn**: the level shows more water volumes than the renderer draws at once, which is 8, with surface meshes such as rivers included. The finding names the ones that are left out. Hidden and disabled volumes take no place.
+- **Caves and basements under the water are full of it**: the Fluids plugin is off and the level has a sea or a lake. Still water fills all the space under its surface, so fog and swimming apply in dry ground too. The finding offers to open the plugin window.
 
 ### Meshes and foliage
 

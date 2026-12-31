@@ -26,6 +26,8 @@ A few words appear throughout the page:
 The code blocks that start with a `// src/...` line are compiled by the engine's
 tests (`plugins/vendor/rust/tests/game_code.rs`), so they match the engine.
 
+Your code runs with the same rights as you do, and Pulsar does not ask before it builds and runs it. Read the code of a project from someone else before you press **Play**. See [Native code and trust](/docs/engine-dev/foundations/native-code-trust).
+
 ## 1. What goes where
 
 Your project keeps your code apart from the files that the engine generates, as
@@ -215,10 +217,11 @@ A door with speed 0 does not move, so set `speed` on each placed door.
 
 `crate::plugins::physics` asks the simulated scene what is there and pushes it.
 The main tool for asking is a **raycast**, which follows a straight line and
-reports what it hits. The turret below, in `src/turret.rs`, shoots whatever is in
+reports what it hits. The turret below shoots whatever is in
 front of it:
 
 ```rust
+// src/turret.rs
 use crate::plugins::physics::{self, DVec3, Filter, Push, PushKind, Ray, Vec3};
 use crate::plugins::StaticMeshComponent;
 use pulsar::prelude::*;

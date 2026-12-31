@@ -204,6 +204,16 @@ The project's settings for single textures (`.pulsar/texture_groups.json`) ship 
 
 `pulsar_package` looks for private keys and access tokens (`secrets.rs`). `ShippedFile` records what each file seems to hold as its bytes are hashed, and `hashes.json` keeps that for files that are not read again. `cook_content` refuses a Shipping game that is not a server with `PackageError::Secrets`, and warns otherwise. After `package` builds the program, it also reads the output folder, apart from `Content/`, and only warns, since an engine library is not the project's to change. The editor's build runs the content check, not the output check.
 
+## Folders of the maker's machine
+
+A compiler writes source paths into a program, for example the place a panic happened. A path below your home folder contains your user name, and players receive it. A Shipping build (in the editor or with `pulsar package --profile shipping`) therefore does three things:
+
+1. It tells the compiler to write other text for your folders (`--remap-path-prefix`). The home folder reads `~`, the Cargo and Rustup folders read `cargo` and `rustup`, and the project reads `game`.
+2. It sets `PULSAR_NO_SOURCE_PATHS` while it compiles. The compiler does not remap `env!("CARGO_MANIFEST_DIR")`, so engine code that looks for its own sources uses `helio_core::source_dir!()`, which is empty when the variable is set. Use it, or `option_env!("PULSAR_NO_SOURCE_PATHS")`, in any new code of that kind.
+3. It reads the built program and its libraries for your folders, and warns about each file that still names one. The content has its own check.
+
+The first two steps are in `pulsar_platforms::keep_paths_out`, and the check is in `pulsar_platforms::maker_paths_in`. A native library that a plugin ships ready-built, and C code compiled during the build, are not remapped. The check names them too.
+
 ## What is not built
 
 - **A single owner of the whole order.** The three callers share generation and packing, but not the sequence.

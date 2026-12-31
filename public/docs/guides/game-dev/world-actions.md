@@ -4,7 +4,7 @@ description: "Drive water, decals, portals, 2D lights, sprites, fluid volumes, t
 category: "game-dev"
 position: 32
 icon: "Wand"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # World component actions
@@ -14,6 +14,8 @@ Every property of a component has a Get node and a Set node in a Blueprint. Some
 A point is always a place in the world. Actions that take a number of seconds run while the game plays, and a second call takes the place of the first.
 
 ## Water volume
+
+**Liquid Density** says what a cubic metre of the water weighs, in kilograms. It is 1000 for fresh water, about 1025 for the sea and about 1200 for a salt lake, and a floating body sits higher in heavier water. It does not change how the water looks. Where the Fluids plugin moves the water in a playing game, the density of its fluid applies instead.
 
 The questions are about the water at rest and do not include its waves. A water surface given as a mesh, such as a river, has no depth to ask about.
 

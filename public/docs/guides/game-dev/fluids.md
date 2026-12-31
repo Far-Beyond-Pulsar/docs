@@ -4,7 +4,7 @@ description: "Fill a pond, move water with springs, pumps and buckets, light a f
 category: "game-dev"
 position: 31
 icon: "Droplets"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Fluids
@@ -135,7 +135,7 @@ You do not need a FluidBodyComponent for a sea or a lake that is a **WaterVolume
 
 Boats, crates and swimming characters ride the waves of the sea. If they move too much, lower **wave_amplitude** on the WaterVolumeComponent. At 0 the sea is flat.
 
-A cave below the level of the sea is dry unless it is open to the sea. If you dig from the sea into a dry cave, the cave fills through the hole.
+A cave below the level of the sea is dry unless it is open to the sea. If you dig from the sea into a dry cave, the cave fills through the hole. This needs the Fluids plugin: without it, every cave and basement under the water is full of it, and the Problems panel says so.
 
 The clouds of the sky hold water too. The container methods `fill_from_clouds` and `pour_into_clouds` take water from the clouds over a place and give water back to them. The clouds thin or grow where you do this.
 
