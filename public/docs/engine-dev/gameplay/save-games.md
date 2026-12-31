@@ -250,7 +250,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | Test | What it covers |
 |---|---|
 | `save/tests.rs` | A level changed in every way a save holds, saved and loaded into another run, over many ticks and in Play-in-Editor; that a save holds only what changed; a newer level; roles; a class that is not saved; failures |
-| `save/tests/slots.rs` | The nodes that save, load and delete; several saves of one slot; a game killed as it writes and a disk without room; a save with an id that something else has |
+| `save/tests/slots.rs` | The nodes that save, load and delete; several saves of one slot; a game killed as it writes, a disk without room and a folder that refuses the save; a save with an id that something else has |
 | `save/tests/streaming.rs` | A streaming level: cells that left and arrived, a game saved far from the start, what a loaded game had changed leaving again, and a save made before the level streamed |
 | `save/tests/left.rs` | Levels left and entered again, in the same run and from a save; restart and forget; what goes with the player |
 | `save/tests/players.rs` | Players who leave and come back, in the same run, from a save made with or without them present and in a level left meanwhile; a save in every tick of their return; that nothing is lost, duplicated or given to someone else |
@@ -263,6 +263,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `save/store.rs` | Damaged, truncated and newer files, slot names and the previous save |
 | `plugins/installed/tests/save_game.rs` | A packaged game whose Blueprint saves and loads with every plugin and a falling physics body, and one that leaves a level and returns to its sublevel, from a save too |
 | `plugins/installed/tests/integration/loose_ground_saved.rs` | Footprints and tracks, which are not in a component either: saved and loaded |
+| `plugins/installed/tests/integration/voxel_saved.rs` | Terrain that is dug in every tick while five saves are made: each holds the ground of its own moment, and the level's own edits stay in the file beside it |
 | `plugins/installed/tests/fluids_saved.rs` | A flood in progress whose state is not in a component: saved and loaded, in a level that was left and in a kept world |
 
 `cargo test -p pulsar_world_store --features postgres` with `PULSAR_TEST_POSTGRES` tests the stores themselves. `cargo test -p pulsar_game --release --lib what_following -- --ignored --nocapture` measures the cost, and `what_a_cut_costs` measures that of a kept world.
