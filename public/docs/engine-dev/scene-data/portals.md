@@ -2,7 +2,7 @@
 title: "Portals as coordinate spaces"
 description: "How portals draw their destination into the main frame, how the camera crosses them and what they cost."
 order: 51
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 A portal is a **rigid map between two coordinate spaces**. It is never a second camera view. Whatever a chain of portals shows is drawn into the main frame's G-buffer at its true depth. Portals share the coordinate-space table with rigid frames and sublevels; see [Object groups, rigid frames and sublevels](/docs/engine-dev/scene-data/frames).
@@ -45,7 +45,7 @@ The checkerboard drawn over openings is an editor overlay and appears only in ed
 
 ## Camera traversal
 
-The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. A camera that arrives in a space of its own, such as a room that is a rigid frame, sees only the content of that space. One that arrives in the world sees everything, including the [rigid frames](/docs/engine-dev/scene-data/frames) in it, and can go through the portals of those frames. In this editor mode the W and S keys follow the view direction, including pitch.
+The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. A camera that arrives in a space of its own, such as a room that is a rigid frame, sees only the content of that space. Its sky, its global fog and its fog volumes belong to that content too, so a room without an atmosphere of its own shows no sky, and the fog of the world does not fill the room. One that arrives in the world sees everything, including the [rigid frames](/docs/engine-dev/scene-data/frames) in it, and can go through the portals of those frames. In this editor mode the W and S keys follow the view direction, including pitch.
 
 The standalone game window's free camera crosses through `SceneRenderer::traverse_camera`. The Play in Editor free camera only looks. The camera of a pawn or of any other object is never restricted to a space, and a pawn walking into an opening is not carried across. Pawn traversal does not exist.
 
@@ -71,6 +71,7 @@ Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every r
 - A camera that went into a space sees only what is directly in it. A rigid frame inside that space is hidden.
 - Voxel terrain is streamed for the camera alone. Ground that only a portal shows is as fine as the camera's distance to it asks, so it looks coarse when the destination is far from the camera.
 - Directional shadow coverage and screen-space visibility still depend on the primary camera. Resident local-light shadows can be sampled for unpartitioned portal content, but light does not travel across an opening.
+- The volumes of the neural fluids plugin do not know their space. A camera in one space also sees those of the others.
 - Fog and media are integrated only up to the portal's plane. Destination fog and scattering beyond the plane would need a separate ray segment.
 - Portal chain composition and rigid frame composition are two separate code paths.
 
