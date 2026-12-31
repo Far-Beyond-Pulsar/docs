@@ -55,6 +55,6 @@ These rows describe parts that are partly built.
 
 | Part | Status | Page |
 |---|---|---|
-| Distance streaming of mesh instance sets | Planned | [Mesh instance streaming](/docs/engine-dev/geometry/mesh-instance-streaming) |
-| Neural texture compression | Planned | [Data compression](/docs/engine-dev/rendering/data-compression) |
+| Distance streaming of mesh instance sets | Experimental. Far meshes are released and loaded again, which was tested without a graphics card. The records of the copies stay loaded. | [Mesh instance streaming](/docs/engine-dev/geometry/mesh-instance-streaming) |
+| Neural texture compression | Not supported. The page says why it is not built. | [Data compression](/docs/engine-dev/rendering/data-compression) |
 | Screen menus in a VR headset in a packaged game | Not supported | [Platform support status](/docs/engine-dev/building/platform-support) |
