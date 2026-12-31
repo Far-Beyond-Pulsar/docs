@@ -4,7 +4,7 @@ description: "Build your game, run it and find the files to share"
 category: "game-dev"
 position: 24
 icon: "Package"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Build and package
@@ -79,7 +79,7 @@ If the build fails, the status says **Failed** and the log says why.
 
 ## 3. Run
 
-The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a message about it. Then it loads the first level behind a progress bar.
+The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a dark picture with a bar. Then it loads the first level behind a progress bar.
 
 ![The game loading](/docs/assets/build-and-package/07-game-loading.png)
 
@@ -132,6 +132,16 @@ Your game contains code that other people wrote. Most of their licences require 
 Pulsar Engine itself uses the Mozilla Public License 2.0 (MPL-2.0). The licence covers the engine's own files, so you can license the rest of your game as you like. You must tell your players where to get the source of the MPL files in your game, and the notices file does that. If you change one of those files, you must share your changed version under the MPL. This summary is not legal advice.
 
 A game for Android, iOS or the web does not get the notices file yet. The same is true of a game that `pulsar package` builds for another platform than your computer's.
+
+## Keep secrets out of the game
+
+Every player gets a copy of what you package, so a password or key in it is no longer private. The build therefore looks through the packed content for private keys, for access tokens of well-known services and for files such as `.env`. It names the file and the kind of secret, and never prints the secret.
+
+- A **Shipping** build of the game stops until you take the file, or the secret in it, out of the project. Check the **Always Include** list first, because a wide pattern there can pick up such files.
+- Other build modes and dedicated servers only warn.
+- A Google API key only warns, because some games ship one on purpose. Restrict the key in the Google console.
+
+The command `pulsar package` also looks through the program and the files beside it, and only warns there. The check knows a few common kinds of secret, so a build with no warning does not prove that the game holds none.
 
 ## Known limits
 

@@ -69,6 +69,8 @@ fn render(&mut self, window: &mut Window, _cx: &mut Context<Self>) -> impl IntoE
 
 The surface follows the size of its element, in pixels of the screen. The size can therefore change between two frames. `back_view_with_size` returns the texture together with its size, so that both always belong together.
 
+To show the same surface a second time, for example as a thumbnail, call `.mirror()` on the second element: `wgpu_surface(self.surface.clone()).mirror()`. It scales the picture to its own size and never resizes the surface. Without it, two elements of different sizes would create the surface's textures again in every frame.
+
 The example [`examples/learn/wgpu_surface_basic.rs`](https://github.com/Far-Beyond-Pulsar/WGPUI/blob/main/examples/learn/wgpu_surface_basic.rs) draws a spinning cube in this way.
 
 ## Draw from your own thread

@@ -1,6 +1,6 @@
 ---
 title: "Camera rigs and shake"
-description: "Make cameras shake, follow a target, ride a rail or swing on a crane"
+description: "Keep cameras out of walls, make them shake, follow a target, ride a rail or swing on a crane"
 category: "cinematics"
 position: 9
 icon: "Video"
@@ -28,6 +28,17 @@ A **CameraShakeComponent** shakes the picture, for example after an explosion. I
 | **Rotation Amplitude** | Sets how far it turns, in degrees. |
 
 Scroll down for the change of field of view, the time to fade in and out and the duration in seconds. A duration of 0 lasts until you turn the shake off. The radius settings let a shake reach cameras near its object. An outer radius of 0 shakes only the camera that has the component.
+
+## Keep a third-person camera out of walls
+
+A **CameraArmComponent** brings a third-person camera closer when something is between it and the point it looks from. Add it to the object that holds the camera, and set the camera's **Arm Length** to more than 0.
+
+| Setting | Meaning |
+| --- | --- |
+| **Probe Radius** | How far the camera stays from what it would go into, in metres. |
+| **Layers** | The physics layers that block the camera, separated by commas. Empty means all of them. |
+
+The camera moves in and out at once. The object that the camera is on never blocks it. It changes only what you see, and it needs the physics plugin.
 
 ## Keep a target in view
 

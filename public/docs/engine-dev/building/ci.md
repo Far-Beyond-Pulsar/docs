@@ -13,7 +13,7 @@ You open a draft pull request. Almost nothing runs, because a draft is not finis
 
 You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. The docs gate (`cargo repo-check docs`) fails when a page of the pinned documentation links to a page, heading or picture that does not exist. It also fails when a page names a file that the repository does not have, or holds a JSON or TOML example that does not parse. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
 
-It is merged. The same checks run once more on `main`, and every night.
+It is merged. The same checks, and the ones too slow for a pull request, run on `main` every night.
 
 About once a week, a version is cut from `main` to be tested. The engine is built for five platforms and packaged, and most packages are started once to see whether the editor opens. When people have tried those packages, the same commit is released, and the Hub offers it to users (see [Release branches](#release-branches)).
 
@@ -21,14 +21,13 @@ About once a week, a version is cut from `main` to be tested. The engine is buil
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| `ci.yml` | Pull requests that are not drafts, pushes to `main` and `staging`, nightly and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
-| `workflow-lint.yml` | Pull requests, pushes to `main`, nightly and manually | Lints the workflows, actions and Dependabot configuration with `jactionlint` |
+| `ci.yml` | Pull requests that are not drafts, pushes to `staging`, nightly and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
+| `quick-checks.yml` | Pull requests, nightly and manually | Lints the workflows with `jactionlint`, reviews the dependencies a pull request adds (which needs the repository's dependency graph enabled), and blocks commits marked `[FORCE-RELEASE]` |
 | `live-edit.yml` | Pull requests that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
 | `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `main`, `staging`, nightly and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
-| `security.yml` | Pull requests that touch manifests, and weekly | A dependency review (which needs the repository's dependency graph enabled) and `cargo audit` |
+| `security.yml` | Weekly and manually | `cargo audit` |
 | `release.yml` | A push to `staging`, and a tag `v<version>` on `prod` | The full release gate, then `package-engine.yml`. For a tag also signing and publishing. The release stays a draft without the Windows x64 editor. |
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
-| `pr-release-guard.yml` | Pull requests | Blocks commits marked `[FORCE-RELEASE]` |
 | `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
 | `comment-guard.yml` | Each new or edited issue, comment, discussion or review, every 15 minutes, and manually | Hides comments from outsiders that contain a command which downloads and runs code, and warns the owners. It uses the organisation's own action, `Far-Beyond-Pulsar/comment-guard` |
 | `welcome.yml` | A first issue or pull request | Greets a new contributor |
@@ -51,11 +50,21 @@ A machine or container with no graphics driver has no **adapter**, which is what
 
 A broken driver also gives no adapter, so a skip would look like a pass. Set `PULSAR_REQUIRE_GPU=1` where you expect a GPU, and the same tests then fail.
 
+`scripts/run-tests.sh` ends with a count and a list of the tests that skipped, whichever crate they belong to. nextest keeps what each test printed (`.config/nextest.toml`), and `scripts/gpu-skips.py` reads it. The report has two counts: tests that found no adapter, and tests whose adapter lacks a feature such as ray queries. It also counts the tests that the `ci` profile leaves out by name. With `PULSAR_REQUIRE_GPU=1`, a test that found no adapter fails the run, even when the test itself passed. A missing feature does not fail it. On GitHub the report is also in the job's summary. A plain `cargo test` does not make this report.
+
+A skipping test must print a line that says `skip` or `skipped` and names what is missing, for example `no GPU adapter`, or the script cannot count it.
+
 A new test of this kind passes the adapter it asked for through `gpu_test::adapter_or_skip`, from the `gpu_test` crate in the SceneDB repository, and returns when it gets nothing. It uses `gpu_test::assert_panics` in place of `#[should_panic]`, because `#[should_panic]` fails a test that returns early. Other tests that need a GPU, the plugins' among them, do not all do this yet.
+
+### Shader checks
+
+A shader is compiled only when a program creates its pipeline, so three tests look for broken ones. Helio's `wgsl_validation` reads and validates every `.wgsl` file in Helio's crates. `plugins/installed/tests/plugin_shaders.rs` does the same for `plugins/vendor/`, with the snippets the plugins and Helio declare. `plugins/installed/tests/pipelines_on_device.rs` creates every shipped pipeline file on a device, as the editor does, also without hardware ray queries and with the temporal upscaler.
+
+Many plugin shaders are pieces that their crate assembles in Rust, and the text of one does not validate on its own. `plugins/installed/tests/plugin_shaders/composed.txt` names them. A shader that is on the list is checked only where its pipeline is created. Add a new assembled shader to the list. Remove a line when its shader validates on its own or is gone.
 
 ### Caches
 
-Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `main` and the nightly run (`cache-save-if`), because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
+Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `main` (`save-if`), which in `ci.yml` is the nightly run, because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache's key covers the job, the toolchain, `Cargo.lock`, the manifests and the target a job adds. It does not cover source files, because cargo rebuilds what changed. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
 
 ### The TODO check
 
@@ -125,6 +134,41 @@ Two more tests make up the job `plugin-costs`, which runs on `main` and not on p
 
 The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
+### Test results
+
+`scripts/run-tests.sh` writes two files to `target/nextest/ci/`. `junit.xml` holds the result of every test. `run-info.json` says what produced them: the commit, the target, the command with its cargo and `PULSAR_` settings, and the versions of nextest, cargo and rustc. `ci.yml` keeps both for 14 days as the artifact `test-results-<job>`, also when tests fail.
+
+A test must not change a committed file, because the tests after it would read something else. The Linux job fails when the test run leaves one changed. The switches that rewrite reference data, such as `UPDATE_GOLDEN`, are for your own machine, and no workflow may set them.
+
+### Flaky tests
+
+A **flaky** test fails now and then without a fault in what it tests. nextest runs no test a second time, so such a test fails the run and someone sees it. A retry may be added to `.config/nextest.toml` only for a test listed in `.config/flaky-tests.toml`. The entry names an owner, an issue, what would make the test reliable again, and a date to look at it again. CI fails on a retry without an entry, and after that date.
+
+### Randomized tests
+
+A test that makes its choices from random numbers takes them from a seed, so that a failure can be run again. It prints `rerun with NAME=N`, which the output of a failed test shows, and reads the variable `NAME`. The zone tests use `PULSAR_ZONE_SEED`, the test that kills a server uses `PULSAR_KILL_SEED`, and the tests that damage saves, level files and pak sets use `PULSAR_FUZZ_SEED`. A new randomized test does the same. A test that depends on timing, such as the one that kills a process, makes the same choices again but not at the same moments.
+
+### Coverage of the file formats
+
+Coverage says which lines the tests run. CI does not measure it. These are one measurement with `cargo llvm-cov`, of the code that reads and writes files a player or a colleague can hand you:
+
+| Code | Tests that ran | Lines run |
+|---|---|---|
+| `level_files` | the crate's own | 93% |
+| `pulsar_content` | the crate's own | 84% |
+| Save games (`pulsar_game`, the `save` modules) | the `save::` unit tests | 93% |
+| Network transport (`pulsar_net`) | the crate's own | 91% |
+| Game networking (`pulsar_game`, the `net` modules) | the `net::` unit tests | 79% |
+| Asset import (`asset_import`) | the crate's own | 81% |
+
+The least covered parts are `asset_ids.rs`, `packer.rs` and `path_files.rs` of `pulsar_content`, which no test of that crate runs, and the native script values in `save/natives.rs`. Damaged pak, save and level files and damaged network messages are also fuzzed from a seed (see above). The model file parsers (glTF, OBJ, FBX, USD) live in the Solid3D repository and are not measured here.
+
+Differential fuzzing compares two implementations of one format. Each of these formats has one reader and one writer, so it would compare them only with each other, which the round-trip tests already do. It is not worth adding until a second implementation exists.
+
+## Features
+
+An optional feature can stop compiling on its own while the workspace still builds, because another crate turns on what it lacks. `scripts/check-features.sh` compiles each optional feature of the engine without the others, on Linux, and the job `features` of `ci.yml` runs it every night. Add a new feature to the list in the script. Code for DirectX 12 and Metal is compiled by the Windows and macOS lanes instead.
+
 ## The browser build
 
 The Linux job runs `scripts/check-web.sh` (locally, `just check-web`). It compile-checks `tools/page_player`, which is a game without its renderer, for `wasm32-unknown-unknown`. Code and dependencies that exist only for the browser are compiled nowhere else, so a change could break them unnoticed. The script does not run the page. To do that, use `just page-player --check` (see "Players in a browser" in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game)).
@@ -153,6 +197,7 @@ The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`
 - Rust's standard library for the target;
 - `DirectML.dll` on Windows;
 - the engine SDK in an `sdk/` folder beside the editor, which holds the sources that games are built from (see [Game build](/docs/engine-dev/building/game-build));
+- the sample games `coin_run`, `first_person` and `platformer_2d` in an `examples/` folder, which `scripts/package-examples.sh` copies from the files that Git tracks;
 - `THIRD-PARTY-NOTICES.txt` and `RUST-STD-COPYRIGHT.html`, the licences of what the package contains;
 - `manifest.json`, which records the version, target, commit and `entry`, and lists every file with its size and hash. An installer checks this file and runs from it.
 
@@ -168,7 +213,7 @@ The layouts are chosen so that Hubs released before the packages existed can sti
 
 An old Hub accepts any asset whose name contains its operating system and architecture words when nothing else matches. No other asset may therefore carry both words, and so the relay is named `pulsar-relay-{win-x64,gnu-x64,gnu-arm64,darwin-arm64}`.
 
-The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere, checks that every package the SDK lists is there, and opens a small project in the editor. It fails when the editor ends by itself, panics, or does not have the project's level open within five minutes. It runs for every platform except Windows on arm64, because GitHub builds that package on an x86_64 machine. The machines have no graphics card, so the editor draws with a software driver, slowly but completely. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A platform whose package fails this check is left out of the release. Without the Windows x64 package the release stays a draft, and the relay's image is not pushed.
+The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere, checks that every package the SDK lists and every sample game is there, and opens a small project in the editor. It fails when the editor ends by itself, panics, or does not have the project's level open within five minutes. It runs for every platform except Windows on arm64, because GitHub builds that package on an x86_64 machine. The machines have no graphics card, so the editor draws with a software driver, slowly but completely. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A platform whose package fails this check is left out of the release. Without the Windows x64 package the release stays a draft, and the relay's image is not pushed.
 
 The editor is released for Windows and Linux on x86_64 and arm64, and for macOS on arm64. There is no editor for 32-bit Windows, 32-bit Linux or Intel Macs, although you can still select those platforms when you build a game.
 
@@ -208,7 +253,7 @@ The [Nightly repository](https://github.com/Far-Beyond-Pulsar/Nightly) calls `pa
 
 The macOS package is built separately. GitHub often has no free Mac, and a job that never gets a machine fails its whole run. The nightly therefore calls `package-engine.yml` with `build_macos: false`, and `mac.yml` in the Nightly repository builds the package afterwards from the same commit and adds it to the release. If the package is still missing, `mac.yml` tries again every three hours, until the nightly is two days old. A failed run of `mac.yml` means either that no Mac was free or that the commit does not build on macOS, and the log of the run says which.
 
-On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. A Windows nightly already has them beside the editor's executable. A release has them as separate files, `pulsar-symbols-win-x64.zip` and `pulsar-symbols-win-arm64.zip`: unpack the one you need beside the editor's executable. For a package from `staging`, download them from its run within 30 days.
+On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. With them comes `builds.txt`, which has the commit and the ID of each symbol file as a crash report names it. The upload fails if the symbols are not those of the programs in the package (`.github/scripts/symbol_builds.py`). A Windows nightly already has them beside the editor's executable. A release has them as separate files, `pulsar-symbols-win-x64.zip` and `pulsar-symbols-win-arm64.zip`: unpack the one you need beside the editor's executable. For a package from `staging`, download them from its run within 30 days.
 
 ## Shared library releases
 

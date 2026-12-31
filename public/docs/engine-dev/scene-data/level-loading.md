@@ -34,6 +34,8 @@ Loading is split into two halves so that each can run on the right thread.
 
 `apply_prepared` never waits for assets. The renderer's per-frame `pump_assets` step binds them as they arrive, and sublevels are requested from workers (`sublevel_display::sync_level_instances_deferred`).
 
+What a sublevel display shows is read only in the editor. A scene command that would change one of those objects, or put something inside one, does nothing, and neither the gizmo nor a nudge moves one. Each is marked `LevelInstanceMember`, and is edited by opening the sublevel's own level.
+
 Blocking versions still exist, named and documented as blocking, for headless runs, tools and tests. These are `RuntimeLevel::load_into` (and `load_into_with_classes`), `load`, the `from_scene_file` family, `sublevel_display::sync_level_instances` and `scene::resolve_level_assets`, which waits up to `LEVEL_ASSET_WAIT` (120 seconds).
 
 ## Where loads happen
@@ -96,7 +98,7 @@ Each call to `scene::pump_assets` applies and binds at most `streaming.asset_bin
 
 ### Memory budget for loading
 
-Kinds that register a load cost with `register_load_cost` (meshes do, computing it from the file's header in `meshes_component::load_cost`) are held together to `streaming.load_budget_mb`, a single budget for the whole process. The cost counts from the start of the load until what it produced is bound and a frame has uploaded it, so a level's peak memory is what it keeps plus the budget. A load that would exceed the budget waits without occupying a thread, in the order loads were started. A load larger than the whole budget runs alone, and one under 1 MiB is not counted. Finished loads that nobody binds (for example from a preview that stopped drawing) stop counting after 10 seconds if others are waiting. The log records the peak when a level settles. The budget does not cover geometry read for an instance that turns virtual geometry off, authored level-of-detail files fetched by a view, preparation of impostors and virtual geometry, or other kinds of asset.
+Kinds that register a load cost with `register_load_cost` (meshes and textures do, computing it from the file's header in `meshes_component::load_cost` and `helio_component::texture_assets::load_cost`) are held together to `streaming.load_budget_mb`, a single budget for the whole process. The cost counts from the start of the load until what it produced is bound and a frame has uploaded it, so a level's peak memory is what it keeps plus the budget. A load that would exceed the budget waits without occupying a thread, in the order loads were started. A load larger than the whole budget runs alone, and one under 1 MiB is not counted. Finished loads that nobody binds (for example from a preview that stopped drawing) stop counting after 10 seconds if others are waiting. The log records the peak when a level settles. The budget does not cover geometry read for an instance that turns virtual geometry off, authored level-of-detail files fetched by a view, preparation of impostors and virtual geometry, or other kinds of asset.
 
 ### Texture size changes
 

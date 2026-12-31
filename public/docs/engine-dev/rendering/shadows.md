@@ -2,7 +2,7 @@
 title: "Shadows"
 description: "How lights cast shadows with traced rays or with shadow maps, when each is used, which light properties and project settings apply, and what the limits are."
 order: 10
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A shadow is the answer to one question: what stands between a surface and a light? Pulsar answers it in two ways. With **traced shadows**, a ray goes from the surface towards the light and reports what it meets. With **shadow maps**, the scene is drawn from the light's side and the surface is compared with the stored depth. This page explains which way is used when, how to set up a light and how the shadow maps stay within their budget. The code is in the plugin `pulsar.lights`.
@@ -44,6 +44,8 @@ Each directional light sends one ray per pixel to a random point on its disk. Th
 A ray does not always meet exactly what is drawn. [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry-runtime#shadows) is traced as a simplified copy of the mesh, and a character as the level of detail that it shows. The plants of a stored forest are traced as crossed cards within 1000 m, the setting `ray_tracing.plant_radius` ([Foliage lighting](/docs/engine-dev/geometry/foliage-lighting)).
 
 ### Lamps and glowing meshes
+
+This section is about **Direct Lighting Method** set to **Resampled**. With **Analytic**, the default, every lamp in reach is computed and shadowed with maps, and a glowing mesh is not a light: it lights its surroundings only through [bounced light](/docs/engine-dev/rendering/bounced-light).
 
 A scene can have thousands of lamps, so a pixel cannot send a ray to each. It picks instead:
 
@@ -98,7 +100,7 @@ These properties of the light component decide its shadow. The first column is t
 | `shadow_softness` | 1 | Scales the size of a directional light. 0 gives a hard edge. Other lights ignore it |
 | `cast_volumetric_shadow` | on | Whether the shadow shows in fog |
 | `volumetric_shadow_intensity` (**Volumetrics**) | 1 | How dark the shadow is in fog. At 0 the light passes through as if nothing stood in its way |
-| `cast_contact_shadows` | off | A short search in the depth buffer, 0.5 m long, for contacts that a map is too coarse for. Default traced lighting does not use it |
+| `cast_contact_shadows` | off | A short search in the depth buffer, 0.5 m long, for contacts that a map is too coarse for. With **Direct Lighting Method** set to **Analytic**, it is also added to a traced sun, because no ray meets grass blades. Surfaces that let light through, such as leaves and blades, do not take it from a traced sun: they would shadow themselves. **Resampled** does not use it |
 | `shadow_priority` | 1 | Maps only: a higher number wins a tile sooner |
 | `shadow_max_resolution` | 2048 | Maps only: the largest tile |
 
@@ -161,6 +163,8 @@ The debug view **Shadow Heatmap** shows the shadow factor of each pixel: white i
 1. Is `cast_shadows` on?
 2. With rays: is the object far away? Meshes past 300 m are traced only while they look larger than one degree. The settings are **Ray Tracing Culling Radius** and `culling_angle`.
 3. With maps: is the lamp farther away than **Shadow Distance**, or does the scene have more lights than the atlas can hold?
+
+If a moving character has dark patches with traced shadows, the crowd is larger than **Skinned Refit Budget (triangles)**. This setting of the **Ray Tracing** page says how many triangles of posed characters the rays see in their newest pose each frame, 1,048,576 by default. The nearest characters come first, and the rest keep an earlier pose. A higher number removes the patches and costs the graphics card more.
 
 ## Known limits
 
