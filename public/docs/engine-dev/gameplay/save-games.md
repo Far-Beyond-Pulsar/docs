@@ -122,7 +122,7 @@ A variable whose name starts with `__` is never saved. A compiler records the ot
 ### Loading
 
 1. `load_game` reads the head of the slot at once. An empty, damaged or newer slot is refused at this point, and the game continues.
-2. The level loads as for Load Level (`tick/levels.rs`), except that the worker patches the level file: it drops destroyed objects and adds spawned ones. Physics, meshes and voxels never see an object that should not be there.
+2. The level loads as for Load Level (`tick/levels.rs`), except that the worker patches the level file: it drops destroyed objects and adds spawned ones. Physics, meshes and voxels never see an object that should not be there. What stays between levels, such as the objects of the game instance, counts its ids from the start of the program and can therefore have an id that an earlier run gave to an object of the save. The object of the save gets that id, and the one that stays gets another (`LevelHydration::taking_ids`).
 3. When the level's components are attached, a `Restoring` stage writes the saved values, a portion per tick within the level load's time budget.
 4. In the first script frame the variables are put back, `begin_play` runs, and then the variables and values are put back again. This is because `begin_play` sets up a new game and must not undo the saved one. Anything it asked to spawn that the save already has is dropped. Then `GameLoaded` is sent.
 
@@ -190,6 +190,12 @@ Games made in folders with the same name shared that old folder, so the game lea
 
 The engine never deletes a player's saves. The declared limit of `.pulsar/saves` only warns. The file `player.key` next to the saves is what identifies the player to servers (see the multiplayer game page, "Who a player is").
 
+## Files that Blueprints write
+
+The File I/O nodes (`pulsar_std`, `engine/nodes/file_io`) read and write in one folder, `files/` beside the folder of the saves: `<project>/.pulsar/files/` for a game run from its project, and the player's data folder for a packaged one. A game sets it when it makes its script driver (`file_io::set_files_folder`). A program that sets none, such as the editor before the first Play, gets an error from every node.
+
+`file_io/place.rs` decides which file a path is. It refuses a path by its words before it asks the disk, so a path to another computer or a device is never opened: a path that leads above the folder, an absolute one that is not in it, and a name that Windows does not allow or takes for a device. Then it refuses a path with a symbolic link in it. A project can turn the nodes off by leaving `fs` out of `scripting.allowed_capabilities` in its settings.
+
 ## Cost
 
 The following was measured on a 4-core cloud machine with a release build and no renderer, for a world of 20,000 objects with one component each (medians of 50 ticks). A "change" is a move plus one property write.
@@ -244,6 +250,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | Test | What it covers |
 |---|---|
 | `save/tests.rs` | A level changed in every way a save holds, saved and loaded into another run, over many ticks and in Play-in-Editor; that a save holds only what changed; a newer level; roles; a class that is not saved; failures |
+| `save/tests/slots.rs` | The nodes that save, load and delete; several saves of one slot; a game killed as it writes, a disk without room and a folder that refuses the save; a save with an id that something else has |
 | `save/tests/streaming.rs` | A streaming level: cells that left and arrived, a game saved far from the start, what a loaded game had changed leaving again, and a save made before the level streamed |
 | `save/tests/left.rs` | Levels left and entered again, in the same run and from a save; restart and forget; what goes with the player |
 | `save/tests/players.rs` | Players who leave and come back, in the same run, from a save made with or without them present and in a level left meanwhile; a save in every tick of their return; that nothing is lost, duplicated or given to someone else |
@@ -256,6 +263,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `save/store.rs` | Damaged, truncated and newer files, slot names and the previous save |
 | `plugins/installed/tests/save_game.rs` | A packaged game whose Blueprint saves and loads with every plugin and a falling physics body, and one that leaves a level and returns to its sublevel, from a save too |
 | `plugins/installed/tests/integration/loose_ground_saved.rs` | Footprints and tracks, which are not in a component either: saved and loaded |
+| `plugins/installed/tests/integration/voxel_saved.rs` | Terrain that is dug in every tick while five saves are made: each holds the ground of its own moment, and the level's own edits stay in the file beside it |
 | `plugins/installed/tests/fluids_saved.rs` | A flood in progress whose state is not in a component: saved and loaded, in a level that was left and in a kept world |
 
 `cargo test -p pulsar_world_store --features postgres` with `PULSAR_TEST_POSTGRES` tests the stores themselves. `cargo test -p pulsar_game --release --lib what_following -- --ignored --nocapture` measures the cost, and `what_a_cut_costs` measures that of a kept world.

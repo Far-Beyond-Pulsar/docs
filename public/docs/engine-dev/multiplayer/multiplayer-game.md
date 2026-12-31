@@ -2,7 +2,7 @@
 title: "Multiplayer in a game"
 description: "How a networked Pulsar game works, from replication and prediction to dedicated servers, zones, browsers and voice chat."
 order: 1
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This page explains how a networked game built with Pulsar works: who decides what happens, what information is sent, how players join, how a dedicated server runs and what has been measured. Read it if you are making a multiplayer game or working on the networking code. Measurements at large scale are in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). Several people working together in one *editor* session is a different feature, described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
@@ -98,7 +98,9 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 
 The server does not send every object to every player. A player is told about whole cells of a grid around its camera, set by an entry radius, an exit margin and a maximum number of objects. Near objects are sent more often than far ones, and within a byte budget the most overdue are sent first, as described in [Replication for many players](#replication-for-many-players). An object can be visible to everyone or to its owner only. A separate maximum viewing distance per class is not built.
 
-An object that only the players near it are told of is seen up to a distance from the origin of the world. The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
+A player's place is the camera only while they have no character. As soon as the server has a character for them, that character's place counts, whatever the client says. The camera of a player without a character, such as a spectator or someone who waits to play again, counts as they report it. The setting **Free Camera without a Character** (`free_view`) turns that off. Such a player then sees what is around the last place where the server had their character, and nothing nearby before the first. Turn it off when nobody should be able to look around the level without playing. A connection that has not yet said who the player is gets nothing nearby in either case.
+
+An object that only the players near it are told of is seen up to a distance from the origin of the world, or of [the frame it is on](#things-on-a-planet-or-a-ship). The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
 
 | Cell size | Reach along each axis |
 |---|---|
@@ -108,6 +110,33 @@ An object that only the players near it are told of is seen up to a distance fro
 | 4,096 m or more | 8.8 billion km, which is the most |
 
 An object further out leaves what players see, and is sent again when it is back within reach. The same happens while its scale is above 524,288 along any axis, so a planet should not be a small sphere scaled up to its size. A player keeps their own character on their own machine, so that they can bring it back. An object whose position, rotation or scale is not a finite number stays where players last had it. The log names the first objects to which this happens and says which value was wrong. After that it only names one now and then, with the count so far.
+
+### Things on a planet or a ship
+
+A player is told where something is relative to what it is on. A planet that flies at 30 km/s would otherwise change the position of everything on it in every tick, and a machine that shows the planet a moment later would show its things in the wrong place.
+
+What a thing is on is the first of these that applies:
+
+1. Its parent in the hierarchy.
+2. The ship whose [physics grid](/docs/engine-dev/scene-data/physics-grids) it is inside.
+3. The [rigid frame](/docs/engine-dev/scene-data/frames) whose gravity pulls it the most. It is let go a little further out than it is taken, so that something at the edge does not go back and forth.
+4. The level.
+
+A crate that lies on a flying planet therefore sends nothing. Two players on two planets, 150 million km apart, each see their surroundings to within 3 mm.
+
+- **Everyone is told where the frames are.** A frame that is replicated sends its pose, velocity and spin to every player, and each machine works out its way from there. A new pose is sent only when that way is wrong by more than 1 mm or a billionth of a radian.
+- **The server sends its game time** while a frame moves. A player's machine shows the frames, and what is on them, at the same moment of that time.
+- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship.
+- **A player's own character** is said to stand on its planet or in its ship. The server's machine and the player's show the planet at different places, and agree about the spot on it. The player is not set back for how the planet flies.
+- **A shot** is judged where the shooter saw the target relative to the ground of the shooter.
+
+Give the object of the frame a `ReplicationComponent`, so that players hear of its pose. Scripts have nothing else to do: `Transform` is still where a thing is in the level, or under its parent. These limits remain:
+
+- A frame that something steers, such as a ship under thrust, has a new pose in every send, about 140 bytes for each player.
+- Something on a frame that a player's machine does not have yet is shown once the frame is there.
+- In a world on several servers, players are still told positions in the level.
+
+The tests are `net/frames_tests.rs` in `pulsar_game` and, with real physics and a bad network, `plugins/installed/tests/integration/planets_players.rs`.
 
 ## Starting a session, and what replicates
 
@@ -261,7 +290,7 @@ Not built: joining by code from a browser, codes for a world on several servers 
 
 ### Passwords and roles
 
- Without a password, traffic is still encrypted but anyone may join. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
+Without a password, traffic is still encrypted, but anyone may join and a player cannot check that the server is the one it claims to be. Set a password when that matters. A password should be long, because a short one can be guessed. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
 
 ![Project Settings, Multiplayer page, with port, player limit, rates and bandwidth budget](/docs/assets/multiplayer-game/01-settings.png)
 
@@ -274,7 +303,7 @@ The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 obj
 ### Limits
 
 - Scripts still run on clients, including `world::spawn`, which creates an object that exists only on that machine. Use `game::has_authority` (see [Replicated variables and properties](#replicated-variables-and-properties)).
-- A replicated child object sends its transform relative to its parent. One spawned at run time under a parent arrives without the parent, and interest measures its relative position.
+- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. In a world on several servers, one spawned at run time arrives without the parent, and interest measures its relative position.
 - A plain object spawned from nothing has no mesh on the client. Only class instances and level objects look right.
 
 ## Replication for many players
@@ -297,6 +326,8 @@ flowchart LR
 
 **Segments.** The objects in a cell (50 m across) are stored in segments of a few slots. Each segment is a block of bytes holding a record of fixed size per object. An object that moves into another cell changes segment, but only a little past the edge, so that an object standing on the edge does not flip back and forth. Positions are whole steps from the corner of the cell, so they are as precise 100 km away as at the origin.
 
+**Frames.** Objects that are on a planet, on a ship or under a parent are kept in cells of their own for each such frame, in its coordinates (`Publisher::set_in`). The server tells the network thread where each frame is in the world (`Fanout::set_anchor`). A frame that moves therefore changes no segment, while how near a player is to an object is still measured in the world. The key of the frame is sent once with each segment that is new to a player, and takes one byte for the level.
+
 **Publishing takes no lock.** The game hands the network thread a `Frame` containing the blocks that changed, which then belongs to that thread. Four frames may be waiting. Beyond that, changes stay with the publisher until there is room, so a slow network thread costs a bounded amount and receives the newest state. A segment in which nothing changed is not included.
 
 **The game never waits for the network.** `net::server` runs in the tick, reading transforms and publishing them. `net::delivery` is a separate thread. When it is slower than the game, it skips the ticks it has been overtaken by.
@@ -311,7 +342,7 @@ flowchart LR
 
 **What a client reads cannot reach outside a block.** Every difference in a datagram is checked against the size of its block before any byte of it is written, in safe code, into the client's own copy and never directly into a `World`. Both sides compare a fingerprint of the layout when a client joins (`Welcome`). The server reads no differences from players.
 
-The limits are 2^17 segments, 32 versions of each, 64 datagrams in flight per player, 4,096 players and 4,096 destroyed level objects remembered for those who join later.
+The limits are 2^17 segments, 32 versions of each, 64 datagrams in flight per player, 4,096 players and 65,536 destroyed level objects remembered for those who join later. When more than that are destroyed, the log says so once, and players who join from then on still see the objects that are destroyed afterwards.
 
 Not built: velocity in the blocks (so a steadily moving object still changes on every send) and sending many datagrams per system call. See also [Replicated variables and properties](#replicated-variables-and-properties), [The transport](#the-transport) and [One world on several servers](#one-world-on-several-servers).
 
@@ -355,6 +386,8 @@ A Blueprint event has "Runs on" (Where It Is Called, Server, Owner or Everyone) 
 - a call on an object that the client does not own;
 - arguments that do not read as the function's arguments, or that are longer than 4096 bytes;
 - more than 60 calls a second.
+
+Each refused call is dropped. The log names the player at most once every 10 seconds, with the number of calls that were refused since, so a client that sends too much cannot fill the log.
 
 ### Judging shots by what the player saw
 
@@ -507,6 +540,7 @@ A game sends few bytes but needs them early, so the transport watches the queue 
 - The rate starts at 120 kB/s, grows only while the game has more to send than it may, and stays between 4 kB/s and 8 MB/s. The project's "Budget per Player" setting is a second limit.
 - When nothing arrives at all, an eighth of the rate continues to be sent, so that the end of an outage is noticed, after which the limit is found again.
 - While state is waiting, reliable messages get at most half of the rate, and they are always guaranteed their share.
+- Unreliable calls and voice are of no use later, so they are sent even when the rate allows nothing more. They use up what state may send, but not the share of the reliable messages, so a call that must arrive still leaves when a cut takes the rate below what voice needs.
 - `Viewer::pack` receives what the link can take at that moment. What does not fit is sent later, the most overdue first.
 
 ### Socket buffers
@@ -538,6 +572,34 @@ A player's number lasts for one session, but their **identity** lasts. It is 32 
 This system has limits. Whoever has the key file is that player, and whoever loses it becomes a new one. One person can create many identities, so a ban by identity only stops someone who does not try to get around it. A key file that cannot be read is left alone, and the player gets a new identity for that session, with a warning. The file is protected like any other of the user's files and no more. It is never part of a synchronised project, and the generated `.gitignore` leaves it out.
 
 Not built: platform tickets (such as Steam's), which prove ownership of an account. These would come from a plugin and stand beside this system.
+
+### Removing and refusing players
+
+A server can have a player leave, so that one person cannot spoil the game for the others. The player's `SessionEnded` event has the reason as its error text, which the game can show.
+
+- **Remove Player** (`session::remove_player`) ends a player's session. They may join again.
+- **Refuse Player** (`session::refuse_player`) does the same, and the server does not let them in again.
+- **Allow Player** (`session::allow_player`) takes an identity off the list of refused players.
+
+The nodes work on the server only, and the player who hosts a game cannot be removed. In Rust, call `TickLoop::remove_player`.
+
+A dedicated server that was started with `--stdin` also takes these lines on its standard input, and answers in its log:
+
+| Line | What it does |
+|---|---|
+| `players` | Lists the players, by number and identity |
+| `remove 12 Reason` | Removes player 12 |
+| `refuse 12 Reason` | Removes player 12 and refuses them from now on. An identity can take the place of the number |
+| `allow IDENTITY` | Lets a refused player join again |
+| `refused` | Lists who is refused, and why |
+
+The list is the file `refused_players.json` in the folder of the game's saves, or the file given with `--refused-players FILE`. It holds one line for each identity, with the reason. A server reads it again every 2 seconds, so several servers can share one file and a person can edit it. If it cannot be read when a server starts, the server does not start, because it would otherwise let everyone in. If it becomes unreadable later, those who were refused stay refused and the log has an error.
+
+An identity is a file on the player's computer. A player who deletes it is a new player to every server, so refusing someone does not stop a person who knows this. Use a password for a game among friends.
+
+In a world on several servers, the gateways hold the connections and the list. The two nodes that remove a player also work on the server of a zone, which passes the request on, but the lines and Allow Player belong to a gateway. Gateways on one computer share the file. On several computers, copy it.
+
+The code is `net/refused.rs` (the list), `net/door.rs` (the lines) and `net/delivery.rs` (who is turned away).
 
 ## What stays of a player
 
@@ -588,7 +650,8 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 ```text
 <project>-server [--port N] [--level LEVEL] [--max-players N] [--tick-rate HZ]
-                 [--password-file FILE] [--session-service NAME] [--world WHERE] [--content DIR]
+                 [--password-file FILE] [--refused-players FILE] [--session-service NAME]
+                 [--world WHERE] [--content DIR]
                  [--log FILE] [--stdin] [--ticks N]
                  [--browsers | --certificate FILE --certificate-key FILE]
                  [--zones FILE (--zone NAME | --gateway N | --host ADDRESS | --director)
@@ -625,7 +688,11 @@ All three processes also need the same secret of at least 16 characters, given w
 - **A folder does not tie its things together.** A folder is an object without a component, under nothing but folders, that is neither a rigid frame nor a content space. It is on every server with the scenery in it. Each thing in it that a server decides belongs to the zone it stands in, and moves by itself, keeping its place in the world. A script that moves, hides or destroys a folder does so on its own server only. Give the parent a `ReplicationComponent` or a class if its contents have to stay together.
 - **A rigid frame or a content space**, such as a ship, belongs to one zone, with all that is in it. A planet that several servers share is the exception; see [Planets that move](#planets-that-move).
 - **What is loose in a ship goes with the ship.** Crates, vehicles and characters inside a [physics grid](/docs/engine-dev/scene-data/physics-grids) are not under the ship in the hierarchy, but belong to the ship's zone. The ship's own place decides, and everything aboard leaves in the same save, however much there is. Whoever boards a ship of another zone goes to that zone. A player who arrives while the ship flies on is put back at the same spot aboard. Something that stands still on every server, such as a station that is scenery, takes nothing along.
+- **A driver stays the driver.** The [owner](#control-of-vehicles-and-other-things) of a vehicle still owns it in the next zone, and their pedals count there from the first moment. If the character is under the vehicle in the hierarchy, it goes along and keeps its seat. If not, it stays in its own zone while its player drives on.
 - **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
+- **What waits for a stopped server has a limit.** Parcels for a zone whose server is gone stay in the memory and the store of the sender. When 4,096 parcels or 64 MiB wait for one zone, nothing more goes there. Objects and players that walk into its ground stay with the server they are on, and play goes on for them. They go on by themselves when the zone takes something again. No parcel is ever dropped. The log says when a zone reaches the limit and when things go there again.
+- **All servers of zones run the same game.** When two of them connect, each says which component classes its program has and which classes its content has, and packaged content also says which levels (`zones/runs.rs`). If these differ, the connection is refused, and the log of the servers says whether the build or the content is another one. Until both run the same, nothing moves between them, and what is on its way waits in the store of the zone it leaves. In a project folder, levels are not compared.
+- **What cannot be read stays where it was.** If a zone still receives a parcel that it cannot read, it puts nothing of it into its world and does not confirm it. The other zone keeps that parcel and everything that goes there after it, and sends it again when the two servers next connect, for example after the server that could not read it was replaced. Until then nothing more arrives from that zone, and the log says so as an error.
 - **When a server stops**, its players stay connected and see its objects standing still. The next server with the same store continues from the last save (at most `keep_world_every_s`, 5 seconds, earlier), and the players continue with it.
 - **When a zone lost its store**, the zone that takes in new players cannot know who was lost with it, because some players had already gone on to a third zone. When such a player wants to play, it asks every zone whether it has them, and lets them begin anew only when none has. Each zone is asked twice, so that a player who moves in the meantime is not missed (`zones/search.rs`). A zone whose server is not there is waited for, because it may come back with its store. Until then the player has no character, and never two.
 - **When the zone that takes in new players lost its own store**, it does not know who went on from it. Another zone that knew it before tells it so, and from then on it asks every zone about each player it does not know. A store that is new cannot know whether there was one before it. For that reason, while a world begins, a new player waits until the servers of all zones have been there once.
@@ -686,7 +753,7 @@ These limits remain:
 
 - Zones that change with the load cannot have frames.
 - A level without a frame that the zones file names is refused.
-- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves.
+- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves, as they do [with one server](#things-on-a-planet-or-a-ship).
 - Objects just outside the reach of a planet's gravity have no copies in the planet's zones, and the other way round.
 - A player who left the game on a planet comes back at the same place in the level. The planet may have flown on by then.
 - Physics takes along what lies on moving voxel ground. It does not do so for something loose on another kind of frame, apart from a [physics grid](/docs/engine-dev/scene-data/physics-grids).
@@ -699,7 +766,7 @@ The tests are `save/tests/planets.rs` and, with real physics on a voxel planet, 
 With one more program, the **director**, the borders between zones change automatically. The director splits a zone in two, across x or z, when its server has too much to do, lets a server with little to do give its ground to its neighbours and gives the zone of a stopped server to another one. All servers are alike, and each waits until it is given a zone. Everything else works as described in the previous section.
 
 ```text
-<project>-server --zones world.json --director --metrics 0.0.0.0:9100 --world 'postgres://server@db/game#{zone}'
+<project>-server --zones world.json --director --metrics 127.0.0.1:9100 --world 'postgres://server@db/game#{zone}'
 <project>-server --zones world.json --host 10.0.0.11:7101             --world 'postgres://server@db/game#{zone}'
 <project>-server --zones world.json --host 10.0.0.12:7101             --world 'postgres://server@db/game#{zone}'
 <project>-server --zones world.json --gateway 1 --port 7777
@@ -719,7 +786,7 @@ The `--host` option is the address at which the other servers reach this one. In
 - **A server that stops unexpectedly** is replaced as soon as its connection breaks. One that is told to stop (Ctrl+C, a terminate signal, or `stop` with `--stdin`) asks to be replaced first and exits when another server has its zone, which is how to take a machine out of service.
 - **If the director stops**, the world continues with the current borders and servers. Only a server that stops in the meantime is not replaced until the director restarts. The director remembers its decisions, waits 7 seconds for the existing servers and continues.
 - **The first zone**, `zone-0`, begins with the level, receives new players and never gives its ground away.
-- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, and each zone's server, load, players and objects, in the format Prometheus reads.
+- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
 
 The code is `zones/directory.rs` (the borders and how they may change), `zones/director.rs` (the decisions, with no knowledge of clock, network or disk), `zones/{office,desk}.rs` (the director's and servers' ends of their connections) and `server/{host,direct}.rs` (the two programs).
 
@@ -890,7 +957,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 | Session | Maximum players, maximum players per address, how often a kept world is written, lag compensation and server log limit | 16, 8, 5 s, 400 ms and 50 MB |
 | Rates | Sends per second and server ticks per second | 30 and 30 |
 | Bandwidth | Budget and burst per player | 64 kB/s and 16 kB |
-| Interest | Radius, exit margin, cell size and most objects per player | 150 m, 20 m, 50 m and no limit |
+| Interest | Radius, exit margin, cell size, most objects per player and free camera without a character | 150 m, 20 m, 50 m, no limit and on |
 | Quantisation | Position step | 2 mm |
 
 ## Not built

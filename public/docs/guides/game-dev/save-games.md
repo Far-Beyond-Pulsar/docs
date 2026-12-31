@@ -13,7 +13,7 @@ Saving lets a player close the game and continue later. In this guide you make a
 
 You do not have to list what to save. The engine compares the level with how it was when it loaded, and saves everything that changed: objects that moved, objects that are gone, the values of their components and the variables of your Blueprints. A door that the player opened is still open after loading.
 
-Each save goes into a **slot**, which is a save with a name. A game with one save uses one slot, for example `campfire`. A game with three save files uses three. Saving to a slot replaces what was in it.
+Each save goes into a **slot**, which is a save with a name. A game with one save uses one slot, for example `campfire`. A game with three save files uses three. Saving to a slot replaces what was in it, so [ask the player first](#a-menu-with-several-slots).
 
 Read [Blueprint basics](./blueprint-basics) first if you have not made a class yet.
 
@@ -79,6 +79,22 @@ A **Continue** button should only work when there is something to continue. Ask 
 
 For a **New Game** button, call **Forget All Levels** before **Load Level**. The engine remembers the levels that the player has left, so that a cleared room stays cleared when the player comes back. Without this node, the first level of the new game would be as the last game left it.
 
+## A menu with several slots
+
+A menu that offers three slots should say what each one holds, so that the player picks the right one. These nodes read that from a slot without loading it:
+
+| Node | What it gives you |
+|---|---|
+| Get Save Time | When the save was made, as a number of seconds |
+| Get Save Play Time | How many seconds the game had been played |
+| Get Save Level | The level that the player was in |
+
+Connect **Get Save Time** to **Format Human**, from the **DateTime** category, to get a text such as `2026-12-31 14:05` in the player's own time zone.
+
+Save Game replaces what a slot holds, and does not ask. Before you save, check the slot with **Does Save Exist**. When it holds a save, show a question first, such as "Replace slot 1?". Give the focus to the button that keeps the old save, so that pressing a key twice does not lose it.
+
+The sample [Coin Run](./sample-projects) has such a menu. Its script is `src/classes/Menu/class.ts`.
+
 ## Test it
 
 1. Place a `SavePoint` in a level with something that can change, such as a box that the player can push.
@@ -105,6 +121,19 @@ A variable of a Blueprint can be left out. Select the variable and set **Saved w
 The page [Saved games](/docs/engine-dev/gameplay/save-games) explains the rules in full, including what a server keeps in a multiplayer game.
 
 A game on Steam can keep its saves in Steam Cloud, for the player's other computers. The [Steam guide](./steam) shows how.
+
+## Files of your own
+
+A saved game holds the state of the world. For anything else, such as a list of high scores or a level that the player built, a Blueprint can read and write files. Search for `file` to find the nodes in the **File I/O** category, such as **File Write**, **File Read** and **Dir List**.
+
+Each game has one folder for these files, and every path starts there. The path `scores/easy.txt` is a file in the folder `scores` in it. **File Write** makes folders that are missing.
+
+- While you play in the editor, the folder is `.pulsar/files/` in your project. Version control ignores it.
+- In a packaged game, the folder is `files/` in the player's data folder, next to `saves/`.
+
+A node refuses a path that leaves the folder, and its error says so. This protects the player's other files. It also means that these nodes cannot read the assets of your project. Use `/` between folders, and avoid names that Windows does not allow, such as `aux.txt` or a name with a colon: the nodes refuse them on every system, so that a game that works on yours also works on others.
+
+The engine does not limit how much a game writes there and never deletes these files. Delete what your game no longer needs with **File Delete** and **Dir Remove**.
 
 ## Known limits
 
