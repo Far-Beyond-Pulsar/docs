@@ -81,8 +81,16 @@ A **portal** is a rectangular opening that shows what is on the other side of it
 
 Each opening is an object with a **PortalComponent**. The two are a pair because they have the same **Link ID**. A portal is looked at from its local -Z side, so the sample turns the first one to face you.
 
+## Two Zones
+
+This sample is one multiplayer world that two servers share. It does not come with the editor. It is in the `two_zones` folder of `assets/examples` in the engine's repository, and it needs a source checkout, because you build a dedicated server for it.
+
+The file `zones.json` cuts the level at the yellow line, and each side has its own server. The red drone floats across the line on its own and moves to the other server as it goes, and so does your character when you walk after it. The `README.md` file in the folder gives the commands. How servers share a world is described in [Multiplayer](/docs/engine-dev/multiplayer/multiplayer-game).
+
 ## What was not tried
 
 The two new samples were written without running them in the editor. An automated test packages each one and plays part of it without a window. It does not check how the samples look, and it does not reach the flag or the gap of the 2D Platformer.
 
 The Portal Walk sample was also written without running it in the editor. Its test walks through the portal and reaches the pad without a window, so nobody has checked how the portal looks.
+
+The Two Zones sample is tested with two servers, a gateway and a player in one program. Nobody has played it on a screen.

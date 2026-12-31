@@ -29,7 +29,7 @@ Ray fog belongs to the fog plugin (`pulsar.fog`) as a second feature, `helio.ray
 
 `RayFogComponent` is the global fog: density (scattering per metre), intensity, anisotropy (a forward lobe makes shafts), maximum distance, height falloff and height, steps, tint and `max_brightness` (the soft cap).
 
-`RayFogVolumeComponent` is a local volume: box or ellipsoid, sized and rotated by its owner, with the lights that take part (sun only, local lights only or all), a quality bias (0.5 to 2, multiplying its steps) and a **uniform** or **wispy** mode. Wispy mode shapes the density with a tiling noise texture made once at startup, warped and drifting. Its controls are speed, contrast, warp, detail, drift and how far it follows the level's wind (see [Wind and gusts](/docs/engine-dev/rendering/wind); in a level without a wind only the authored drift applies). Overlapping volumes add, up to the cap.
+`RayFogVolumeComponent` is a local volume: box or ellipsoid, sized and rotated by its owner, with the lights that take part (sun only, local lights only or all), a quality bias (0.5 to 2, multiplying its steps), a maximum distance from the camera (0, the default, is as far as the project setting) and a **uniform** or **wispy** mode. Wispy mode shapes the density with a tiling noise texture made once at startup, warped and drifting. Its controls are speed, contrast, warp, detail, drift and how far it follows the level's wind (see [Wind and gusts](/docs/engine-dev/rendering/wind); in a level without a wind only the authored drift applies). Overlapping volumes add, up to the cap.
 
 ## How it works
 

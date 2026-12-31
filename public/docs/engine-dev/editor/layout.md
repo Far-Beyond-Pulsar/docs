@@ -167,7 +167,7 @@ A save stores each live pop-out as `{ id, bounds, dock, zoomed }`: its geometry 
 
 ## Keeping the file out of git
 
-`layout.json` contains personal things such as window geometry and open tabs, so it should not be committed. Nothing prevents this today: the ignore list that a new project receives (`crates/core/pulsar_project/src/paths.rs`) does not name the file. Add `.pulsar/layout.json` and `.pulsar/layout.json.bak` to the project's `.gitignore`.
+`layout.json` contains personal things such as window geometry and open tabs, so it should not be committed. The ignore list that a project receives (`crates/core/pulsar_project/src/paths.rs`) therefore names `.pulsar/layout.json` and `.pulsar/layout.json.bak`.
 
 ## What has not been exercised at run time
 

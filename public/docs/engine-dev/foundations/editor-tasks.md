@@ -45,12 +45,13 @@ At most 4096 submitted tasks wait for a worker at once. A task submitted past th
 
 ## Entry points
 
-There are four ways to start a task. A *future* here is Rust's representation of asynchronous work, and an *executor* is the machinery that drives it.
+There are five ways to start a task. A *future* here is Rust's representation of asynchronous work, and an *executor* is the machinery that drives it.
 
 | Call | Use it for | Where it runs |
 |---|---|---|
 | `global().submit_async(desc, \|ctx\| async move { .. })` | Input/output and waiting. This is the default. | A pool worker, as a future (which need not be `Send`) |
 | `global().submit(desc, \|ctx\| { .. })` | Blocking work such as builds, imports and thumbnails | A pool worker, which it blocks by design |
+| `global().submit_in_series(series, desc, \|ctx\| { .. })` | Many blocking jobs of one kind, such as a bulk import. The tasks of one series run one at a time, and a waiting one holds no worker | A pool worker |
 | `editor_task_queue::tracked(desc, future)` | A future that an executor already owns, for example inside `cx.spawn` | That executor |
 | `editor_task_queue::scope(desc, \|ctx\| { .. })` | Work that must stay on the calling thread, such as building a GPUI entity or first-frame GPU setup | Inline |
 
@@ -93,6 +94,10 @@ A watchdog thread checks every second. When a stall begins, it writes a `stalled
 
 A future that is dropped before it finishes ends in the `Cancelled` state with the message "dropped before it completed". This is what a `cx.spawn` cancelled by being dropped looks like.
 
+## Why a task started late
+
+`editor_task_queue::timeline` lays the recorded tasks out in the order they were submitted. For each it gives the task that submitted it, how long it waited to start, how long it ran and which tasks ran while it waited. The MCP tool `tasks_timeline` returns the same, and can list only the tasks that waited longer than a time. It covers the tasks still on record. It does not know what a running task is awaiting.
+
 ## The UI thread never blocks
 
 If the UI thread blocks, the whole editor freezes, so three separate checks watch for it. All three report a **failed** task in the category `ui`, which puts them in the Tasks window's Failed tab together with the place to fix.
@@ -126,6 +131,31 @@ A write that leaves the UI thread still has to happen in order, so it does not g
 An editor that holds a file uses `ui_common::document_io`. `read` and `read_in` read off the UI thread, and the editor shows a loading view until the result is there, so nothing can be typed that the read would replace, and nothing half read can be saved. Dropping the returned task, as replacing it with a newer one does, discards the older result. `write` and `write_in` hand the outcome back to the editor, which marks the document saved only if the file holds what the document holds now.
 
 Two things are not covered yet. Observer and subscription callbacks are timed together as one "effects" piece rather than individually. Copies of GPUI inside dynamic plugin libraries have their own static variables, so their work is not measured.
+
+## Locks and blocking on critical threads
+
+A **critical thread** is one whose delay a person sees: the user interface (UI) thread, the threads that draw, the game thread of Play in Editor and the network thread of a game. This section records an audit of the locks and blocking calls on those threads. The audit read the code of `crates/core`, `crates/editor`, `crates/subsystems`, the renderer and the plugins. It was not exhaustive: it did not follow every lock that a called function takes, and it only searched the text of the editor plugins for interfaces.
+
+The check in `editor_task_queue::blocking_call` only sees calls that report themselves, which today are file operations of `engine_fs`. It does not see a wait for a lock or a thread.
+
+On the UI thread, take the renderer with `lock_for_ui` (`ui_level_editor`, `renderer_lock.rs`). It gives up after 100 ms, so a first build of a renderer does not freeze the editor.
+
+### Places that can still make a person wait
+
+| Where | What happens |
+|---|---|
+| `ui_level_editor`, `GameThread::stop` | The UI thread joins the game thread. The game thread reads the stop command only between frames and after it has started, so a long load, or native code that blocks, delays the editor until it returns. A script cannot loop for ever, because each event has an instruction budget. A project can set that budget very high. |
+| `engine_backend`, `pie_host.rs` | The scene stays locked for writing from the time the game library takes the lock until it gives it back. A library that hangs blocks every UI read of the scene. |
+| `ui_level_editor`, after a save and on discard | The UI thread deletes recovery files itself, and can wait for the autosave that holds the same lock. |
+| `ui_level_editor`, `workspace/panels/hierarchy.rs` | A plugin callback that creates an object runs while the shared state is locked for writing. A callback that locks the same state again never returns. No plugin does that today. |
+| Virtual geometry (`meshes`, `vg-shade` and `vg-raster`) | When there is no other way to draw the pixels, the render thread waits for a pipeline to compile. This is on purpose, and shows as a hitch on first use. |
+| Fluids, `Shared::with` | The game thread can wait for one step of the fluid simulation. |
+
+### Lock order
+
+The audit found one pair of locks that two places take in opposite orders. `ui_level_editor`'s `state/scene.rs` takes the collaboration session while it holds the scene for writing, and in other functions reads the scene while it holds the session. The two cannot deadlock today, because every caller first holds the outer editor state, and the first path holds that state exclusively. A new caller that skips the outer state can deadlock, so take the scene before the session in new code.
+
+No other opposite order was found.
 
 ## The Tasks window
 
