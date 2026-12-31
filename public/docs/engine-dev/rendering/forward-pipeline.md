@@ -50,7 +50,7 @@ The test `like_deferred_gpu` in the drawer's crate draws one scene through both 
 
 ## Kinds without a forward version
 
-Two drawers light what they draw: the one of static and skeletal meshes, and the one of procedural foliage (see [Foliage](#foliage)). Plants stored in a foliage file, virtual geometry, mesh instance sets, impostors, voxels, loose and wet ground, and what is seen through portals still draw into a G-buffer. A Forward frame therefore has a G-buffer part before the Forward phase. It runs only while one of these kinds has something to draw. A level without them has no G-buffer pass, and the G-buffer's textures do not exist.
+Three drawers light what they draw: the one of static and skeletal meshes, the one of procedural foliage (see [Foliage](#foliage)) and the one of mesh impostors (see [Impostors](#impostors)). Virtual geometry, mesh instance sets, stored plants that are drawn as geometry or as points, voxels, loose and wet ground, and what is seen through portals still draw into a G-buffer. A Forward frame therefore has a G-buffer part before the Forward phase. It runs only while one of these kinds has something to draw. A level without them has no G-buffer pass, and the G-buffer's textures do not exist.
 
 What takes the G-buffer's way depends on what the kind's pass writes (`helio_frame_api::surface_route`):
 
@@ -90,6 +90,23 @@ The pass has no depth prepass. The depth test keeps the nearest blade, but a bla
 The foliage that is seen through a portal still goes through the G-buffer.
 
 The test `like_deferred_gpu` in the foliage pass's crate draws a meadow of smooth and blocky grass through both pipelines and compares the pictures.
+
+## Impostors
+
+An impostor is a flat stand-in for a distant tree or mesh (see [Impostor rendering](/docs/engine-dev/geometry/impostor-rendering)). The pass `ImpostorForward` draws impostors in the Forward phase, for meshes and for plants stored in a foliage file. It uses the same shapes and the same search through the baked views as the G-buffer's pass (`impostor_draw.wgsl`), then hands the surface to `forward_light`.
+
+Four things work only in the pass of the G-buffer:
+
+- The faster search paths `march_path = compute` and `near_hull`. They change what a frame costs and not what it shows.
+- The debug views that paint over the impostors.
+- The second look at hidden plants (`stored_cull_occlusion` and `stored_occlusion`). It reads the depth of the meshes, which Forward draws later. Stored plants are therefore culled by the view alone, and more hidden plants are drawn than in Deferred.
+- Traced sun shadows. Impostors cast into the shadow maps instead.
+
+The test `like_deferred_gpu` in the impostor pass's crate draws two trees through both pipelines and compares the pictures. The search picks its view at random for each frame, so the test compares the same frame of both.
+
+## Virtual geometry
+
+Virtual geometry keeps its G-buffer in Forward. It first writes down which triangle each pixel shows, and then runs the materials over the whole screen in compute. A version that also lights the pixel would bind about 28 buffers in one shader, and Metal allows 29 with everything else included. The result is lit by `forward_resolve` with the same light as the other objects, so the picture does not differ. A level with virtual geometry pays for the G-buffer.
 
 ## What Forward lacks
 
