@@ -91,7 +91,7 @@ A multiplayer game can use Steam to bring its players together. Your game then h
 
 To show a list of games instead, call **Find Games** and read the result when the event **GamesFound** fires. Steam only lists games whose **Who May Join** is **Everybody**, and the list only has games with the same app and the same version as the player's own. It does not show a ping, because Steam does not measure one before a player joins.
 
-A password that you give to **Host Game** still counts. Players who know the computer's address can also join without Steam, as in any hosted game.
+A password that you give to **Host Game** still counts. Players who know the computer's address can also join without Steam, as in any hosted game. For them the game listens on the network, so Windows may ask the host about network access the first time. Friends who join through Steam do not need that.
 
 A dedicated server has no Steam player, so it cannot open a lobby. Its players join by address.
 
