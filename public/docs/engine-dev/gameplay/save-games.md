@@ -36,18 +36,43 @@ The nodes are in the Blueprint category Save Game.
 | Node | Native function | What it does |
 |---|---|---|
 | Save Game | `save::save(slot)` | Saves to a slot, replacing what it held |
+| Set Autosave | `save::autosave(slot, seconds)` | Saves by itself, with that much play between two saves; 0 stops it |
 | Load Game | `save::load(slot)` | Ends the level and goes back to the saved one |
 | Delete Save | `save::delete(slot)` | Deletes a slot; an empty slot is not an error |
 | Does Save Exist | `save::exists(slot)` | Says whether a slot is in use |
 | Get Save Slots | `save::slots()` | Lists the slots in use, newest first |
 | Get Save Level, Time and Play Time | `save::level_of`, `time_of`, `play_time_of` | Read from the head of the file, for a load menu |
+| Describe Save | `save::report(slot)` | Says what a save consists of, as text to read while you make the game |
 | Forget Level | `save::forget_level(level)` | The level starts over the next time it loads |
 | Forget All Levels | `save::forget_levels()` | Every level starts over; for New Game |
 | Get Play Time, Get Loaded Slot | `save::play_time()`, `loaded_slot()` | Information about the running game |
 
 Saving and loading take more than one tick, so two events report how they went: `GameSaved { slot, error }` and `GameLoaded { slot, error }`, where an empty `error` means success. A failed load leaves the game running as it was. A slot name is 1 to 64 letters, digits, spaces, `-` or `_`.
 
-A host written in Rust calls the same operations on `TickLoop`: `save_game`, `load_game`, `delete_save`, `save_store`, and `set_save_dir` to keep saves somewhere else (the tests use this).
+A host written in Rust calls the same operations on `TickLoop`: `save_game`, `autosave`, `load_game`, `delete_save`, `save_store`, and `set_save_dir` to keep saves somewhere else (the tests use this).
+
+### Autosave
+
+`save::autosave(slot, seconds)` saves the game each time that much was played since the last save (`tick/saves/auto.rs`). It goes on from level to level until the game ends or calls it with 0 seconds. A save that the game asks for starts the time over, so the two do not follow each other closely.
+
+An autosave is an ordinary save in the same line as the others. Saves are written one at a time in the order they were asked, and `GameSaved` is sent in that order too, so an autosave never replaces a newer save of the same slot. An autosave waits until no other save is being written. On a slow disk there are therefore fewer autosaves, and they do not pile up.
+
+Nothing is saved while no level is loaded, on a multiplayer client, or on a server that keeps its world. The setting is not part of the save: call the node when the game starts.
+
+### What a save consists of
+
+`SaveStore::report(slot)` reads a save and returns a `SaveReport` (`save/report.rs`). Use it when a save is larger than you expect or when something is missing after a load. The Describe Save node returns the same as text.
+
+| Part | What it says |
+|---|---|
+| `file_bytes`, `data_bytes` | The size of the file, and of what is in it before it is compressed |
+| `families` | Objects of the level, spawned objects by class, and scripts by class, each with its count and bytes |
+| `components` | Component classes, with their count and bytes, which are a part of the bytes of the families |
+| `regions` | The places: the level played, its sublevels, each level left earlier and each player of another machine |
+| `destroyed` | How many objects of the levels are gone |
+| `not_saved` | What could not be saved, and why |
+
+A component that cannot be written, or a transform with a value that is not a number, does not stop a save. The rest is saved, and the record is named in `not_saved`, in the log and in the Problems panel. The same holds for a load: a value that no longer fits its component, or a script variable that cannot be read, is left as the level has it and is named in the log and in the Problems panel. Each list stops after 100 entries. A server that keeps its world only writes these to its log.
 
 ### Levels the player left
 
@@ -251,7 +276,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | Test | What it covers |
 |---|---|
 | `save/tests.rs` | A level changed in every way a save holds, saved and loaded into another run, over many ticks and in Play-in-Editor; that a save holds only what changed; a newer level; roles; a class that is not saved; failures |
-| `save/tests/slots.rs` | The nodes that save, load and delete; several saves of one slot; a game killed as it writes, a disk without room and a folder that refuses the save; a save with an id that something else has |
+| `save/tests/slots.rs` | The nodes that save, load and delete; several saves of one slot; autosaves among saves by hand; the report of a save, and records that do not fit; a game killed as it writes, a disk without room and a folder that refuses the save; a save with an id that something else has |
 | `save/tests/streaming.rs` | A streaming level: cells that left and arrived, a game saved far from the start, what a loaded game had changed leaving again, and a save made before the level streamed |
 | `save/tests/scripted.rs` | Objects of script classes that leave a streaming level with their scripts: what keeps them in the world, saves made while they are away, layers, packaged levels and restarts |
 | `save/tests/left.rs` | Levels left and entered again, in the same run and from a save; restart and forget; what goes with the player |
