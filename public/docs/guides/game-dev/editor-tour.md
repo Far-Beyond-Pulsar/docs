@@ -136,6 +136,16 @@ To go back to a backup, close Pulsar and copy the files from the backup folder o
 
 The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back. **Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
 
+## Panel layouts
+
+**View ▸ Panel Layouts** keeps arrangements of the panel column on the right: how wide it is, whether it is open, how it is split and which panels share a group.
+
+- **Save Current Layout…** asks for a name. A name already used is replaced.
+- Pick a name to arrange the column that way. **Default** puts it back as the editor starts.
+- **Delete Layout** removes one.
+
+Saved layouts are yours, so every project offers them. A layout does not hold the viewports, a tool mode's panel on the left or a panel you popped out into its own window. The editor starts with the default arrangement, so pick your layout again after a restart.
+
 ## Viewport overlays
 
 An **overlay** is information or a control drawn on top of the 3D view. The **Overlays** menu turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
