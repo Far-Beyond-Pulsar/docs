@@ -116,7 +116,7 @@ The rows returned by `tasks_list` carry `details`, which are key and value pairs
 
 ### Level editor tools
 
-These tools act on the level that is open in the level editor, as you see it, and not on the level file. An edit becomes a step of the editor's undo history, and nothing is written to disk until `level_editor_save_scene` runs. While a level is being played, the tools that change the level are refused, because stopping the game restores the level as it was. They reach the server through the provider for the existing AI tools. Their source files are in `ui_level_editor/src/ai/tools/`, except for the spline and geometry tools, which their plugins contribute.
+These tools act on the level that is open in the level editor, as you see it, and not on the level file. An edit goes into the editor's undo history, and a call that changes several objects adds one step for each object. The level file does not change until the level is saved, by `level_editor_save_scene` or by hand. While the game plays inside the editor, the tools that change or save the level are refused, because stopping the game restores the level as it was. A game that plays in a window of its own does not block them. They reach the server through the provider for the existing AI tools. Their source files are in `ui_level_editor/src/ai/tools/`, except for the spline and geometry tools, which their plugins contribute.
 
 To begin, call `level_editor_query_scene`. Before you set a property of a component, call `level_editor_describe_component_class`, because its answer contains the exact field paths that the other component tools take.
 
@@ -142,7 +142,7 @@ To begin, call `level_editor_query_scene`. Before you set a property of a compon
 | `level_editor_set_session_setting` | `inspect.rs` | Changes one project setting in memory for this editor session, without writing to the project's files. Renderer settings apply at once. If another setting decides the result, the answer has `in_effect: false` and a `note` that names it. |
 | `level_editor_collab_status` | `collab.rs` | Says whether a shared session is open, whether it has caught up, who is in it, and whether undo and redo are available. |
 | `level_editor_list_splines`, `level_editor_create_spline`, `level_editor_edit_spline` | `plugins/vendor/splines/editor/src/level_editor/ai_tools.rs` | Lists the level's splines with their points and settings, creates one, and edits one: replaces or adds points, changes settings, or runs `auto_tangents`, `reverse`, `smooth` or `resample`. |
-| `level_editor_list_geometry`, `level_editor_get_geometry`, `level_editor_create_geometry`, `level_editor_edit_geometry` | `plugins/vendor/geometry/editor/src/ai_tools.rs` | Lists the level's geometry objects, reads the corners, faces and materials of one, adds a shape (block, stairs, ramp, cylinder, arch or prism), and changes one with an operation such as `MoveFaces`, `Hollow` or `Opening`. |
+| `level_editor_list_geometry`, `level_editor_get_geometry`, `level_editor_create_geometry`, `level_editor_edit_geometry` | `plugins/vendor/geometry/editor/src/ai_tools.rs` | Lists the level's geometry objects, and reads the corners, faces and materials of one. Adds a shape (block, stairs, ramp, cylinder, arch or prism), and changes one with an operation such as `MoveFaces`, `Hollow` or `Opening`. |
 
 ### Blueprint and material graph tools
 
@@ -177,7 +177,7 @@ These tools are in `plugins/vendor/code_editor/src/script_editor/ai/tools.rs`. T
 
 ### Sequencer tools
 
-The sequencer plugin (`pulsar.sequencer`) contributes these tools from `plugins/vendor/sequencer/editor/src/panel/mcp.rs` and the `mcp/` folder beside it. Apart from `sequencer_list` and `sequencer_new`, they act on a sequence that is open in the sequencer, and an edit is one step of its undo history. When several sequences are open, name one with the `sequence` argument. All times are in seconds.
+The sequencer plugin (`pulsar.sequencer`) contributes these tools from `plugins/vendor/sequencer/editor/src/panel/mcp.rs` and the `mcp/` folder beside it. Apart from `sequencer_list` and `sequencer_new`, they act on a sequence that is open in the sequencer. Their edits to the sequence go into its undo history, and a call that changes several things, such as the length and the settings, can add more than one step. The render queue is a file of its own, and its edits cannot be undone. When several sequences are open, name one with the `sequence` argument. All times are in seconds.
 
 To begin, call `sequencer_inspect`, because the other tools take the ids that it returns.
 
@@ -365,7 +365,7 @@ A tool result with structured content (or JSON text) is printed as aligned table
 ## Not built yet
 
 - Focusing on an object (framing it in the viewport). This is tracked in the issues section of [Gameplay](/docs/engine-dev/gameplay/gameplay).
-- Creating a class, adding a variable to a class, defining a custom event, and compiling a single class.
+- Creating a Blueprint class, adding a variable to one, defining a custom event in one, and compiling a single class of any language.
 - Searching for the material nodes that `material_graph_add_node` can add, and saving a material graph. There is no `material_graph_*` tool for either.
 - Injecting input into the game; use input at the operating system level for now.
 - `tools/list` pagination, resources and prompts, and notifications initiated by the server.
