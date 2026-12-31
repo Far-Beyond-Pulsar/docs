@@ -52,6 +52,15 @@ The compose step belongs to the *owner* of the asset, so a need does not name a 
 
 Materials are a good example (they are registered through `AssetLoaderRegistration::compose`). The loader reads the material graph and names its textures, but decodes none of them. Textures load in a coarse version first, so a material appears quickly and then sharpens. Each texture's GPU copy follows the version of the texture, not of the material, so a texture that sharpens re-uploads only itself. A component and a material that show the same file share one slot.
 
+## Assets that cannot be loaded
+
+A mesh whose file was deleted leaves an object with nothing to see, and a missing material is drawn with a plain surface. Neither says what is wrong. The world therefore answers two questions, and the level editor shows the answers in the [Problems panel](/docs/engine-dev/foundations/problems).
+
+- `World::failed_assets` lists the assets in use that failed to load, with the source and the reason of each. When a material fails because of its texture, only the texture is listed. The call is cheap and reads no component.
+- `asset_users::objects_using` in `engine_backend::scene` finds the objects that use given assets, directly or through an asset that needs them. It walks the components of the world (`World::asset_users`), so call it off the frame thread.
+
+Some entities hold an asset for several components at once. The meshes that draw with one material, for example, share an instance of it, and the instance belongs to no object. A plugin with such components submits an `AssetHolderRegistration` that says which of them use an instance. Without it, the asset is not listed for these objects. The meshes plugin has one. Voxel terrain does not yet.
+
 ## Release
 
 An asset is in use while a component references it, or while an asset that is in use needs it. Once it has been out of use for the number of pumps set by `set_asset_release_delay` (120), the world's texture store gives back its slots by calling `shared_textures::release`. A *pump* is one pass of the asset system's update loop.
