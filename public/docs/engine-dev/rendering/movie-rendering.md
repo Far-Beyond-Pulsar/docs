@@ -46,6 +46,8 @@ A job is a JSON file (`pulsar_movie::MovieJob`). Only `driver`, `output` and `na
 | `shutter_angle` | 180 | How much of the frame the shutter is open, in degrees of 360 |
 | `exr` | false | Also write each frame as a scene-linear EXR |
 | `video` | false | Also encode the frames to `<name>.mp4` with your `ffmpeg` |
+| `webm` | false | Also encode the frames to `<name>.webm` (VP9), which keeps their alpha |
+| `background` | | What each frame starts from, as sRGB and an alpha: `[0, 0, 0, 0]` is clear. See "A transparent background" |
 | `audio` | false | Also write the sound of the frames to `<name>.wav`, and put it in the video |
 | `debug_view` | | A renderer debug view whose picture is the frame |
 | `draws_per_moment` | 1 | Drawings of each moment, the game standing still, before it is kept |
@@ -63,6 +65,12 @@ Particles that run on the GPU advance only while frames are drawn. When the proc
 With `samples` above 1, each frame is drawn at that many moments, spread over the part of the frame that the shutter is open, and each drawing is jittered by a fraction of a pixel. The game ticks to every moment, so things move between the samples. The `accumulate` node of the render graph (`helio_pass_postprocess::AccumulatePass`) keeps their mean in 32-bit linear HDR, before the tone map, so a bright thing that crosses a dark one adds its light and is not clipped first. Moments after a camera cut are left out of the frame they would have been mixed into.
 
 A level whose render pipeline has no **Sub-sample Accumulation** node cannot render with `samples` above 1 or with `exr`, and the process says so. A frame takes about `samples` times as long to render.
+
+## A transparent background
+
+The picture of a level covers every pixel, so there is nothing to see through. A pipeline that draws only a screen layer, such as widgets, leaves the rest as the renderer cleared it. `background` sets that colour and its alpha, and the PNG files keep the alpha. The renderer works with colours multiplied by their alpha in linear light, and a PNG holds them unmultiplied in sRGB, so the process converts each frame (`pulsar_movie::alpha`).
+
+The process refuses `background` with `samples` above 1 or `exr`, because the light that those sum has no alpha. It refuses a transparent one with `video`, because an MP4 has no alpha. Use `webm` for that.
 
 ## Path tracing
 
@@ -93,9 +101,11 @@ A plugin registers a driver with `pulsar_movie::MovieDriverRegistration`, and a 
 
 The sequencer plugin brings `pulsar.sequencer.sequence`. Its `driver_input` names a `sequence` file, and may give `bindings` for its roles and the `choices` to take at choice markers, in order (the first option where none is named). It starts the sequence and lets the game play it by the movie's ticks, so loops, branches, time dilation and clips behave as in the game. Players in the level that would start the same sequence, or another one that is not layered, are held back.
 
+The UI plugin brings `pulsar.ui.animation`, which shows one animation of a widget. Its `driver_input` names the `widget` file and the `animation`, by name or as `#<id>`. The job's level is the plugin's own stage, `plugins/UI/export/Stage.level`: a widget, a camera, and a pipeline that draws only the screen's widgets. For each frame the driver sets the animation to its time, there and back for one that runs back and forth.
+
 ## Output and resuming
 
-Frames are `<name>.000000.png`, `<name>.000001.png` and so on, in 8-bit sRGB. Each file is written under a `*.tmp` name and renamed, so a file with a frame's name is complete. With `exr`, each frame also has `<name>.000000.exr`: 16-bit floats in scene-linear light, before exposure, tone map and grade, with an alpha of 1. With `video`, the frames are encoded to `<name>.mp4` at the end. The process runs the `ffmpeg` that is on your `PATH` and never downloads one; without one it fails before it renders anything.
+Frames are `<name>.000000.png`, `<name>.000001.png` and so on, in 8-bit sRGB. Each file is written under a `*.tmp` name and renamed, so a file with a frame's name is complete. With `exr`, each frame also has `<name>.000000.exr`: 16-bit floats in scene-linear light, before exposure, tone map and grade, with an alpha of 1. With `video` or `webm`, the frames are encoded to `<name>.mp4` or `<name>.webm` at the end, with the colours of HD video (BT.709) and a note in the file that says so. The process runs the `ffmpeg` that is on your `PATH` and never downloads one; without one it fails before it renders anything.
 
 A run that was stopped continues where it was: finished frames are skipped. `<name>.movie.json` in the folder records what the frames were made from. A job that would draw other pictures into the same folder is refused unless `overwrite` is set. A later change of the level or of an asset is not noticed, so set `overwrite` after one.
 
@@ -105,7 +115,11 @@ Before it starts, the process compares the largest size the frames can take with
 
 The process prints one line per event on standard output, `PULSAR_MOVIE_PROGRESS` followed by JSON (`pulsar_movie::Progress`): `started` (frames, frames skipped, the most bytes still to write), `phase`, `frame`, `finished` or `failed`. To cancel a render, end the process.
 
-## Rendering from the sequencer
+## Rendering from an editor
+
+An editor starts a render with `ui_build::movie::Renders`. It writes the job file, starts the running program again with `--render-movie` as one editor task, reads the progress lines, and ends the process tree when it is cancelled. Each editor has its own `Renders`, and what is rendered is a list of `Render` values: a name, a folder and the job. Its `end` runs afterwards and is told whether the render finished. The widget editor uses it to move the finished file out of a hidden working folder and to remove that folder, so that a cancelled export leaves nothing.
+
+### The sequencer
 
 The sequence editor's **Render Queue** panel keeps the movies of a sequence in `<name>.renderqueue` beside it: for each, the output folder (`Renders/<name>` unless changed), a quality (draft, final or path traced), size, frame rate, samples and which files to write. **Render** writes a `<name>.job.json` into each output folder and starts the running editor program again with `--render-movie` on it, one entry after the other, as one editor task. Nothing is compiled: the program opens no editor window, plays the project's level and scripts, and draws the frames. A project's own native Rust code is not part of that program, so a sequence that depends on it is rendered from the packaged game instead. The task and the panel show the frames, and **Cancel** ends the process tree; finished frames stay, so the next run continues. A render reads the saved files, so the sequence has to be saved first.
 
