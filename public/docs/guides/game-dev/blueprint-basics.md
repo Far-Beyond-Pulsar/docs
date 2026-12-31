@@ -126,7 +126,7 @@ An object can leave the world for a while and come back with its variables as th
 
 The event is optional, so add it only to a class that has something to catch up with. Events that are sent while an object is away do not reach it. **On EndPlay** does not run when the object leaves.
 
-Level streaming does not put scripts away yet, so a game does not run **on_return**.
+This happens only in a level that streams, and only to objects of a class that has a **Level Streaming** component on its root with **leaves_when_far** turned on. All other scripted objects stay in the world.
 
 ## 10. Play
 

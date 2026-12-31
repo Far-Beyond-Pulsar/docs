@@ -74,7 +74,7 @@ on_return(awaySeconds: number): void {
 
 The engine calls `on_return` when the object is back, in place of `begin_play`, which does not run again. `awaySeconds` is how many seconds of game time the object was away. The method is optional. Events that are sent while an object is away do not reach it, and `end_play` does not run when the object leaves.
 
-Level streaming does not put scripts away yet, so a game does not call `on_return`.
+This happens only in a level that streams, and only to objects of a class that has a Level Streaming component on its root with `leaves_when_far` turned on. All other scripted objects stay in the world.
 
 ## Arrays and maps
 

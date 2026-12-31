@@ -2,7 +2,7 @@
 title: "Saved games"
 description: "This page explains how games are saved and loaded, what a server keeps, and how the saving system works."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This page explains the engine's saved game system: how a script saves and loads a game, how levels the player has left are remembered, how multiplayer players and dedicated servers keep their state, how a save is stored, and what is not saved. Read it if your game needs saving, or if you are changing the code that does it.
@@ -138,7 +138,8 @@ A level can hold only the objects near the viewer (see the [level streaming plan
 
 - **Gone is not destroyed.** The tick reads the journals just before and just after cells come and go (`SaveFlow::around_streaming`), so what streaming did is distinguished from what play did. An object that arrived belongs to the level, one that left unchanged is not in the save, and one that play destroyed is in the save, even after its cell has left.
 - **What play changed is still there to be saved.** A changed object leaves with its cell and its changes are written down, so a save made far away holds them. This holds for one player, in a multiplayer game and in a kept world. An object stays in the world where what is written down would not be enough. See "What play changes" on the [level streaming page](/docs/engine-dev/scene-data/level-streaming).
-- **What the save mentions is there when it is put back.** Every object whose id appears anywhere in the save (`SaveData::strings`, `split_for_save`) is in the world when the saved values are written onto the level: the changed ones, what hangs under them and what a script variable refers to. The values are therefore written once. After 5 seconds of game time, those that nobody is near leave like anything else play changed, so a world that has been played for months does not fill the memory after a restart.
+- **Scripts that are away are saved too.** An object of a script class can leave with its cell if [its class allows it](/docs/engine-dev/scene-data/level-streaming#objects-with-a-script). A save made while it is away holds its changed values and the variables of its script, as if it were in the world. A variable that is [left out](#leave-a-variable-out) of saves keeps its value while the object is away, but not after a load.
+- **What the save mentions is there when it is put back.** Every object whose id appears anywhere in the save (`SaveData::strings`, `split_for_save`) is in the world when the saved values are written onto the level: the changed ones, what hangs under them, what a script variable refers to and every object whose script the save holds. The values are therefore written once. After 5 seconds of game time, those that nobody is near leave like anything else play changed, so a world that has been played for months does not fill the memory after a restart.
 - **The game continues from where it was seen.** The save holds the positions the level streamed around (`viewed_from`), and the cells around them are loaded before gameplay starts.
 
 ### Sublevels
@@ -252,6 +253,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `save/tests.rs` | A level changed in every way a save holds, saved and loaded into another run, over many ticks and in Play-in-Editor; that a save holds only what changed; a newer level; roles; a class that is not saved; failures |
 | `save/tests/slots.rs` | The nodes that save, load and delete; several saves of one slot; a game killed as it writes, a disk without room and a folder that refuses the save; a save with an id that something else has |
 | `save/tests/streaming.rs` | A streaming level: cells that left and arrived, a game saved far from the start, what a loaded game had changed leaving again, and a save made before the level streamed |
+| `save/tests/scripted.rs` | Objects of script classes that leave a streaming level with their scripts: what keeps them in the world, saves made while they are away, layers, packaged levels and restarts |
 | `save/tests/left.rs` | Levels left and entered again, in the same run and from a save; restart and forget; what goes with the player |
 | `save/tests/players.rs` | Players who leave and come back, in the same run, from a save made with or without them present and in a level left meanwhile; a save in every tick of their return; that nothing is lost, duplicated or given to someone else |
 | `save/tests/keep.rs` | A server that keeps its world: continuing, writing only what is new, absent players, levels left, store failures and a damaged or newer world |

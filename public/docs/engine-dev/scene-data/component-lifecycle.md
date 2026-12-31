@@ -83,7 +83,7 @@ A script is put away only when nothing would be lost, which `may_be_put_away` an
 
 A variable that holds a value of a native type, such as a vector, is one such case, because the value could refer to an object. A type that holds no references says so with `script_plain_value!`, as the math types do (see [the types of the script virtual machine](/docs/engine-dev/gameplay/script-languages)). A variable that a saved game holds also needs a type with a saved form.
 
-Level streaming does not put scripts away yet, so scripted objects stay in the world.
+Level streaming does this with the scripts of objects whose class [lets them leave](/docs/engine-dev/scene-data/level-streaming#objects-with-a-script).
 
 ## Boxed actors (`NativeActor`)
 
