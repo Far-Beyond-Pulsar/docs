@@ -57,7 +57,7 @@ The `ClassSpec` type (in `crates/core/engine_backend/src/scene/class_spec.rs`) i
 
 ### `requires`
 
-These are classes that are attached along with yours, as their own component-instance entities, when yours is placed (through the editor's Add Component or a script's attach). A required class must come from a plugin whose `class` contract your plugin requires. Loading a level never places required classes.
+These are classes that are attached along with yours, as their own component-instance entities, when yours is placed (through the editor's Add Component or a script's attach). A required class must come from a plugin whose `class` contract your plugin requires. If one of them cannot be attached, none is, and the object stays as it was. Loading a level never places required classes.
 
 ### `systems`
 
