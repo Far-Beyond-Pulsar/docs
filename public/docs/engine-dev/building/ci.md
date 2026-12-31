@@ -50,7 +50,17 @@ A machine or container with no graphics driver has no **adapter**, which is what
 
 A broken driver also gives no adapter, so a skip would look like a pass. Set `PULSAR_REQUIRE_GPU=1` where you expect a GPU, and the same tests then fail.
 
+`scripts/run-tests.sh` ends with a count and a list of the tests that skipped, whichever crate they belong to. nextest keeps what each test printed (`.config/nextest.toml`), and `scripts/gpu-skips.py` reads it. The report has two counts: tests that found no adapter, and tests whose adapter lacks a feature such as ray queries. It also counts the tests that the `ci` profile leaves out by name. With `PULSAR_REQUIRE_GPU=1`, a test that found no adapter fails the run, even when the test itself passed. A missing feature does not fail it. On GitHub the report is also in the job's summary. A plain `cargo test` does not make this report.
+
+A skipping test must print a line that says `skip` or `skipped` and names what is missing, for example `no GPU adapter`, or the script cannot count it.
+
 A new test of this kind passes the adapter it asked for through `gpu_test::adapter_or_skip`, from the `gpu_test` crate in the SceneDB repository, and returns when it gets nothing. It uses `gpu_test::assert_panics` in place of `#[should_panic]`, because `#[should_panic]` fails a test that returns early. Other tests that need a GPU, the plugins' among them, do not all do this yet.
+
+### Shader checks
+
+A shader is compiled only when a program creates its pipeline, so three tests look for broken ones. Helio's `wgsl_validation` reads and validates every `.wgsl` file in Helio's crates. `plugins/installed/tests/plugin_shaders.rs` does the same for `plugins/vendor/`, with the snippets the plugins and Helio declare. `plugins/installed/tests/pipelines_on_device.rs` creates every shipped pipeline file on a device, as the editor does, also without hardware ray queries and with the temporal upscaler.
+
+Many plugin shaders are pieces that their crate assembles in Rust, and the text of one does not validate on its own. `plugins/installed/tests/plugin_shaders/composed.txt` names them. A shader that is on the list is checked only where its pipeline is created. Add a new assembled shader to the list. Remove a line when its shader validates on its own or is gone.
 
 ### Caches
 
@@ -133,6 +143,27 @@ A test must not change a committed file, because the tests after it would read s
 ### Flaky tests
 
 A **flaky** test fails now and then without a fault in what it tests. nextest runs no test a second time, so such a test fails the run and someone sees it. A retry may be added to `.config/nextest.toml` only for a test listed in `.config/flaky-tests.toml`. The entry names an owner, an issue, what would make the test reliable again, and a date to look at it again. CI fails on a retry without an entry, and after that date.
+
+### Randomized tests
+
+A test that makes its choices from random numbers takes them from a seed, so that a failure can be run again. It prints `rerun with NAME=N`, which the output of a failed test shows, and reads the variable `NAME`. The zone tests use `PULSAR_ZONE_SEED`, the test that kills a server uses `PULSAR_KILL_SEED`, and the tests that damage saves, level files and pak sets use `PULSAR_FUZZ_SEED`. A new randomized test does the same. A test that depends on timing, such as the one that kills a process, makes the same choices again but not at the same moments.
+
+### Coverage of the file formats
+
+Coverage says which lines the tests run. CI does not measure it. These are one measurement with `cargo llvm-cov`, of the code that reads and writes files a player or a colleague can hand you:
+
+| Code | Tests that ran | Lines run |
+|---|---|---|
+| `level_files` | the crate's own | 93% |
+| `pulsar_content` | the crate's own | 84% |
+| Save games (`pulsar_game`, the `save` modules) | the `save::` unit tests | 93% |
+| Network transport (`pulsar_net`) | the crate's own | 91% |
+| Game networking (`pulsar_game`, the `net` modules) | the `net::` unit tests | 79% |
+| Asset import (`asset_import`) | the crate's own | 81% |
+
+The least covered parts are `asset_ids.rs`, `packer.rs` and `path_files.rs` of `pulsar_content`, which no test of that crate runs, and the native script values in `save/natives.rs`. Damaged pak, save and level files and damaged network messages are also fuzzed from a seed (see above). The model file parsers (glTF, OBJ, FBX, USD) live in the Solid3D repository and are not measured here.
+
+Differential fuzzing compares two implementations of one format. Each of these formats has one reader and one writer, so it would compare them only with each other, which the round-trip tests already do. It is not worth adding until a second implementation exists.
 
 ## Features
 

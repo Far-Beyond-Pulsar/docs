@@ -135,7 +135,7 @@ You do not need a FluidBodyComponent for a sea or a lake that is a **WaterVolume
 
 Boats, crates and swimming characters ride the waves of the sea. If they move too much, lower **wave_amplitude** on the WaterVolumeComponent. At 0 the sea is flat.
 
-A cave below the level of the sea is dry unless it is open to the sea. If you dig from the sea into a dry cave, the cave fills through the hole.
+A cave below the level of the sea is dry unless it is open to the sea. If you dig from the sea into a dry cave, the cave fills through the hole. This needs the Fluids plugin: without it, every cave and basement under the water is full of it, and the Problems panel says so.
 
 The clouds of the sky hold water too. The container methods `fill_from_clouds` and `pour_into_clouds` take water from the clouds over a place and give water back to them. The clouds thin or grow where you do this.
 
@@ -172,6 +172,8 @@ The other rules are the following. The defaults are those of the Survival preset
 | Soaks Into The Ground | 12 | Millimetres of a puddle that soak away in a minute. This is why spilled water disappears. Set it to 0 to keep puddles |
 | Rain (The Clouds' Is 1) | 1 | How many times as much it rains as the clouds say |
 | Saved Games Keep Fluids | On | Whether a saved game keeps where the fluid went |
+
+If a fluid component does nothing in the game, open the **Problems** panel. A setting with a number that makes no sense, such as a pond with a depth of zero, is listed there under **Project**, with the values that it can have.
 
 ## 8. Make a fluid of your own
 

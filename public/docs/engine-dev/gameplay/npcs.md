@@ -160,6 +160,8 @@ The editor lists these cards under **Add node** and shows what each one can hold
 
 To see what a network would do without playing, select the Task Network card and set the values under **Try it**. The editor shows the steps of the plan. Under **Passed over** it lists each method that the planner tried first, with the reason it did not fit, such as "Attack, Shoot: needs armed is yes". While you watch an NPC, the Tasks and methods that led to its current step light up with it. Below the tree you see the steps of its plan, with the current one in brackets, and the same reasons. The assistant reads both with `npc_plan_try` and `npc_why`. A recording does not hold the reasons.
 
+A crowd that has to plan at once does so over several frames, within the time for NPCs. `npcs_plugin`'s `tests/networks.rs` tells 2,000 guards of one intruder in the same frame, at 30 frames a second. On a Mac mini (M4) in a release build, the last guard has a plan after 0.2 s, and after 0.1 s with a tree of the same steps. A frame takes at most 0.2 ms more with the network, at the median of the first second. These numbers are for frames that keep the processor busy, as the rest of a game does. A processor that sleeps between frames wakes up slow: there the last guard needs 1.3 to 1.7 s, and 0.8 to 0.9 s with the tree.
+
 The Problems panel lists these mistakes in a network, among others:
 
 - **A Task that nothing uses.** Neither the network nor a Do card leads to it.

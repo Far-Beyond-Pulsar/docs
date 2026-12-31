@@ -29,7 +29,7 @@ Ray fog belongs to the fog plugin (`pulsar.fog`) as a second feature, `helio.ray
 
 `RayFogComponent` is the global fog: density (scattering per metre), intensity, anisotropy (a forward lobe makes shafts), maximum distance, height falloff and height, steps, tint and `max_brightness` (the soft cap).
 
-`RayFogVolumeComponent` is a local volume: box or ellipsoid, sized and rotated by its owner, with the lights that take part (sun only, local lights only or all), a quality bias (0.5 to 2, multiplying its steps) and a **uniform** or **wispy** mode. Wispy mode shapes the density with a tiling noise texture made once at startup, warped and drifting. Its controls are speed, contrast, warp, detail, drift and how far it follows the level's wind (see [Wind and gusts](/docs/engine-dev/rendering/wind); in a level without a wind only the authored drift applies). Overlapping volumes add, up to the cap.
+`RayFogVolumeComponent` is a local volume: box or ellipsoid, sized and rotated by its owner, with the lights that take part (sun only, local lights only or all), a quality bias (0.5 to 2, multiplying its steps), a maximum distance from the camera (0, the default, is as far as the project setting) and a **uniform** or **wispy** mode. Wispy mode shapes the density with a tiling noise texture made once at startup, warped and drifting. Its controls are speed, contrast, warp, detail, drift and how far it follows the level's wind (see [Wind and gusts](/docs/engine-dev/rendering/wind); in a level without a wind only the authored drift applies). Overlapping volumes add, up to the cap.
 
 ## How it works
 
@@ -99,6 +99,8 @@ Project Settings, group `ray_fog`.
 All loops are bounded by constants shared with the shader: 8 global rows, 1024 volume rows of which 64 are used a view (those the frustum touches, nearest first) and 8 a pixel, 8 lights a volume, 2 suns, 256 lights scanned, 32 steps and 64 visibility taps a pixel. What is cut is counted and reported.
 
 Transparent surfaces do not receive ray fog in front of them.
+
+A camera that is in a coordinate space sees only the ray fog and the lights of that space (see [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals)).
 
 ## Debugging and cost
 

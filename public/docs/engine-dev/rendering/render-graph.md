@@ -221,6 +221,22 @@ What the host supplies needs no node. It is a column that passes read. A format 
 - `Renderer::set_still_capture` says that the frames from here on repeat one moment and only the last is kept. A pass that follows something over time, such as eye adaptation, then takes the final value at once. It is off by default and must stay off for a movie.
 - A shader stage on a Mac takes at most 29 buffers (`helio_core::METAL_STAGE_BUFFERS`). Uniform buffers, storage buffers and acceleration structures count together, over all bind groups. To find a pass that goes over it on another system, create the test's device with `helio::with_metal_stage_limits`. Such a device refuses what a Mac would refuse, and also holds a stage to 96 sampled textures, 32 storage textures and 16 samplers.
 
+## When a pass fails
+
+An error that a pass returns from `prepare` or `execute` ends its frame: nothing of that frame is submitted, and the screen keeps the picture before it. A pass that fails in every frame, for example because of a broken file, would therefore freeze the picture for good.
+
+After three such frames in a row, the graph runs without the pass if the others can do without it (`helio_core::graph::ports::can_do_without`). They can when no other pass loses an input or a texture that it draws over, and when the pass is not the one that makes the final picture. The log names the pass and its error once, and `RenderGraph::pass_states` reports `RunState::Failed`. The pass gets another try when the size of the graph changes or the graph is rebuilt. A pass that the others need continues to fail the frame, and the picture returns when the pass recovers.
+
+## Structs shared with shaders
+
+A shader reads a buffer through a WGSL struct, and Rust fills the same buffer through a struct of its own. The two languages place members differently: a WGSL `vec3<f32>` starts at a multiple of 16 bytes, while a Rust `[f32; 3]` starts at a multiple of 4. When the two disagree, the shader reads the wrong numbers and nothing reports an error.
+
+The command `cargo repo-check shaders`, which is part of `just arch` and of continuous integration (CI), compares them. For every struct that a shader binds as a uniform or storage buffer, indirect draw arguments included, it finds the Rust struct, works out both layouts, and fails when the size differs or a member with the same name is at another offset.
+
+To add a buffer, declare a `#[repr(C)]` struct in the same plugin and give it the name of the WGSL struct, with or without `Gpu` in front. If the names must differ, add a line to `architecture/shader-rows.txt` that names both.
+
+The same file lists the structs that have no Rust struct, marked `-`. Most of them are data that only shaders write and read. The others are uniforms that Rust writes as plain numbers, and the check cannot compare those. The check reads `.wgsl` files only, and it does not read tests or the interface library in `crates/ui`.
+
 ## Lighting models and the unlit stand-in
 
 A built-in preset chooses a lighting model by id: `Preset::Deferred` is `deferred`, `Preset::Forward` is `forward`, and a model's own pipeline is `Preset::Model(..)`. The lights plugin registers the deferred and forward models. When no installed plugin has registered the chosen id (for example because the lights plugin is disabled), `resolve_model` falls back to the spine's `unlit` model. Its `UnlitPass` draws albedo plus emissive over the background, so Forward and Deferred show surfaces unlit instead of black or broken. Without the lights plugin, Forward is an unlit G-buffer pipeline. The fallback is not silent: `Preset::model` logs one warning for each missing id the first time a graph build uses it. The design is described in the lighting models section of Helio's `docs/architecture/plugin-migration.md`, and `graph_parity` pins the behaviour.

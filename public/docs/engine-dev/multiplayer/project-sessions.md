@@ -29,6 +29,33 @@ If the connection fails in step 4, Ben can look around but not edit. Otherwise h
 
 Participants in an editing session are **trusted**, so no edit is checked for permission or plausibility and none is rejected for one. This applies to editing only; game multiplayer still validates everything. What protects a session is protection against outsiders and faults: the join credential and encryption, bounds on every decoded length, no path outside the project, secrets and ignored files are never sent, and concurrent writes are detected so that no work is lost.
 
+A relay server is part of that trust. It makes the password of the session and passes on everything that is sent, so use a relay that is run by you or by someone you would give the project to. A direct connection needs no relay.
+
+### Participants who may only look
+
+Sometimes a person should see a project being worked on without changing it. The host can make a participant **view only**. In the Collaboration window, the button on their row switches between **Can edit** and **Can view**. The switch **People who join later can edit** sets what newcomers get. Over MCP, `session_host` takes `newcomers_view_only`, and `session_status` shows `view_only` for each person. The host is never view only, and a participant cannot change the choice.
+
+A view-only participant still receives everything as it happens: files, shared fields, presence and the open levels. On their machine `may_edit()` is false, so saves and level edits are refused and a banner says why. The change applies at once in both directions. The choice stays with the participant when they reconnect.
+
+The participant's machine does not decide alone. The host does not apply a file change that a view-only participant announces. A participant in **Authority is law** mode gets the host's version back, and theirs goes to the trash folder. In **Merge** mode the file is shown as a conflict. The host also drops changes to shared texts and values from that participant.
+
+In an open level it is the participant's own editor that holds their edits back. View only prevents accidents between people who trust each other. It does not replace that trust, so invite only people you would let edit.
+
+The authority of a level is a person who may edit it, when one of them has it open. The role moves when its holder becomes view only, or when an editor opens a level that only view-only participants hold.
+
+## How each connection is doing
+
+The Collaboration window says on each participant's row how their connection to the host is, and everyone sees the same.
+
+| The row says | Meaning |
+|---|---|
+| **Connected, 40 ms** | An edit takes this long to the host and back. |
+| **Slow, 600 ms: edits arrive late** | The same, from 250 ms on. |
+| **Not responding** | Nothing was heard from them for 5 seconds. On the host's row, this editor hears nothing from the host. |
+| **Connected** | Nothing is measured yet. The host's own row always reads like this while the host answers. |
+
+The host asks each participant once a second and times the answer. The question goes the way edits go, so the time includes waiting behind a large transfer. The figure is shown again only when it moved by 20 ms and by a quarter. Over MCP, `session_status` shows `lag_ms` and `stalled` for each person. Everyone in a session needs the same version of the editor.
+
 ## File status
 
 `engine_fs::sync_status` is the one store the whole engine reads. A path has no entry outside a session.
@@ -101,7 +128,9 @@ The editor side uses only the status store (`engine_fs::sync_status::store()`):
 | `send(SyncCommand::Prioritize(path))` | An editor is opening this file |
 | `send(SyncCommand::Rescan)` | Files changed outside the engine |
 | `read_theirs(path, timeout)` | The authority's copy of a planned file, for a difference view. It blocks, so never call it on the UI thread or the task driving the replica |
-| `may_edit()` | False for a participant until `Ready` |
+| `may_edit()` | False for a participant until `Ready`, and while the host lets them only look |
+| `is_synced()` | Whether the copy follows the session; true for a view-only participant who is `Ready` |
+| `set_view_only(bool)`, `is_view_only()` | The host's choice for this participant; the session sets it and it does nothing for the authority |
 | `file(path)`, `folder(path)` | Badges; a folder gives participants and up to four colours |
 
 After `Accept` the engine goes to `Transferring` and then `Ready` or `Failed`. It returns to `AwaitingAccept` only when there is something new to review, which can happen without any other phase being visible to a poller, so compare `progress().review` with its previous value.
@@ -166,6 +195,8 @@ Reproduce with `cargo test -p engine_fs --release --test integration sync_sessio
 
 **Live fields** (`ui::collab::{share_model, SharedModel, ModelShare}`) are how an editor without its own replication takes part. The editor gives its document as JSON, which is flattened into one shared field per leaf under `model/`. Lists whose items carry an `id` or `uuid` are keyed per item, deletions are tombstones, changes settle for 40 ms and each leaf may be 1 MiB. Only what the editor puts in the JSON replicates, and carets (`share.caret`) live under `ui/` as presence only. An editor that reads its file again on purpose calls `share.reloaded()`. While a document is live, the shell does not rebuild its tab for a changed file.
 
+**A level edit that cannot be applied is refused as a whole.** Another participant's editor may send data this one cannot take, such as a field of the wrong type or a component under an identifier that another object has. The edit then changes nothing, also when a part of it had already been written. A snapshot of the level that cannot be written leaves the level as it was.
+
 **Undo takes back only your own changes.** Input, physics, widget and animation documents record the fields each edit changed and restore only those that nobody has changed since. The trait editor restores only the texts, methods and parameters that are still as the edit left them. The table editor keeps the rows that each edit changed. It takes an edit back only if those cells are still as the edit left them, and then all of its rows go back together. Graph editors undo the part of a change set that is still as it was left, and sprite, plant and level undo drop or skip steps that other people's changes overtook. Items in lists carry saved ids (sprite layers, frames, tags and slices, and skeleton material slots); files without them get ids from their positions, the same for everyone who reads them, so that two items added at once both keep their places.
 
 ## Settings
@@ -204,6 +235,9 @@ The editor shell (`ui_core::app::session`) starts the shared-field system, annou
 
 ## Known limits
 
+- The host remembers who is view only while it hosts. A participant who restarts their editor counts as a newcomer.
+- A view-only participant can still type into a shared text or field on their own screen. Nothing of it reaches the others. If the host then allows them again, later changes to that same text may not reach the others.
+- An unsaved level edit that only view-only participants still hold is lost when an editor opens that level.
 - A shared value is last-writer-wins, and a list without ids is one value.
 - Two concurrent additions with the same id can merge.
 - A physics layer rename or widget reparent is a removal followed by an addition.

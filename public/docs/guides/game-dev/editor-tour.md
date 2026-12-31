@@ -24,7 +24,7 @@ The window is made of these parts:
 - **Editor tabs**: each open level or asset has its own tab. An **asset** is one piece of game content, such as a model or a material.
 - **Level toolbar**: the tool mode, then the Edit, Create, Tools, View, Go and Project menus, and the **Save** button on the right.
 - **Viewport** (centre): the 3D view. It has its own toolbar for the transform tools (move, rotate and scale), snap values, **Overlays**, the view mode (**Lit**) and camera speed.
-- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object. If you select several objects and duplicate them together, the copies belong together: a copied door hangs on the copied frame, not on the original one.
+- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object. If you select several objects and duplicate them together, the copies belong together: a copied door hangs on the copied frame, not on the original one. When you rename an object, fields of other objects that named it by its old name follow it.
 - **Properties** (right): the name, transform and components of the selected object. The **transform** is its position, rotation and scale, and a **component** is a part that gives an object a feature. The **World** tab next to it holds settings for the whole level.
 - **Files** (bottom left): the files of your project.
 
@@ -35,6 +35,14 @@ To see how these parts work together, try this in any level:
 3. Type another number into **Position**. The object jumps there in the viewport.
 
 All three panels show the same object. You can work in whichever is most practical: the viewport to place things by eye, the Hierarchy to find something, Properties for exact values.
+
+## Finding an object by name
+
+A large level has too many objects to scroll through. To find one, type a part of its name in the search field at the top of the Hierarchy. Upper and lower case do not matter.
+
+The Hierarchy then shows only the objects whose names contain the text, under the folders and objects they are in. Click a row to select the object, and press **F** to move the camera to it. When you clear the field, the whole tree returns and the selected object stays in view.
+
+While you search, the arrows of the rows do not open or close anything.
 
 ## Tool modes
 
@@ -136,6 +144,16 @@ To go back to a backup, close Pulsar and copy the files from the backup folder o
 
 The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back. **Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
 
+## Panel layouts
+
+**View ▸ Panel Layouts** keeps arrangements of the panel column on the right: how wide it is, whether it is open, how it is split and which panels share a group.
+
+- **Save Current Layout…** asks for a name. A name already used is replaced.
+- Pick a name to arrange the column that way. **Default** puts it back as the editor starts.
+- **Delete Layout** removes one.
+
+Saved layouts are yours, so every project offers them. A layout does not hold the viewports, a tool mode's panel on the left or a panel you popped out into its own window. The editor starts with the default arrangement, so pick your layout again after a restart.
+
 ## Viewport overlays
 
 An **overlay** is information or a control drawn on top of the 3D view. The **Overlays** menu turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
@@ -158,7 +176,11 @@ The table lists how to move the viewport camera with the mouse and keyboard.
 | Drag with the middle button | Pan |
 | Mouse wheel in an orthographic view | Zoom |
 
-An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging opens the context menu of the viewport.
+An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging or flying opens the context menu of the viewport.
+
+The **Viewport** page of **Editor Settings** has **Look Sensitivity**, and **Near Clip** and **Far Clip** for how close and how far the camera draws. A change shows at once. Over a planet's terrain the clip planes follow the ground instead.
+
+To look closely at one object, select it and press **F**. The camera keeps its direction and stops at a distance that fits the object and everything under it, so a small object is not a speck and you do not end up inside a large one. An object that is too large to draw whole is shown from 5 kilometres outside the box around it. An object that draws nothing, such as an empty, is shown from 8 metres. Some objects, such as a voxel world, choose their own view.
 
 ## Keyboard shortcuts
 
@@ -183,6 +205,8 @@ You can change any of these in the Keyboard Shortcuts window (`Help > Shortcuts`
 A move, turn or stretch steps by the snap values in the viewport toolbar. Only the direction you drag snaps, so an object that sits off the grid stays there on its other axes. Choose **Off** in a snap's list to drag freely.
 
 The button that reads **Local**, **World** or **Parent** (or the X key) chooses which way the move and rotate handles point: along the object, along the world, or along the object's parent. Scale handles always follow the object.
+
+With several objects selected, the pivot button chooses where the handles stand: at the **Average** of the objects, at the middle of their **Bounds**, on the **Active** object (the one you picked last), or **Individual**, which turns and scales each object about itself.
 
 Three more tools put an object exactly where it belongs without typing numbers.
 
