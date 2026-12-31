@@ -389,6 +389,10 @@ A map of the amounts asks for the weather of 4,096 places. The system spreads th
 
 The haze itself is up to four `GlobalFogComponent`s on objects that no list shows, one for each amount. The fog pass draws them like any other. The row of such a fog names its amount (`GlobalFogRow::map`), and its extinction is the highest anywhere on the map, so a pass that does not read the maps still knows an upper limit. The light of the sun loses the same dust and rain on its way: under a storm the air is darker, and a clear gap lets the light in.
 
+The ground under the haze gets darker as well. Most of the light that dust or mist takes from the sun's beam is only turned aside, and much of it still reaches the ground. The fog pass therefore computes the share of the sunlight that comes down in any way, and not only the share that comes straight. It does so for each colour, so the light under red dust is red. With dust of the default colour and an optical depth of 2, about 80% of the red light and 35% of the blue light reach the ground under a high sun.
+
+The pass stores these shares for 64 by 64 places, 1 km apart, and for 16 heights above the land of each place. The top of a mountain therefore gets more light than the valley in the same storm. Whatever the sun lights reads them (`sun_transmittance_at` and `sun_transmittance_towards` in the shaders). The fog itself does not, because it already counts the same dust on the way of its light. Only the haze of the weather dims the ground. Fog that you author does not, whatever its density.
+
 The maps end 32 km from the player. The froxel grid of the fog, which divides the view into small blocks, reaches that far while the weather has something to show.
 
 The fog pass usually drops its history when a fog changes, so that an edit shows at once. For the weather's changes it keeps the history and blends, because the row of the fog says that its values drift (`GlobalFogRow::drifts`). Without that, a coming storm would flicker.
@@ -438,6 +442,8 @@ Choose the same entry again to stop. The weather goes back to the clouds that a 
 - Whether rain reaches a place is judged straight up from it. Rain that comes in at a slant does not enter through an open door.
 - The haze of the rain shows also under a roof that is more than 32 m from the camera, and your own fog and mist show under every roof.
 - Farther than 32 km from the player, only the clouds show a storm.
+- The sunlight that dust and mist scatter still comes from the direction of the sun, so shadows in a storm are as sharp as on a clear day. The light of the sky on the ground does not get darker.
+- The smoke of the Neural Fluids plugin is not dimmed by the weather's haze.
 - The damp air's haze and the wind are those of the place that the game is seen from.
 - Mist comes only from cold nights. Warm air over a cold sea makes none.
 - The weather knows only land that is as large as its cells. A valley is as windy as the ridge above it, and a small island hardly counts.
