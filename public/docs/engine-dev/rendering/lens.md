@@ -236,6 +236,23 @@ cargo test -p lens_component -p lens_plugin
 cargo test -p ui_level_editor --test render_acceptance -- --test-threads=1
 ```
 
+### The reference scene
+
+`lens_reference` photographs one small scene with ten lens and exposure settings, always in the same way. The scene holds what a photographer uses to check a camera: eight grey patches that are one stop apart, a colour row, line targets at 3, 6 and 13 metres, small lamps and a grid.
+
+```text
+cargo run --release -p lens-examples --bin lens_reference -- --output-dir <folder>
+```
+
+It writes one picture for each case and prints numbers that need no eye:
+
+| Number | What it should say |
+|---|---|
+| `<case>_wedge_error` | How far the patches are from where the exposure puts them, in steps of 255. With one stop more light, every patch must look like its brighter neighbour did. A wider aperture must move none, because exposure does not depend on it. Expect about 1 or less. |
+| `<case>_lines_near`, `_mid`, `_far` | How much contrast each line target keeps. It is highest where the lens is focused. |
+
+Use `--only focus-near,barrel` for some of the cases. The [regression case](/docs/engine-dev/rendering/render-regression) `lens_reference` runs all of them.
+
 ## Related pages
 
 - [Render pipelines and render graphs](/docs/engine-dev/rendering/render-graph)
