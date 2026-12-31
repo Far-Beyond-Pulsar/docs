@@ -325,7 +325,7 @@ Pausing is `playing = false` (or a zero time step), and `playback_rate` scales t
 
 ### The gameplay API
 
-The component offers `set_animation_float`, `bool`, `int` and `vector` (which validate the name, type and finiteness), `play_montage` (which compiles and caches per skeleton) and `play_compiled_montage`, `stop_montage` and `stop_montage_group`, `pause_montage`, `set_montage_rate`, `jump_to_montage_section`, `set_montage_next_section`, `take_montage_events`, `animation_trace` and `animation_root_motion`.
+The component offers `set_animation_float`, `bool`, `int` and `vector` (which validate the name, type and finiteness), `play_montage` (which compiles and caches per skeleton) and `play_compiled_montage`, `stop_montage` and `stop_montage_group`, `pause_montage`, `set_montage_rate`, `jump_to_montage_section`, `set_montage_next_section`, `take_montage_events` and `animation_root_motion`.
 
 Notifies from every playback that the instance reports (graph players, blend space samples, Pose Search, Montage segment clips and Montage timelines) go through the component's `NotifyTracker`, and are published with the canonical descriptor of the owning asset. Blueprint discovery (`component_animation_notify_events`) resolves the component's graph and everything it can reach through the asset index, without walking the whole project: Sequence Players, blend space samples, pose database sources, linked graphs, and the sequences of Montages that have a track on one of the graph's slots.
 

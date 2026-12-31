@@ -121,7 +121,7 @@ If no file appears, check these causes first:
 
 Everything is saved unless you say otherwise. This includes waits and timers, so a door that was due to close in 5 seconds still closes after loading.
 
-A variable of a Blueprint can be left out. Select the variable and set **Saved with the game** to **No**. After loading, the variable has the value that the class gives it at the start.
+A variable of a Blueprint can be left out. Select the variable and set **Saved with the game** to **No**. After loading, the variable has the value that the class gives it at the start. In TypeScript, put `@dontSave` before the field, for example `@dontSave shake: number = 0;`.
 
 **SaveGameComponent** on an object has a **Saved** setting that decides it for that object. To find its nodes, search for `savegame`.
 

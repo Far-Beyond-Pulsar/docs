@@ -293,7 +293,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `plugins/installed/tests/integration/voxel_saved.rs` | Terrain that is dug in every tick while five saves are made: each holds the ground of its own moment, and the level's own edits stay in the file beside it |
 | `plugins/installed/tests/integration/fluids_saved.rs` | A flood in progress whose state is not in a component: saved and loaded, in a level that was left and in a kept world |
 
-`cargo test -p pulsar_world_store --features postgres` with `PULSAR_TEST_POSTGRES` tests the stores themselves. `cargo test -p pulsar_game --release --lib what_following -- --ignored --nocapture` measures the cost, and `what_a_cut_costs` measures that of a kept world.
+`cargo test -p pulsar_world_store --features postgres` with `PULSAR_TEST_POSTGRES` tests the stores themselves. `cargo test -p pulsar_game --release --lib what_following_the_changes_costs -- --ignored --nocapture` measures the cost, and `what_a_cut_costs` measures that of a kept world.
 
 ## Not built
 

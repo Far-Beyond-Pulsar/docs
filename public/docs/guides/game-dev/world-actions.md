@@ -15,7 +15,7 @@ A point is always a place in the world. Actions that take a number of seconds ru
 
 ## Water volume
 
-The questions are about the water at rest and do not include its waves. A water surface given as a mesh, such as a river, has no depth to ask about.
+The questions do not include the waves. While the game plays, they follow water that flows: a dry cave below the sea has no water, and one that has filled up does. A water surface given as a mesh, such as a river, has no depth to ask about.
 
 | Node | What it does |
 |---|---|

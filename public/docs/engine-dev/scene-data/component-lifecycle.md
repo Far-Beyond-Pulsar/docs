@@ -43,7 +43,7 @@ Scripts cannot call a lifecycle function directly. The lifecycle crate does not 
 | `construct` | The component was added or changed, at most once per frame for each instance. | Editor and play. |
 | `begin_play` | The session first sees the enabled instance. | Play. |
 | `tick` | Every frame, for each live enabled instance, ordered by class name and then by entity. | Play. |
-| `end_play` | The component is disabled or removed, its object is despawned, or the session ends. | Play. |
+| `end_play` | The component is disabled or removed, its object is despawned, its plugin is turned off, or the session ends. | Play. |
 
 ![The component list of a selected cube in the Properties panel](/docs/assets/physics/05-collider-added.png)
 
