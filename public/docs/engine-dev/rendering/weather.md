@@ -194,6 +194,8 @@ A game that asks about the clouds reads the same map, through `helio_pass_sky::w
 
 While the weather is simulated, `rain_at` and `pulsar_air::clouds::rain` answer with the rain of the simulation, in proportion to the cloud over the place. The settings `rain_mm_per_hour` and `rain_cloud_cover` are not read. Clouds that a game thinned rain less, as before.
 
+A script can also ask which substance rains. `rain_of(entity, point, substance)` gives the rain of one substance in mm per hour, and `falling(entity, point)` names the substance that rains most there, or gives an empty text where nothing does. Each substance of the climate has a name (**Name**), such as `water` on Earth or `methane` and `acid` in the other kinds. A substance without a name answers to `substance` and its place in the list, such as `substance 2`. A sky without the simulation rains `water`.
+
 ### Showers and storms
 
 A cell of the simulation is some 200 km wide on Earth, and a shower is not. While a game is played, the sky plugin therefore divides the rain of a wide country in two:
@@ -410,7 +412,8 @@ A saved game and a player who joins late get the value that the planet has reach
 - The clouds of every substance are lit as clouds of water droplets, in the colour that the sky's settings give.
 - Where the deep gas of a gas giant rises and sinks is a number that you give (`in_belts`), like the belts themselves.
 - The decks under **More Cloud Decks** have the towers and the open cells of the cloud layer, and their base stays at the height that you give. Only their amounts are their own.
-- `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains, and do not say which substance it is. Dust that settles is not rain.
+- `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains together. To tell the substances apart, use `rain_of` or `falling`. Dust that settles is not rain.
+- What falls from every substance is drawn and wets the ground as water does.
 - The belts of a gas giant are numbers that you give, as streams in the deep gas. The simulation carries them up to the clouds and lets storms disturb them, but it does not find them, because what makes them is finer than its cells.
 - Only a planet has land for the weather. Over a flat level the ground is the same everywhere, because the level is smaller than one cell.
 - Rain that runs off the ground is gone. It makes no rivers, and it fills no lakes.
