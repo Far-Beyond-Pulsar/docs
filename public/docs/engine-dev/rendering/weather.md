@@ -115,6 +115,8 @@ When the level has a sun, the weather knows the hour at every place on the plane
 
 The hour comes from the direction of the level's sun and not from a clock. Turn the light, and the time of day changes everywhere at once: the warmth, the dampness and the mist follow in the same frame, also in the editor. Storms need some hours of weather to grow. A game that turns its light in a circle therefore has days without any other setting. If the light goes round the planet the other way, morning and evening change places.
 
+Two planets can have different hours. Write the name or id of an object into **Star** on the climate of a planet, and that planet's weather has noon on the side that faces the object, seen from the middle of the planet. Two planets on opposite sides of the object then have opposite hours, on the server and on every player's machine. With **Star** empty, or with no object of that name, the hour is the one of the level's sun. The star sets only the hours of the weather: the light that you see on the planet still comes from the level's directional lights.
+
 A sun that never moves is allowed. The warmth and the mist stay those of that hour, and the ground keeps giving water as in the mean of a day, so that no side of the planet dries out.
 
 On the `ClimateComponent`, `day_and_night_c` (**Day And Night C**) says how many degrees dry ground gets from the coldest to the warmest hour. The kinds use about 18 for `Earth`, 66 for `Desert`, 1 for `Methane` and 0 for `Acid` and `GasGiant`. A planet of the kind `OneFace`, or one with `day_hours` at 0, has no hours at all.
@@ -418,6 +420,7 @@ A saved game and a player who joins late get the value that the planet has reach
 - Only a planet has land for the weather. Over a flat level the ground is the same everywhere, because the level is smaller than one cell.
 - Rain that runs off the ground is gone. It makes no rivers, and it fills no lakes.
 - What digging, building or growing changes on the ground does not change how much rain it takes.
+- The climate's **Star** moves the hours of the weather and not the light on screen, which is the same directional light on every planet.
 - A sky does not turn with its planet. When the planet turns in the level, its land goes round under the weather.
 - The high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons. The latitude where the sun is overhead is a setting of the climate, and the level's sun does not change it.
