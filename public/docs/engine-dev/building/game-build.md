@@ -128,6 +128,7 @@ A Rust class is the same kind of thing as a Blueprint or TypeScript class: it is
 - **Components.** `requires(SomeComponent)` takes the type. The generated module `crate::plugins` re-exports the component crate of each enabled plugin (`plugins/vendor/<kind>/component`), which exports its components at its root. A plugin that is a single crate and provides classes (physics and input) is its own component crate.
 - **Discovery.** The editor learns the classes when the game first runs (Play or Run), not after a Build alone. A packaged game does not depend on this.
 - `end_play` is not called for an object that is despawned.
+- **Panics.** A method that panics stops that one instance. It is not called again until the next session, its value is kept, and the other objects go on. The log and, in Play in the editor, the problems panel name the class and the method.
 
 A script class whose `compile_target` is `rust` is generated as Rust into the game crate and compiled, but the game still runs its module, because nothing yet binds a placed object to the compiled form.
 
