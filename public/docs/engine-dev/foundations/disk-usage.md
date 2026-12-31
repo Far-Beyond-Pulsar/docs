@@ -2,7 +2,7 @@
 title: "Disk usage"
 description: "Everything the engine writes to disk has a declared limit, and this page explains how to give a new cache, log or database one."
 order: 6
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar follows one firm rule about the disk: **everything the engine generates has a declared limit.** This page explains how that rule is applied, how it is checked, and what the limits are for the main kinds of files. Read it before you add a cache, a log, a database or anything else that writes to disk.
@@ -61,7 +61,7 @@ A location that is both rebuildable and `Capped` also takes a size limit of the 
 
 ## The gate
 
-A gate is a test that fails the build when a project rule is broken. The disk gate is `crates/core/engine_fs/tests/disk_budget_gate.rs`, part of the workspace tests that continuous integration (CI) runs. It fails on three things:
+A gate is a test that fails the build when a project rule is broken. The disk gate is `crates/core/engine_fs/tests/integration/disk_budget_gate.rs`, part of the workspace tests that continuous integration (CI) runs. It fails on three things:
 
 - A folder named under `.pulsar/` or `appdata_dir()` that `locations.rs` does not declare.
 - A WAL database without `journal_size_limit`.

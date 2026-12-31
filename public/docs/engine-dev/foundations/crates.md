@@ -2,7 +2,7 @@
 title: "Crate layout"
 description: "This page is a map of the engine's crates and plugins, the layering rules between them, and how submodule versions are pinned."
 order: 2
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar is written in Rust and is split into many *crates*, which are Rust's unit of compilation and packaging. This page explains how those crates are organised, which of them may depend on which, and what each one does. Use it as a map when you need to find where something lives, or decide where new code belongs.
@@ -387,18 +387,17 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 
 ### Asset thumbnails
 
-`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_mesh_thumbnail_renderer` installs Helio's model renderer, along with every `ThumbnailRendererRegistration` linked into the binary. A crate that knows a format that `ui_common` cannot depend on contributes its renderer at link time:
+`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_thumbnail_renderers` installs the renderer of every enabled plugin. `ui_common` cannot depend on the crates that know the formats, so a plugin contributes its renderer from its root crate, in `build`, where `p` is the `PluginBuilder`:
 
 ```rust
-pulsar_reflection::inventory::submit! {
-    ui_common::asset_thumbnails::ThumbnailRendererRegistration {
-        extension: "mesh", // lower-case, no dot
-        render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
-    }
-}
+p.add(ui_common::asset_thumbnails::ThumbnailRendererRegistration {
+    origin: p.origin(),
+    extension: "mesh", // lower-case, no dot
+    render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
+});
 ```
 
-The reference implementation is `helio_component::mesh_thumbnail`, which handles `.mesh` files.
+A disabled plugin's renderers are left out. The reference implementation is the meshes plugin, which registers `render_mesh_thumbnail` for `.mesh` files in `plugins/vendor/meshes/src/editor.rs`.
 
 ## Subsystem, agent and vendored crates
 
@@ -449,6 +448,10 @@ Each *object kind* (a sort of thing that can exist in a scene, such as a light o
 - the rows of the scene-data closure ledger for what it ships (`ledger.toml`, checked by `scene_inventory`).
 
 Helio knows nothing about any kind (see Helio's `docs/architecture/plugin-migration.md`).
+
+### The example plugin
+
+`plugins/examples/tint` is the plugin to copy when you start your own. It is in this repository, the workspace builds it, and the test host links it, but it is not in the installed set, so no editor or game has it. A test also gives a copy of it to a project as the project's own plugin.
 
 ### Repositories and the workspace
 
@@ -511,7 +514,7 @@ The gameplay plugin mounts a read-only default player character class (`PlayerCh
 
 [`audio`](https://github.com/Far-Beyond-Pulsar/Plugin_Audio) (`pulsar.audio`) provides:
 
-- sound source components and the nodes that play sounds;
+- sound source components and the nodes that play sounds, with an optional Doppler effect (the `doppler` project setting, `0` by default);
 - the mixer (from Quasar's `quasar-audio`) with the project's buses, saved mixes and ducking (`.mixer` files), and the Audio Mixer window;
 - sound graphs (`.sound` files), which say what recordings a sound is made of according to chance, surface, speed or any value in the game, and their editor;
 - music that follows the game (`.music` files), with sections and layers that change on the beat, and its editor;

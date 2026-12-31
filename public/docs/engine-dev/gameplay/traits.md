@@ -2,7 +2,7 @@
 title: "Traits"
 description: "This page explains traits, the named contracts that define what a class can be, and the gameplay roles built on them."
 order: 2
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Gameplay code often needs to talk to objects without knowing what they are. A rule might say "tell the game mode the game has started", or "ask this thing to take damage", without caring whether it is a Blueprint or a native component. **Traits** make this possible, and they are also how the engine gives gameplay **roles** (such as game mode or player controller) to classes. This page explains what a trait is, how the engine finds who implements it, how roles work and what happens when a level plays. It is useful for anyone writing gameplay classes, plugins that add traits or the engine code behind them.
@@ -108,7 +108,7 @@ A trait method's **return type** has no counterpart in the event system. It is s
 
 `pulsar_traits::conformance::check(db, declared_ids, provided, severity)` is the single rule, and each source builds the `ProvidedMethod`s from its own format. For Blueprints, `check_blueprint(db, blueprint_json)` (in the Blueprint plugin's `features/traits/source.rs`) checks every declared trait. A method is provided by a custom event (`local_events`), a macro (`subgraphs`) or a placed trait event node, matched by snake-cased name. Missing methods without a default body, wrong parameter counts and incompatible types are errors.
 
-The check is deliberately conservative: parameter names are not compared, all numeric types form one class, and anything that cannot be compared (generics, tuples or unrecorded macro pin types) counts as a match. A **legacy** path-only Blueprint gets the same findings as *warnings* until it is saved with ids, so an old project does not stop building. The compiler (`compile_to_rust`) and preflight (`validate_project_classes`) enforce the rule.
+The check is deliberately conservative: parameter names are not compared, all numeric types form one class, and anything that cannot be compared (generics, tuples or unrecorded macro pin types) counts as a match. A **legacy** path-only Blueprint gets the same findings as *warnings* until it is saved with ids, so an old project does not stop building. The Blueprint compiler (`features/compilation/compiler.rs` in the Blueprint plugin) and preflight (`validate_project_classes`) enforce the rule.
 
 ## Plugins
 
@@ -130,7 +130,7 @@ A plugin brings traits by providing them: `.trait.json` files in its plugin fold
 
 In the plugin catalog (see the [plugin system page](/docs/engine-dev/foundations/plugin-system)), a plugin's trait definitions are entries (`traits.definition`, read from its folder's files by `pulsar_traits::catalog`), alongside its roles (`gameplay.roles`), its implementer sources (`traits.implementer_sources`) and its native implementers (`traits.native_implementers`). A role and a native implementer list the trait they use (`traits.uses`). The catalog reports a use of another plugin's trait that the plugin does not require, and a served trait that no contract declares.
 
-The test `plugins/installed/tests/traits.rs` proves this with the fixture plugin `pulsar.test_traits`: a trait, a role and a native implementer, plus a Blueprint implementing the same trait, both dispatched in a game through `ScriptDriver::call_trait`. With the plugin disabled, the Blueprint's reference is `unresolved`, the "Missing trait" diagnostic.
+The test `plugins/installed/tests/projects/traits.rs` proves this with the fixture plugin `pulsar.test_traits`: a trait, a role and a native implementer, plus a Blueprint implementing the same trait, both dispatched in a game through `ScriptDriver::call_trait`. With the plugin disabled, the Blueprint's reference is `unresolved`, the "Missing trait" diagnostic.
 
 ## Calling a trait from a script
 
