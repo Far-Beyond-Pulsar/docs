@@ -124,3 +124,11 @@ Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every r
 ## Testing portals
 
 A test scene must face the near portal at the camera (for example `rotate_y(.., 180.0)`) and keep the far portal thousands of metres away. A report that "content shifts with portal distance" turned out to be a scene where the far content was large enough to be seen directly while the near portal faced away from the camera.
+
+To see the hard cases at once, start the showcase:
+
+```text
+cargo run --release -p portals-examples --bin portal_showcase
+```
+
+A doorway slides across a court and turns. It leads to an amber room, and a second doorway in there leads to a blue one. The second doorway stands still while its other end circles a column in the blue room. Both rooms have the same coordinates, each in a space of its own, so anything that appears in the wrong room is a fault. With `--output-dir <folder>` it writes eight pictures of the loop instead of opening a window, and the [regression case](/docs/engine-dev/rendering/render-regression) `portal_showcase` compares them.
