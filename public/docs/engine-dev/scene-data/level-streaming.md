@@ -223,13 +223,13 @@ The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the playe
 
 ## Far places
 
-What is further away than the load range is not in the world. A packaged game shows simple stand-ins there, so a town on the horizon does not end where its cells do.
+What is further away than the load range is not in the world. The game shows simple stand-ins there, so a town on the horizon does not end where its cells do.
 
-A stand-in is one mesh with one material, made of everything a square of the level shows. The smallest squares are as wide as half the load range or a little more, and take over where the cells of ordinary objects end. Each size above is twice as wide, is made of the squares below it and takes over at twice the distance, so what is shown stays about as detailed on screen however far away it is. Every layer and every [moving space](#cells-that-move) has squares of its own.
+A stand-in is one mesh with one small set of textures, made of everything a square of the level shows. It has one material for what is solid and one for what has holes, such as leaves. The smallest squares are as wide as half the load range or a little more, and take over where the cells of ordinary objects end. Each size above is twice as wide, is made of the squares below it and takes over at twice the distance, so what is shown stays about as detailed on screen however far away it is. Every layer and every [moving space](#cells-that-move) has squares of its own.
 
 Packaging a game makes the stand-ins and puts them into the package, except for a dedicated server. Each is named after everything it is made of, so packaging again makes only the squares in which an object, a mesh, a material or a texture changed. They are kept in `.pulsar/cache/derived/squares/` of the project. A square that cannot be made is left out, and the report of the package names it.
 
-Play in Editor makes none. It shows those that packaging made before, as long as nothing in them changed since. Where a square is missing, its place is empty until the objects come in, as it is without squares.
+Play in Editor shows the stand-ins that are up to date at once, and makes the others in the background while you play. It uses up to half of the processor cores, and those threads let all others go first. The new stand-ins appear together when all of them are done, and the log then says how many were made. Until then their places are empty, as they are without squares. The first time takes longest: what is made stays in the same folder as the squares of a package, and the next time only squares with a change are made again. When you stop playing, the work stops too and goes on the next time.
 
 A square and the objects in it change places only when everything that takes over is loaded, so there is no gap and nothing is drawn twice. For that, all cells of a square come and go together, which loads somewhat more around a viewer: about 28% more area in a town with a load range of 256 m.
 
@@ -237,17 +237,47 @@ A stand-in is only a picture. Nothing collides with it, no ray hits it, navigati
 
 To turn stand-ins off for a level, set `"streaming_far_squares": false` in its `world_settings`. World Settings has no field for it.
 
+### What play destroyed or changed
+
+A stand-in is made before the game starts, so it shows the level as it was saved. The engine takes single objects out of it when they are not there any more. An object is taken out when play destroyed it, moved it, hid it, or changed one of its components that the stand-in shows. An object that stays in the world although its cell left is taken out as well, because the player sees the object itself.
+
+Each stand-in has a list that says which object every triangle belongs to. A worker makes a copy of the mesh without the triangles of those objects, and the copy replaces the stand-in when it is loaded. No file is written. Only the squares with such an object are made again, one of each size, and only those that are shown or soon will be. A cell that leaves is compared with the level first, so a stand-in is ready without the object before it is shown.
+
+The new place of a moved object is not shown from far away: the object is seen again when its cell comes in. When a layer is unloaded and forgets what play did, the objects are back in the stand-ins too.
+
 ### What stand-ins do not show
 
-- Only static meshes from files are in them. Skinned meshes, meshes made while the game runs, and lights are not.
-- Parts with a masked or blended material are left out, such as leaves and window panes.
+- Skinned meshes, meshes made while the game runs and lights are not in them, unless [a plugin says what stands for them](#standing-for-your-own-objects).
+- Glass and other blended materials are solid, in their base colour.
+- Where a square has too many triangles, one closed surface goes round everything in it. Leaves have no holes there. An object that is taken out of such a surface leaves an opening in it.
 - Objects that a construction script makes are not in them.
-- A stand-in shows the level as it was saved. An object that play moved or destroyed is seen at its old place again from far away, and one that play changed and that stays in the world is seen twice.
+- An object under a parent that always stays in the world is not taken out when play destroys that parent, until the player was near it.
 - A game whose world is divided between several servers shows none.
+
+### Standing for your own objects
+
+The makers of stand-ins know static meshes. If your plugin draws its objects in another way, for example as scattered plants, they are missing from far away. Register a `FarPartsRegistration` (`engine_backend::scene::level_streaming::squares::bake`) for the class to say what stands for one of its components: a list of components that can be shown, such as a `StaticMeshComponent`, each with its place in the axes of the object.
+
+```rust
+p.add(FarPartsRegistration {
+    origin: p.origin(),
+    class_name: "OrchardComponent",
+    version: 1,
+    parts: |project, component| {
+        let trees = trees_of(component)?;
+        Some(FarParts {
+            parts: trees.iter().map(|tree| (tree.at, tree.mesh_component())).collect(),
+            files: vec![project.join("orchard.json")],
+        })
+    },
+});
+```
+
+`files` names the files that decide which parts there are, so that a square is made again when one of them changes. You do not need to name the files of the parts themselves. Raise `version` when the same component and files give other parts. The class also has to stream, because an object that never leaves the world needs no stand-in.
 
 ### Making stand-ins of another kind of content
 
-The meshes plugin makes the stand-ins. The engine decides which squares there are, which are out of date and when each is shown. A plugin takes over the making with a `SquareBakerRegistration` (`engine_backend::scene::level_streaming::squares::bake`): it says which components it can show and which files those are made of, and writes the stand-in of a square as an asset. The first registration whose plugin is enabled is used. Raise its `version` when the same input gives another result.
+The meshes plugin makes the stand-ins. The engine decides which squares there are, which are out of date and when each is shown. A plugin takes over the making with a `SquareBakerRegistration` (`engine_backend::scene::level_streaming::squares::bake`): it says which components it can show and which files those are made of, and writes the stand-in of a square as an asset. Beside it, it writes a list of which part belongs to which object. A `SquareCutterRegistration` reads that list in the running game to show a stand-in without some of its objects. A packaged game needs the second registration and not the first. The first registration whose plugin is enabled is used. Raise its `version` when the same input gives another result.
 
 ## Ground under bodies
 
@@ -477,5 +507,5 @@ In a debug build, 1,000 objects of a script class, each with a child object, lef
 - Telling a client of scenery that was changed on the server and is not replicated.
 - Keeping what play changed on disk while it is out. It is held in memory, without its entities.
 - A fade between a stand-in and the objects it stands for.
-- Stand-ins for what play moved or destroyed.
+- Stand-ins that show what play moved at its new place.
 - Letting objects of script classes leave in a multiplayer session or in a kept world.

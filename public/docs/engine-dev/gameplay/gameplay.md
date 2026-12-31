@@ -318,6 +318,8 @@ While the cursor is captured or held on Windows, a mouse that reports absolute p
 
 A level with no player is shown through the free camera (`game_control::GameControl::is_ejected`, `embed.rs`), which takes the panel's keys (WASD, Space and Shift, and dragging with a mouse button to look). When there is a player, the F8 key (`freecam::EJECT_KEY`) ejects from the character's view to the free camera. The character stays where it is and receives no input (`GameplayInputSuppressed`). Pressing F8 again puts the character down where the camera is (`GameControl::land`, applied to its `Transform` by the next tick), which lets you visit distant places of one level (another planet, for example) in one run. The camera flies faster the higher it is above the ground, and loading a level ends the flight. Packaged games do not have this key.
 
+What depends on the place of the player follows the free camera while it shows the game. Sounds are heard from there, and the sky makes its storms, lightning and thunder round it. Component systems read that place as `ViewPose` from the session's resources. The host publishes the free camera through `TickLoop::free_view`, in Play in Editor and in a game's own window. A host of your own that draws through a free camera has to do the same in every frame. Otherwise a level without a camera has rain, but no storm clouds, no lightning and no thunder.
+
 #### Quitting
 
 Quit Game closes the window and ends the session in a windowed game, stops a headless run (`HeadlessReport::quit`), and stops Play in Play-in-Editor (PIE ABI v6 `control::QUIT_REQUESTED`).
