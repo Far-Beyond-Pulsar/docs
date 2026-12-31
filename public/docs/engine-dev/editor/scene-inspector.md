@@ -41,6 +41,22 @@ When you add a new component to the scene model, give it an arm in `builtins`. A
 
 Values are held as JSON next to their `RuntimeTypeInfo`, and `utils::fields::rows` builds rows only for what is open. Lists with more than 100 items open as ranges. Enums, booleans, colours (a name or type containing "color" with 3 or 4 numbers), vectors of 2 to 4 numbers and entities have widgets of their own. Rows and bytes that have changed are highlighted for 1.5 seconds.
 
+## The assets view
+
+Click **Assets** in the toolbar to list the assets of the scene in place of its entities. Each row shows the stage of the asset, its kind and source, how many component fields name it and the size of its data. A failed row shows the message of the loader instead.
+
+| Stage | Meaning |
+|---|---|
+| Waiting | It is named and not being loaded yet. |
+| Loading | A load is in flight and there is no data yet. |
+| Resident | The data is here and something uses it. |
+| Cached | The data is here and nothing uses it, so it is the next to be dropped. |
+| Stale | The data here is being replaced, because a reload is waiting or in flight. |
+| Evicted | The data was dropped. A new reference loads it again. |
+| Failed | The last load failed. |
+
+The list comes from `World::asset_statuses`, which the window calls on its background read. It covers what the world knows of. Video memory that a renderer holds of its own, such as the streamed pages of virtual geometry, is not in it.
+
 ## The byte views
 
 The byte views show a value exactly as it lies in its storage column (using `size_of_val` of `World::get_dyn`). Data held on the heap therefore appears only as its pointer, length and capacity. You can view "This entity" or "All entities (column)", in which case each record starts a new row, read one page of at most 65,536 rows at a time.
