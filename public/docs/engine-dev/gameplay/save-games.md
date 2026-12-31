@@ -122,7 +122,7 @@ A variable whose name starts with `__` is never saved. A compiler records the ot
 ### Loading
 
 1. `load_game` reads the head of the slot at once. An empty, damaged or newer slot is refused at this point, and the game continues.
-2. The level loads as for Load Level (`tick/levels.rs`), except that the worker patches the level file: it drops destroyed objects and adds spawned ones. Physics, meshes and voxels never see an object that should not be there.
+2. The level loads as for Load Level (`tick/levels.rs`), except that the worker patches the level file: it drops destroyed objects and adds spawned ones. Physics, meshes and voxels never see an object that should not be there. What stays between levels, such as the objects of the game instance, counts its ids from the start of the program and can therefore have an id that an earlier run gave to an object of the save. The object of the save gets that id, and the one that stays gets another (`LevelHydration::taking_ids`).
 3. When the level's components are attached, a `Restoring` stage writes the saved values, a portion per tick within the level load's time budget.
 4. In the first script frame the variables are put back, `begin_play` runs, and then the variables and values are put back again. This is because `begin_play` sets up a new game and must not undo the saved one. Anything it asked to spawn that the save already has is dropped. Then `GameLoaded` is sent.
 
@@ -250,6 +250,7 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | Test | What it covers |
 |---|---|
 | `save/tests.rs` | A level changed in every way a save holds, saved and loaded into another run, over many ticks and in Play-in-Editor; that a save holds only what changed; a newer level; roles; a class that is not saved; failures |
+| `save/tests/slots.rs` | The nodes that save, load and delete; several saves of one slot; a game killed as it writes and a disk without room; a save with an id that something else has |
 | `save/tests/streaming.rs` | A streaming level: cells that left and arrived, a game saved far from the start, what a loaded game had changed leaving again, and a save made before the level streamed |
 | `save/tests/left.rs` | Levels left and entered again, in the same run and from a save; restart and forget; what goes with the player |
 | `save/tests/players.rs` | Players who leave and come back, in the same run, from a save made with or without them present and in a level left meanwhile; a save in every tick of their return; that nothing is lost, duplicated or given to someone else |
