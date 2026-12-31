@@ -226,7 +226,7 @@ The editor shell (`ui_core::app::session`) starts the shared-field system, annou
 - A shared value is last-writer-wins, and a list without ids is one value.
 - Two concurrent additions with the same id can merge.
 - A physics layer rename or widget reparent is a removal followed by an addition.
-- A skeletal key drag can overwrite others' keys, and a remote change may interrupt an animation graph node drag.
+- A remote change may interrupt an animation graph node drag.
 - On Windows, a database held open in a table editor tab may refuse to be replaced by another participant's version until the tab is closed (not verified).
 - A multi-cursor edit or Replace All in the script editor is sent as one change.
 - A change made by another program to a text file merges only if its earlier version was already kept; otherwise it is a conflict.
