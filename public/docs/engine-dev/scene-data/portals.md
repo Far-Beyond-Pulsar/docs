@@ -88,9 +88,21 @@ There are no per-portal passes. The cost is one cull and one draw per drawer, wh
 
 A pixel drawn through a chain carries its remap in the surface tag. Mesh materials evaluate world-space inputs in content space, the G-buffer stores normals in drawn space, and lighting, transmission and decals use the view remaps to recover content-space positions and normals. Deferred lighting matches each light's authored space to the chain destination. Billboards draw matching occurrences through the same aperture and hole tests.
 
-## Water and portals
+## Glass and water
 
-Water is not drawn through a portal. The water surface reads the portal mask and is cut behind an opening, so a sea or pool behind a portal wall does not cover what the portal shows. Water in front of the opening is drawn as usual. Spray particles do not read the mask.
+Glass and water are drawn over the lit picture and light themselves. They cannot leave that to the G-buffer, so each chain gives them a camera of its own instead. That camera stands in the world the chain shows and projects exactly as the frame's camera does: what it sees there lies at the pixel and at the depth where the frame draws it. The chains pass publishes these cameras as `PORTAL_VIEWS`. Row 0 is the frame's own camera, and row `i + 1` belongs to chain `i`.
+
+A drawer of this kind binds `PORTAL_VIEWS` in place of the frame's camera and sets `helio_view` in its shader to the row it draws for. Everything the shader reads from the camera is then right for that world, and the program stays the same. Two functions of the `portal_shows` snippet complete it:
+
+- `portal_view_shows` says whether a fragment is kept. For a chain it makes the same tests as the other drawers. For the frame's own view it drops what stands behind an opening, which would otherwise appear in front of the picture inside it.
+- `portal_media_depth` says how far fog and air reach along the line of sight. Through a portal they end at the opening.
+
+| Drawer | What it draws for a chain |
+|---|---|
+| Glass and other see-through meshes | The occurrences that the mesh cull found for the chain, with their back faces and refraction |
+| Water | Every surface once more, for each chain in whose view water may lie, up to 32 chains |
+
+Lights reach such a surface from the list of lights that belong to the chain. The sun reaches it without shadows, because the shadow maps lie around the frame's camera. On a device without room for the extra bindings these drawers show nothing through a portal.
 
 ## Water reflections are not portals
 
@@ -103,8 +115,11 @@ Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every r
 - Directional shadow coverage and screen-space visibility still depend on the primary camera. Resident local-light shadows can be sampled for unpartitioned portal content, but light does not travel across an opening.
 - The volumes of the neural fluids plugin do not know their space. A camera in one space also sees those of the others.
 - Content that a portal shows gets no indirect light from global illumination at its pixels, except content in the unpartitioned world, which is lit from the place where it stands. Light that bounces between the two sides of an opening is not computed.
+- Glass and water seen through a portal get no sun shadows from shadow maps, and water there mirrors the sky and what is on screen but not the planar capture.
+- The spray of breaking waves is not drawn through a portal, and neither is the murk of water that a portal's opening stands in.
 - Fog and media are integrated only up to the portal's plane. Destination fog and scattering beyond the plane would need a separate ray segment.
 - Portal chain composition and rigid frame composition are two separate code paths.
+- What goes through an opening keeps its speed, turned to the way out. The speed of the openings themselves is not counted. Send bodies and characters only through openings that rest: one that comes out on a flying ship does not get the speed of the ship.
 
 ## Testing portals
 
