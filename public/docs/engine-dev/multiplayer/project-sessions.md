@@ -2,7 +2,7 @@
 title: "Project editing sessions"
 description: "How several people work in one project in the editor: joining, file sync, trust, settings and what each editor shares."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 An editing session lets several people work in one project at once, in the editor. It is not the multiplayer of a running game, which is described in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game). Joining a session is all a person has to do: there is no "share this level" step and no sharing panel. Every participant can open any file of the project in any editor, sees who is working on what, and receives missing or different files automatically. The live editing inside documents is described in [Live shared editing](/docs/engine-dev/multiplayer/shared-editing).
@@ -76,6 +76,8 @@ The join screen (`ui_session_sync`) lists conflicts first, each with a differenc
 ## Editing is locked until the copy is safe
 
 A participant cannot change anything until their copy is synced: the plan accepted, every needed download verified by hash, and everything it replaces kept in the trash. Until then they may look, but nothing they do is written or replicated. The rule is enforced below the UI in one place: the session filesystem and the replication session both refuse while `SyncStatusStore::may_edit()` is false. A failed or interrupted sync leaves them unable to edit, and a reconnect syncs again first. The authority can always edit. `ReadOnlyBanner` shows over the editor while editing is locked, and a project opened without its host offers "Edit without the host", confirmed in a dialog.
+
+The level editor holds its level in memory, so refusing to write files is not enough: an edit made while the connection is down would look right, reach nobody and vanish at the next sync. Its commands, undo and redo, its tools and the AI tools therefore do nothing while the copy is locked, and a message says why. The renderer moves an object while you drag it, so the editor puts the object back when that drag ends. Selecting, looking around and Play still work.
 
 ## Saving
 
@@ -164,6 +166,8 @@ Reproduce with `cargo test -p engine_fs --release --test integration sync_sessio
 
 **Live fields** (`ui::collab::{share_model, SharedModel, ModelShare}`) are how an editor without its own replication takes part. The editor gives its document as JSON, which is flattened into one shared field per leaf under `model/`. Lists whose items carry an `id` or `uuid` are keyed per item, deletions are tombstones, changes settle for 40 ms and each leaf may be 1 MiB. Only what the editor puts in the JSON replicates, and carets (`share.caret`) live under `ui/` as presence only. An editor that reads its file again on purpose calls `share.reloaded()`. While a document is live, the shell does not rebuild its tab for a changed file.
 
+**A level edit that cannot be applied is refused as a whole.** Another participant's editor may send data this one cannot take, such as a field of the wrong type or a component under an identifier that another object has. The edit then changes nothing, also when a part of it had already been written. A snapshot of the level that cannot be written leaves the level as it was.
+
 **Undo takes back only your own changes.** Input, physics, widget and animation documents record the fields each edit changed and restore only those that nobody has changed since. The trait editor restores only the texts, methods and parameters that are still as the edit left them. The table editor keeps the rows that each edit changed. It takes an edit back only if those cells are still as the edit left them, and then all of its rows go back together. Graph editors undo the part of a change set that is still as it was left, and sprite, plant and level undo drop or skip steps that other people's changes overtook. Items in lists carry saved ids (sprite layers, frames, tags and slices, and skeleton material slots); files without them get ids from their positions, the same for everyone who reads them, so that two items added at once both keep their places.
 
 ## Settings
@@ -175,9 +179,26 @@ Reproduce with `cargo test -p engine_fs --release --test integration sync_sessio
 
 A setting appears only once what it controls exists.
 
+## Run your own relay
+
+A relay is the server through which people who cannot reach each other directly share a session. To run one, start it from the engine's repository:
+
+```bash
+cargo run --release -p pulsar-relay
+```
+
+It listens on port 8080 for HTTP and on port 8443 (UDP) for QUIC, so both must be open. Everything can be set by a flag, an environment variable or a file. Two settings matter for a relay that others use:
+
+- **`PULSAR_JWT_SECRET`** signs the sign-in for notifications. Without it, the relay makes a new secret at each start, and people have to sign in for notifications again. Put the output of `openssl rand -base64 32` in it.
+- **`PULSAR_TLS_CERT`** and **`PULSAR_TLS_KEY`** name the certificate. Without them the relay makes its own, which is for development only. Set both or neither. The relay does not check client certificates, and it refuses to start when `mtls_enabled` or `client_ca_path` is set.
+
+Anybody can create a session on a relay. One address can therefore create 10 sessions at once and then 10 a minute, and a relay holds at most 10,000. The [README of the relay](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/crates/core/pulsar-relay/README.md) lists every setting and route.
+
 ## Where the code is
 
 One session exists per process. It lives in `crates/editor/project_session`: `Session::host` and `Session::join` run a network thread and, as the "Project file sync" service, the file-sync replica from `engine_fs::sync`. The transport is `pulsar_net`, either directly over TCP or inside the relay's `CollabFrame`s. Both are encrypted and the host checks the join password. There are channels for control (people and levels), file sync, shared fields and levels. Direct connections reconnect by themselves, and the relay window rejoins its relay session with backoff, after which both ends repeat the handshake.
+
+A **join token** is the signed text that the relay gives to the host, and that everybody joins with. It is good for one hour, and after that for as long as the session it was made for goes on (`RendezvousCoordinator::admit`). A person who lost the connection can therefore return after several hours, and the host can invite somebody else with the same token. The relay forgets a session when nobody has been in it for an hour, or when the host closes it. An old token does not open a later session with the same id. The relay keeps its sessions and its signing key in memory, so a token does not outlive a restart of the relay.
 
 The Multiplayer window (`ui_multiplayer`) is the entry point. The same actions are available over MCP: `session_status`, `session_host`, `session_join`, `session_leave`, `session_sync_mode` and `session_resolve`.
 
@@ -188,7 +209,7 @@ The editor shell (`ui_core::app::session`) starts the shared-field system, annou
 - A shared value is last-writer-wins, and a list without ids is one value.
 - Two concurrent additions with the same id can merge.
 - A physics layer rename or widget reparent is a removal followed by an addition.
-- A skeletal key drag can overwrite others' keys, and a remote change may interrupt an animation graph node drag.
+- A remote change may interrupt an animation graph node drag.
 - On Windows, a database held open in a table editor tab may refuse to be replaced by another participant's version until the tab is closed (not verified).
 - A multi-cursor edit or Replace All in the script editor is sent as one change.
 - A change made by another program to a text file merges only if its earlier version was already kept; otherwise it is a conflict.

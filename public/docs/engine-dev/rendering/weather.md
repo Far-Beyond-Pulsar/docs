@@ -132,6 +132,8 @@ if let Some(toward) = pulsar_air::sun::toward(world) {
 
 The sun is the first directional light of the level that shines and does not show the disc of a moon. If no such light shines, the first one that is turned off counts. You can therefore turn the sun's light off for the night, and the weather still knows the hour.
 
+The lights plugin's `TimeOfDayComponent` moves that light to its place at an hour (`plugins/vendor/lights/component/src/time_of_day.rs`). A plugin that keeps the level's clock registers a `pulsar_air::clock::ClockRegistration`, as the NPCs plugin does for its day clock, and the component then shows the clock's hour. A write of either one reaches the other. `pulsar_air::clock::hour` and `set_hour` read and write that clock.
+
 ## What is computed
 
 The crate `weather_sim` (`plugins/vendor/sky/weather`) computes the weather. It depends on nothing, and names no engine type. The planet is the surface of a cube blown up to a sphere, with 48 by 48 cells on each of its six faces. On Earth, a cell is about 209 km wide. Each cell has two layers of air with their own wind, and the lower layer holds the vapour and the cloud of each substance.
@@ -386,6 +388,16 @@ The maps end 32 km from the player. The froxel grid of the fog, which divides th
 The fog pass usually drops its history when a fog changes, so that an edit shows at once. For the weather's changes it keeps the history and blends, because the row of the fog says that its values drift (`GlobalFogRow::drifts`). Without that, a coming storm would flicker.
 
 From high above, the weather of one place says nothing about the rest of the planet. The weather's part of the fog therefore fades out between 6 km and 25 km over the ground, and from there on the clouds alone show the storm.
+
+## Changing the climate during play
+
+A planet can warm or cool while its weather runs, for seasons, an oval orbit or a machine that warms a world. Change `warmest_c`, `upper_air_warmer_by_c` or `air_km` on the `ClimateComponent`, and the weather goes there at the pace at which its air warms (`warming_days`): after that many days of weather it has gone about two thirds of the way. Winds, clouds and storms stay. `sun_latitude_deg` and the other numbers of the climate take effect at once.
+
+`warmest_c` moves the temperature, and with it where rain falls as snow. It does not change how much vapour the air can hold, which each substance says for itself.
+
+These values make another weather, which begins anew: the radius, `day_hours`, `gravity_m_s2`, `air_density_kg_m3`, `air_heat_j_kg`, `cloud_pole`, `cloud_seed`, and the number of substances, which also changes when you turn the clouds off or on. In the editor, where the weather does not advance, every change begins it anew.
+
+A saved game and a player who joins late get the value that the planet has reached, and go on from there.
 
 ## In the editor, in saved games and with several players
 

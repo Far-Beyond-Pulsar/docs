@@ -2,7 +2,7 @@
 title: "Graph canvas (Graphy render + interaction)"
 description: "The shared node-graph canvas that every graph editor in Pulsar draws and edits through."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 Several of Pulsar's editors show a graph: boxes called nodes, with connection points called pins, joined by wires. Rather than each editor drawing its own graph, they all use one shared **graph canvas**. This canvas lives in the **Graphy** submodule at `crates/third-party/graphy`. The Blueprint (visual scripting), Animation Graph and material editors are built on it. None of them owns a renderer, layout engine, hit testing, spatial index or input handling of its own.
@@ -100,7 +100,7 @@ Some nodes have pins whose number or type depends on a property, such as counts,
 
 **The conversion between the file and the canvas belongs to Graphy.** It is provided by `graphy::authored::{from_authored, to_authored, node_from_authored, connection_id}`. The Blueprint and Animation Graph editors once had identical private copies, and both now call this one. Blueprint keeps only its `AuthoredSidecar` for custom events, and the animation editor re-exports the functions. The conversion preserves node ids and keys, pin ids, connection ids, comment ids and zip ties. The back-links from pins (`connected_to`) are derived and rebuilt in connection order. An edge created during a session gets the predictable id `source.pin->target.pin`, so saving twice renames nothing. The tests for this run with `cargo test --lib authored` in the Graphy repository. As a result, `graphy` depends on the small `graphy-blueprint` schema crate, while `graphy-blueprint` still depends on nothing from Graphy.
 
-Edits pass through the animation model (`AnimGraphModel`), which records them on the host's undo history and checks every node and property edit against the catalogue. After each edit the canvas is refreshed from the model (`push_to_canvas`), and events from the canvas (move, connect, delete and navigate) become commands on the model.
+Edits pass through the animation model (`AnimGraphModel`), which records them on the host's undo history and checks every node and property edit against the catalogue. After each edit the canvas is refreshed from the model, and events from the canvas (move, connect, delete and navigate) become commands on the model.
 
 Some controls are part of the inspector and not the canvas: properties grouped by kind, the parameter list, **bone masks** for the Layered Blend per Bone node (`editors/graph/masks.rs`) and the live preview controls. The profile's `render_slot` method must not read the canvas entity, for the reason given under *Shared picker* below.
 

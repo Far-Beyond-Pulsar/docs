@@ -2,7 +2,7 @@
 title: "Layout persistence"
 description: "How the editor remembers your panels, tabs and windows from one session to the next."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 When you arrange the editor, you expect it to look the same the next time you open the project. The layout system remembers the dock tree (the arrangement of panels docked to the sides and centre), the tabs, the zoom state, the drawers, the window's size and position, pop-out windows, and every window of the project.
@@ -49,6 +49,8 @@ The layout is stored per user in `<project>/.pulsar/layout.json`. It is written 
 }
 ```
 
+A second window belongs to the same project. An editor process holds one project for its whole life: choosing another project in the project switcher starts another editor on it and leaves this one open.
+
 In this example, `...` stands for structures serialised by the dock crate. Open a real file to see the exact output. Parts that are empty or have their default value are left out: `chrome`, `sidebar`, `zoomed`, `popouts`, `dormant` and `window`.
 
 ### How the file is read and written
@@ -73,7 +75,7 @@ At startup, the primary window reopens the other recorded slots, once per proces
 
 No feature yet creates a second editor window for the same project, so only slot `0` occurs today. The support for more windows is written and unit tested but has never run with two windows.
 
-A window with no level editor tab (an empty anchor group) accepts any centre. The first level panel loads the level that the saved layout shows (`layout/saved_level.rs`). Failing that it loads the project's `default_map`, and failing that `scene/default.level` (`ui_level_editor`, `ui/panel/startup_level.rs`). This ensures that the restore gives that panel to the matching tab. The first level panel chooses its level after the first window frame, so an earlier restore tells it which level to expect. If a saved tree lists the same file twice, the active tab is kept, or the first when neither is active.
+A window with no level editor tab (an empty anchor group) accepts any centre. The first level panel loads the level that the saved layout shows (`layout/saved_level.rs`). Failing that it loads the project's own `startup_level`, then the editor's `default_map`, then a default level that the project already has (including `scene/default` with the extension of a registered level kind, such as a 2D level). Only when there is none of these does it make `scene/default.level` from the starter content (`ui_level_editor`, `ui/panel/startup_level.rs`). This ensures that the restore gives that panel to the matching tab. The first level panel chooses its level after the first window frame, so an earlier restore tells it which level to expect. If a saved tree lists the same file twice, the active tab is kept, or the first when neither is active.
 
 ## Saving
 
@@ -181,4 +183,10 @@ The restore (`Resolver::sleeping`) restores every eligible tab asleep, so all ta
 
 A tab goes back to sleep after 10 minutes without being displayed (`SLEEP_AFTER`), checked once a minute (`start_tab_sleep_sweeper`). It stays awake if it is one of the last 3 used (`KEEP_AWAKE_RECENT`), has unsaved changes, cannot be rebuilt from its saved state, or owns panels that sit in another tab group.
 
-Tabs opened with a separate editor project root (used for browsing the engine source as a developer) and pop-out tabs are still built immediately. The older queue that built one deferred tab per frame (`DeferredTab` and `build_deferred_tabs`) is no longer used by the resolver.
+Tabs opened with a separate editor project root (used for browsing the engine source as a developer) and pop-out tabs are still built immediately.
+
+## When a panel cannot be built
+
+A panic while a panel is being built costs that panel and not the editor. The level editor (with its viewport), agent chat and manual tool panels are built through `build_or_placeholder` in `ui_core::app`, which puts a message in the panel's place under the same panel name, so a saved layout restores the real panel on the next start. A lazy tab whose builder panics stays asleep and says it could not be opened. Both report the panic as a survived one.
+
+This uses `App::catch_panic` in WGPUI, which puts back any entity, global or window that was being updated when the panic unwound. Their state may be half changed. A panic while a panel is drawn is not caught.

@@ -2,7 +2,7 @@
 title: "Portals as coordinate spaces"
 description: "How portals draw their destination into the main frame, how the camera crosses them and what they cost."
 order: 51
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 A portal is a **rigid map between two coordinate spaces**. It is never a second camera view. Whatever a chain of portals shows is drawn into the main frame's G-buffer at its true depth. Portals share the coordinate-space table with rigid frames and sublevels; see [Object groups, rigid frames and sublevels](/docs/engine-dev/scene-data/frames).
@@ -45,9 +45,9 @@ The checkerboard drawn over openings is an editor overlay and appears only in ed
 
 ## Camera traversal
 
-The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. In this editor mode the W and S keys follow the view direction, including pitch.
+The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. A camera that arrives in a space of its own, such as a room that is a rigid frame, sees only the content of that space. One that arrives in the world sees everything, including the [rigid frames](/docs/engine-dev/scene-data/frames) in it, and can go through the portals of those frames. In this editor mode the W and S keys follow the view direction, including pitch.
 
-The standalone game window's free camera crosses through `SceneRenderer::traverse_camera`. The Play in Editor free camera only looks, and a possessed pawn's camera takes its owner's space, so a pawn walking into an opening is not carried across. Pawn traversal does not exist.
+The standalone game window's free camera crosses through `SceneRenderer::traverse_camera`. The Play in Editor free camera only looks. The camera of a pawn or of any other object is never restricted to a space. A character with a character controller that walks into an opening comes out of the other end, because the physics plugin moves it. Nothing in a physics grid goes through. The `portal_walk` sample in `assets/examples` shows the walk.
 
 ## A frame with portals
 
@@ -56,7 +56,7 @@ The standalone game window's free camera crosses through `SceneRenderer::travers
 3. A mask pass stamps the outermost openings into a portal mask and clears the depth behind them. The stamp stays correct when the eye is within one near plane of the opening.
 4. Each drawer draws its content through the chains. The mesh occurrence cull emits (instance, chain) pairs for one multi-draw, and the G-buffer program clips the outer stage by the mask and the inner stages by exact ray tests.
 
-There are no per-portal passes. The cost is one cull and one draw per drawer, whatever the number of chains. Foliage culls its tiles per chain into its own occurrence draw. Virtual geometry runs its cluster pipeline a second time over virtual instances, walking the instance hierarchy against each chain's volume and culling against its own depth pyramid. Classic mesh occurrences skip instances that virtual geometry is drawing.
+There are no per-portal passes. The cost is one cull and one draw per drawer, whatever the number of chains. Foliage culls its tiles per chain into its own occurrence draw. Virtual geometry runs its cluster pipeline a second time over virtual instances, walking the instance hierarchy against each chain's volume and culling against its own depth pyramid. Classic mesh occurrences skip instances that virtual geometry is drawing. Voxel terrain is traced rather than rasterized, so it costs a trace for each chain, within that chain's openings on screen. The chain's map is rigid, so the camera carried back by it sees the content pixel for pixel: the drawer traces that camera from the deepest opening on and writes the hits where the mask, the stages and the holes let the chain show them. All chains share one set of trace targets.
 
 ## Lighting, materials and effects through a portal
 
@@ -68,6 +68,8 @@ Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every r
 
 ## Limits
 
+- A camera that went into a space sees only what is directly in it. A rigid frame inside that space is hidden.
+- Voxel terrain is streamed for the camera alone. Ground that only a portal shows is as fine as the camera's distance to it asks, so it looks coarse when the destination is far from the camera.
 - Directional shadow coverage and screen-space visibility still depend on the primary camera. Resident local-light shadows can be sampled for unpartitioned portal content, but light does not travel across an opening.
 - Fog and media are integrated only up to the portal's plane. Destination fog and scattering beyond the plane would need a separate ray segment.
 - Portal chain composition and rigid frame composition are two separate code paths.
