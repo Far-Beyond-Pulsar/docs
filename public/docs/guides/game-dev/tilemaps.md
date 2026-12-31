@@ -2,7 +2,7 @@
 title: "Tilemaps"
 description: "Paint the ground of a 2D level from tiles and make it solid, so that a box lands on it."
 category: "game-dev"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This guide paints a floor in a 2D level and drops a box on it. You paint it with a **tilemap**, which is a grid of small pictures called **tiles**. You need a 2D level (a `.level2d` file) and a picture that holds your tiles side by side, all the same size.
@@ -38,7 +38,7 @@ The tool mode has these tools, and each has a key:
 
 Press `X` or `Y` to flip the tile that you paint. Each stroke is one undo step, and `Escape` cancels a stroke before you release the mouse button.
 
-A tilemap sorts among sprites by **Sorting Layer** and **Order In Layer**. To put a background behind the floor, add a second tilemap with a lower sorting layer. A cell is one world unit wide and high unless you change **Cell Size**.
+A tilemap sorts among sprites by **Sorting Layer** and **Order In Layer**. To put a background behind the floor, add a second tilemap with a lower sorting layer. A sorting layer is a number, and a higher one draws in front. To give the numbers names, open **Project Settings** and edit **Sorting Layers**, for example `Background=-100, Default=0, Foreground=100`, which is the default. A cell is one world unit wide and high unless you change **Cell Size**.
 
 ## Make the floor solid
 

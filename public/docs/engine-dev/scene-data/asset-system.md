@@ -2,7 +2,7 @@
 title: "One asset system: handles, processing and GPU residency"
 description: "How components refer to assets by handle, and how SceneDB loads, shares and releases them."
 order: 4
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 An *asset* is a file the project uses, such as an image, a material or a mesh. In Pulsar, a component that needs an asset does not load it itself. It names the asset and holds only its handle, and the database does the rest: it loads the file, runs the processor supplied by the code that owns that kind of asset, shares the result both in main memory and on the GPU, and releases it once nothing uses it. This page explains how that works, because every component that touches a file depends on it.
@@ -37,6 +37,10 @@ The asset system rests on five rules.
 5. **Lifetime follows use.** A GPU form that no live asset or component needs is released. It follows that **whoever keeps a slot must also reference the asset the slot came from.**
 
 Some things are deliberately outside this model: images compiled into the program (icons, the UV grid and the moon map), previews and viewers that exist only in the editor, and render targets and simulation buffers. None of these are project assets shared between components.
+
+## Import errors
+
+Every error that `asset_import` returns for a file names the file, the problem and what the user can do about it. An importer says what the user can do through `Importer::remedy`. Return `None` there for a problem that the importer knows nothing more about, and the service gives a general answer.
 
 ## GPU textures
 
@@ -79,6 +83,7 @@ A few pieces of code read textures without going through this system, each for a
 
 The following limitations remain.
 
+- KTX2 and Basis textures and arrays of textures cannot be imported.
 - There is no setting and no per-component option. The release delay is fixed at 120 pumps, the texture format and quality follow the graphics device, and no component can ask for its own.
 - The function `resolve_slot_material` (in the meshes code, used for drawing outside a world's instances) can take texture slots in a world's store without holding a reference. If the same file was also referenced in that world and then fell out of use, the slot is given back while it is still being used.
 - If a texture is wanted for a second use only after it has already loaded, it is encoded for that use by whoever composes or binds it. For a component, that is the frame thread.

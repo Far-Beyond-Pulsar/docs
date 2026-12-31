@@ -2,7 +2,7 @@
 title: "Bounced light and traced reflections"
 description: "How light that bounces between surfaces is computed while the game runs, what each GI quality does, how reflections are traced, and which settings and limits apply."
 order: 9
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 Light that reaches a surface straight from a lamp or the sun is **direct light**. Light that has first bounced off another surface is **bounced light**, also called indirect light or **global illumination** (GI). The plugin `pulsar.gi` computes bounced light and traced reflections while the game runs, so both follow lights and objects that move and ground that is dug. This page explains how the plugin works, how to choose its settings and where its limits are. For bounced light that is computed in advance, read [Baked lighting](/docs/engine-dev/rendering/baked-lighting).
@@ -105,7 +105,7 @@ All settings are on the page **Global Illumination** in the project settings, in
 |---|---|---|---|
 | Global Illumination | `enabled` | on | Off, nothing is traced and surfaces take the ambient light alone |
 | GI Probe Spacing | `probe_spacing` | 0, which means 0.5 m | Distance between the finest probes. Use 1 m for open ground, where reach matters more than detail |
-| Radiance Cache Size | `radiance_cache_slots` | 0, which means 18 | Slots as a power of two, from 12 to 24. The default of 262,144 slots takes about 40 MiB |
+| Radiance Cache Size | `radiance_cache_slots` | 0, which means 18 | Slots as a power of two, from 12 to 24. The default of 262,144 slots takes about 40 MiB. A graphics device that cannot bind buffers of the size gets fewer slots, with a warning in the log |
 | Radiance Cache Rays | `radiance_cache_rays` | 0, which means 32,768 | The most rays that light cells in a frame at 60 frames per second. A faster frame has a smaller share. More rays settle a moving view sooner |
 | Radiance Cache Cell Angle | `radiance_cache_cell_angle` | 0, which means 40 at the default cache size | Size of a cell as seen from the camera, in thousandths of its distance. At 0, a cache with more slots has smaller cells |
 | GI Quality | `quality` | `pixels_16` | See [Choose a quality](#choose-a-quality) |

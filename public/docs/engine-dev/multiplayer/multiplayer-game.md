@@ -44,7 +44,7 @@ The sections below take these parts one by one: roles, what replicates, the serv
 
 ## Roles
 
-Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks only two questions of it: `has_authority()` (true on a server or in a standalone game) and `has_local_player()`.
+Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks one question of it: `has_authority()`, which is true on a server and in a standalone game.
 
 Objects with a special role in a session exist in different places:
 
@@ -682,6 +682,19 @@ A large world can be split across several servers. It is cut into **zones**, eac
 
 All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A cut can be across x, y or z. A cut across y divides the world by height, so a tower or the space above a town can have a server of its own. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
 
+### Trying it on one machine
+
+To see a world on several servers without writing the files by hand, run `scripts/local-zones.sh`. It builds a server, writes a zones file and a secret, and starts a gateway and two zone servers. Players connect to port 7777. It prints the folder that has the logs and the worlds, and Ctrl+C stops every server.
+
+```
+scripts/local-zones.sh                                   two zones with the engine's own content
+scripts/local-zones.sh --zones 4 --port 9000
+scripts/local-zones.sh --server out/mygame-server --content out/Content --level levels/town.level
+scripts/local-zones.sh --seconds 60                      stop after a minute; fails if a server ended
+```
+
+The zones are cut across x, 200 m apart, so the script is for trying a deployment, not for a level with its own zones file.
+
 ### How zones work
 
 - **What belongs to a zone** is everything that a single server has to decide: objects with a script, a `ReplicationComponent` or a component whose class acts by itself (`ClassSpec::one_server`, such as NPCs and their groups), and objects made during play. The rest of a level is scenery and is present on every server, as it is on every client. The level is loaded whole everywhere, so splitting a world saves simulation work and not the memory used by scenery.
@@ -707,6 +720,8 @@ All three processes also need the same secret of at least 16 characters, given w
 |---|---|---|
 | `zones/moves.rs`, the rules alone | 1,000,000 moves with random crashes and lost messages. | 0 lost, 0 doubled. |
 | `save/tests/zones.rs`, `PULSAR_ZONE_MOVES` | Three game worlds with players, trades, objects and crashes. | 1,000,041 moves and 4,639 crashes: 0 lost, 0 doubled. |
+| `save/tests/zones_by_height.rs` | Two server processes cut across y, with a crate that moves up and down between them. | One owner at a time, and it keeps what is in it. |
+| `save/tests/zones_nested.rs` | Objects deep in folders or under other things. | The place in the world decides under folders, and the parent decides under another thing. |
 | `save/tests/killed_zones.rs`, `PULSAR_ZONE_KILLS` | Three server processes killed at random moments. | 1,000 kills and 151,963 moves: 0 lost, 0 doubled. |
 | `net_bots --zones 4 --check` | Many players through a gateway, with objects walking across zones. | See [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). |
 
@@ -946,6 +961,18 @@ Some things belong to no zone of a world with [several servers](#how-zones-work)
 - **`class`** names the component that holds the state, if there is one. An object made during play for such a component stays on its server, since every server has its own.
 
 The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/integration/npcs_zones.rs`. Without zones, a shared state is never asked.
+
+## The protocol number
+
+Two builds can play together only if they read each other's bytes the same way. The number `PROTOCOL` in `pulsar_game/src/net/protocol.rs` says which way that is, and a server refuses a player with another one.
+
+The test `wire_bytes_are_those_of_this_protocol` keeps the bytes of one sample of every message in `net/protocol/golden.txt`. It also keeps the fingerprint of the layout of an object's state. If you change what goes on the wire, the test fails. Raise `PROTOCOL` and write the file again:
+
+```
+PULSAR_WRITE_WIRE=1 cargo test -p pulsar_game --lib wire_bytes
+```
+
+The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`.
 
 ## Project settings
 
