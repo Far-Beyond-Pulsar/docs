@@ -155,6 +155,8 @@ The table lists how to move the viewport camera with the mouse and keyboard.
 
 An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging opens the context menu of the viewport.
 
+To look closely at one object, select it and press **F**. The camera keeps its direction and stops at a distance that fits the object and everything under it, so a small object is not a speck and you do not end up inside a large one. An object that is too large to draw whole is shown from 5 kilometres outside the box around it. An object that draws nothing, such as an empty, is shown from 8 metres. Some objects, such as a voxel world, choose their own view.
+
 ## Keyboard shortcuts
 
 The table lists the main shortcuts for selecting and transforming objects.
