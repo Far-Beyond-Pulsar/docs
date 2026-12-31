@@ -49,6 +49,8 @@ The layout is stored per user in `<project>/.pulsar/layout.json`. It is written 
 }
 ```
 
+A second window belongs to the same project. An editor process holds one project for its whole life: choosing another project in the project switcher starts another editor on it and leaves this one open.
+
 In this example, `...` stands for structures serialised by the dock crate. Open a real file to see the exact output. Parts that are empty or have their default value are left out: `chrome`, `sidebar`, `zoomed`, `popouts`, `dormant` and `window`.
 
 ### How the file is read and written

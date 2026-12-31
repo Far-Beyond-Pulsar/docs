@@ -86,6 +86,8 @@ To show or hide the files of your project, click **Files** at the bottom left or
 
 ![The Files drawer](/docs/assets/editor-tour/06-files.png)
 
+To find a file, type part of its name in **Filter files**. To see one type of file only, click the filter button beside it and choose the type. Folders stay visible, so that you can still open them. Choose **All types** to see everything again.
+
 You can rename and move files here while they are open in the code editor, and its tabs follow. A file that is open in another editor keeps its name. If you try to rename or move it, or a folder that contains it, a message names the file to close first.
 
 Levels, classes, assets, settings and scripts can name a file by its path. When you rename or move the file, or a folder it is in, the editor writes the new path into all of them. A message then says how many files it updated. Two cases need something from you:
@@ -156,7 +158,9 @@ The table lists how to move the viewport camera with the mouse and keyboard.
 | Drag with the middle button | Pan |
 | Mouse wheel in an orthographic view | Zoom |
 
-An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging opens the context menu of the viewport.
+An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging or flying opens the context menu of the viewport.
+
+The **Viewport** page of **Editor Settings** has **Look Sensitivity**, and **Near Clip** and **Far Clip** for how close and how far the camera draws. A change shows at once. Over a planet's terrain the clip planes follow the ground instead.
 
 ## Keyboard shortcuts
 
@@ -178,7 +182,13 @@ You can change any of these in the Keyboard Shortcuts window (`Help > Shortcuts`
 
 ## Placing objects precisely
 
-Three tools put an object exactly where it belongs without typing numbers.
+A move, turn or stretch steps by the snap values in the viewport toolbar. Only the direction you drag snaps, so an object that sits off the grid stays there on its other axes. Choose **Off** in a snap's list to drag freely.
+
+The button that reads **Local**, **World** or **Parent** (or the X key) chooses which way the move and rotate handles point: along the object, along the world, or along the object's parent. Scale handles always follow the object.
+
+With several objects selected, the pivot button chooses where the handles stand: at the **Average** of the objects, at the middle of their **Bounds**, on the **Active** object (the one you picked last), or **Individual**, which turns and scales each object about itself.
+
+Three more tools put an object exactly where it belongs without typing numbers.
 
 - **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely.
 - **Vertex snapping** works while you hold V during a move. Grab the object near one of its corners and move the pointer to a corner of another object, and the two corners meet. It works with static meshes.
