@@ -22,16 +22,21 @@ If you are new, read the first two guides under "Building levels", then [Physics
 7. [Voxel worlds](./voxel-worlds): ground and planets that players can dig into
 8. [Fluids](./fluids): ponds, pumps, buckets and fire
 9. [Paths and splines](./splines): lifts, patrol routes and other movement along a path
+10. [Tilemaps](./tilemaps): paint a 2D level from small pictures
 
 ## Scripting and game systems
 
+- [Sample games](./sample-projects): three small finished games to read and start from
 - [Blueprint basics](./blueprint-basics): make a class without writing code
 - [Gameplay with Blueprints](./blueprint-gameplay): health, score and respawning
+- [Structs and enums](./structs-and-enums): your own data types for scripts
+- [Scripts in TypeScript](./typescript-scripts): make a class in TypeScript, with arrays, maps and shared code
 - [Writing game code in Rust](../rust-game-code): the same as code
 - [Hot reload](./hot-reload): change that code while the game runs
 - [Input actions and mappings](./input-actions): connect keys and buttons to your game
 - [Game UI and HUD widgets](./game-ui): show a score or a health bar
 - [Translate your game](./translate-your-game): show it in several languages
+- [Switching cameras](./switching-cameras): move the view smoothly from one camera to another
 - [World component actions](./world-actions): drive water, decals, portals and wind
 - [Audio](./audio): play sounds that vary
 - [Save games](./save-games): save points and a Continue button
@@ -45,6 +50,8 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Upscaling and frame rate](./upscaling): make it run faster
 - [Graphics options menu](./graphics-options): let players choose window and quality
 - [Build and package your game](./build-and-package): make something that others can run
+- [Steam](./steam): achievements, the overlay and cloud saves
+- [Upgrading your project](./upgrading): move to another version of Pulsar safely
 
 ## Driving and physics
 

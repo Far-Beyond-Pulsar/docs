@@ -2,7 +2,7 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [Rust game code](/docs/guides/rust-game-code) instead.
@@ -65,6 +65,7 @@ The sections below follow the same order. If you want to know why a build was sl
 | `extensions/<plugin>/` | User | Yes | The project's own plugins (see [Plugin system](/docs/engine-dev/foundations/plugin-system)) |
 | `Cargo.toml` | Generator | Yes | The workspace; every path is relative, so it is the same on every machine |
 | `Cargo.lock` | Generator seeds it, then Cargo | Yes | Starts from the engine's lockfile |
+| `rust-toolchain.toml` | Generator, or you | Yes | The Rust version the game is built with |
 | `.pulsar/sdk/` | Generator | No | The engine's crates that a game links, copied here on each machine |
 | `.pulsar/build/code/` | Generator | No | The package `game_code`, which compiles `src/` (only when it has sources) |
 | `.pulsar/build/game/` | Generator | No | The game: its library (setup) and executable |
@@ -73,6 +74,8 @@ The sections below follow the same order. If you want to know why a build was sl
 | `.pulsar/build/generated.json` | Generator | No | What was generated, with hashes |
 
 Generated files have no marker comments and there is no way to opt out. A user who wants a different build setting sets it in `Pulsar.toml`. The file drawer hides the generated files (`pulsar_project::generated`), and compiling `src/` skips them. The generator adds its folders to the project's `.gitignore` once.
+
+**The Rust version.** A newer Rust can reject code that the engine compiled cleanly with. The generator therefore writes the engine's version to `rust-toolchain.toml`, and `rustup` builds the game with that version. The first build downloads it if your machine does not have it. A compile target that you added to another version, such as Android or the web, must be added to this one too; the build settings show the command. To choose another version, replace the file with your own, without the generated comments, or run `rustup override set <version>` in the project folder. The generator leaves your own `rust-toolchain.toml` or `rust-toolchain` file alone. Without `rustup`, the file has no effect.
 
 **Module rule.** Each `.rs` file directly in `src/`, and each folder with a `mod.rs`, is a module of the game's crate. Below that level, ordinary Rust rules apply.
 
@@ -96,7 +99,7 @@ When the generator applies its result, it follows these rules:
 
 No Cargo file in a project holds a path that is specific to one machine. The engine crates that a game links are copied into `.pulsar/sdk/`, and every Cargo path points there. Three things are involved.
 
-**The SDK index** (`sdk::SdkIndex`) lists the engine's local packages that a game's dependency graph activates, each with its directory relative to the SDK. It also holds the name of every crate in that graph; the engine workspace's `[workspace.package]`, `[workspace.dependencies]`, `[patch]` and `[profile]` tables; the descriptors of the installed plugins; and the engine's `Cargo.lock`. A fingerprint (a hash of all of this) identifies the engine that a project was generated from.
+**The SDK index** (`sdk::SdkIndex`) lists the engine's local packages that a game's dependency graph activates, each with its directory relative to the SDK. It also holds the name of every crate in that graph; the engine workspace's `[workspace.package]`, `[workspace.dependencies]`, `[patch]` and `[profile]` tables; the descriptors of the installed plugins; the engine's `Cargo.lock`; and the Rust version that the engine pins. A fingerprint (a hash of all of this) identifies the engine that a project was generated from.
 
 - Cargo itself computes the graph, rather than a reimplementation of its resolver: the index runs `cargo tree --locked -e normal,build --target all` from the engine dependencies of the game crate and every installed runtime plugin root. Features, targets, optional dependencies and `[patch]` redirects are therefore Cargo's own answer. It was verified first that Cargo reads no manifest of an *inactive* optional path dependency of a package that is not a workspace member, which every mirrored package is, so the editor-only side of a plugin (the crates of its `editor` feature) is never mirrored.
 - Each package inherits from its own workspace, found the way Cargo finds it (`package.workspace`, or else the nearest `[workspace]` at or above it that does not exclude it). This is not always the engine's workspace. Helio is a workspace of its own, excluded from the engine's, and its crates inherit from it. The index carries the tables of every such workspace (`SdkIndex::workspaces`) and of each package (`SdkPackage::workspace`).
@@ -152,7 +155,7 @@ Cargo does run when anything differs or cannot be read, when a file changed whil
 
 Play has its own, simpler check. It reuses its library when the engine's stamp matches and no `.rs` or `.toml` file under the project is newer (`any_source_newer` in `pie.rs`). A project with no code of its own needs no library, so Play just compiles its scripts and starts.
 
-**An editor built on shared libraries runs a project with Rust code in its own window.** Such an editor cannot load the project's code. The names of the symbols in the shared libraries depend on the Cargo workspace that a crate is built in, and a project builds in its own workspace ([Pulsar-Native#2663](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2663)). For a project for which `pulsar_project::has_code` is true, Play therefore does not build a library. It writes the open level, unsaved edits included, to `target/pie/play.level`. Then it runs Build & Run on this machine with hot reload (`ui_build::run_for_play`) and passes the game `--play-level` and `--play-level-name`. The editor stays in edit mode, and **Stop** closes the game. Pause, step and the events panel do not reach such a game. A static editor, which has no shared libraries, still loads the library itself.
+**An editor built on shared libraries runs a project with Rust code in its own window.** Such an editor cannot load the project's code. The names of the symbols in the shared libraries depend on the Cargo workspace that a crate is built in, and a project builds in its own workspace ([Pulsar-Native#2663](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2663)). For a project for which `pulsar_project::has_code` is true, Play therefore does not build a library. It writes the open level, unsaved edits included, to `target/pie/play.level`. Then it runs Build & Run on this machine with hot reload (`ui_build::run_for_play`) and passes the game `--play-level` and `--play-level-name`. The editor stays in edit mode, and **Stop** closes the game. **Pause**, **Step** and the Game tab's events panel work on it too: the game connects to the editor over the game line (`engine_backend::services::game_line`), Build & Run opens that line with `open_for_play`, and the game's tick loop answers the question `host.play` (`services::game_play`) between ticks, paused or not. The editor asks it a few times a second, and the toolbar's controls stay dimmed until the first answer. A static editor, which has no shared libraries, still loads the library itself.
 
 The editor never unloads a game library it has loaded (`pie_host/loaded.rs`). The library is a second copy of the engine, and after it has run, threads, thread-local destructors, `inventory` registrations and component data point into it, so freeing it crashes the editor. Pressing Play again on an unchanged build uses the loaded copy, which means the game's `static` variables keep their values between those Plays. A rebuilt library is loaded as another copy, as is the library of a Play that follows the loss of the GPU device, and every copy stays in memory until the editor is closed. Restart the editor to release them.
 
@@ -193,13 +196,13 @@ The effect was measured with `pulsar package --skip-build` on 2,423 files totall
 ## Known problems
 
 - **A path from the engine's machine can end up in a game.** `helio_component/src/subsystems.rs` looks for built-in assets under `CARGO_MANIFEST_DIR/../../../assets`, which in a game is `.pulsar/sdk/assets`. Files that a crate embeds from outside its own folder must be listed in the root `Cargo.toml` (`[workspace.metadata.pulsar] sdk-files`), and the SDK gate (`cargo repo-check sdk`, part of `just arch` and CI) fails when one is not.
-- **Native extension crates** (`native/<crate>/`, `native_libs.rs`) are a second convention for user Rust code, outside the workspace.
+- **Native extension crates** (`native/<crate>/`, `native_libs.rs`) are a second convention for user Rust code, outside the workspace. The game loads their libraries only after you allow the project in the Extensions window (see [Plugins in a project](/docs/engine-dev/foundations/plugin-system)).
 - **A game's build prints the engine's warnings**, because the copied crates are path dependencies and Cargo does not cap the lints of path dependencies.
 - **The first sync on a machine needs the network**, because `cargo tree --target all` downloads the crates of other platforms.
 - **A remote project** has no local folder for its SDK copy, and where that copy should live is undecided.
 - **Android's `[package.metadata.android]`** section has no replacement now that `Cargo.toml` is generated.
 - A `--target-dir` or `--profile` in a build configuration's extra arguments is not seen by the pack step, which then writes `Content/` to the wrong folder.
-- `PakSet::read` holds one lock while it reads an entry, so parallel readers of different containers wait on each other. Cooked levels stay in memory until they are packed.
+- `PakSet::read` locks the container it reads from, so parallel readers of one container wait on each other. Cooked levels stay in memory until they are packed.
 
 ## Related pages
 
