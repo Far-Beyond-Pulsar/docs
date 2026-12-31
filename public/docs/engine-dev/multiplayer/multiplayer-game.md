@@ -698,6 +698,20 @@ The test `crates/core/pulsar_project/tests/integration/server_build.rs` guards t
 
 Not built: a server build in the editor's build configurations (the play panel's dedicated server is the game without a player), building a server for a different platform from the one doing the build, meshes reduced to what collision needs and a slower tick when nobody is connected.
 
+### In a container
+
+`deploy/containers/` in Pulsar-Native has a `compose.yaml` and Dockerfiles that run the server, the join-code relay and a UDP proxy on your own machine or host. None of them calls a service of anybody else.
+
+```text
+cd deploy/containers
+SERVER_DIR=/path/to/out SERVER=mygame-server docker compose up -d
+```
+
+`SERVER_DIR` is the folder that `pulsar package --server` made, and `SERVER` is the name of the program in it. Players connect to UDP port 7777, or the port in `PORT`. The world is kept in the volume `world`, and `docker compose stop` ends the server cleanly. The image is Ubuntu 24.04, so the package must be built on a machine whose C library is no newer than that.
+
+- **The relay** (`--profile relay`) takes the folder in `RELAY_DIR`, which holds `join_relay` and the Rust standard library it links. `relay.Dockerfile` says how to make it. It runs on the host's network, because it must see players' own addresses. A server or a game reaches it through `PULSAR_JOIN_RELAY`.
+- **The proxy** (`--profile proxy`) is nginx passing datagrams on from port 7778. The game's traffic is sealed between player and server, so a proxy has nothing to decrypt and cannot read it. Every player then comes from the proxy's address, so they share the limit of handshakes from one address, 5 a second and 20 at once. Use a proxy only where you need one.
+
 ## One world on several servers
 
 A large world can be split across several servers. It is cut into **zones**, each with its own server. Players connect to a **gateway**, which presents all zones to them as one world. A player who walks from one zone to the next keeps their connection, their character and everything they see. The code is in `pulsar_game::zones` (the map, moves and connections), `tick/zones.rs` (what leaves and what arrives) and `net/{gateway,merge,feed,post,across}.rs`.
