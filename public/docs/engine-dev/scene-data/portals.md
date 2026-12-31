@@ -62,10 +62,6 @@ There are no per-portal passes. The cost is one cull and one draw per drawer, wh
 
 A pixel drawn through a chain carries its remap in the surface tag. Mesh materials evaluate world-space inputs in content space, the G-buffer stores normals in drawn space, and lighting, transmission and decals use the view remaps to recover content-space positions and normals. Deferred lighting matches each light's authored space to the chain destination. Billboards draw matching occurrences through the same aperture and hole tests.
 
-## Water and portals
-
-Water is not drawn through a portal. The water surface reads the portal mask and is cut behind an opening, so a sea or pool behind a portal wall does not cover what the portal shows. Water in front of the opening is drawn as usual. Spray particles do not read the mask.
-
 ## Water reflections are not portals
 
 Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every render feature that draws in capture slots appears in it, voxel terrain included. Captures run no temporal history and no exposure of their own. The capture renders only while a placed water volume is in the view frustum, at `project.water.reflection_scale` (0.25 to 1.0, default 0.5) of the internal size, within `rendering.capture_depth` and `rendering.max_captures`.
