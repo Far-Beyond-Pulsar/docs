@@ -552,13 +552,13 @@ These problems have been found and not fixed.
 - **Only one local player has a view target** (`pulsar_game::view_target`, `camera_selection`). The state is keyed by player, but the hosts read only `LOCAL_PLAYER`, so there is no split screen. There is also no node that gives the camera shown now.
 - **A view that blends takes its camera post-process and the elements and flare of its lens from the nearer camera**, so those change at once halfway through the blend (see "The view target"). The rest of the lens moves smoothly.
 - **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (see the [MCP page](/docs/engine-dev/building/mcp)).
+- **Over MCP you cannot create a class, add a variable to a class, define a custom event, compile a single class, or send input to the game.** You can add an event node that the open Blueprint offers, such as an event of the class, a component, an input action or a trait. Find its id with `blueprint_search_node_definitions`, giving at least one word to search for, and then pass the id to `blueprint_add_node`.
 
 The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.
 
 - Play-in-Editor crashed once with `HLSL: MissingValue("STAT_BATCHES")` while building the Deferred pipeline, although the packaged game built the same pipeline.
 - `Send <Event> to Class` goes nowhere, with no warning, unless a handler has the `class` scope.
 - When two MCP tools have the same name, only the first is offered: the engine's own, then those of the plugin whose id sorts first. The log names both (`plugin_manager/src/tool_bridge.rs`).
-- Over MCP you cannot create a class, add variables, events or event nodes, compile a single class, or send input to the game.
 - The packer may leave out assets referenced by id or by type: skeletal meshes, animation graphs, and sky and cable textures.
 - The `SM_Torus` shape is about 100 times too large.
 - A reflected property write of the wrong type is ignored but reports success.
