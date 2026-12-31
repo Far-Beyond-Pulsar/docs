@@ -2,7 +2,7 @@
 title: "Inspector (properties panels)"
 description: "How the editor's properties panels show any amount of data through one virtualized list."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 An inspector, or properties panel, shows the settings of whatever you have selected and lets you change them. Selections can contain very large data, such as an array with a million entries, so Pulsar builds every properties panel on one **virtualized list**. A virtualized list creates only the rows that are on screen. No scroll area is nested inside another and nothing is split into pages: content of any size, with rows of any height, is handled by the single `gpui::list` that the panel owns.
@@ -39,6 +39,8 @@ The rules for showing a value as a tree live in `pulsar_reflection::value_tree`.
 ## Writing a new editor
 
 Lay a new editor out with `property_row` (or `prims::editor_row`, which is the same thing) and take its widgets from the same module. Do not build your own row of label and control, or the columns will no longer line up. `Inspector::wrap_row` draws the thin separator lines, the tint on every second property and the hover highlight.
+
+Every number type uses the same editor, `prims/core/number.rs`. It keeps to the limits of the property, moves by its `step` and writes only what somebody typed: the text in a field is rounded, so leaving a field does not write it back. An editor of your own finds the limits in `PropertyEditorArgs::limits`. See [property limits](/docs/engine-dev/scene-data/reflection#property-limits).
 
 ## Changed values
 
