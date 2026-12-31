@@ -2,7 +2,7 @@
 title: "Plugin system"
 description: "This page explains how plugins are identified, written, connected to one another and to the engine, built into libraries, and loaded."
 order: 4
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Almost everything that makes Pulsar useful is a plugin: every kind of object in a scene, physics, animation, input, and the editor tools. This page explains how the plugin system works. It starts with how a plugin is described and written, goes on to how plugins use one another and meet the core of the engine, and ends with how plugins are built into libraries and loaded at run time. To follow a concrete recipe for creating one, see [add a plugin](/docs/engine-dev/how-to/add-plugin).
@@ -165,7 +165,7 @@ An optional contract that no enabled plugin provides is recorded in `Resolution:
 
 #### What keeps descriptors accurate
 
-The test `plugins/installed/tests/contracts.rs` checks that descriptors match the code:
+The test `plugins/installed/tests/projects/contracts.rs` checks that descriptors match the code:
 
 - The providers of a plugin's linked (`buffer` and `api`) requirements are exactly the plugins that its crates depend on through normal Cargo dependencies.
 - An `api` contract names its provider's packages.
@@ -234,7 +234,7 @@ A *component class* is a type of data that can be attached to an object in a sce
 
 **`presentation`** controls how the class appears in the editor. `Facade` shows one card in the inspector and one entry in the component tree for the class and its nested members, with each member's properties forming a section of the card. The members remain real components of their own plugins, and the script interface consists of the facade's properties and methods. `Internal` is for a class that the plugin creates itself on objects of its own, which the editor does not offer (such as the saved state of `pulsar.fluids`).
 
-The classes of a disabled plugin load as `UnresolvedComponent`s. Their data is kept, and they are saved back unchanged. A working example of these features is `plugins/vendor/character` (`pulsar.character`), a facade over a skeletal mesh, an animator, a character controller and the player's input, whose system `pulsar.character.move` drives the controller after input and before physics. It is tested in `plugins/installed/tests/character.rs`.
+The classes of a disabled plugin load as `UnresolvedComponent`s. Their data is kept, and they are saved back unchanged. A working example of these features is `plugins/vendor/character` (`pulsar.character`), a facade over a skeletal mesh, an animator, a character controller and the player's input, whose system `pulsar.character.move` drives the controller after input and before physics. It is tested in `plugins/installed/tests/integration/character.rs`.
 
 ## Where a plugin meets the kernel
 
@@ -427,7 +427,7 @@ A plugin library built against a different SceneDB `runtime::ABI_VERSION` from t
 
 ## A project's own plugins
 
-A project can add to the engine without changing it, by placing a plugin folder in the project at `<project>/extensions/<folder>/`, containing `pulsar-plugin.toml` and the root crate's `Cargo.toml`. It is written like an engine plugin (see [The root crate](#the-root-crate)). The module `pulsar_project::local_plugins` handles discovery and consent. The folder is deliberately not named `plugins/`, which in every project is the virtual folder of files provided by plugins.
+A project can add to the engine without changing it, by placing a plugin folder in the project at `<project>/extensions/<folder>/`, containing `pulsar-plugin.toml` and the root crate's `Cargo.toml`. It is written like an engine plugin (see [The root crate](#the-root-crate)), and `plugins/examples/tint/README.md` says how to start from a copy of the example plugin. The module `pulsar_project::local_plugins` handles discovery and consent. The folder is deliberately not named `plugins/`, which in every project is the virtual folder of files provided by plugins.
 
 ### Consent
 
@@ -694,7 +694,7 @@ Built-in editors implement `BuiltinEditorProvider` and are registered at startup
 
 Given a file path, the engine finds an editor in four steps:
 
-1. It takes the extension and calls `FileTypeRegistry::get_file_type_for_extension()`.
+1. It calls `FileTypeRegistry::get_file_type_for_path()`, which looks at the extension of the file or folder.
 2. It maps the `FileTypeId` to an editor with `EditorRegistry::get_editor_for_file_type()`.
 3. It asks `PluginManager` which plugin owns that `EditorId`.
 4. It calls `plugin.create_editor(editor_id, path, window, cx)`, which returns an `Arc<dyn PanelView>`.
@@ -711,7 +711,7 @@ When restoring a layout, each tab is resolved as a live singleton by `panel_name
 
 ### Status bar buttons
 
-Plugins return `Vec<StatusbarButtonDefinition>` from `EditorPluginStatusbar`. Each button has a position (`Left` or `Right`), an icon, a tooltip, a priority and an action (`OpenEditor`, `ToggleDrawer` or a `Custom` callback). The bar is drawn by `ui_core::render::render_statusbar()`.
+Plugins return `Vec<StatusbarButtonDefinition>` from `EditorPluginStatusbar`. Each button has a position (`Left` or `Right`), an icon, a tooltip, a priority and an action (`OpenEditor`, `ToggleDrawer` or a `Custom` callback). The footer of the editor draws them (`crates/editor/ui_core/src/app/footer.rs`).
 
 ### AI tool bridge
 

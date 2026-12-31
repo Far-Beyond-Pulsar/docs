@@ -4,7 +4,7 @@ description: "Design a widget, show it on screen and make menus with buttons, sl
 category: "game-dev"
 position: 22
 icon: "LayoutDashboard"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Game UI and HUD widgets
@@ -68,7 +68,7 @@ Go back to the level, select any object and add a **WidgetComponent** with the *
 
 ![WidgetComponent](/docs/assets/game-ui/10-widget-component.png)
 
-Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin.
+Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin, among them a pause menu (`PauseMenu`) and an inventory (`Inventory`). Both work with a keyboard and a gamepad.
 
 ![Choosing the widget](/docs/assets/game-ui/11-choose-widget.png)
 
@@ -211,7 +211,7 @@ While the list of a combo box is open, up and down move through its options, Ent
 
 A scroll box scrolls by itself to show the button or control that gets the focus. From outside the box, the directions lead only to what it shows at that moment. From inside it, they go through all of its content first. Page Up, Page Down and the right stick work in `UI` mode. They scroll the box that holds the focus, or the first scroll box of the topmost widget when the focus is not in one.
 
-A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it.
+A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it. While it has the focus, no action bound to a keyboard key fires, so typing a name does not move the player.
 
 **On Back** is where you close a menu or return to the one before it.
 
@@ -326,7 +326,7 @@ To close the menu with the same animation, set its speed to `-1` and then play i
 
 The event **On Show Finished** runs when the animation comes to its end. To react to a moment on the way, for example to play a sound when the panel lands, move the playhead there and click **Marker**. Every **marker** is an event of its own in the same group.
 
-From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`.
+From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`. `pause_animation`, `stop_animation`, `seek_animation` and `set_animation_speed` work in the same way.
 
 ### Export an animation as a picture or a video
 
@@ -373,7 +373,7 @@ A pause menu is a menu that stops the world behind it. To make one:
 2. Call **Set Input Mode** with `UI`, and show the menu.
 3. When the player resumes, untick **Set Game Paused**, call **Set Input Mode** with `Game` and hide the menu.
 
-To read the pause key, use a raw key event such as **On KeyDown**. Input actions do not fire in `UI` mode. Sounds go on playing while the game is paused. Only the server can pause a multiplayer game.
+To read the pause key, use a raw key event such as **On KeyDown**. Input actions do not fire in `UI` mode. In `Game` mode, only those with **Works when paused** turned on fire while the game is paused (see [Input actions](./input-actions)). Sounds go on playing while the game is paused. Only the server can pause a multiplayer game.
 
 ## Known limits
 

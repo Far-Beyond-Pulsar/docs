@@ -4,7 +4,7 @@ description: "Build a car from boxes and cylinders, set its controls, drive it a
 category: "game-dev"
 position: 32
 icon: "Car"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Vehicles
@@ -115,7 +115,7 @@ The player who owns a car drives it. The server decides who that is, so set the 
 Everyone near the car sees it drive, with its wheels, skids and sounds. You do not need to add a component for that.
 
 - The engine is the server's: call `set_engine_on` on the server.
-- The driver's keys go to the server before the car moves, so the car answers a little late: by the time it takes to reach the server and come back, plus about a tenth of a second.
+- The driver's own machine moves the car at once and does not wait for the server. A car that pulls a trailer or drives aboard a ship is the exception: it answers with the delay of the network.
 - A car whose player leaves the game or loses the connection rolls with its pedals released.
 
 ## Edit the car
