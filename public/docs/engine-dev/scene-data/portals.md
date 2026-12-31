@@ -55,6 +55,12 @@ The [Problems panel](/docs/engine-dev/foundations/problems) names portals that d
 
 A repeat is information and not an error, because an endless corridor is made in exactly this way. The recursion depth always ends it. The check looks at where the openings are and which way they face, and it does not notice a wall that stands between them.
 
+## Clicking through a portal
+
+A click on an opening selects what the opening shows, not the object that happens to stand behind it. The pointer ray goes in at the near portal, comes out of the far one and carries on, through up to eight openings (`interaction/legs.rs` in `engine_backend`). Icons of lights and sounds are drawn over the picture and not through an opening, so they cannot be clicked there.
+
+Three things still take the ray as straight: dropping an asset or a placement, selecting with a box, and ray casts of game code. The gizmo of an object that was clicked through a portal stands at the object's own place, on the far side.
+
 ## Camera traversal
 
 The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. A camera that arrives in a space of its own, such as a room that is a rigid frame, sees only the content of that space. One that arrives in the world sees everything, including the [rigid frames](/docs/engine-dev/scene-data/frames) in it, and can go through the portals of those frames. In this editor mode the W and S keys follow the view direction, including pitch.
