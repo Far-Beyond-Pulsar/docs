@@ -106,6 +106,26 @@ A voxel holds a number from 0 to 127. The number 0 is air, 1 to 28 are built-in 
 
 In a world of blocks, a block can also be a slab, stairs, a panel or a post. Each shape takes a number of its own from the list, counted down from 127. Do not change an entry that blocks were already built with, because those blocks would change too.
 
+## Level ground: stamps
+
+A town, a road or a landing pad needs level ground. A **stamp** gives it: add a `VoxelStampComponent` to an object. The object's position is the place of the stamp and its x axis is the heading. The stamp belongs to the terrain whose ground is nearest to the object. Move the object and the ground follows. Delete or disable the stamp and the natural ground is back.
+
+| Property | What it sets |
+|---|---|
+| Shape | `Circle` (**Radius**), `Rectangle` (**Length** along the x axis and **Width**) or `Path`, a road of **Width** through **Points** measured from the object |
+| Height | The height of the ground above the terrain's datum. The height of the object does not count |
+| Border | How wide the slope from the natural ground to the stamp is |
+| Flat | On a planet, whether the ground is a flat plane that touches the planet at the object, instead of following its curve |
+| Paint the top, Top material, Top depth | The material of the surface inside the outline |
+| Keep spawns off | Whether trees, rocks and other spawns stay off the stamp |
+| Order | Of two stamps over one place, the one with the higher order is on top |
+
+A stamp is part of the description of the world, not an edit. Digging and building lie on a stamped ground as on any other, and the edits stay when a stamp moves. A stamp keeps its direction from the centre of a planet and its height above the datum, so it survives a new size of the world. Every machine of a multiplayer game builds the same ground from the same level.
+
+A change of a stamp builds the world again, as a change of the layers does. A radius, a half length of a rectangle or a border is at most 2,000 m.
+
+The generator's ground and the stamps are computed with the same integer arithmetic on the CPU and the GPU. The stamps are indexed by their place, so a column looks only at the stamps near it. On one CPU core of a cloud machine, the heights of one chunk of 32 by 32 columns on flat ground took 246 µs with no stamp, 451 µs with 10 stamps 60 m apart, 721 µs with 1,000 stamps 60 m apart and 958 µs with 1,000 stamps 6 m apart. On an NVIDIA GeForce RTX 4090, the chunks of a new view took 262 ms with no stamp, 259 ms with 10 stamps 60 m apart, 385 ms with 1,000 stamps 60 m apart and 237 ms with 1,000 stamps 6 m apart (medians of 5 runs).
+
 ## How edits are saved
 
 Each edit is a brush: a sphere, a cube or a turned cube (`VoxelBrushShape::Tilted`, which holds the direction its top faces), with a place, a size, a material and what it does. The turn is kept as two 16-bit numbers on an octahedron, and the grid tests a turned cube with integers, so the CPU and the GPU take the same cells. A turned cube reaches at most 8 192 cells. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
@@ -136,7 +156,7 @@ The plugin's page [Voxel worlds in a level](https://github.com/Far-Beyond-Pulsar
 
 Only the server digs. All players see its edits, including those who join later. On a player's machine the methods that change the ground return an error. To let players dig, give their character an event that runs on the server and dig there. The server must check what the player sent: how far away the place is, how large the hole is and how long ago the last one was.
 
-In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game#how-zones-work), each zone's server digs at once and tells the others. All servers and players put the edits in the same order, so they all have the same ground. A zone's server sends block events only for the edits it made itself, so that a drop given in such an event is given once. The exception is two servers that dig the same blocks at the same moment, before either has heard of the other: both then send an event for those blocks.
+In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game#how-zones-work), each zone's server digs at once and tells the others. All servers and players put the edits in the same order, so they all have the same ground. The same applies to digging in asteroid fields. A zone's server sends block events only for the edits it made itself, so that a drop given in such an event is given once. The exception is two servers that dig the same blocks at the same moment, before either has heard of the other: both then send an event for those blocks.
 
 ## What other systems see
 
@@ -218,8 +238,10 @@ The design is written down beside the code. Start with [the renderer's README](h
 ## Known limits
 
 - The first start after an install, an engine update or a driver update can take up to a couple of minutes, because the shaders of the generator have to be compiled. The ground appears when they are ready. Later starts take some seconds. A planet's sea and lakes wait for the ground in view, so you don't see a ball of water first.
-- A player's own dig shows only after the server has answered. In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game), digging in asteroid fields is not shared between the servers and is not sent to the players.
-- In a world split into zones, block shapes are not shared between the servers. Two servers can give the same number to different shapes. A falling piece can also jump back to its start when another server found it earlier.
+- A player's own dig shows only after the server has answered.
+- In a world split into zones, a falling piece can jump back to its start when another server found it earlier.
+- The number of a block shape can change when an edit from another server arrives late and introduces a shape first. A script that remembers a block should keep its form and material, and not its number.
+- How long the asteroids of a field have been turning is not saved. When all servers stop, the asteroids start from their first position. Pieces that were cut off an asteroid can drift apart between machines.
 - After a dig wider than 512 cells, the terrain does not look for loose pieces.
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
 - A wall, floor or shaft that is thinner than about a pixel can vanish at a distance. [How it is drawn](#how-it-is-drawn) explains why.
