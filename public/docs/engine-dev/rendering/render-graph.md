@@ -313,6 +313,8 @@ Every pass that the default deferred pipeline can hold from these plugins is a n
 | meshes | `helio.pass.mesh_selection_select` | Selection: Selected Meshes | Before phase SelectionMask (editor only) |
 | meshes | `helio.pass.mesh_selection_mask` | Selection: Mesh Mask | SelectionMask drawer, 0 (editor only) |
 | decals | `helio.pass.decal` | Geometry: Decals | GBuffer drawer, 100 |
+| decals | `helio.pass.decal_bin` | Geometry: Decal Tiles | before Forward, 100 (its forward version) |
+| decals | `helio.pass.decal_feedback` | Feedback: Decal Textures | Feedback slot, 100 (Forward only) |
 | sprites | `helio.pass.sprite_overlay` | Output: Sprites | Slot Display, 10 |
 | materials | `host.material_textures` | Host::material_textures | A host input that supplies the texture table; it has no pass |
 

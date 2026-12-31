@@ -50,12 +50,12 @@ The test `like_deferred_gpu` in the drawer's crate draws one scene through both 
 
 ## Kinds without a forward version
 
-Only the drawer of static and skeletal meshes lights what it draws. Foliage, virtual geometry, mesh instance sets, impostors, decals, voxels, loose and wet ground, and what is seen through portals still draw into a G-buffer. A Forward frame therefore has a G-buffer part before the Forward phase. It runs only while one of these kinds has something to draw. A level without them has no G-buffer pass, and the G-buffer's textures do not exist.
+Only the drawer of static and skeletal meshes lights what it draws. Foliage, virtual geometry, mesh instance sets, impostors, voxels, loose and wet ground, and what is seen through portals still draw into a G-buffer. A Forward frame therefore has a G-buffer part before the Forward phase. It runs only while one of these kinds has something to draw. A level without them has no G-buffer pass, and the G-buffer's textures do not exist.
 
 What takes the G-buffer's way depends on what the kind's pass writes (`helio_frame_api::surface_route`):
 
 - **A kind that writes depth draws objects of its own.** Only those objects go through the G-buffer. The node `forward_resolve` then lights them with the same light as the mesh drawer, and the meshes are drawn after it over the same depth.
-- **A kind that writes the G-buffer but no depth changes objects that others drew.** Decals and wet ground do this. While such a kind is there, every opaque object goes through the G-buffer, meshes included. The Forward mesh drawer leaves the frame and the G-buffer's own mesh drawer takes its place.
+- **A kind that writes the G-buffer but no depth changes objects that others drew.** Wet ground does this. While such a kind is there, every opaque object goes through the G-buffer, meshes included. The Forward mesh drawer leaves the frame and the G-buffer's own mesh drawer takes its place. A kind avoids this by handing its change to the surfaces' own shaders (see [Surface changes](#surface-changes)).
 
 Three things in the code decide this, and a plugin only has to know the first:
 
@@ -65,7 +65,21 @@ Three things in the code decide this, and a plugin only has to know the first:
 
 World Settings lists these kinds under the pipeline's name (`pipelines::through_gbuffer_of`). It reads the graph and not the level, so it lists them whether or not the level uses them. The log names each one when it first draws. A render graph that was saved without the G-buffer part does not draw these kinds at all, and World Settings lists them as left out (`pipelines::left_out_of`).
 
-Two tests cover this. `like_deferred_gpu` draws an object of a kind without a forward version among meshes, both ways, and compares each picture with Deferred. `forward_route` loads a level with every plugin installed and expects no G-buffer pass until the level has a decal.
+Two tests cover this. `like_deferred_gpu` draws an object of a kind without a forward version among meshes, both ways, and compares each picture with Deferred. `forward_route` loads a level with every plugin installed and expects no G-buffer pass, with and without a decal.
+
+## Surface changes
+
+Some kinds draw no object of their own. They change what another object shows: a decal paints it, and snow covers it. In Deferred they write over the G-buffer. A Forward drawer keeps no surface to write over, so the change has to happen inside its shader, after the surface is worked out and before it is lit.
+
+`helio_frame_api::surface_change` is how a plugin does that. It registers a `SurfaceChange`: a WGSL function from a surface to a surface, and the storage buffers it reads. The lights' shared function `forward_light` runs every registered change first. A plugin that draws in the Forward phase therefore adds nothing itself, and a decal looks the same on every kind of object.
+
+The plugin also places a node before the Forward phase. It fills the buffers and publishes them as `SURFACE_CHANGES`, and is marked with `stands_in_for` as the forward version of the kind's G-buffer node. That G-buffer node still runs when other objects go through the G-buffer, so their surfaces are changed too.
+
+Decals work this way. The pass `DecalBin` sorts them and finds the decals that may reach each tile of 32 by 32 pixels. A surface's shader tests only the decals of its tile and paints them with the same code as the G-buffer's pass (`decal_paint.wgsl`). The pass has no depth to go by, so a tile also lists decals in front of or behind what it shows, and each costs its pixels one box test. The pass `DecalFeedback` reports to texture streaming which decal textures the frame reads.
+
+A change needs a graphics card that reads textures by handle and offers 20 storage buffers to a fragment shader. On a card without them, decals go through the G-buffer as described above. An object can refuse decals in both pipelines.
+
+The test `like_deferred_gpu` in the decal plugin draws one scene with five decals through both pipelines and compares the pictures.
 
 ## What Forward lacks
 
