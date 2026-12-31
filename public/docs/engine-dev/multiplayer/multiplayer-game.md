@@ -507,6 +507,7 @@ A game sends few bytes but needs them early, so the transport watches the queue 
 - The rate starts at 120 kB/s, grows only while the game has more to send than it may, and stays between 4 kB/s and 8 MB/s. The project's "Budget per Player" setting is a second limit.
 - When nothing arrives at all, an eighth of the rate continues to be sent, so that the end of an outage is noticed, after which the limit is found again.
 - While state is waiting, reliable messages get at most half of the rate, and they are always guaranteed their share.
+- Unreliable calls and voice are of no use later, so they are sent even when the rate allows nothing more. They use up what state may send, but not the share of the reliable messages, so a call that must arrive still leaves when a cut takes the rate below what voice needs.
 - `Viewer::pack` receives what the link can take at that moment. What does not fit is sent later, the most overdue first.
 
 ### Socket buffers
