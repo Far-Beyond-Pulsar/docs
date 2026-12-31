@@ -2,7 +2,7 @@
 title: "Inspector (properties panels)"
 description: "How the editor's properties panels show any amount of data through one virtualized list."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 An inspector, or properties panel, shows the settings of whatever you have selected and lets you change them. Selections can contain very large data, such as an array with a million entries, so Pulsar builds every properties panel on one **virtualized list**. A virtualized list creates only the rows that are on screen. No scroll area is nested inside another and nothing is split into pages: content of any size, with rows of any height, is handled by the single `gpui::list` that the panel owns.
@@ -40,11 +40,21 @@ The rules for showing a value as a tree live in `pulsar_reflection::value_tree`.
 
 Lay a new editor out with `property_row` (or `prims::editor_row`, which is the same thing) and take its widgets from the same module. Do not build your own row of label and control, or the columns will no longer line up. `Inspector::wrap_row` draws the thin separator lines, the tint on every second property and the hover highlight.
 
+Every number type uses the same editor, `prims/core/number.rs`. It keeps to the limits of the property, moves by its `step` and writes only what somebody typed: the text in a field is rounded, so leaving a field does not write it back. An editor of your own finds the limits in `PropertyEditorArgs::limits`. See [property limits](/docs/engine-dev/scene-data/reflection#property-limits).
+
 ## Changed values
 
 A property whose value differs from its default is marked with an accent-coloured bar before it and a revert button after it. This is done by `ui_common::decorate_property_override`, which reserves the space even when the marks are absent, so that nothing shifts. For a component that a class placed on an object, the default is the value in the class slot. Otherwise it is whatever the component declares (`PropertyDefaults`, described in [Reflection](/docs/engine-dev/scene-data/reflection)). Both the properties panel and World Settings show these marks.
 
 The revert button runs `SceneCommand::RevertComponentProperty`. It can be undone, and when several objects are selected and edited as one, it reverts each to its own default. Whether a value differs is worked out when its row is first drawn and is kept until the card's values change, so that a long list is not compared again on every frame.
+
+## Several objects at once
+
+When the selected objects share one archetype (the same type and the same components), an edit goes to all of them. A row whose value differs between them says **Mixed** beside its editor, which shows the value of the primary object. Typing a value gives it to every selected object and the mark goes away. Objects of different archetypes are not edited together: the panel says so and shows the primary only.
+
+## Notes on cards
+
+A card can carry a note under its title. It lists the numbers that are outside their [limits](/docs/engine-dev/scene-data/reflection#property-limits), and what the component needs and does not have: a name in one of its object references that no object in the level carries, and a class it is attached with (`requires` on its registration) that has since been taken off the object. The class reports its references through its `ObjectReferenceRegistration`, so a new class gets the note by registering one. The note is worked out when the card is built and when the component changes. Deleting the object a component names does not change the component, so that note appears the next time the card is built.
 
 ## Status lines on cards
 
