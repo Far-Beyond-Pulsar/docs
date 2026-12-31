@@ -60,7 +60,7 @@ The test `like_deferred_gpu` in the drawer's crate draws one scene through both 
 
 ## Kinds without a forward version
 
-Three drawers light what they draw: the one of static and skeletal meshes, the one of procedural foliage (see [Foliage](#foliage)) and the one of mesh impostors (see [Impostors](#impostors)). Virtual geometry, mesh instance sets, stored plants that are drawn as geometry or as points, voxels, loose and wet ground, and what is seen through portals still draw into a G-buffer. A Forward frame therefore has a G-buffer part before the Forward phase. It runs only while one of these kinds has something to draw. A level without them has no G-buffer pass, and the G-buffer's textures do not exist.
+Four drawers light what they draw: the one of static and skeletal meshes, the one of procedural foliage (see [Foliage](#foliage)), the one of mesh impostors (see [Impostors](#impostors)) and the one of loose ground (snow, mud and sand) near by. The cover that loose ground puts on everything open to the sky is a [surface change](#surface-changes). Virtual geometry, mesh instance sets, stored plants that are drawn as geometry or as points, voxels, wet ground, and what is seen through portals still draw into a G-buffer. A Forward frame therefore has a G-buffer part before the Forward phase. It runs only while one of these kinds has something to draw. A level without them has no G-buffer pass, and the G-buffer's textures do not exist.
 
 What takes the G-buffer's way depends on what the kind's pass writes (`helio_frame_api::surface_route`):
 
