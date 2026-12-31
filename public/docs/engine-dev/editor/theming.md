@@ -2,7 +2,7 @@
 title: "Theme system"
 description: "How the editor's colours, syntax highlighting and window backgrounds are defined in theme files."
 order: 3
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 A **theme** defines how the editor looks: its colours, the highlighting of code and the background of its windows. Themes are JSON files in the `themes/` folder, and the engine loads them at startup by calling `ui::themes::init(cx)`. There are 26 theme files, including adventure, ayu, catppuccin, default, everforest, fahrenheit, flexoki, gruvbox, harper, hybrid, jellybeans, kibble, macos-classic, matrix, molokai, solarized, tokyonight and twilight.
@@ -23,13 +23,19 @@ Each file holds one `ThemeSet`. It contains a `name`, an optional `author` and `
     {
       "name": "My Dark Theme",
       "mode": "dark",
-      "window": { "background": "opaque" },
+      "window.background": "opaque",
       "colors": { ... },
       "highlight": { ... }
     }
   ]
 }
 ```
+
+## Names that the editor does not know
+
+The editor skips a name that it does not know and shows its own colour there. It writes a warning in the log that lists the skipped names, for example `themes.0.colors.link.foreground`, where the right name is `link`. The `highlight` part is not checked, because it accepts the style of a theme for the Zed editor, which has more names.
+
+The file `.theme-schema.json` at the root of the repository describes the format for text editors. Name it in the `$schema` field, as the themes in `themes/` do, and a text editor that supports JSON schemas marks a wrong name while you type. The file is generated from the theme types in `ui`. After a change to those types, run the test `the_schema_file_describes_the_theme_types` of `pulsar_engine` with the environment variable `UPDATE_THEME_SCHEMA=1` to write it again.
 
 ## Required colours
 
@@ -59,14 +65,14 @@ The `highlight` part of a `ThemeConfig` controls how code looks in the editor. I
 - Colours for errors, warnings, information, success and hints, each with a background and border.
 - `syntax`, which maps about 40 tree-sitter token types each to a `ThemeStyle`. Tree-sitter is the parser that splits code into tokens. A style has the form `{ color, font_style: normal|italic|underline, font_weight: 100-900 }`.
 
-The token types are: attribute, boolean, comment, comment_doc, constant, constructor, embedded, emphasis, emphasis.strong, enum, function, hint, keyword, label, link_text, link_uri, number, operator, predictive, preproc, primary, property, punctuation (with `.bracket`, `.delimiter`, `.list_marker` and `.special`), string (with `.escape`, `.regex`, `.special` and `.special.symbol`), tag (with `.doctype`), text.literal, title, type, variable (with `.special`) and variant.
+The token types are: attribute, boolean, comment (with `.doc`), constant, constructor, embedded, emphasis, emphasis.strong, enum, function, hint, keyword, label, link_text, link_uri, number, operator, predictive, preproc, primary, property, punctuation (with `.bracket`, `.delimiter`, `.list_marker` and `.special`), string (with `.escape`, `.regex`, `.special` and `.special.symbol`), tag (with `.doctype`), text.literal, title, type, variable (with `.special`) and variant.
 
 ## Window backgrounds
 
 A theme chooses the background of the window:
 
 ```json
-"window": { "background": "opaque" }
+"window.background": "opaque"
 ```
 
 The options are `opaque`, `transparent`, `blurred`, `mica_backdrop` and `mica_alt_backdrop`.
