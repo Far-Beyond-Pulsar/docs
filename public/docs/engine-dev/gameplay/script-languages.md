@@ -60,7 +60,7 @@ A language's plugin lists classes with `pulsar_class::is_owned_by(dir, id)`, so 
 
 ## Where compiled classes are stored
 
-A compiled class lives in the project's module store (`pulsar_class::ModuleStore`, keyed by class id). Calling `store.write(&entry, language_id, source_hash, module_json)` writes the module last, so a reader never sees a module with another source's record, together with a `language` marker file naming the writer. `ModuleStore::for_class_dir(dir)` gives the entry and store of a class directory.
+A compiled class lives in the project's module store (`pulsar_class::ModuleStore`, keyed by class id). Calling `store.write(&entry, language_id, source_hash, module_json)` writes the module, a record of the source that it was built from, and a `language` marker file naming the writer. When the source has changed, the old record is emptied first and the new one is written last. If the editor is closed by force in between, the class counts as out of date and is compiled again, so an old module never passes for the new one. `ModuleStore::for_class_dir(dir)` gives the entry and store of a class directory.
 
 `pulsar_class::modules::source_hash(files)` is the key for detecting that a module is out of date, so include every file the module depends on. The TypeScript plugin hashes `class.ts`, `class.schema.json` and every file that the class imports. `source_hash_with(files, inputs)` also includes what else the module was compiled against, such as the events that a Blueprint's components' assets declare. When a class fails to compile, call `store.remove(&entry.id)`, because no module built from an older source may be left to run.
 
