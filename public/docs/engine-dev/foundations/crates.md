@@ -2,7 +2,7 @@
 title: "Crate layout"
 description: "This page is a map of the engine's crates and plugins, the layering rules between them, and how submodule versions are pinned."
 order: 2
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar is written in Rust and is split into many *crates*, which are Rust's unit of compilation and packaging. This page explains how those crates are organised, which of them may depend on which, and what each one does. Use it as a map when you need to find where something lives, or decide where new code belongs.
@@ -95,6 +95,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `pulsar_localization` | A game's translation files, its language, and the fonts of its languages (see [Translated games](/docs/engine-dev/gameplay/localization)) |
 | `pulsar_project` | Every file that the engine generates in a game project (see [Building a game](/docs/engine-dev/building/game-build)) |
 | `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
+| `pulsar_project_trust` | Which projects' own native code the user allowed on this machine: their plugins and their native extension crates (see [plugins in a project](/docs/engine-dev/foundations/plugin-system)) |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
 
 `engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
@@ -135,6 +136,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_air` | The level's wind, and how much water its clouds hold, take, give and rain |
 | `pulsar_treads` | What comes down on the ground, such as feet and wheels, and how deep it sinks into soft ground |
 | `pulsar_timeline` | Clips on a timeline: plugins play, scrub and bake their assets at the time a sequence says |
+| `pulsar_keyframes` | Keys on a timeline: their file format, the value between them, their easing and the edits of a list of keys. Sequences and widget animations use it |
 | `pulsar_movie` | Offline movie rendering without the renderer: the job, the driver a plugin registers, the image files and the progress lines |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
@@ -149,6 +151,7 @@ Different readers ask for different things:
 - Things that collide, as in physics, take a source's surface instead, as blocks of triangles around their bodies, in the source's own frame of reference. A source that moves, such as a planet, therefore keeps its bodies.
 - Solid things that move together with an object, such as doors and lifts, appear in neither of these. A reader that asks for them, such as sound, receives them as boxes.
 - What wants to know a whole planet at once, such as the simulated weather, asks for its map (`SolidSource::round_map`): the height and the material of the natural ground, smoothed over the width of a place on the map.
+- What lies on a planet, such as its sea, asks whether the ground there was drawn yet (`SolidSource::undrawn`). A large planet takes a while to build and to draw for the first time, and its sea alone would look like a ball of water. The water plugin therefore shows a planet's sea and lakes together with its ground. Swimming and floating do not wait.
 - Things that are still, upright and thinner than a reader's columns, such as a pane of glass or a fence, are given as flat panels (`SolidSource::panels`).
 
 Each may name the surface type it is made of (a collider names the one from its `.physmat`, and a voxel terrain says what stands in each column), and code that hits a source's blocks asks for the surface type at that place with `SolidSource::surface_at`. A source also says which object it belongs to (`PlacedSource::of`), so a body that lands on it hits that object, and whatever stands on a moving one is carried with it. Things that lead elsewhere instantly, such as portals, register their `Passage`s (`PassagesRegistration`). A planet declares itself a ball and answers for columns extending from its centre all the way round, in its own frame (`round`). What physics moves without there being an object, such as the rocks of an asteroid field or debris that fell off a terrain, is handled by the `loose` module: physics takes in the bodies near things that move and bodies that are falling, and reports where they went.
@@ -188,7 +191,7 @@ A **tread** is one thing that presses the ground: a foot, a wheel or a body, wit
 | `live_edit_link` | The messages between `tools/live_edit` and the editor it started |
 | `pulsar_platforms` | The contract for build target platforms |
 
-`pulsar_game` contains the tick loop, scripting, native script actors on the component lifecycle (`lifecycle::NativeActor`, `register_native_actor`), possession (plugins join through `game_hooks::GameSessionRegistration`), cameras and view targets, the network session (`net`), a dedicated server (`server`) and a single world spread over several servers (`zones`; see "One world on several servers" on the [multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game)).
+`pulsar_game` contains the tick loop, scripting, native script actors on the component lifecycle (`lifecycle::NativeActor`, `register_native_actor`; `placed_actors` starts the ones a level places), possession (plugins join through `game_hooks::GameSessionRegistration`), cameras and view targets, the network session (`net`), a dedicated server (`server`) and a single world spread over several servers (`zones`; see "One world on several servers" on the [multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game)).
 
 `pulsar_world_store` defines the trait `Store` (keys and values, batches written as a whole, a single writer), with a SQLite implementation and, under the feature `postgres`, a Postgres one. It knows nothing about the engine; the meaning of the values belongs to `pulsar_game::save` (see "A server that keeps its world" on the [save games page](/docs/engine-dev/gameplay/save-games)).
 
@@ -234,8 +237,9 @@ The routing goes through the `LanguageServerSpec` of the `Language` that owns th
 | `pulsar_auth` | Authentication |
 | `friends_engine` | The backend for multiplayer friends |
 | `pulsar-multiplayer-core` | The multiplayer protocol and state |
-| `pulsar-relay` | The client for the relay server |
+| `pulsar-relay` | The relay server for editing sessions |
 | `pulsar_studio_client` | The connection to the studio relay for sessions of several users |
+| `pulsar_sessions` | [Session services](/docs/engine-dev/multiplayer/multiplayer-game#session-services): the contract through which a plugin brings a game's players together |
 | `pulsar_net` | Networking that the editor's sessions and games share: encryption, TCP, and the UDP transport of a game |
 | `pulsar_state_sync` | Replication of what changes in every tick: compact values, differences, interpolation and prediction |
 | `pulsar_vr` | The rules of virtual reality: poses, hands, panels, the hand dock, pointers, a game's gamepad and seat |
@@ -383,18 +387,17 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 
 ### Asset thumbnails
 
-`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_mesh_thumbnail_renderer` installs Helio's model renderer, along with every `ThumbnailRendererRegistration` linked into the binary. A crate that knows a format that `ui_common` cannot depend on contributes its renderer at link time:
+`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_thumbnail_renderers` installs the renderer of every enabled plugin. `ui_common` cannot depend on the crates that know the formats, so a plugin contributes its renderer from its root crate, in `build`, where `p` is the `PluginBuilder`:
 
 ```rust
-pulsar_reflection::inventory::submit! {
-    ui_common::asset_thumbnails::ThumbnailRendererRegistration {
-        extension: "mesh", // lower-case, no dot
-        render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
-    }
-}
+p.add(ui_common::asset_thumbnails::ThumbnailRendererRegistration {
+    origin: p.origin(),
+    extension: "mesh", // lower-case, no dot
+    render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
+});
 ```
 
-The reference implementation is `helio_component::mesh_thumbnail`, which handles `.mesh` files.
+A disabled plugin's renderers are left out. The reference implementation is the meshes plugin, which registers `render_mesh_thumbnail` for `.mesh` files in `plugins/vendor/meshes/src/editor.rs`.
 
 ## Subsystem, agent and vendored crates
 
@@ -446,6 +449,10 @@ Each *object kind* (a sort of thing that can exist in a scene, such as a light o
 
 Helio knows nothing about any kind (see Helio's `docs/architecture/plugin-migration.md`).
 
+### The example plugin
+
+`plugins/examples/tint` is the plugin to copy when you start your own. It is in this repository, the workspace builds it, and the test host links it, but it is not in the installed set, so no editor or game has it. A test also gives a copy of it to a project as the project's own plugin.
+
 ### Repositories and the workspace
 
 Every plugin except two editor tools is its own repository, embedded as a git submodule at the same path. The plugins' crates are still members of this workspace, using `workspace = true` dependencies. The root `Cargo.toml` names each one by path and never by a glob pattern, so they can only be built inside a Pulsar-Native checkout. This includes crates that a plugin vendors under its own directory, such as Nebula's in `bake/vendor/nebula`: Cargo's `exclude` cannot override a member path above them, so they are named too. Clone with `--recursive`, or run `just submodule-init`, because Cargo cannot load the workspace without the submodules.
@@ -496,6 +503,7 @@ The fluids simulation (`fluids_sim`) uses no engine types and works on whatever 
 | [`mocap`](https://github.com/Far-Beyond-Pulsar/Plugin_Mocap) | `pulsar.mocap` | [Motion capture](/docs/engine-dev/gameplay/mocap): camera and sensor sources, body tracking, multi-camera calibration, the fused scene and the `.mocap` take editor |
 | [`sprites`](https://github.com/Far-Beyond-Pulsar/Plugin_Sprites) | `pulsar.sprites` | 2D sprites drawn over the scene |
 | [`light2d`](https://github.com/Far-Beyond-Pulsar/Plugin_Light2D) | `pulsar.light2d` | 2D light and occluder components, their rows, and the radiance cascades pass (`feature/radiance-cascades-2d`, which moved there from the sprites plugin) |
+| `join_codes` (in this repository, not yet a submodule) | `pulsar.join_codes` | A session service that lets players [join a game by a code](/docs/engine-dev/multiplayer/multiplayer-game#joining-by-a-code), and the relay server for it |
 | `sprite_editor` (in this repository, not yet a submodule) | `pulsar.sprite_editor` | The `.sprite` file type, the pixel and sprite editor and `SpriteAnimatorComponent` (see [sprite editor](/docs/engine-dev/gameplay/sprite-editor)) |
 
 The physics plugin also contains the components of the first component model (`legacy`), the interface others use (`api`, `physics_api`: the simulated scene, collider shapes, and driving of bodies and character controllers) and the `.physasset` schema. In the sprites plugin, `api` (`sprites_api`) defines the picture a sprite shows, for plugins that play one. In the character plugin, `api` (`character_api`) is how other code makes a character walk, and the component includes its movement system.
@@ -506,7 +514,7 @@ The gameplay plugin mounts a read-only default player character class (`PlayerCh
 
 [`audio`](https://github.com/Far-Beyond-Pulsar/Plugin_Audio) (`pulsar.audio`) provides:
 
-- sound source components and the nodes that play sounds;
+- sound source components and the nodes that play sounds, with an optional Doppler effect (the `doppler` project setting, `0` by default);
 - the mixer (from Quasar's `quasar-audio`) with the project's buses, saved mixes and ducking (`.mixer` files), and the Audio Mixer window;
 - sound graphs (`.sound` files), which say what recordings a sound is made of according to chance, surface, speed or any value in the game, and their editor;
 - music that follows the game (`.music` files), with sections and layers that change on the beat, and its editor;
@@ -557,7 +565,7 @@ All of these are marked `editor_only`.
 | [`platform_android`](https://github.com/Far-Beyond-Pulsar/Plugin_Android) | `pulsar.platform_android` | Android as a target. Its `api` crate (`platform_android_api`) has the SDK, NDK, JDK and `cargo-apk` checks, NDK build settings, the `android_main` entry point, APK packaging, the `project.android` settings, and `adb` devices and installation |
 | [`platform_quest`](https://github.com/Far-Beyond-Pulsar/Plugin_Quest) | `pulsar.platform_quest` | Meta Quest headsets, built on `platform_android_api` |
 | [`platform_web`](https://github.com/Far-Beyond-Pulsar/Plugin_Web) | `pulsar.platform_web` | The web (WebAssembly) target; it reports that web games cannot be built yet |
-| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Publishes packaged builds to Steam through SteamCMD, with app, depot and branch settings in Project Settings > Plugins > Steam |
+| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Steam in a running game (the `steam::` functions for achievements, stats and the overlay, and saves in Steam Cloud) through Valve's library, which is loaded at run time and never in a repository. In the editor it publishes packaged builds through SteamCMD. The settings are in Project Settings > Plugins > Steam |
 
 ### The installed set and continuous integration
 
@@ -576,6 +584,8 @@ A change that spans a dependency and Pulsar-Native is merged in this order:
 3. Merge the Pulsar-Native pull request.
 
 Pinning a dependency's feature branch is acceptable while a pull request is in review, but not on `main`. Pins that are still waiting for an upstream pull request are listed, with that pull request, in `.github/submodule-pin-exceptions.txt`. The check marks a line as stale once its pin has landed upstream, and the line should then be deleted.
+
+On the release branches `staging` and `prod`, a pin may also be on a branch `release/<version>` of the submodule, which holds a fix for that version only (see "Release branches" in [Continuous integration](/docs/engine-dev/building/ci)).
 
 ## Mesh bounds
 

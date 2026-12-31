@@ -2,10 +2,10 @@
 title: "Stored foliage file format"
 description: "The binary layout of a .foliage file, the plant record forms, versions and limits."
 order: 56
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
-The plants of a [foliage volume](/docs/engine-dev/geometry/foliage-volumes) that are kept one by one are stored in a binary `.foliage` file beside the level, or anywhere in the project. The format is defined in `helio_foliage_api::stored` and `stored_record`. A file is used instead of level data because records are packed to 16 bytes and the GPU can read them directly, without expanding them into wide rows. Shaders decode them with `STORED_SNIPPET`, and the cull, the impostor vertex shader, the shadow caster cull and the proxy rule all share that one decoder.
+The plants of a [foliage volume](/docs/engine-dev/geometry/foliage-volumes) that are kept one by one are stored in a binary `.foliage` file beside the level, or anywhere in the project. The format is defined in `helio_foliage_api::stored_file` and `stored_record`. A file is used instead of level data because records are packed to 16 bytes and the GPU can read them directly, without expanding them into wide rows. Shaders decode them with `STORED_SNIPPET`, and the cull, the impostor vertex shader, the shadow caster cull and the proxy rule all share that one decoder.
 
 The asset loader (kind `pulsar.foliage.stored`) decodes the file on a worker, and the component binds the result into GPU columns (`foliage_stored_instances`, `foliage_stored_cells`, `foliage_stored_types`). The frame thread only takes the finished result, so loading trees never costs a frame. The columns are interned by content, so two volumes of one file share memory.
 
@@ -15,12 +15,18 @@ The size of the file follows from one decision. An ordinary transform needs a po
 
 All values are little endian, in this order:
 
-1. **Header**, 32 bytes: magic `PULFOLI\0`, version, cell edge, then type, cell and instance counts.
+1. **Header**, 32 bytes: magic `PULFOLI\0`, version, cell edge, then type, cell and record counts and the length of the head.
 2. **Type table**: one entry per plant type.
-3. Zero padding to a multiple of 16.
-4. **Cell table**: 32 bytes per cell.
-5. **Instance records**: 16 bytes each, stored so they can be handed to the GPU unchanged.
-6. An FNV-1a 64 checksum of everything before it.
+3. **Counts**: how many plants there are of each type, a `u32` each.
+4. Zero padding to a multiple of 16.
+5. **Cell table**: 32 bytes per cell.
+6. **Cell checksums**: the FNV-1a 64 of each cell's records.
+7. Zero padding, then an FNV-1a 64 checksum of everything before it. The head ends here, on a multiple of 16.
+8. **Instance records**: 16 bytes each, stored so they can be handed to the GPU unchanged.
+
+Everything before the records is the head. It can be read and checked without the rest of the file (`decode_head`), and it says where the records of each cell are (`StoredHead::cell_range`). Any cell can then be read and checked on its own (`StoredHead::decode_cell`). A packaged game uses this to [load plants by distance](/docs/engine-dev/geometry/foliage-volumes#loading-by-distance). The editor reads the whole file.
+
+A cell with a wrong checksum is reported with its number and place. Reading the whole file refuses all of it if one cell is damaged, because a layer that was opened without some of its plants would lose them at the next save.
 
 A cell is a square of ground, 128 m on a side by default, covering `coord * edge` to `(coord + 1) * edge`. Its entry holds the grid coordinate, the first record slot, the plant count, the lowest and highest base height and the highest point of any plant in it. The cull tests the cell's box before it looks at any plant. The plants of a cell are contiguous and sorted by type.
 
@@ -33,8 +39,9 @@ Precision is 2 mm in x and z over a 128 m cell, 0.24 degrees of tilt and 0.05% o
 | 1 | mesh, material overrides (JSON), radius, height | upright plants |
 | 2 | a plant kind id (text), a blob length (`u32`), then the blob | upright plants |
 | 3 | as version 2 | may use the other record forms |
+| 4 | as version 2 | as version 3, with a checksum of their own |
 
-The only kind read today is `mesh`, whose blob is a version 1 entry, so a version 1 file reads as mesh plants. **A file with an unknown kind is refused.** The writer emits version 1 when every plant is upright, byte for byte as before the forms existed, and version 3 otherwise.
+The only kind read today is `mesh`, whose blob is a version 1 entry, so a version 1 file reads as mesh plants. **A file with an unknown kind is refused.** The writer emits version 4. Files of versions 1 to 3 have a zero word in place of the length of the head, no counts and no cell checksums, and one checksum of the whole file at its end. They are read whole and become version 4 when they are next saved. An engine from before version 4 refuses the new files.
 
 ## Record forms
 
