@@ -152,7 +152,8 @@ A main menu made in Blueprints uses the nodes of the **Multiplayer** category. S
 | **Join Game** (address, password) | Asks the server at `host:port` to take you. Instead of an address you can give what a [session service](#session-services) uses, such as the host's join code. |
 | **Get Join Code** | On a host, what players give to **Join Game** when they do not know its address. It is empty without a session service, and until the service has answered. |
 | **Find Games** | Asks the session service for games to join. The event **GamesFound** answers. |
-| **Get Found Games**, and **Get Found Game** Name, Level, Players, Max Players, Ping, and **Does Found Game Have Password** | What the last search found. The first gives a list of addresses for **Join Game**. The others take one of them. |
+| **Ask Server** (address) | Asks the server at `host:port` what it is, without joining it. The event **ServerAnswered** answers. |
+| **Get Found Games**, and **Get Found Game** Name, Level, Version, Players, Max Players, Ping, and **Does Found Game Have Password** | What the last search found. The first gives a list of addresses for **Join Game**. The others take one of them. |
 | **Invite Friends** | Opens the session service's own window for inviting friends, if it has one. |
 | **Leave Game** (level) | Leaves the session, or stops hosting it, and goes on alone in the level. Name your main menu here. |
 | **Get Session State** | `offline`, `hosting`, `joining`, `joined` or `lost`. |
@@ -164,11 +165,36 @@ These events report what happened. Handle them in the game instance, because the
 
 | Event | When |
 |---|---|
-| **SessionStarted** (hosting, error) | A session you asked for began, or could not. The error is empty when it worked. |
+| **SessionStarted** (hosting, error, kind) | A session you asked for began, or could not. The error is empty when it worked. |
 | **JoinCodeChanged** (code, error) | The game you host has a join code now. If the code is empty, there is none, and the error says why. Players who know your address can still join. |
 | **GamesFound** (count, error) | A search was answered. The error says why the service could not search, and is empty when it did. |
 | **InvitationAccepted** (address) | The player accepted a friend's invitation outside the game, or the invitation started the game. Ask the player if you need to, then call **Join Game** with the address. Nothing joins by itself. |
-| **SessionEnded** (reason) | The session is over. The reason is empty when you left yourself. |
+| **ServerAnswered** (address, game, version, compatible, players, max players, password, ping, error) | The server asked with **Ask Server** answered, or did not. |
+| **SessionEnded** (reason, kind) | The session is over. The reason is empty when you left yourself. |
+
+The error and the reason are sentences for a player. The **kind** says the same to the game, so that it can offer the right thing: it is empty when nothing went wrong, and otherwise one of these.
+
+| Kind | What happened |
+|---|---|
+| `busy` | There already is a session, or one on its way. |
+| `address` | The address is none, or its port is taken. |
+| `setup` | The game could not set the session up, such as a level that did not load. |
+| `no_answer` | Nobody answered. A wrong password looks like this too. |
+| `lost` | A session that was up went quiet. |
+| `closed` | The server ended the session, or left. |
+| `version` | The server runs another version of the game. |
+| `full` | The server has no room. |
+| `turned_away` | The server or its moderator turned the player away, in their own words. |
+| `identity` | The player could not be told apart or did not prove who they are. |
+| `service` | The session service could not do its part. |
+
+No password is in an event or in the log.
+
+### What a server says before a join
+
+**Ask Server** shows a player a server before they join it, as **Find Games** does for a service's games. The answer has the project's name, the version of the server's build, how many players are on other machines and how many may be, whether joining takes a password, and the time there and back. **compatible** is true when the project's name and the network protocol are those of the asking game. **version** is what the game set as its version, and is empty in a game run from the editor. A server that does not answer within three seconds is reported as not heard from. A gateway of a world in zones counts only its own players.
+
+The question is for an address. A join code or another address of a session service cannot be asked. The answer is not sealed or signed, and anyone who can reach the port can ask, so take it as a hint of what a join would find.
 
 When the server goes away, the client's state is `lost` and its world stops changing. Call **Leave Game** to return to your menu.
 
@@ -521,6 +547,8 @@ The transport is the layer that moves bytes. `pulsar_net::game` uses one UDP soc
 ### Joining
 
 A client says hello and receives a **cookie**: a message authentication code of its address and hello, computed with a secret of the host. Only a hello that comes back with its cookie is given a key exchange and memory, which nobody can trigger from an address that is not theirs. The reply is shorter than the hello, so a host is of no use for flooding somebody else. After that, one address (for IPv6, a /64 block) may begin 5 handshakes a second, 20 at once, and all addresses together 2,000 a second. Players on the server's own machine have no limit of their own. The cookie always costs one extra round trip, because a server that only asked for it while under attack would have a second way to join that was hardly ever tested.
+
+The question of **Ask Server** is apart from the handshake. It is one datagram of 512 bytes of content, and the answer holds at most 256 bytes of status, so it too cannot flood anybody. Questions have the same limits as handshakes, counted separately. A server from before this was added does not answer, and can still be joined.
 
 ### Datagrams and loss
 
