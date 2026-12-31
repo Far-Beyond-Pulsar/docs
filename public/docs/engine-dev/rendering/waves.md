@@ -2,7 +2,7 @@
 title: "Waves and the wind"
 description: "How the wind raises waves on an ocean, a lake or a pond, how they calm down in shallow water and break on the shores of a planet, how gusts and whitecaps show, how boats ride the waves, and which settings change them."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 The wind makes the waves on a water. Where a sky has [simulated weather](/docs/engine-dev/rendering/weather), each water volume has the waves that this wind would raise on it: a storm needs hours to build up its sea, a pond never has the waves of an ocean, and a swell rolls on after the storm. This page explains how the waves grow, how they calm down and break near a shore, what a gust does to the water, how boats ride the waves, what the players of an online game see and which settings you can change.
@@ -40,7 +40,7 @@ A wave moves the water under it to a depth of about two thirds of its own length
 
 The table shows how much of their height the waves keep over each depth, before the limit of six tenths:
 
-| Depth | Swell, a wave every 12 s | Wind sea, a wave every 4 s |
+| Water Depth | Swell, a wave every 12 s | Wind sea, a wave every 4 s |
 |---|---|---|
 | 100 m | 97 % | 100 % |
 | 20 m | 53 % | 100 % |
@@ -106,6 +106,19 @@ The settings are on the `WaterVolumeComponent`:
 To give one water calm waves in a stormy level, lower its `wave_amplitude`. A harbour behind a wall is an example.
 
 The weather raises waves only while a game runs. While you edit a level, a water has the ripples of the level's wind, and the waves that a level without simulated weather has. Press Play to see the sea that the weather raises.
+
+## Look at the numbers of a water
+
+The view menu of the viewport has four views of the water. Each draws the surface in colours, with a legend that says what they mean.
+
+| View | What it shows |
+|---|---|
+| Depth | How deep the water is under each pixel |
+| Water Flow | How fast a river or another mesh surface runs. A sea and a lake have no flow |
+| Water Waves | How far the surface stands over or under its height at rest |
+| Water Bounds | The edge of the volume's box, where the ground calms the waves, and where a game changed the water |
+
+Water also bends what lies under it, by Snell's law: the ground looks shallower than it is. `refraction_strength` says how much of that is drawn, where 1 is what real water does.
 
 ## Where it is computed
 

@@ -80,7 +80,7 @@ Select the terrain, either in the Hierarchy or in the list of the Terrain panel.
 | Materials | The look of each material |
 | Editing | Whether players can dig and build |
 
-The **seed** is the number that all the randomness starts from. The same seed always gives the same world, and another seed gives another world of the same kind. Change it and the hills move, while your edits stay where they were.
+The **seed** is the number that all the randomness starts from. The same seed always gives the same world, on every computer, and another seed gives another world of the same kind. Change it and the hills move, while your edits stay where they were.
 
 The recipe itself is a list of **layers** on a second component, **VoxelTerrainLayersComponent**. Each layer adds one thing, such as continents, mountains, craters or rivers, in the order of the list. Turn one off to see what it does. A planet, a moon and a desert differ only in this list and in their features.
 

@@ -160,6 +160,8 @@ Start from one of the four presets, then change single rules if you need to.
 
 **Column Width** is the size of the smallest piece of fluid that moves by itself. A smaller width shows finer flow and costs more time. A wall that is thinner than the column width still holds the fluid.
 
+If a fluid component does nothing in the game, open the **Problems** panel. A setting with a number that makes no sense, such as a pond with a depth of zero, is listed there under **Project**, with the values that it can have.
+
 ## 8. Make a fluid of your own
 
 A `.fluid` file describes one fluid. Right-click in the Files drawer and choose **New > Fluid**. The name of the file becomes the name of the fluid.
