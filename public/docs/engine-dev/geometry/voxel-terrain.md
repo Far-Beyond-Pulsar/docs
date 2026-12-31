@@ -124,7 +124,7 @@ A stamp is part of the description of the world, not an edit. Digging and buildi
 
 A change of a stamp builds the world again, as a change of the layers does. A radius, a half length of a rectangle or a border is at most 2,000 m.
 
-The generator's ground and the stamps are computed with the same integer arithmetic on the CPU and the GPU. The stamps are indexed by their place, so a column looks only at the stamps near it. On one CPU core of a cloud machine, the heights of one chunk of 32 by 32 columns on flat ground took 246 µs with no stamp, 451 µs with 10 stamps 60 m apart, 721 µs with 1,000 stamps 60 m apart and 958 µs with 1,000 stamps 6 m apart. The cost on a graphics card has not been measured.
+The generator's ground and the stamps are computed with the same integer arithmetic on the CPU and the GPU. The stamps are indexed by their place, so a column looks only at the stamps near it. On one CPU core of a cloud machine, the heights of one chunk of 32 by 32 columns on flat ground took 246 µs with no stamp, 451 µs with 10 stamps 60 m apart, 721 µs with 1,000 stamps 60 m apart and 958 µs with 1,000 stamps 6 m apart. On an NVIDIA GeForce RTX 4090, the chunks of a new view took 262 ms with no stamp, 259 ms with 10 stamps 60 m apart, 385 ms with 1,000 stamps 60 m apart and 237 ms with 1,000 stamps 6 m apart (medians of 5 runs).
 
 ## How edits are saved
 
