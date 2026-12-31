@@ -126,7 +126,7 @@ A crate that lies on a flying planet therefore sends nothing. Two players on two
 
 - **Everyone is told where the frames are.** A frame that is replicated sends its pose, velocity and spin to every player, and each machine works out its way from there. A new pose is sent only when that way is wrong by more than 1 mm or a billionth of a radian.
 - **The server sends its game time** while a frame moves. A player's machine shows the frames, and what is on them, at the same moment of that time.
-- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship.
+- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship. An object that rests goes with what it is on until the moment it is put under something else, and stays there from then on.
 - **A player's own character** is said to stand on its planet or in its ship. The server's machine and the player's show the planet at different places, and agree about the spot on it. The player is not set back for how the planet flies.
 - **A shot** is judged where the shooter saw the target relative to the ground of the shooter.
 
@@ -134,7 +134,8 @@ Give the object of the frame a `ReplicationComponent`, so that players hear of i
 
 - A frame that something steers, such as a ship under thrust, has a new pose in every send, about 140 bytes for each player.
 - Something on a frame that a player's machine does not have yet is shown once the frame is there.
-- In a world on several servers, players are still told positions in the level.
+
+All of this also holds in [a world on several servers](#planets-that-move).
 
 The tests are `net/frames_tests.rs` in `pulsar_game` and, with real physics and a bad network, `plugins/installed/tests/integration/planets_players.rs`.
 
@@ -329,7 +330,7 @@ The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 obj
 ### Limits
 
 - Scripts still run on clients, including `world::spawn`, which creates an object that exists only on that machine. Use `game::has_authority` (see [Replicated variables and properties](#replicated-variables-and-properties)).
-- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. In a world on several servers, one spawned at run time arrives without the parent, and interest measures its relative position.
+- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. This includes one that is spawned at run time, also in a world on several servers.
 - A plain object spawned from nothing has no mesh on the client. Only class instances and level objects look right.
 
 ## Replication for many players
@@ -424,7 +425,7 @@ It needs no work in a Blueprint or a TypeScript class. Make the shot an event th
 It works in three steps.
 
 1. Every call from a client carries the moment that the client was showing, as a fraction of a server tick.
-2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. An object that has not moved is not kept again.
+2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. It keeps where each stood on its planet, ship or parent, so a target on a planet is found where the shooter saw it on the ground. An object that has not moved there is not kept again.
 3. While the server runs the call, physics queries made with `Filter::as_seen(world)` treat each object that has moved since as standing where it stood then. The `physics::` functions of scripts all do so. Rust code that decides what a player hit must call `as_seen` itself.
 
 No object is moved for this, so nothing else in the tick sees the past. The query is carried to each such object instead. The player's own character stays where the server has it, and so do whatever that character stands on and the vehicle the player drives, because a player sees these without delay. In [a world on several servers](#one-world-on-several-servers), the gateway translates the moment into the time of the server that runs the call.
@@ -674,6 +675,8 @@ Not built: a transaction that includes something outside the world (such as a pa
 
 ## The dedicated server
 
+Before strangers can reach a server, read [Before you run a public server](/docs/guides/game-dev/public-server).
+
 The command `pulsar package --project DIR --out DIR --server` produces `<project>-server`, the libraries it loads and its content.
 
 ```text
@@ -771,6 +774,7 @@ The zones are cut across x, 200 m apart, so the script is for trying a deploymen
 
 - A level object that players can carry away needs a `ReplicationComponent` or a script. Without one it is scenery, and each server has its own.
 - An object that a save rule leaves out of saves does not move to another zone and has no copies.
+- A level can place a loose object, such as a crate, in a ship that belongs to another zone. The servers do not wait for one another when they start. If the server of the crate runs first, it has no ship yet, so the crate falls through the place where the deck will be. Place such an object in the ship's zone, or create it in play once the ship is there.
 - A plain function called on a copy acts only on the copy, and is overwritten by the next update. Use an event that runs on the server instead.
 - A trade between players in two zones is not a single step. Move one player first, or make it two trades that can each be undone.
 - When a zone's server comes back without a player's character, the player is told so. They control nothing until they have another one.
@@ -802,21 +806,25 @@ A zone may have a part of several frames, and of the level's ground as well. The
 
 - **What belongs to a frame** is what is under its object in the hierarchy, and what its gravity pulls the most. A crate that lies on a planet is thus in one of the planet's zones wherever the planet is. Everything else goes by the level's ground.
 - **One server moves a frame.** It is the zone in which the frame's object begins, or the one named by `pose`. The other servers hear each new pose from it. If this server begins again from an older save, the others tell it the pose they know.
-- **All servers have the same game time.** Each asks the first zone for it and makes its own ticks up to 2% longer or shorter until the two agree. A server that is more than a second behind goes on at the right time at once.
+- **All servers have the same game time.** This holds in every world with a rigid frame, so also in one that has ships and no planets. Each server asks the first zone that is running for the time and makes its own ticks up to 2% longer or shorter until the two agree. A server that is more than a second behind goes on at the right time at once.
 - **What leaves a zone keeps its place on the frame.** Its parcel says where it is on the planet, and not where it is in the level. By the time the parcel arrives, the planet has flown on.
 - **A store also keeps the poses and the time**, so a planet flies on after a restart as if nothing had happened.
+- **Players see one planet.** Every server says where the frames are in its own world, and calls them by its own numbers. The gateway of a player joins them by the id of their object (`net/merge/grounds.rs`). It passes on the pose from the zone that moves the frame, and the time of one zone. If that zone is silent, another one takes its place. Where a player listens, speaks or looks from is worked out by the gateway too, from their place on the frame.
+- **Players notice nothing at a border.** They are told where things are [on the planet or the ship](#things-on-a-planet-or-a-ship), which stays the same when another server takes over.
 
 These limits remain:
 
 - Zones that change with the load cannot have frames.
 - A level without a frame that the zones file names is refused.
-- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves, as they do [with one server](#things-on-a-planet-or-a-ship).
+- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose.
 - Objects just outside the reach of a planet's gravity have no copies in the planet's zones, and the other way round.
 - A player who left the game on a planet comes back at the same place in the level. The planet may have flown on by then.
 - Physics takes along what lies on moving voxel ground. It does not do so for something loose on another kind of frame, apart from a [physics grid](/docs/engine-dev/scene-data/physics-grids).
 - A frame that gets a very different speed from one tick to the next does not take along what lies on it. Give a planet its speed when the level begins.
 
 The tests are `save/tests/planets.rs` and, with real physics on a voxel planet, `plugins/installed/tests/integration/planets_zones.rs`. In the second one, a crate and a player stay within 0.1 m of their place while they go from server to server, on a planet that flies at 29.8 km/s and on one at 900 m/s.
+
+`planets_walk_zones.rs` beside it has two servers, a gateway and two players. One of them walks over the border on a planet at 29.8 km/s and is never set back, and the other sees them walk. `ships_zones.rs` checks that cargo lies still on a player's screen while the ship changes zones. The joining is tested in `net/merge_tests.rs`.
 
 ## Zones that split and join with the load
 
@@ -838,12 +846,12 @@ The `--host` option is the address at which the other servers reach this one. In
 
 - **The director is not what keeps the world safe.** A split or join only changes who has which ground. What stands on it then moves as it does when walking across, in parcels that no crash can lose or duplicate. Servers may briefly disagree about borders, and no zone is ever written by two servers, because its store has a single writer.
 - **A split** takes a waiting server, gives it an empty zone and only then half the ground, cut so that both halves have about the same amount of work. A zone is never cut narrower than twice `border`. The director always keeps `spares` servers waiting to take over for a server that stops. With none left there is no split, so start as many servers as the busiest hour needs, plus one.
-- **A join** gives a zone's ground to the zones on the other side of its edge. Its server keeps running until everything has left and nothing is on the way to it, then closes the store and waits again.
+- **A join** gives a zone's ground to the zones on the other side of its edge. Its server keeps running until everything has left and nothing is on the way to it, then closes the store and waits again. It also waits until the store of the first zone has everything that is in its [logs](#between-the-servers-of-a-world-in-zones), such as the ground that was dug there, because nobody reads the store of a closed zone.
 - **A border rests** for 15 seconds after changing, so that zones do not swing back and forth.
 - **A server that stops unexpectedly** is replaced as soon as its connection breaks. One that is told to stop (Ctrl+C, a terminate signal, or `stop` with `--stdin`) asks to be replaced first and exits when another server has its zone, which is how to take a machine out of service.
 - **If the director stops**, the world continues with the current borders and servers. Only a server that stops in the meantime is not replaced until the director restarts. The director remembers its decisions, waits 7 seconds for the existing servers and continues.
 - **The first zone**, `zone-0`, begins with the level, receives new players and never gives its ground away.
-- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
+- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_zone_logs_wait` is 1 for a zone that would close, but whose logs the first zone has not stored yet. If it stays at 1, look at the server and the store of `zone-0`. `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
 
 The code is `zones/directory.rs` (the borders and how they may change), `zones/director.rs` (the decisions, with no knowledge of clock, network or disk), `zones/{office,desk}.rs` (the director's and servers' ends of their connections) and `server/{host,direct}.rs` (the two programs).
 
@@ -972,11 +980,19 @@ A gateway keeps a copy of each log as well, and tells its players from that copy
 
 A server can crash after it told a gateway of an entry and before the entry reached the store or another server. Players have seen that entry, and only the gateway still has it. A gateway therefore keeps the entries that no store is known to have, and gives them back to the servers when none of them has them.
 
+A server that comes back after a while does not yet have what was dug in the meantime. If an object moved to it at once, the object could stand inside ground that was dug away long ago. What arrives from other zones therefore waits until the server has every entry that the servers it met had (`tick/zones/arrivals.rs`). It waits for at most 5 seconds in total, so a server that cannot catch up does not hold anyone up for longer. Parcels that wait are not confirmed. If the server stops in the meantime, the sender still has them and sends them again.
+
+With zones that [split and join with the load](#zones-that-split-and-join-with-the-load), the store of a closed zone is not read again. A server closes its zone only when the store of the first zone, which never closes, has all entries of its logs. For this reason, each server also tells the others which entries its store has.
+
 ### The log of a voxel terrain
 
 The edits of a voxel terrain are a log (`journal/entries.rs` in `helio_voxel_data`). Each edit has a name made of an order number and its author, and a new edit gets a higher order number than all edits that its server knows of. All copies sort the edits by name. An edit that arrives late is put in its place among the others, so every copy ends with the same ground. Edits in the level's own edit file are not sent, because players already have it.
 
-Not built: logs of asteroid fields in a world in zones, prediction of a player's own edit and keeping only what is near a player.
+The edits of an asteroid field are a log in the same way. A late edit of a rock rebuilds only the rocks that it changes.
+
+A kept world and a saved game store the edits of both apart from the rest of the component. How this works is described in [Saved games](/docs/engine-dev/gameplay/save-games#logs-are-saved-in-blocks).
+
+Not built: prediction of a player's own edit and keeping only what is near a player.
 
 ## States: what a plugin simulates for the whole level
 
@@ -990,9 +1006,13 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 
 The engine tells the match this way too, as the state `game.match` (`pulsar_game/src/scripting/driver/match_state.rs`), for which clients have no game mode to mirror.
 
+What play changes in the [scenery of a level that streams](/docs/engine-dev/scene-data/level-streaming#scenery-that-play-changes-on-the-server) is told this way as well, as the state `pulsar.scenery` (`net/scenery.rs`). It goes only to the players who are near. `Row` remembers for each player which parts they were too far from, and looks at those again when the player has moved 16 m.
+
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
-The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/integration/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
+The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/integration/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. A plugin cannot say that a part is only for the players who are near.
+
+In a world with [several servers](#how-zones-work), each server simulates its own states, and players are told of none of them. The exception is a state that is the same everywhere: one that is also registered as a [shared state](#shared-states-what-is-the-same-in-every-zone) under the same name. Every zone's server sends such a state to the gateways. The gateway keeps the newest value of each key and sends it to its players, also to those who join late.
 
 ## Shared states: what is the same in every zone
 
@@ -1002,7 +1022,7 @@ Some things belong to no zone of a world with [several servers](#how-zones-work)
 - **`hear`** takes in what another server has. The state itself defines which of two is newer, by an order that is the same on every server. All servers then agree in the end, in whatever order they hear of one another. The number of times a state was set makes a good order, with a second value for two that were set equally often.
 - **`class`** names the component that holds the state, if there is one. An object made during play for such a component stays on its server, since every server has its own.
 
-The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/integration/npcs_zones.rs`. Without zones, a shared state is never asked.
+The code is in `tick/zones/shared.rs`. The level's layers, the NPC plugin's day clock and the age of the rocks in asteroid fields are the shared states so far. The age of the rocks is also a state for players, because every player has to see a rock turned the same way. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/integration/npcs_zones.rs`. Without zones, a shared state is never asked.
 
 ## The protocol number
 

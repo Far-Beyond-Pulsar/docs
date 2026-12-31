@@ -9,6 +9,8 @@
  *   /docs/next     main
  *   /docs/0.4.0    that version; for the newest one, redirects to /docs
  *
+ * Before the first release there is one set of pages, main at /docs, listed as "indev".
+ *
  * A production version is a published release of Pulsar-Native. Its pages are the docs commit which that
  * release pins, or the branch release/<version> of this repository if there is one: that is where a small
  * fix for a version that is already out goes. The code of the site always comes from the checkout.
@@ -65,7 +67,7 @@ function plan() {
   );
   const next = pretend ? git("rev-parse", "HEAD") : branches.get("main");
   const released = pretend ? pretend.map(([version]) => version) : releasedVersions();
-  if (!released.length) return { versions: [{ name: "next", label: "next", url: ROOT, commit: next }] };
+  if (!released.length) return { versions: [{ name: "next", label: "indev", url: ROOT, commit: next }] };
 
   const versions = [];
   for (const [index, version] of released.entries()) {

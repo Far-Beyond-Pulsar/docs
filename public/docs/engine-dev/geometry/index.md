@@ -46,7 +46,7 @@ These pages go deeper into individual systems, including their limits and the ch
 - [Drawing Clade plants](/docs/engine-dev/geometry/clade-runtime): The GPU passes that draw Clade plants, the cluster budget, shading, wind, settings, debugging tools and known limits.
 - [Large mesh tiles](/docs/engine-dev/geometry/large-mesh-tiles): How meshes that span the world, such as terrain, are split into tiles at load time so that hidden parts are not drawn.
 - [Clade performance](/docs/engine-dev/geometry/clade-performance): The cost target for Clade plants, what was measured, what bounds the cost, and which optimisations worked or did not.
-- [Streaming mesh instance sets](/docs/engine-dev/geometry/mesh-instance-streaming): Why mesh instance sets are not yet unloaded by distance, what it would save and the agreed design.
+- [Streaming mesh instance sets](/docs/engine-dev/geometry/mesh-instance-streaming): How a level that streams releases the meshes of far mesh instance sets, and why the records stay.
 - [Foliage volumes](/docs/engine-dev/geometry/foliage-volumes): The FoliageVolume component: procedural and stored plants, editing and painting, converting objects and migrating old levels.
 - [Picking and sub-objects](/docs/engine-dev/geometry/instance-picking): How the editor picks objects by shape, and how one plant among millions can be selected, moved and deleted without ever becoming an object.
 - [Plant species generator](/docs/engine-dev/geometry/clade-species-generator): The editor-only plugin that grows spruce, pine, oak, birch and heather as instanced plant sources.

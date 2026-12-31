@@ -2,7 +2,7 @@
 title: "Camera lens"
 description: "How the physically based camera lens works in Pulsar, from its components and render pass to field of view and overscan."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar has a physically based camera lens that works in screen space. It simulates the things a real lens does to an image: the focus field and thin-lens defocus, the shape of the pupil, a ray map (projection, distortion and lateral colour), transmission effects such as vignetting and filters, aberrations in the in-focus image, diffusion filters and contaminants on the glass, and real lens designs (prescriptions) that are baked in advance.
@@ -70,6 +70,25 @@ For example, a cutscene that follows a runner sets `Object` and the runner's nam
 `af_speed` applies to both automatic modes. It says how fast the focus moves, in dioptres, and 0 moves it at once. A camera cut always sets the focus at once.
 
 The engine finds the object on the CPU (`camera_lens_focus_target`) and gives the pass its distance (`FOCUS_TARGET`). A name that is not found is looked for again after half a second of frames, so an object may be spawned after the lens. Only the view that the lens was chosen for follows the object.
+
+## Blending between two cameras
+
+Suppose the view moves in one second from a wide camera, in focus from near to far, to a close-up with a soft background. The background gets softer during that whole second.
+
+While a view blends, the lens plugin mixes the lenses of its cameras by their share of the view (`camera_lens_blend`) and gives the pass the result (`LENS_BLEND`):
+
+- The aperture is mixed as its opening, which is one divided by the f-number, and the focus in dioptres. Both then change the blur evenly.
+- The focal length follows the mixed field of view, so the blur fits the picture that is drawn.
+- Autofocus and object focus take part by their share, each with its own distance.
+- A camera without a lens counts as a closed aperture, so the blur fades out towards it.
+
+Elements, the flare, the number of blades and the quality have no value in between. They are those of the nearer camera and change halfway.
+
+## Behind glass
+
+Glass has no depth in the depth buffer. A pixel seen through a pane is therefore blurred by the distance of what stands behind it, exactly like the pixel beside the pane, and a pane that is itself out of focus stays sharp. Motion blur works the same way: it follows what moves behind the glass, and glass that moves smears nothing.
+
+How long a smear is comes from the motion blur of the post-process volume or the camera. An amount of 1 smears each pixel over the distance it moved since the last frame, 0.5 over half of it, and 0 not at all.
 
 ## Units and exposure
 
@@ -147,7 +166,7 @@ Every host builds its frame through `SceneRenderer::prepare_frame`. It takes the
 
 - When a view looks through a camera in the level, a `CameraLensComponent` or `CameraPostProcessComponent` on that camera's object is the view's, whatever its `view_id` says. The selected camera's identity travels with the frame (`RenderCamera::identity`, `FrameView::identity`), and switching the view target switches both.
 - Where the camera's object has none, or the view's camera is not a level object (the editor camera, the free camera), the component with the view's `view_id` applies wherever it is attached: the lowest enabled row of view 0, for example on a level settings object.
-- A change of camera is a camera cut. `helio::Renderer` raises the view's cut count, which every temporal pass reads from the camera (autofocus, auto exposure, flare and cloud history, TSR and the denoisers), so none of them blends the previous camera's frames into the new one. A jump of the same camera is told: a host calls `Renderer::cut()`, and game code calls `cx.cut_camera()` or `game::camera_cut`. A view that blends from one camera to the next is not cut (`FrameView::blend`; see "The view target" on the [gameplay page](/docs/engine-dev/gameplay/gameplay)). Its field of view is mixed from what the optics of each camera set, and the lens and the post-process baseline are those of the nearer camera, so they change halfway.
+- A change of camera is a camera cut. `helio::Renderer` raises the view's cut count, which every temporal pass reads from the camera (autofocus, auto exposure, flare and cloud history, TSR and the denoisers), so none of them blends the previous camera's frames into the new one. A jump of the same camera is told: a host calls `Renderer::cut()`, and game code calls `cx.cut_camera()` or `game::camera_cut`. A view that blends from one camera to the next is not cut (`FrameView::blend`; see "The view target" on the [gameplay page](/docs/engine-dev/gameplay/gameplay)). Its field of view is mixed from what the optics of each camera set, and so is the lens (see "Blending between two cameras"). The post-process baseline is that of the nearer camera, so it changes halfway.
 - The host picks on the CPU and hands the pass the chosen row (`SELECTED_LENS`, and `SELECTED_CAMERA_POSTPROCESS` for the post-process baseline, published by each plugin's `ViewSelectionRegistration`), so the field of view, the overscan and the drawn lens are one component's.
 
 `CameraComponent` (projection, clip planes and priority, from `helio-component`) is the authored viewpoint of the game's frame; see "Camera and view target" in [Traits](/docs/engine-dev/gameplay/traits). It has no GPU row and none of the lens fields.
@@ -216,6 +235,23 @@ cargo test -p helio camera::tests
 cargo test -p lens_component -p lens_plugin
 cargo test -p ui_level_editor --test render_acceptance -- --test-threads=1
 ```
+
+### The reference scene
+
+`lens_reference` photographs one small scene with ten lens and exposure settings, always in the same way. The scene holds what a photographer uses to check a camera: eight grey patches that are one stop apart, a colour row, line targets at 3, 6 and 13 metres, small lamps and a grid.
+
+```text
+cargo run --release -p lens-examples --bin lens_reference -- --output-dir <folder>
+```
+
+It writes one picture for each case and prints numbers that need no eye:
+
+| Number | What it should say |
+|---|---|
+| `<case>_wedge_error` | How far the patches are from where the exposure puts them, in steps of 255. With one stop more light, every patch must look like its brighter neighbour did. A wider aperture must move none, because exposure does not depend on it. Expect about 1 or less. |
+| `<case>_lines_near`, `_mid`, `_far` | How much contrast each line target keeps. It is highest where the lens is focused. |
+
+Use `--only focus-near,barrel` for some of the cases. The [regression case](/docs/engine-dev/rendering/render-regression) `lens_reference` runs all of them.
 
 ## Related pages
 
