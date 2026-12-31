@@ -11,7 +11,7 @@ Continuous integration (CI) is the set of automated jobs that check every change
 
 You open a draft pull request. Almost nothing runs, because a draft is not finished and machines cost money. The workflows themselves are checked, and that is all.
 
-You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
+You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. The docs gate (`cargo repo-check docs`) fails when a page of the pinned documentation links to a page, heading or picture that does not exist. It also fails when a page names a file that the repository does not have, or holds a JSON or TOML example that does not parse. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
 
 It is merged. The same checks, and the ones too slow for a pull request, run on `main` every night.
 
@@ -144,7 +144,7 @@ The Linux job runs `scripts/check-web.sh` (locally, `just check-web`). It compil
 
 ## Clippy warnings
 
-The Linux job runs `scripts/clippy.sh`, which lints this repository's own crates and fails on any warning. The crates of the submodules are left out, because their own repositories lint them. `release.yml` runs `scripts/clippy.sh --all`, which includes them and fails only on errors. Locally, `just clippy` and `just clippy-all` do the same.
+The workflow `ci.yml` runs `scripts/clippy.sh`, which lints the crates of this repository and, on Linux, fails on any warning. It leaves the crates of the submodules to their own repositories. `scripts/clippy.sh --all` lints them too, as a release does, and then only errors fail. Locally, `just clippy` and `just clippy-all` run the two forms.
 
 The build of the whole workspace's tests links only while `tools/workspace_hack` is current; see section 2 of [Build lessons](/docs/engine-dev/building/build-lessons).
 
