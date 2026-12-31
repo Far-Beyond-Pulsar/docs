@@ -63,7 +63,7 @@ To edit an exact place, type it under **Position (x, y, z) in metres** and press
 
 If the status bar says that the world is still building, wait until it has finished before you sculpt.
 
-The brush is a sphere or a cube with a radius that you set. **One block** makes it exactly one block, for detailed work. In a world made of blocks, you can also place slabs, stairs, corner stairs, panels and posts.
+The brush is a sphere or a cube with a radius that you set. A cube can sit **Level**, lie **On slope** to match a hillside, or keep to the terrain's **Axes**. **One block** makes it exactly one block, for detailed work. In a world made of blocks, you can also place slabs, stairs, corner stairs, panels and posts.
 
 Try it: dig a tunnel into a hillside, then choose **Planks** in the **Voxel Materials** tab and build a floor in it. When you save the level, the tunnel is saved with it. Each stroke is one step for **Ctrl+Z**.
 
