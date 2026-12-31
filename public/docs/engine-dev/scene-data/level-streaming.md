@@ -292,7 +292,7 @@ A plugin that streams data of its own follows `sources::streaming_sources(world)
 - A layer that is turned off does not wait for this. It takes its units out wherever they are and however far they go. Once the layer is on again, such a unit is asked for both before it leaves by distance.
 - A unit stays while a script holds one of its objects or their components, whether or not play changed it. A script holds what its variables refer to, also inside lists, maps and tuples, and what the locals of a waiting call refer to. Every 5 seconds of game time the streaming looks again and takes out what no script holds any more. A script that keeps a list of many objects therefore keeps all of them in the world. References inside a native object are not seen.
 - The variables of a script leave and come back with its object if [its class allows it](#objects-with-a-script).
-- This is the same for one player, in a multiplayer session and in a [kept world](/docs/engine-dev/gameplay/save-games) (a server's persistent world). In a session, what the server replicates never leaves the server's world. What was changed on one machine only leaves and comes back there, and no other machine is told of it, not even one that joins later, so [replicate](#in-a-multiplayer-session) what the others are to see.
+- This is the same for one player, in a multiplayer session and in a [kept world](/docs/engine-dev/gameplay/save-games) (a server's persistent world). In a session, what the server replicates never leaves the server's world. What play changes on the server is told to the [players](#in-a-multiplayer-session). What only a client changes leaves and comes back there, and no other machine is told of it.
 - A game that goes on from a save starts with everything the save speaks of in the world, wherever it is, so that the saved values can be put back. From 5 seconds of game time on, what nobody is near leaves by the same rules (`LevelStreaming::bring_what_is_kept`).
 - A unit in which play changed a component's own value (such as a light's colour) has changed too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
 - State that a component does not serialize is not compared, and is as in a new game when the object comes back. A save does not hold it either.
@@ -358,6 +358,22 @@ The server streams around the character of every player, wherever they are, so e
 
 What the server replicates is outside of streaming on both sides. An object that a client is told of is never taken out by the client's streaming, and one the server destroyed does not come back with its cell. A server that simulates one zone of a larger world (see the zones of a world directory) streams too. The scenery of a level is the same on every server, so each has what is around its own players. What one zone alone decides about, which is everything that acts or is replicated, stays in the world of the server that has it, and goes to the next zone as before.
 
+### Scenery that play changes on the server
+
+Every machine has its own copy of the scenery. When a script on the server moves a stone or destroys a fence, the server therefore tells the players what became of it. This needs no `ReplicationComponent`. A player who joins late or comes there later sees the same, and so does everyone when the server goes on from a saved game or a kept world.
+
+The server looks every half second at the units that were written to, compares each with the level and sends all of what differs: which objects are gone, and the place, name, visibility and components of the others. Only the newest state of a unit counts. It goes to the players who are within about twice the range from which the unit's cell comes in, and to the others when they come that near. On the player's machine a unit that is out comes in as it was told. One that is in is changed where it stands, and only what differs is written.
+
+A few limits follow from this:
+
+- It is for things that change now and then. An object that moves all the time would jump twice a second, so give it a `ReplicationComponent`, which sends its movement smoothly.
+- It covers what streams. An object that [stays in the world](#which-objects-may-stream), such as a dynamic body, needs a `ReplicationComponent`, and so does everything in a level that does not stream.
+- Objects that a script makes during play are not scenery. Replicate them.
+- When a script changes the same scenery on the server and on a client, the server's change wins when it arrives.
+- A unit whose data is larger than about 63 KB after compression is not told. The log says so once.
+- A unit that got a parent or child from outside is not told while it has one.
+- In a world that several servers share, each zone still has its own scenery, and players are not told what changed.
+
 ## Where streaming does not apply
 
 - The editor does not stream. It holds the whole level, or the [regions](/docs/engine-dev/scene-data/level-files#opening-part-of-a-level) of a split level that are open. Play in Editor streams it (see above).
@@ -391,6 +407,7 @@ What the server replicates is outside of streaming on both sides. An object that
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | How far a changed mesh goes | `engine_backend::scene::level_streaming::measured` |
 | What play changed, while it is out | `engine_backend::scene::level_streaming::changed`; for saves `pulsar_game::save::track` and `capture` |
+| What play changed, for the players of a session | `engine_backend::scene::level_streaming::share` on the server and `heard` on the player's machine; `pulsar_game::net::scenery` sends it |
 | What scripts hold | `LevelStreaming::ask_what_is_held`, `ScriptRuntime::each_entity_held` |
 | Objects of script classes | `pulsar_class::streaming_rule` for the component; `engine_backend::scene::level_streaming::plan::classes` puts them into cells; `LevelScripts` in `scripted` is the interface to the scripts, which `pulsar_game::scripting::driver::streamed` implements |
 | Layers | `engine_backend::scene::level_streaming::layers` |
