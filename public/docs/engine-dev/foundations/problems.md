@@ -93,6 +93,10 @@ The **renderer** publishes from `engine_backend/src/services/renderer_findings.r
 
 `ui_core/src/app/findings/device.rs` compares Hardware Ray Queries in the editor's device settings with the same setting in the project's. When one is on and the other is off, the editor and a build light interiors differently (see [Settings](/docs/engine-dev/foundations/settings)). The finding is a Project one, says which side to change and opens that settings window.
 
+### Portals
+
+`portals_component::findings` reports, under Project, a Link ID that only one portal has or that more than two portals share, with the names of the objects. Under Performance it reports portals that show themselves again, with an action that opens the recursion depth setting. There is one source per renderer, checked about once a second, and a finding is listed when two checks in a row agree. See [Portals](/docs/engine-dev/scene-data/portals#when-a-portal-shows-nothing-or-repeats).
+
 ### Textures
 
 Three sources in `helio_component` concern textures. Each is a `FindingSource`.
@@ -107,12 +111,20 @@ Three sources in `helio_component` concern textures. Each is a `FindingSource`.
 - **Level streaming** (`ui_level_editor/src/ui/streaming_findings.rs`) reports, under Performance, why objects of a streaming level stay loaded, with one finding per cause and an action that selects the objects. There is one source per open level, updated when the level is opened or saved. See [level streaming](/docs/engine-dev/scene-data/level-streaming).
 - **Missing files** (`ui_level_editor/src/ui/missing_files.rs`) reports, under Project, a mesh, material, texture or other asset that objects of the open level use and that cannot be loaded. The finding names the file, the reason and the objects, and an action selects them. It goes away when the file is back or no object uses it. An object that is not in the world, because its part of a streaming level or its region is out, is not known until it is in. The list does not change while the game plays. See [the asset system](/docs/engine-dev/scene-data/asset-system#assets-that-cannot-be-loaded).
 - **Property limits** (`ui_level_editor/src/ui/limit_findings.rs`) report, under Project, numbers in the open level that are outside the limits their component declares. There is one finding for each property, with the objects, their values and an action that selects them. It is updated when the level is opened or saved. See [property limits](/docs/engine-dev/scene-data/reflection#property-limits).
+- **Class overrides** (`ui_level_editor/src/ui/class_conflict_findings.rs`) report, under Project, placed objects that hold values their class no longer takes. There is one finding for each class, with the objects and an action that selects them. It is updated when the level is opened or saved. See [values that no longer fit the class](/docs/engine-dev/editor/classes-from-objects#values-that-no-longer-fit-the-class).
 - **Live edits** (`ui_live_edit/src/button.rs`) report what `just live` could not patch into the running editor.
 - **Plugins** (`ui_core/src/app/findings/project.rs`) report problems resolving the project's plugins and problems in the plugin catalog. A mistake that makes `Pulsar.toml` unreadable is an error here, with its line and an action that opens the file.
 - **Project settings** (`ui_core/src/app/findings/project.rs`) report a settings file of the project that cannot be read: `Pulsar/project.json`, or a file under `.pulsar/project/`. The finding names the file and the line, and opens it. See [Settings](/docs/engine-dev/foundations/settings#a-settings-file-that-cannot-be-read).
 - **Editor tasks** (`ui_core/src/app/findings/editor.rs`) report stalled tasks, recently failed tasks, UI freezes and slow UI work. See [editor tasks](/docs/engine-dev/foundations/editor-tasks).
 - **Blueprint event nodes** (`blueprint_editor_plugin`, in `features/events/retarget.rs`) have one source per open graph canvas. A family node whose action is gone is a Project error, and one whose component is gone is a Project warning. Both offer Show node and Retarget actions, and they are listed only while the class is open.
 - **Material import** (`materials_graph_editor`, `unstated_sidedness`) has one source per imported FBX or OBJ file. It flags a material whose name says it is double sided although the file format states nothing about sidedness, so the material is drawn one-sided. It is published by each import and re-import, and it goes away once the material graph says `double_sided`. After a restart it does not reappear until the next import.
+
+### Water
+
+The water plugin (`water_component`, `findings.rs`) publishes two Project findings from the water volumes of the level it draws, one source per world.
+
+- **Some water is not drawn**: the level shows more water volumes than the renderer draws at once, which is 8, with surface meshes such as rivers included. The finding names the ones that are left out. Hidden and disabled volumes take no place.
+- **Caves and basements under the water are full of it**: the Fluids plugin is off and the level has a sea or a lake. Still water fills all the space under its surface, so fog and swimming apply in dry ground too. The finding offers to open the plugin window.
 
 ### Meshes and foliage
 
