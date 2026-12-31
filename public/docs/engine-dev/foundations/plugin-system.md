@@ -165,7 +165,7 @@ An optional contract that no enabled plugin provides is recorded in `Resolution:
 
 #### What keeps descriptors accurate
 
-The test `plugins/installed/tests/contracts.rs` checks that descriptors match the code:
+The test `plugins/installed/tests/projects/contracts.rs` checks that descriptors match the code:
 
 - The providers of a plugin's linked (`buffer` and `api`) requirements are exactly the plugins that its crates depend on through normal Cargo dependencies.
 - An `api` contract names its provider's packages.
@@ -234,7 +234,7 @@ A *component class* is a type of data that can be attached to an object in a sce
 
 **`presentation`** controls how the class appears in the editor. `Facade` shows one card in the inspector and one entry in the component tree for the class and its nested members, with each member's properties forming a section of the card. The members remain real components of their own plugins, and the script interface consists of the facade's properties and methods. `Internal` is for a class that the plugin creates itself on objects of its own, which the editor does not offer (such as the saved state of `pulsar.fluids`).
 
-The classes of a disabled plugin load as `UnresolvedComponent`s. Their data is kept, and they are saved back unchanged. A working example of these features is `plugins/vendor/character` (`pulsar.character`), a facade over a skeletal mesh, an animator, a character controller and the player's input, whose system `pulsar.character.move` drives the controller after input and before physics. It is tested in `plugins/installed/tests/character.rs`.
+The classes of a disabled plugin load as `UnresolvedComponent`s. Their data is kept, and they are saved back unchanged. A working example of these features is `plugins/vendor/character` (`pulsar.character`), a facade over a skeletal mesh, an animator, a character controller and the player's input, whose system `pulsar.character.move` drives the controller after input and before physics. It is tested in `plugins/installed/tests/integration/character.rs`.
 
 ## Where a plugin meets the kernel
 

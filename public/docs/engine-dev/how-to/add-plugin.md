@@ -60,7 +60,7 @@ The contracts must match what the code actually does:
 - Using another plugin's trait needs that plugin's `trait` contract.
 - A scene buffer that a feature reads needs the provider's `buffer` contract.
 
-The test `plugins/installed/tests/contracts.rs` fails when the descriptor and the Cargo dependencies disagree. Everything that other plugins may use of yours, and everything you use of theirs, goes through these contracts and costs the frame nothing extra (see "Using other plugins, and being used" below). Two enabled providers of one contract are a conflict, and there is no `replaces =` setting.
+The test `plugins/installed/tests/projects/contracts.rs` fails when the descriptor and the Cargo dependencies disagree. Everything that other plugins may use of yours, and everything you use of theirs, goes through these contracts and costs the frame nothing extra (see "Using other plugins, and being used" below). Two enabled providers of one contract are a conflict, and there is no `replaces =` setting.
 
 ## Step 2: write the root crate
 
