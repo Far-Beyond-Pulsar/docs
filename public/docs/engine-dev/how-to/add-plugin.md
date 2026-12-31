@@ -2,7 +2,7 @@
 title: "Add a Plugin"
 description: "How to create a project plugin with a descriptor and a root crate, and how to wire it into the engine."
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 Almost everything that is a kind of thing in Pulsar is a *plugin*: every object kind, physics, animation, input and the editor tools. A project plugin is a directory under `plugins/vendor/<dir>` with a descriptor file and a *root crate*, which is the one place where the plugin registers what it offers. This page explains how to create one.
@@ -60,7 +60,7 @@ The contracts must match what the code actually does:
 - Using another plugin's trait needs that plugin's `trait` contract.
 - A scene buffer that a feature reads needs the provider's `buffer` contract.
 
-The test `plugins/installed/tests/contracts.rs` fails when the descriptor and the Cargo dependencies disagree. Everything that other plugins may use of yours, and everything you use of theirs, goes through these contracts and costs the frame nothing extra (see "Using other plugins, and being used" below). Two enabled providers of one contract are a conflict, and there is no `replaces =` setting.
+The test `plugins/installed/tests/projects/contracts.rs` fails when the descriptor and the Cargo dependencies disagree. Everything that other plugins may use of yours, and everything you use of theirs, goes through these contracts and costs the frame nothing extra (see "Using other plugins, and being used" below). Two enabled providers of one contract are a conflict, and there is no `replaces =` setting.
 
 ## Step 2: write the root crate
 

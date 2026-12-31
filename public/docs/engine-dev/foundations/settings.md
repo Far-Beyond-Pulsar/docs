@@ -2,7 +2,7 @@
 title: "Settings"
 description: "This page explains how settings are declared, stored, shown in the settings windows and read by code, and lists the engine's texture and plant settings."
 order: 8
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A setting is a value that a person can change to alter how the editor or a game behaves. Pulsar keeps all settings in one database and builds its settings windows from their declarations, so that adding a setting does not require writing any interface code. This page explains who may declare settings and where they are saved, how to declare and read them, how the two settings windows work, and what the larger groups of settings do.
@@ -92,7 +92,7 @@ This has consequences for code that reads or writes settings:
 - Write with `rendering::set` (in `engine_state::settings::renderer_settings`). It turns the drivers above the setting to Custom and keeps every other follower at the value it had.
 - To make a temporary change, such as a preview, use `rendering::Held`, which puts the value back.
 
-A follower's default must equal what its driver's default gives, except under a driver whose default is `custom`, such as the quality preset. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/foliage_settings.rs`.
+A follower's default must equal what its driver's default gives, except under a driver whose default is `custom`, such as the quality preset. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/projects/foliage_settings.rs`.
 
 ### The quality preset
 

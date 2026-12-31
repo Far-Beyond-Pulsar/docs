@@ -2,7 +2,7 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
@@ -11,7 +11,7 @@ Continuous integration (CI) is the set of automated jobs that check every change
 
 You open a draft pull request. Almost nothing runs, because a draft is not finished and machines cost money. The workflows themselves are checked, and that is all.
 
-You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
+You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. The docs gate (`cargo repo-check docs`) fails when a page of the pinned documentation links to a page, heading or picture that does not exist. It also fails when a page names a file that the repository does not have, or holds a JSON or TOML example that does not parse. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
 
 It is merged. The same checks run once more on `main`, and every night.
 
@@ -131,7 +131,7 @@ The Linux job runs `scripts/check-web.sh` (locally, `just check-web`). It compil
 
 ## Clippy warnings
 
-Clippy in `ci.yml` uses the same allow list as `release.yml` (`-A warnings` plus a few named lints), so warnings are reported but do not fail the run, while errors and deny-level lints do. Locally, `just clippy` still denies warnings. So that new warnings in this repository's own crates are not hidden among those of the submodules, `ci.yml` also lints the libraries and binaries without `-A warnings` and counts the warnings from the crates outside the submodules (`scripts/clippy-warning-count.ps1`, which adds a table to the job summary). The step fails when the count is above the number in `architecture/clippy-warnings.txt`, and that number may only go down (issue #2295).
+The workflow `ci.yml` runs `scripts/clippy.sh`, which lints the crates of this repository and, on Linux, fails on any warning. It leaves the crates of the submodules to their own repositories. `scripts/clippy.sh --all` lints them too, as a release does, and then only errors fail. Locally, `just clippy` and `just clippy-all` run the two forms.
 
 The build of the whole workspace's tests links only while `tools/workspace_hack` is current; see section 2 of [Build lessons](/docs/engine-dev/building/build-lessons).
 

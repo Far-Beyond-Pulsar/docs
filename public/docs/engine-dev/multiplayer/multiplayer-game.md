@@ -474,7 +474,7 @@ To show a vehicle, another player's machine makes its body kinematic, so that on
 
 ### Measurements
 
-The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and four clients playing a Blueprint game over a link with 100 ms of delay each way and 5% packet loss. The players walk and sprint in four directions, jump and crouch.
+The test `plugins/installed/tests/integration/multiplayer.rs` runs a dedicated server and four clients playing a Blueprint game over a link with 100 ms of delay each way and 5% packet loss. The players walk and sprint in four directions, jump and crouch.
 
 | What was measured | Result |
 |---|---|
@@ -807,7 +807,7 @@ Not built: starting and stopping machines automatically (the numbers are availab
 
 **Copies of level objects.** An object that the server creates during play is either an instance of a class, which clients also have, or a bare object. One that is a copy of a level object carries `CopyOf` with that object's id, and `Spawn` sends it. The client builds the copy from the level file, not from the object in its own world, because play may have changed that object or destroyed it (`net::copies`, `LevelPart`). The file is read once more, on a worker thread, when the first copy arrives, and a level shown inside the level is read the same way. The contents of a copy get the id `copied_child_id(copy, child)` on every machine. A saved game keeps `CopyOf`.
 
-**NPCs across zones.** In a world on several servers, an NPC thinks on the server where it is. A neighbouring server's copy of it walks as it is told, and other NPCs there see it and step around it. The starting point of its patrol moves with it, so its route does not shift. What it was doing and what it remembered starts again on the next server (`plugins/installed/tests/npcs_zones.rs`).
+**NPCs across zones.** In a world on several servers, an NPC thinks on the server where it is. A neighbouring server's copy of it walks as it is told, and other NPCs there see it and step around it. The starting point of its patrol moves with it, so its route does not shift. What it was doing and what it remembered starts again on the next server (`plugins/installed/tests/integration/npcs_zones.rs`).
 
 Not built: changes that the server made to a level object before copying it are not in the copy that a client builds, except for what is replicated.
 
@@ -876,7 +876,7 @@ Opus is the audio codec that compresses the speech.
 
 With zones, the gateway passes voices on according to what the speaker's zone says. With several gateways, the speaker's gateway checks what the speaker may send, passes it to its own listeners and hands it on with who may hear it and from where (`orders::Speech`). Gateways do not know about each other, so the speaker's zone relays the message (`net/post.rs`, on its network thread, never through the game); while that zone is down, another zone does. Each gateway then finds the listeners among its own players, and the limit of eight voices is applied there, whichever gateway the speakers use. Everything said within one step of a gateway goes as one message. A zone tells the gateways whether there are others, so with a single gateway nothing extra is sent. A dedicated server opens no audio device and links no codec.
 
-The tests are `net/voices.rs` (distance, channels, crowds, floods, and cells compared with checking everyone), `net/voice_tests.rs` (server, clients and hosting player), the gateway merging tests (`who_hears_a_player_is_said_by_the_zone_they_are_in` and `what_a_player_says_goes_to_the_other_gateways_through_a_zone`), `save/tests/gateway.rs` (`players_hear_who_came_through_another_gateway`: two gateways and three zones, across a border, over a channel and with the speaker's zone gone) and `plugins/installed/tests/multiplayer.rs`, in which a packaged game with a dedicated server and four players over a link with 100 ms delay and 5% loss hear exactly whom they should.
+The tests are `net/voices.rs` (distance, channels, crowds, floods, and cells compared with checking everyone), `net/voice_tests.rs` (server, clients and hosting player), the gateway merging tests (`who_hears_a_player_is_said_by_the_zone_they_are_in` and `what_a_player_says_goes_to_the_other_gateways_through_a_zone`), `save/tests/gateway.rs` (`players_hear_who_came_through_another_gateway`: two gateways and three zones, across a border, over a channel and with the speaker's zone gone) and `plugins/installed/tests/integration/multiplayer.rs`, in which a packaged game with a dedicated server and four players over a link with 100 ms delay and 5% loss hear exactly whom they should.
 
 Not built: every other gateway receives every packet that is spoken, even one with no listener for it. Speech is about 4 KB/s for each player who is talking.
 
@@ -935,7 +935,7 @@ The engine tells the match this way too, as the state `game.match` (`pulsar_game
 
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
-The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
+The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/integration/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
 
 ## Shared states: what is the same in every zone
 
@@ -945,7 +945,7 @@ Some things belong to no zone of a world with [several servers](#how-zones-work)
 - **`hear`** takes in what another server has. The state itself defines which of two is newer, by an order that is the same on every server. All servers then agree in the end, in whatever order they hear of one another. The number of times a state was set makes a good order, with a second value for two that were set equally often.
 - **`class`** names the component that holds the state, if there is one. An object made during play for such a component stays on its server, since every server has its own.
 
-The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/npcs_zones.rs`. Without zones, a shared state is never asked.
+The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/integration/npcs_zones.rs`. Without zones, a shared state is never asked.
 
 ## Project settings
 
