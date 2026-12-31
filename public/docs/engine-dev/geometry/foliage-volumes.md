@@ -82,6 +82,26 @@ The shader is `foliage_sway.wgsl` in the foliage plugin's `api` crate. A drawer 
 
 From `fade_start` to `draw_distance` the plants of a kind leave one by one, each at its own distance that every consumer computes the same way (`stored_draw_end`, `plant_draw_end`). A plant's Clade, impostor or point, its shadow and its share of the traced canopy therefore go together. Cached shadow faces and the sun tracer's grid measure from a point that follows the eye in steps of 16 m (`LIMITS_EYE_STEP`) and cast one step farther. They are rebuilt at each step, but only while a shown volume has a draw distance. The statistic `foliage.stored.past_draw_distance` counts plants in view that were left out. Picking ignores draw distance, so a plant beyond it can still be selected.
 
+### Loading by distance
+
+In a packaged game, a volume can keep only the plants near the player in memory. This saves memory when a forest is much larger than what anyone sees at once. It needs no setting, but it depends on the draw distances above: only when **every** kind in the file has one is there a distance beyond which no plant is missed. If one kind has none, all plants are loaded.
+
+A `.foliage` file is divided into square cells, 128 m wide by default. The engine reads the list of cells at once and then reads the plants of a cell when it is needed:
+
+- Around each player, cells load as far as the longest draw distance plus 64 m. A cell leaves when it is 1.15 times that far away.
+- Around moving bodies, such as a vehicle or a rolling stone, the plants within 32 m are loaded, so that trunks are solid there. The same happens where something asks what stands on the ground.
+- A teleport that waits for its destination ([Level streaming](/docs/engine-dev/scene-data/level-streaming)) also waits for the plants there.
+
+One volume holds at most 128 MB of plants, about 8 million. When more than that is in range, the nearest cells are kept and the log says so once.
+
+A plant keeps its number and its volume while its cell leaves and comes back. When a game changes a plant, the whole file is loaded and stays, which takes a moment on a large file.
+
+The editor, Play in the editor, dedicated servers and files older than version 4 always load whole files. A damaged cell is left out with an error in the log, and the rest of the forest loads.
+
+**Cost.** When cells arrive, the engine copies the loaded plants once on the frame's thread, so the cost grows with how many are loaded. On a cloud machine this took about 2 ms for half a million plants, 6 ms for a million and 45 ms for four million. Cells that nobody sees yet are therefore added in groups, at most four times a second. Cached shadows are drawn again after each group. To keep the cost low, choose draw distances that keep fewer than about a million plants in range.
+
+**Limit.** A ray cast far from every player and body does not meet plants that are not loaded.
+
 ## Solid plants
 
 Stored trees and rocks stop characters, vehicles, loose bodies and shots, and NPCs walk round them. A collider on every tree would need an object for every tree, which stored plants exist to avoid. Instead, the volume registers as a source of `pulsar_solids`, the contract through which a voxel terrain also says where it is solid. Physics then asks the volume only for what is near something that moves.
