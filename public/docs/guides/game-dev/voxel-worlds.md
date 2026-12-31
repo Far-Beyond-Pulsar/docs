@@ -61,7 +61,7 @@ The panel holds the tools:
 
 Press **Escape** while you drag to take the whole stroke back. **Flatten** and **Smooth** also have a **Strength**, which is how far one touch goes towards the level, and a **Falloff**, which fades the effect towards the edge of the brush.
 
-To edit an exact place, type it under **Position (x, y, z) in metres** and press **Apply at position**. The brush is applied there once, in whole blocks, wherever the camera is.
+To edit an exact place, type it under **Position (x, y, z) in metres** and press **Apply at position**. The brush is applied there once, in the chosen **Form**, wherever the camera is.
 
 If the status bar says that the world is still building, wait until it has finished before you sculpt.
 
