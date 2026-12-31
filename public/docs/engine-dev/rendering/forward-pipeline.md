@@ -12,11 +12,11 @@ The two names describe when a surface is lit.
 - **Forward** lights each object while it draws it. The shader that colours a wall also goes through the lights. If a chair is then drawn in front of the wall, that work was wasted.
 - **Deferred** draws all objects first and only writes down what each pixel shows: its colour, direction and roughness. It lights the pixels afterwards, once each. The written-down values are the **G-buffer**.
 
-Deferred needs more memory for these values, and gains something important from them. Every later effect, such as ambient occlusion, bounced light, decals or fog, can ask the G-buffer what is at a pixel. Forward has no such record, and most of what it lacks below follows from this one difference.
+Deferred needs more memory for these values, and gains something important from them. Every later effect, such as ambient occlusion, bounced light or decals, can ask the G-buffer what is at a pixel. Forward has no such record, and most of what it lacks below follows from this one difference.
 
 Use Forward for a simple scene of static and skeletal meshes on a weak graphics card, where memory bandwidth is what limits you. For everything else use Deferred.
 
-The findings come from a read-only audit of the source made on 24 December 2026. Nothing was built, run or looked at. Items marked "inferred" follow from several pieces of code and need a run to confirm.
+The findings about switching and about wasted work come from a read-only audit of the source made on 24 December 2026. Items marked "inferred" follow from several pieces of code and need a run to confirm.
 
 ## The selectable pipelines
 
@@ -26,12 +26,25 @@ The `pulsar.default_pipelines` plugin generates these from the enabled plugins:
 |---|---|
 | `Deferred` | Shadows, G-buffer, lighting, GI, sky, fog, post-processing, with an upscaler or FXAA. |
 | `DeferredFxaa` | Deferred with FXAA in place of temporal anti-aliasing. |
-| `Forward` | Forward-lit opaque geometry without a G-buffer. |
+| `Forward` | Forward-lit opaque geometry without a G-buffer, with an upscaler or FXAA. |
 | `Sprites2D` | A 2D world with no lighting and no tone mapping, used by `.level2d` files. |
 
 The forward lighting model is registered by the lights plugin. Without that plugin, `Forward` resolves to unlit G-buffer shading, so its description is then wrong (inferred).
 
 Some example pipelines of `render_bps` (LeanForward, NoPostProcess, DebugOverlays) contain no pass that draws meshes, although their descriptions suggest otherwise. Minimal draws nothing by design.
+
+## How Forward lights a surface
+
+The mesh drawer (`helio-pass-forward-lit`) works out the surface at each fragment, exactly as the G-buffer's drawer does: the material graph, the normal map, the cut-out test and the side of a two-sided material that faces the camera. It then asks for the light in the same shader. Two shared pieces do that, so another plugin that draws in the Forward phase looks the same.
+
+- **The light.** `helio_light_api::ForwardLighting` is bind group 3 of the drawer's pipeline. It holds the light list and its bins, the shadow maps, the sun's occlusion pages, the lamps' profiles and the atmosphere. The function `forward_light` (`//!use forward_light`) returns all the light that a surface sends to the camera: every light with its shadow, the ambient light of the sky, the sky mirrored in highlights, and the surface's own glow.
+- **The output.** `helio_frame_api::forward` names what every drawer of the phase writes: the scene colour and the motion of the pixel. The motion lets temporal upscaling and motion blur work without a G-buffer.
+
+Forward reads its shadows from the shadow maps on every graphics card. The direct light pass, which traces shadows for Deferred, builds nothing in this pipeline.
+
+The shadow maps need one more storage buffer than a small device may offer to a fragment shader. The pass builds without shadows there (`FragmentRoom`), so its surfaces are lit through objects.
+
+The test `like_deferred_gpu` in the drawer's crate draws one scene through both pipelines and compares the pictures. The scene has a sun, a sky, two lamps, an emitter, a metal box and a two-sided sheet. It has no G-buffer effects, which the test turns off in Deferred: ambient occlusion, contact shadows and screen-space reflections. The two pictures then differ only by rounding, at most 14 of 255 steps in one channel at the edges of objects. On a card with ray queries the test also draws Forward with them on, and expects the same picture and no traced or denoised light.
 
 ## What Forward lacks
 
@@ -39,24 +52,21 @@ Only static and skeletal object meshes are drawn. **Foliage, virtual geometry, m
 
 In addition:
 
-- Opaque surfaces receive no shadows from shadow maps, although transparent surfaces and fog do, so they disagree with the ground.
-- There is no global illumination, sky light or reflection. The engine's ambient light has intensity 0, so faces turned away from every light are black.
-- There is no ambient occlusion, screen-space or planar reflection, water transmission or baked irradiance.
-- No motion vectors are written, so there is no temporal resolve or motion blur.
+- There is no bounced light. A face turned away from every light has only the light of the sky, and an interior has the light of the open sky.
+- There is no ambient occlusion, contact shadow, screen-space or planar reflection, reflection capture, water transmission or baked irradiance. Highlights mirror only the sky.
+- A level without an atmosphere has no sky light and no sky in highlights, as in Deferred.
 - Buffer view modes that need a G-buffer show nothing (inferred).
 
 ## Wasted work in Forward
 
 | Waste | Fix |
 |---|---|
-| The ray-traced direct-light chain may run and read a G-buffer that nothing writes (inferred; check the profiler for `lights_direct` passes). This is probably the largest cost. | Gate the chain on the lighting model. |
-| Shadow maps are rendered every frame although opaque geometry never samples them. | Either sample them in the forward shader, through the same shadow group transparent surfaces use (recommended, as it is also a correctness fix), or do not render them. |
 | Portal and visibility culling runs for things Forward cannot draw, and texture feedback draws the geometry a second time. | Skip them when nothing consumes the result. |
 | Every covered fragment runs full lighting, with no depth prepass or front-to-back order. | Add a depth prepass or sort segments, and keep `discard` to cut-out pipelines. |
 
 ## Resolution and occlusion
 
-The render scale follows the TSR preset whenever TSR quality is set, without checking that the graph has a TSR pass. With upscaling on, `Forward`, `DeferredFxaa` and `Sprites2D` therefore render small and are stretched with no temporal reconstruction. With upscaling off, every pipeline renders at the project's `render_scale`, which defaults to 0.75. Set it to 1.0 before comparing sharpness.
+The render scale follows the TSR preset whenever TSR quality is set, without checking that the graph has a TSR pass. With upscaling on, `DeferredFxaa` and `Sprites2D` therefore render small and are stretched with no temporal reconstruction. With upscaling off, every pipeline renders at the project's `render_scale`, which defaults to 0.75. Set it to 1.0 before comparing sharpness.
 
 The occlusion cull tests against the previous frame's depth pyramid and passes everything through when the camera, scene or size changed. While the camera moves, nothing is occlusion culled, in Forward and Deferred alike.
 
@@ -84,7 +94,7 @@ Known weaknesses:
 - Pipeline factories capture the node registry as it was at registration, so enabling or disabling a plugin may leave old nodes until a `.rendergraph` file changes (inferred).
 - A settings change can leave a viewport on "Building the render pipeline" (see [Render runtimes](/docs/engine-dev/rendering/render-runtimes)).
 
-No render regression case uses Forward.
+No render regression case uses Forward. The comparison test above is the only automatic check of its picture.
 
 ## Checking by hand
 
