@@ -115,6 +115,8 @@ When the level has a sun, the weather knows the hour at every place on the plane
 
 The hour comes from the direction of the level's sun and not from a clock. Turn the light, and the time of day changes everywhere at once: the warmth, the dampness and the mist follow in the same frame, also in the editor. Storms need some hours of weather to grow. A game that turns its light in a circle therefore has days without any other setting. If the light goes round the planet the other way, morning and evening change places.
 
+Two planets can have different hours. Write the name or id of an object into **Star** on the climate of a planet, and that planet's weather has noon on the side that faces the object, seen from the middle of the planet. Two planets on opposite sides of the object then have opposite hours, on the server and on every player's machine. With **Star** empty, or with no object of that name, the hour is the one of the level's sun. The star sets only the hours of the weather: the light that you see on the planet still comes from the level's directional lights.
+
 A sun that never moves is allowed. The warmth and the mist stay those of that hour, and the ground keeps giving water as in the mean of a day, so that no side of the planet dries out.
 
 On the `ClimateComponent`, `day_and_night_c` (**Day And Night C**) says how many degrees dry ground gets from the coldest to the warmest hour. The kinds use about 18 for `Earth`, 66 for `Desert`, 1 for `Methane` and 0 for `Acid` and `GasGiant`. A planet of the kind `OneFace`, or one with `day_hours` at 0, has no hours at all.
@@ -180,7 +182,7 @@ The pattern is as strong as real clouds are at these sizes. Satellites and aircr
 
 A sky without the simulation uses the same pattern, wound up by the storms of its formula. A sky with `cloud_storminess` and `cloud_circulation` of 0 has none.
 
-After some days the wind would stir any pattern into nothing. For this reason there are two, and each is laid again when it is old, at a moment when only the other one is visible. A pattern lasts as long as a storm of the planet does, from 1 to 15 days.
+After some days the wind would stir any pattern into nothing. For this reason there are two, and each is laid again when it is old, at a moment when only the other one is visible. Each keeps the size it was laid with, so a game can change its climate without a jump in the clouds. A pattern lasts as long as a storm of the planet does, from 1 to 15 days.
 
 The clouds that players see from the ground have shapes smaller than that. Those shapes still come from noise in the cloud shader, and the wind of the level still carries them.
 
@@ -194,6 +196,8 @@ A game that asks about the clouds reads the same map, through `helio_pass_sky::w
 
 While the weather is simulated, `rain_at` and `pulsar_air::clouds::rain` answer with the rain of the simulation, in proportion to the cloud over the place. The settings `rain_mm_per_hour` and `rain_cloud_cover` are not read. Clouds that a game thinned rain less, as before.
 
+A script can also ask which substance rains. `rain_of(entity, point, substance)` gives the rain of one substance in mm per hour, and `falling(entity, point)` names the substance that rains most there, or gives an empty text where nothing does. Each substance of the climate has a name (**Name**), such as `water` on Earth or `methane` and `acid` in the other kinds. A substance without a name answers to `substance` and its place in the list, such as `substance 2`. A sky without the simulation rains `water`.
+
 ### Showers and storms
 
 A cell of the simulation is some 200 km wide on Earth, and a shower is not. While a game is played, the sky plugin therefore divides the rain of a wide country in two:
@@ -201,9 +205,9 @@ A cell of the simulation is some 200 km wide on Earth, and a shower is not. Whil
 - **Rain from sheets of cloud** falls under all the clouds of the country, more where they are thick. Fronts far from the equator bring almost only this.
 - **Showers** fall from storms. A storm is a tower of cloud 24 km wide with a shower of 18 km under it. It brings 20 mm an hour in its middle on average, and twice as much in the middle of its life. In the tropics 57 % of the rain comes from storms, where radar in orbit sees 60 %.
 
-A storm lives for 40 minutes, and the wind carries it along with the clouds. It grows, rains and thins out again, so a player sees it come over the plain, stands in it for a quarter of an hour and has the sun back. The country as a whole gets as much rain as the simulation has for it: most places are dry, and a few get a lot. Where a storm lifts enough warm and damp air it also has [lightning](#thunderstorms).
+A storm lives for 40 minutes, and the wind carries it along with the clouds. It grows with the rain of its country, rains and thins out again, so a player sees it come over the plain, stands in it for a quarter of an hour and has the sun back. The country as a whole gets as much rain as the simulation has for it: most places are dry, and a few get a lot. Where a storm lifts enough warm and damp air it also has [lightning](#thunderstorms).
 
-You do not place storms, and there is no list of them. Which there are follows from the weather, its seed, its clock and how far the wind has carried the clouds, so every player of a game has the same ones. A game that takes the cloud of a storm also ends its shower. In the editor, before you press Play, no time goes by and all of the rain falls under all the clouds.
+You do not place storms, and there is no list of them. Which there are follows from the weather, its seed, its clock and how far the wind has carried the clouds, so every player of a game has the same ones. A game that takes the cloud of a storm also ends its shower. In the editor, before you press Play or [run time](#running-the-weather-in-the-editor), no time goes by and all of the rain falls under all the clouds.
 
 The camera sees the towers of storms up to 120 km away. A tower ends at the top of the cloud layer, so raise **Cloud Top** if you want storms that stand high over the other clouds.
 
@@ -389,9 +393,25 @@ The fog pass usually drops its history when a fog changes, so that an edit shows
 
 From high above, the weather of one place says nothing about the rest of the planet. The weather's part of the fog therefore fades out between 6 km and 25 km over the ground, and from there on the clouds alone show the storm.
 
+## Changing the climate during play
+
+A planet can warm or cool while its weather runs, for seasons, an oval orbit or a machine that warms a world. Change `warmest_c`, `upper_air_warmer_by_c` or `air_km` on the `ClimateComponent`, and the weather goes there at the pace at which its air warms (`warming_days`): after that many days of weather it has gone about two thirds of the way. Winds, clouds and storms stay. `sun_latitude_deg` and the other numbers of the climate take effect at once.
+
+`warmest_c` moves the temperature, and with it where rain falls as snow. It does not change how much vapour the air can hold, which each substance says for itself.
+
+These values make another weather, which begins anew: the radius, `day_hours`, `gravity_m_s2`, `air_density_kg_m3`, `air_heat_j_kg`, `cloud_pole`, `cloud_seed`, and the number of substances, which also changes when you turn the clouds off or on. In the editor, unless you [run time](#running-the-weather-in-the-editor), every change begins it anew.
+
+A saved game and a player who joins late get the value that the planet has reached, and go on from there.
+
+## Running the weather in the editor
+
+To see how a climate behaves without pressing Play, open the viewport's **Overlays** menu and choose **Run time**, **Run time 60 times as fast** or **Run time 600 times as fast**. Clouds, rain and wind then move as they do in a game, and a change of `warmest_c` [drifts in](#changing-the-climate-during-play). Lightning is not shown.
+
+Choose the same entry again to stop. The weather goes back to the clouds that a game begins with. The switch is yours and lasts for the session: it is not saved, and it does not change the level. Choosing it also turns **Realtime** on, because the weather only runs while the level's main viewport draws.
+
 ## In the editor, in saved games and with several players
 
-- **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula. When you press Play, the game starts under the clouds that the editor showed, and goes on from there once its own weather is ready.
+- **In the editor**, the weather does not advance unless you run time. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula. When you press Play, the game starts under the clouds that the editor showed, and goes on from there once its own weather is ready.
 - **A saved game** keeps the weather (`weather_kept` on the component), which adds about 440 KB to the file, or 550 KB over a planet with soil. A loaded game goes on with the same storms. See [Save games](/docs/engine-dev/gameplay/save-games).
 - **With several players**, every machine computes the weather from the same seed. The server tells its time every 10 seconds, and all of the weather once in each day of the weather, about 330 KB in parts, or 410 KB over a planet with soil. A player who joins late receives all of it at once. A server without a GPU computes the weather too, because rain and cloud cover are part of the game.
 
@@ -400,11 +420,13 @@ From high above, the weather of one place says nothing about the rest of the pla
 - The clouds of every substance are lit as clouds of water droplets, in the colour that the sky's settings give.
 - Where the deep gas of a gas giant rises and sinks is a number that you give (`in_belts`), like the belts themselves.
 - The decks under **More Cloud Decks** have the towers and the open cells of the cloud layer, and their base stays at the height that you give. Only their amounts are their own.
-- `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains, and do not say which substance it is. Dust that settles is not rain.
+- `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains together. To tell the substances apart, use `rain_of` or `falling`. Dust that settles is not rain.
+- What falls from every substance is drawn and wets the ground as water does.
 - The belts of a gas giant are numbers that you give, as streams in the deep gas. The simulation carries them up to the clouds and lets storms disturb them, but it does not find them, because what makes them is finer than its cells.
 - Only a planet has land for the weather. Over a flat level the ground is the same everywhere, because the level is smaller than one cell.
 - Rain that runs off the ground is gone. It makes no rivers, and it fills no lakes.
 - What digging, building or growing changes on the ground does not change how much rain it takes.
+- The climate's **Star** moves the hours of the weather and not the light on screen, which is the same directional light on every planet.
 - A sky does not turn with its planet. When the planet turns in the level, its land goes round under the weather.
 - The high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons. The latitude where the sun is overhead is a setting of the climate, and the level's sun does not change it.

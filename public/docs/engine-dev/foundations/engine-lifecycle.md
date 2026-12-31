@@ -19,7 +19,7 @@ The graph puts the task somewhere after `APPDATA`. If somebody later removes `AP
 
 ## InitGraph
 
-An `InitGraph` is a directed acyclic graph of `InitTask` nodes. Each task has an ID, a human-readable name, a list of the task IDs it depends on, and an executor closure that does the work. Before anything runs, the graph is sorted topologically using Kahn's algorithm, so that every task comes after its dependencies. It is also checked for cycles, missing dependencies and duplicate tasks.
+An `InitGraph` is a directed acyclic graph of `InitTask` nodes. Each task has an ID, a human-readable name, a list of the task IDs it depends on, and an executor closure that does the work. Before anything runs, the graph is sorted topologically using Kahn's algorithm, so that every task comes after its dependencies. It is also checked for cycles, missing dependencies and duplicate tasks. Of the tasks that are ready at the same time, the first by ID runs first, so every launch runs them in one order, and a dependency that nobody declared cannot work on one start and fail on the next.
 
 ```rust
 // From engine/src/init/graph.rs
@@ -60,13 +60,13 @@ flowchart TB
     direction TB
     s1["1. LOGGING<br/>Tracy + tracing-subscriber setup"]
     s2["2. APPDATA<br/>Config directory creation (~/.pulsar/)"]
-    s3["3. SETTINGS<br/>Load engine config from PulsarConfig"]
-    s4["4. RUNTIME<br/>Tokio async runtime (multi-threaded)"]
-    s5["5. BACKEND<br/>EngineBackend::init(), set as the global<br/>Plugin components arrive later through inject_plugin_components"]
-    s6["6. ENGINE_CONTEXT<br/>EngineContext::new() (no dependencies: it may run<br/>before any of 1-5 in the topological order)<br/>Creates StateStore, KeyedStore, handles URI project paths"]
-    s7["7. DEV_DETECT<br/>Auto-detect source build (check if binary is in target/debug/ or target/release/)<br/>Stash embedded default.level for editor scenarios"]
-    s8["8. SET_GLOBAL<br/>EngineContext::set_global() (stores in OnceLock)"]
-    s9["9. DISCORD<br/>Discord Rich Presence init"]
+    s3["3. ENGINE_CONTEXT<br/>EngineContext::new()<br/>Creates StateStore, KeyedStore, handles URI project paths"]
+    s4["4. DEV_DETECT<br/>Auto-detect source build (check if binary is in target/debug/ or target/release/)<br/>Stash embedded default.level for editor scenarios"]
+    s5["5. RUNTIME<br/>Tokio async runtime (multi-threaded)"]
+    s6["6. BACKEND<br/>EngineBackend::init(), set as the global<br/>Plugin components arrive later through inject_plugin_components"]
+    s7["7. SET_GLOBAL<br/>EngineContext::set_global() (stores in OnceLock)"]
+    s8["8. DISCORD<br/>Discord Rich Presence init"]
+    s9["9. SETTINGS<br/>Load engine config from PulsarConfig"]
     s10["10. URI_REGISTRATION<br/>Register pulsar:// URL scheme"]
     s1 --> s2 --> s3 --> s4 --> s5 --> s6 --> s7 --> s8 --> s9 --> s10
   end
