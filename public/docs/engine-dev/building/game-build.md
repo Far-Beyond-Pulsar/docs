@@ -63,7 +63,7 @@ The sections below follow the same order. If you want to know why a build was sl
 | `src/` | User | Yes | The game's code and script classes; nothing generated |
 | `scripts/<crate>/` | User | Yes | Optional extra crates, which refer to engine crates as `{ workspace = true }` |
 | `extensions/<plugin>/` | User | Yes | The project's own plugins (see [Plugin system](/docs/engine-dev/foundations/plugin-system)) |
-| `Cargo.toml` | Generator | Yes | The workspace; every path is relative, so it is the same on every machine |
+| `Cargo.toml` | Generator | Yes | The workspace. Every path is relative, so it is the same on every machine, except where only some of them allow a plugin that has editor tools (see [Plugin system](/docs/engine-dev/foundations/plugin-system)) |
 | `Cargo.lock` | Generator seeds it, then Cargo | Yes | Starts from the engine's lockfile |
 | `rust-toolchain.toml` | Generator, or you | Yes | The Rust version the game is built with |
 | `.pulsar/sdk/` | Generator | No | The engine's crates that a game links, copied here on each machine |
