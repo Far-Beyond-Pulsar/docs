@@ -36,6 +36,14 @@ To see how these parts work together, try this in any level:
 
 All three panels show the same object. You can work in whichever is most practical: the viewport to place things by eye, the Hierarchy to find something, Properties for exact values.
 
+## Finding an object by name
+
+A large level has too many objects to scroll through. To find one, type a part of its name in the search field at the top of the Hierarchy. Upper and lower case do not matter.
+
+The Hierarchy then shows only the objects whose names contain the text, under the folders and objects they are in. Click a row to select the object, and press **F** to move the camera to it. When you clear the field, the whole tree returns and the selected object stays in view.
+
+While you search, the arrows of the rows do not open or close anything.
+
 ## Tool modes
 
 The mouse has a different job in the viewport depending on what you are editing. The first menu of the level toolbar switches between these **tool modes**:
@@ -171,6 +179,8 @@ The table lists how to move the viewport camera with the mouse and keyboard.
 An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging or flying opens the context menu of the viewport.
 
 The **Viewport** page of **Editor Settings** has **Look Sensitivity**, and **Near Clip** and **Far Clip** for how close and how far the camera draws. A change shows at once. Over a planet's terrain the clip planes follow the ground instead.
+
+To look closely at one object, select it and press **F**. The camera keeps its direction and stops at a distance that fits the object and everything under it, so a small object is not a speck and you do not end up inside a large one. An object that is too large to draw whole is shown from 5 kilometres outside the box around it. An object that draws nothing, such as an empty, is shown from 8 metres. Some objects, such as a voxel world, choose their own view.
 
 ## Keyboard shortcuts
 

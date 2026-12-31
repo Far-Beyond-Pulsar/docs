@@ -47,6 +47,8 @@ The worlds use a pack of ground textures. If your project does not have it, the 
 
 Open the tool mode menu again and choose **Voxel Sculpt**. Your mouse is now a brush. Click on the ground, or drag over it, to dig. Hold **Shift** to do the opposite and build.
 
+While the pointer is over the terrain, an outline shows where the brush is and how large it is: red where the click digs, blue where it builds or changes the ground.
+
 The panel holds the tools:
 
 | Tool | What it does |

@@ -5,7 +5,7 @@ order: 52
 lastUpdated: "2026-12-31"
 ---
 
-By default a level holds every object in the world from load to end. With **level streaming**, objects far from the viewer wait in cells, and the game brings them in and takes them out while it runs. Terrain (`pulsar.voxel`), foliage and textures stream through their own systems and are not affected.
+By default a level holds every object in the world from load to end. With **level streaming**, objects far from the viewer wait in cells, and the game brings them in and takes them out while it runs. Terrain (`pulsar.voxel`), foliage and textures stream through their own systems and are not affected. [Mesh instance sets](/docs/engine-dev/geometry/mesh-instance-streaming) keep their copies but release the meshes of far ones.
 
 For example, a town is 4 km wide. With cells of 64 m and a range of 256 m, a player holds the houses of the nearest streets, and a lamp at the other end of town exists only in the file. As the player walks, the cells in front of them come in and those behind go out. What was changed in a cell is kept: a door that was opened is still open when its cell comes back.
 
@@ -80,7 +80,7 @@ A plugin class opts in by declaring a reach in its `ClassSpec`:
 .class::<StaticMeshComponent>(ClassSpec { streams: Some(reach), ..Default::default() })
 ```
 
-The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is not a native `.mesh` file. Static and skinned meshes, LOD groups, virtual geometry and lights declare themselves. A skinned mesh counts as twice as large as it is at rest, because a pose can stretch it. One with an animator stays in the world, because the animator does.
+The reach function returns how far the component matters around its object, in the object's own units: a mesh's bounding radius, or a point light's range. Returning `None` keeps the object in the world, which is the case for a directional light and for a mesh that is neither a native `.mesh` file nor one of the engine's basic shapes (`meshes/primitives/`). Static and skinned meshes, LOD groups, virtual geometry and lights declare themselves. A skinned mesh counts as twice as large as it is at rest, because a pose can stretch it. One with an animator stays in the world, because the animator does.
 
 A class whose reach does not follow its object's scale declares `streams_metres` in place of `streams`. The audio plugin uses it, because a sound is heard as far from a small object as from a large one:
 
@@ -176,7 +176,7 @@ When a level streams less than expected, the [Problems panel](/docs/engine-dev/f
 | Class does not say its objects may leave | The script class has no [Level Streaming component](#objects-with-a-script) that lets it leave, or `leaves_when_far` is off. |
 | Class has a construction script | The script makes the objects of the class when the level loads, so they cannot be put into cells before that. |
 | Class cannot be put into cells | The engine cannot read the class or one of its components, the class is turned off on the object, or the level already has an object that the class makes. |
-| No known size | The class declares a reach, but this component has none: a mesh that is not a `.mesh` file, or a directional light. |
+| No known size | The class declares a reach, but this component has none: a mesh that is neither a `.mesh` file nor a basic shape, or a directional light. |
 | Referenced by an object or by World Settings | Something outside the subtree names an object in it. |
 | Rigid frames or content spaces | The object defines a coordinate space or belongs to a content space. |
 | Old Blueprint bindings | The level still has a legacy binding. Opening and saving the level turns it into a class instance. |
@@ -220,6 +220,34 @@ The worker that splits a level then writes every cell to one file and drops the 
 An ordinary streaming step does not wait for the disk. While the cells it needs are being read it reports that it is not finished, and the tick does not take the world's write lock (`LevelStreaming::is_reading`). A blocking load, which has an unlimited budget, waits. A body that comes to ground still on disk does not make the tick wait either: only that body waits, as [Ground under bodies](#ground-under-bodies) describes.
 
 The file is in `level_cells/` in the project's `.pulsar/cache/`, or in the player's cache folder for a packaged game. It belongs to one load of the level, because a saved game changes what is in the cells, and its name is deleted as soon as the file is open. When it cannot be written (a full disk, a browser), the log has a warning and the cells stay in memory.
+
+## Far places
+
+What is further away than the load range is not in the world. A packaged game shows simple stand-ins there, so a town on the horizon does not end where its cells do.
+
+A stand-in is one mesh with one material, made of everything a square of the level shows. The smallest squares are as wide as half the load range or a little more, and take over where the cells of ordinary objects end. Each size above is twice as wide, is made of the squares below it and takes over at twice the distance, so what is shown stays about as detailed on screen however far away it is. Every layer and every [moving space](#cells-that-move) has squares of its own.
+
+Packaging a game makes the stand-ins and puts them into the package, except for a dedicated server. Each is named after everything it is made of, so packaging again makes only the squares in which an object, a mesh, a material or a texture changed. They are kept in `.pulsar/cache/derived/squares/` of the project. A square that cannot be made is left out, and the report of the package names it.
+
+Play in Editor makes none. It shows those that packaging made before, as long as nothing in them changed since. Where a square is missing, its place is empty until the objects come in, as it is without squares.
+
+A square and the objects in it change places only when everything that takes over is loaded, so there is no gap and nothing is drawn twice. For that, all cells of a square come and go together, which loads somewhat more around a viewer: about 28% more area in a town with a load range of 256 m.
+
+A stand-in is only a picture. Nothing collides with it, no ray hits it, navigation and saves do not know it, and it is not sent to other machines.
+
+To turn stand-ins off for a level, set `"streaming_far_squares": false` in its `world_settings`. World Settings has no field for it.
+
+### What stand-ins do not show
+
+- Only static meshes from files are in them. Skinned meshes, meshes made while the game runs, and lights are not.
+- Parts with a masked or blended material are left out, such as leaves and window panes.
+- Objects that a construction script makes are not in them.
+- A stand-in shows the level as it was saved. An object that play moved or destroyed is seen at its old place again from far away, and one that play changed and that stays in the world is seen twice.
+- A game whose world is divided between several servers shows none.
+
+### Making stand-ins of another kind of content
+
+The meshes plugin makes the stand-ins. The engine decides which squares there are, which are out of date and when each is shown. A plugin takes over the making with a `SquareBakerRegistration` (`engine_backend::scene::level_streaming::squares::bake`): it says which components it can show and which files those are made of, and writes the stand-in of a square as an asset. The first registration whose plugin is enabled is used. Raise its `version` when the same input gives another result.
 
 ## Ground under bodies
 
@@ -352,6 +380,20 @@ Stop restores the editor's world from the undo snapshot taken before Play, so th
 
 Pressing Play while the game runs keeps the Play snapshot the session began with, because the world then holds only part of the level. If the project's native code changed, the new game library starts the level over from that snapshot; a level that does not stream keeps its world across such a reload. Changes to script classes alone reload in place in both cases.
 
+### Seeing which cells are in
+
+To see why a part of the level is missing or slow to come, open the **Events** panel of the Game tab while the game runs. Its table **Streaming cells** lists every cell that is in the world, on its way in or leaving. What waits is at the top. The table has these columns:
+
+| Column | Meaning |
+|---|---|
+| Place | The box around the cell's objects, in metres, and the rigid frame it is in |
+| State | Waits to be read, Reading, Waits to enter, Waits for its layer, Entering, Loaded, Leaving or Failed |
+| Kept for | What needs the cell: the viewer, another source by its number, a moving object, or a place that a script or plugin asked for |
+| Time | How long the cell has been in that state |
+| Objects, Size, Layer | How many objects it has, its size on disk once it is read, and its layer |
+
+The table shows at most 64 cells, and the line above it counts all of them. The size is missing for a level whose cells are kept in memory. A game in a window of its own shows the same table in the editor that started it. Rust code reads the same facts from `LevelStreaming::cell_reports`.
+
 ## In a multiplayer session
 
 The server streams around the character of every player, wherever they are, so each player has ground and scenery around them on the machine that simulates. A client streams around its own camera and character from its own copy of the level. Which of the level's scenery is in the world is never sent over the network.
@@ -384,7 +426,7 @@ A few limits follow from this:
 - Colliders of the 2D physics plugin are not declared for streaming.
 - A level saved before version 2.2 (with world-space transforms) loads whole and logs a warning; saving it again in the editor fixes this.
 - The whole level is still read, parsed and split when it loads, and read and parsed again for each save, so load time and the memory peak of both grow with the level. Only the memory held while playing does not.
-- Nothing is drawn beyond the load range: a mesh, a light and a sound end there, so choose the range by what may disappear.
+- Beyond the load range only [stand-ins](#far-places) are drawn, and only in a level they were made for. A light and a sound end there, so choose the range by what may disappear.
 
 ## The code
 
@@ -410,7 +452,9 @@ A few limits follow from this:
 | What play changed, for the players of a session | `engine_backend::scene::level_streaming::share` on the server and `heard` on the player's machine; `pulsar_game::net::scenery` sends it |
 | What scripts hold | `LevelStreaming::ask_what_is_held`, `ScriptRuntime::each_entity_held` |
 | Objects of script classes | `pulsar_class::streaming_rule` for the component; `engine_backend::scene::level_streaming::plan::classes` puts them into cells; `LevelScripts` in `scripted` is the interface to the scripts, which `pulsar_game::scripting::driver::streamed` implements |
+| The state of each cell, for the Events panel | `LevelStreaming::cell_reports` (`report.rs`); `engine_backend::scene::debug_tables` makes the table |
 | Layers | `engine_backend::scene::level_streaming::layers` |
+| Stand-ins for far places | `engine_backend::scene::level_streaming::squares`: `bake` makes them, `cut` picks which are shown, `drawn` puts them into the world; the meshes plugin's `far_squares` makes one mesh of a square |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |
 | Declaring a class | `ClassSpec::streams`, `ClassSpec::solid` or `ClassSpec::role`, registered as a `StreamingClassRegistration` or `SolidClassRegistration` that disappears when its plugin is disabled |
@@ -432,5 +476,6 @@ In a debug build, 1,000 objects of a script class, each with a child object, lef
 - Loading a saved game or a zone of a server from the cells of a package ([level files](/docs/engine-dev/scene-data/level-files)): both read the whole level.
 - Telling a client of scenery that was changed on the server and is not replicated.
 - Keeping what play changed on disk while it is out. It is held in memory, without its entities.
-- Something simpler that is drawn in place of the objects of a cell that is out.
+- A fade between a stand-in and the objects it stands for.
+- Stand-ins for what play moved or destroyed.
 - Letting objects of script classes leave in a multiplayer session or in a kept world.

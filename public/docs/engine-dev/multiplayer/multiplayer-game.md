@@ -126,7 +126,7 @@ A crate that lies on a flying planet therefore sends nothing. Two players on two
 
 - **Everyone is told where the frames are.** A frame that is replicated sends its pose, velocity and spin to every player, and each machine works out its way from there. A new pose is sent only when that way is wrong by more than 1 mm or a billionth of a radian.
 - **The server sends its game time** while a frame moves. A player's machine shows the frames, and what is on them, at the same moment of that time.
-- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship.
+- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship. An object that rests goes with what it is on until the moment it is put under something else, and stays there from then on.
 - **A player's own character** is said to stand on its planet or in its ship. The server's machine and the player's show the planet at different places, and agree about the spot on it. The player is not set back for how the planet flies.
 - **A shot** is judged where the shooter saw the target relative to the ground of the shooter.
 
@@ -673,6 +673,8 @@ The first save of a level writes everything, as does the first save after a subl
 Not built: a transaction that includes something outside the world (such as a payment to a shop), going back to an earlier state of the world (copy the file, or use the database's own backups) and playing a kept world with a server from the editor.
 
 ## The dedicated server
+
+Before strangers can reach a server, read [Before you run a public server](/docs/guides/game-dev/public-server).
 
 The command `pulsar package --project DIR --out DIR --server` produces `<project>-server`, the libraries it loads and its content.
 
