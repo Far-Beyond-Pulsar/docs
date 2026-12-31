@@ -100,6 +100,8 @@ All loops are bounded by constants shared with the shader: 8 global rows, 1024 v
 
 Transparent surfaces do not receive ray fog in front of them.
 
+A camera that is in a coordinate space sees only the ray fog and the lights of that space (see [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals)).
+
 ## Debugging and cost
 
 Debug views 400 to 404 show the scatter alone, the shadow provider, taps used, cap hits and volumes. Statistics are `ray_fog.pixels`, `grid_pixels`, `taps`, `taps_cut`, `cap_hits`, `rays_cut`, `volumes`, `volumes_dropped`, `volume_rows_full`, `provider_maps`, `provider_rays`, `nonfinite` and, where the maps are read, `sun_texel_mm_0` to `_3` and `sun_tile_0` to `_3`.
