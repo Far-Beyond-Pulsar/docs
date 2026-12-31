@@ -48,6 +48,10 @@ A property whose value differs from its default is marked with an accent-coloure
 
 The revert button runs `SceneCommand::RevertComponentProperty`. It can be undone, and when several objects are selected and edited as one, it reverts each to its own default. Whether a value differs is worked out when its row is first drawn and is kept until the card's values change, so that a long list is not compared again on every frame.
 
+## Notes on cards
+
+A card can carry a note under its title. It lists the numbers that are outside their [limits](/docs/engine-dev/scene-data/reflection#property-limits), and what the component needs and does not have: a name in one of its object references that no object in the level carries, and a class it is attached with (`requires` on its registration) that has since been taken off the object. The class reports its references through its `ObjectReferenceRegistration`, so a new class gets the note by registering one. The note is worked out when the card is built and when the component changes. Deleting the object a component names does not change the component, so that note appears the next time the card is built.
+
 ## Status lines on cards
 
 Some components do work in the background, such as baking data. A plugin can show the progress by registering a `pulsar_world_registry::ComponentStatusRegistration`. Given the component's value, the registration returns a closure that reads the line to display. `Inspector::set_card_status` shows that line in a muted colour under the card title. The properties section calls the closure when the card is built, and then on a 250 ms interface tick while any card has one. The closure must not read the world. The first user of this is the bake state of the mesh impostor (`meshes_component::impostor_status`).
