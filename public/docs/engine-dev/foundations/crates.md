@@ -515,7 +515,7 @@ The gameplay plugin mounts a read-only default player character class (`PlayerCh
 
 [`audio`](https://github.com/Far-Beyond-Pulsar/Plugin_Audio) (`pulsar.audio`) provides:
 
-- sound source components and the nodes that play sounds;
+- sound source components and the nodes that play sounds, with an optional Doppler effect (the `doppler` project setting, `0` by default);
 - the mixer (from Quasar's `quasar-audio`) with the project's buses, saved mixes and ducking (`.mixer` files), and the Audio Mixer window;
 - sound graphs (`.sound` files), which say what recordings a sound is made of according to chance, surface, speed or any value in the game, and their editor;
 - music that follows the game (`.music` files), with sections and layers that change on the beat, and its editor;
