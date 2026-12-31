@@ -134,6 +134,10 @@ A test must not change a committed file, because the tests after it would read s
 
 A **flaky** test fails now and then without a fault in what it tests. nextest runs no test a second time, so such a test fails the run and someone sees it. A retry may be added to `.config/nextest.toml` only for a test listed in `.config/flaky-tests.toml`. The entry names an owner, an issue, what would make the test reliable again, and a date to look at it again. CI fails on a retry without an entry, and after that date.
 
+### Randomized tests
+
+A test that makes its choices from random numbers takes them from a seed, so that a failure can be run again. It prints `rerun with NAME=N`, which the output of a failed test shows, and reads the variable `NAME`. The zone tests use `PULSAR_ZONE_SEED`, the test that kills a server uses `PULSAR_KILL_SEED`, and the tests that damage saves, level files and pak sets use `PULSAR_FUZZ_SEED`. A new randomized test does the same. A test that depends on timing, such as the one that kills a process, makes the same choices again but not at the same moments.
+
 ## Features
 
 An optional feature can stop compiling on its own while the workspace still builds, because another crate turns on what it lacks. `scripts/check-features.sh` compiles each optional feature of the engine without the others, on Linux, and the job `features` of `ci.yml` runs it every night. Add a new feature to the list in the script. Code for DirectX 12 and Metal is compiled by the Windows and macOS lanes instead.
