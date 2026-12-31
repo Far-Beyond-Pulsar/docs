@@ -2,7 +2,7 @@
 title: "Voxel terrain"
 description: "Worlds made of small blocks that can be dug anywhere: how to add one, how edits are saved, how scripts and physics use it, how it is drawn and what its limits are."
 order: 41
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A **voxel** is a small cube of material, and voxel terrain is ground made of voxels. Every part of it can be dug, built on and painted, both in the editor and while the game runs. A world can be a flat plane, an endless plane or a whole planet the size of the Earth, with voxels between 0.1 m and 1 m wide. This page explains how to add such a world, how it fits into the engine and where its limits are. The code is in the plugin `pulsar.voxel`.
@@ -93,6 +93,26 @@ Under dense trees there is far less light than on open ground. With a fixed expo
 A voxel holds a number from 0 to 127. The number 0 is air, 1 to 28 are built-in materials with names, and 29 to 127 are free for the level. An entry in `materials` gives a number a colour or a `.material` for its top, sides and bottom.
 
 In a world of blocks, a block can also be a slab, stairs, a panel or a post. Each shape takes a number of its own from the list, counted down from 127. Do not change an entry that blocks were already built with, because those blocks would change too.
+
+## Level ground: stamps
+
+A town, a road or a landing pad needs level ground. A **stamp** gives it: add a `VoxelStampComponent` to an object. The object's position is the place of the stamp and its x axis is the heading. The stamp belongs to the terrain whose ground is nearest to the object. Move the object and the ground follows. Delete or disable the stamp and the natural ground is back.
+
+| Property | What it sets |
+|---|---|
+| Shape | `Circle` (**Radius**), `Rectangle` (**Length** along the x axis and **Width**) or `Path`, a road of **Width** through **Points** measured from the object |
+| Height | The height of the ground above the terrain's datum. The height of the object does not count |
+| Border | How wide the slope from the natural ground to the stamp is |
+| Flat | On a planet, whether the ground is a flat plane that touches the planet at the object, instead of following its curve |
+| Paint the top, Top material, Top depth | The material of the surface inside the outline |
+| Keep spawns off | Whether trees, rocks and other spawns stay off the stamp |
+| Order | Of two stamps over one place, the one with the higher order is on top |
+
+A stamp is part of the description of the world, not an edit. Digging and building lie on a stamped ground as on any other, and the edits stay when a stamp moves. A stamp keeps its direction from the centre of a planet and its height above the datum, so it survives a new size of the world. Every machine of a multiplayer game builds the same ground from the same level.
+
+A change of a stamp builds the world again, as a change of the layers does. A radius, a half length of a rectangle or a border is at most 2,000 m.
+
+The generator's ground and the stamps are computed with the same integer arithmetic on the CPU and the GPU. The stamps are indexed by their place, so a column looks only at the stamps near it. On one CPU core of a cloud machine, the heights of one chunk of 32 by 32 columns on flat ground took 246 µs with no stamp, 451 µs with 10 stamps 60 m apart, 721 µs with 1,000 stamps 60 m apart and 958 µs with 1,000 stamps 6 m apart. The cost on a graphics card has not been measured.
 
 ## How edits are saved
 
