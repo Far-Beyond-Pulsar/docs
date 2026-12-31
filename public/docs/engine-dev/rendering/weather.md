@@ -182,7 +182,7 @@ The pattern is as strong as real clouds are at these sizes. Satellites and aircr
 
 A sky without the simulation uses the same pattern, wound up by the storms of its formula. A sky with `cloud_storminess` and `cloud_circulation` of 0 has none.
 
-After some days the wind would stir any pattern into nothing. For this reason there are two, and each is laid again when it is old, at a moment when only the other one is visible. A pattern lasts as long as a storm of the planet does, from 1 to 15 days.
+After some days the wind would stir any pattern into nothing. For this reason there are two, and each is laid again when it is old, at a moment when only the other one is visible. Each keeps the size it was laid with, so a game can change its climate without a jump in the clouds. A pattern lasts as long as a storm of the planet does, from 1 to 15 days.
 
 The clouds that players see from the ground have shapes smaller than that. Those shapes still come from noise in the cloud shader, and the wind of the level still carries them.
 
@@ -205,7 +205,7 @@ A cell of the simulation is some 200 km wide on Earth, and a shower is not. Whil
 - **Rain from sheets of cloud** falls under all the clouds of the country, more where they are thick. Fronts far from the equator bring almost only this.
 - **Showers** fall from storms. A storm is a tower of cloud 24 km wide with a shower of 18 km under it. It brings 20 mm an hour in its middle on average, and twice as much in the middle of its life. In the tropics 57 % of the rain comes from storms, where radar in orbit sees 60 %.
 
-A storm lives for 40 minutes, and the wind carries it along with the clouds. It grows, rains and thins out again, so a player sees it come over the plain, stands in it for a quarter of an hour and has the sun back. The country as a whole gets as much rain as the simulation has for it: most places are dry, and a few get a lot. Where a storm lifts enough warm and damp air it also has [lightning](#thunderstorms).
+A storm lives for 40 minutes, and the wind carries it along with the clouds. It grows with the rain of its country, rains and thins out again, so a player sees it come over the plain, stands in it for a quarter of an hour and has the sun back. The country as a whole gets as much rain as the simulation has for it: most places are dry, and a few get a lot. Where a storm lifts enough warm and damp air it also has [lightning](#thunderstorms).
 
 You do not place storms, and there is no list of them. Which there are follows from the weather, its seed, its clock and how far the wind has carried the clouds, so every player of a game has the same ones. A game that takes the cloud of a storm also ends its shower. In the editor, before you press Play or [run time](#running-the-weather-in-the-editor), no time goes by and all of the rain falls under all the clouds.
 
