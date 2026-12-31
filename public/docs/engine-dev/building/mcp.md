@@ -119,7 +119,27 @@ The rows returned by `tasks_list` carry `details`, which are key and value pairs
 |---|---|---|
 | `npc_list`, `npc_why`, `nav_test_path`, `behavior_format`, `behavior_read`, `behavior_write` | `pulsar.npcs` (`plugins/vendor/npcs/editor/src/ai_tools.rs`), through the provider | Lists the level's NPCs and what each is doing, explains why one does it (its cards, memory and last decisions), finds the route between two places for a body, writes a behavior to the project and reports its problems, and says what the cards take. |
 | `clade_report`, `clade_why`, `clade_frame_report` | `pulsar.meshes` (`plugins/vendor/meshes/src/clade_tools.rs`) | Read-only. What a plant's Clade draws at given distances, why one piece takes its level, and what the last frame of each running renderer drew. |
+| `widget_inspect`, `widget_animation_edit`, `widget_animation_sample`, `widget_animation_export` | `pulsar.ui` (`plugins/vendor/ui_editor/src/editor/mcp.rs`) | The animations of the widget that is open in the widget editor. They read its nodes, parameters and animations; change an animation; read the values of its tracks at any time; and export it as a picture, frames or a video. See [Widget animations](#widget-animations). |
 | `profile_status`, `profile_start`, `profile_stop`, `profile_list_recordings`, `profile_query_sql`, `profile_top_scopes`, `profile_frame_times`, `profile_frame_breakdown`, `profile_threads`, `profile_gpu`, `profile_latency`, `profile_gaps`, `profile_compare`, `profile_export`, `profile_memory` | `ui_flamegraph/src/mcp.rs` | The profiler: records the running game or this editor with the Profiler window's recorder, and reads recordings through prepared read-only queries. See "Profiling" below. |
+
+## Widget animations
+
+The `widget_*` tools work on a widget that is open in the widget editor, through the operations that its panels use. A change therefore shows at once and is one step of the editor's undo history. Open the file first with `editor_open_file`.
+
+`widget_animation_edit` takes a list of `steps`. All of them are one undo step, and if one cannot be done, the widget stays as it was and the answer names that step. This makes a title come in letter by letter:
+
+```json
+{ "steps": [
+  { "create": { "name": "Show", "seconds": 1.5 } },
+  { "key": { "target": { "node": 4, "prop": "opacity" }, "seconds": 0, "value": 0, "easing": "ease_out" } },
+  { "key": { "target": { "node": 4, "prop": "opacity" }, "seconds": 0.4 } },
+  { "parts": { "track": 1, "part": "letter", "delay_seconds": 0.05 } }
+] }
+```
+
+A target is a property of a node, a value of its place in the parent (`slot`) or a parameter (`param`). `widget_inspect` with a `node` lists what can be animated and what each property holds at rest, which is also the value of a key that names none. Ids of tracks and keys are in every answer.
+
+To see a result, call `widget_animation_export` with a `path`. Without a `format` it draws one PNG at the time `from`, and the answer contains the picture. The tool saves the widget first, because the export reads the file, and it does not replace a file unless `overwrite` is set. Exports are described in [Movie rendering](/docs/engine-dev/rendering/movie-rendering).
 
 ## Profiling
 
