@@ -45,6 +45,12 @@ Turn on **Screen Space Reflections**. A dot marks the changed setting, the arrow
 
 The editor saves rendering settings in `.pulsar/project/rendering.toml`. If you close the window without saving, you lose your changes.
 
+## Leave the graphics backend on Automatic
+
+A **graphics backend** is the system interface that the engine draws through, such as Vulkan or DirectX 12. **Graphics Backend** is on the **Renderer / Device** page and starts on **Automatic**, which picks a suitable one on each player's computer.
+
+Leave it on **Automatic** unless you have a reason to change it. If you choose **Vulkan**, players with an NVIDIA Spark device (RTX Spark or N1X) see a warning at every start of the finished game. On such a device, Vulkan has crashed Windows with a blue screen within minutes, and a crash can cost the player unsaved work in other programs. The crashes were seen on one device, and their cause is not confirmed. **Automatic** uses DirectX 12 on these devices.
+
 ## Find settings
 
 To see only what this project changes, tick **Changed from default**. **Reset all** puts the listed settings back to default, after it asks you to confirm.

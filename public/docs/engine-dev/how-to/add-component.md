@@ -2,7 +2,7 @@
 title: "Add a Component"
 description: "How to create a component class, register it from its plugin and give it a lifecycle, script methods and events."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A *component* is a piece of data, and optionally behaviour, that can be attached to an object in a level: a light, a fog volume or a physics body, for example. In Pulsar a component class is a typed value stored in SceneDB's `World` and registered by its plugin's root crate. It may have a lifecycle (`construct`, `begin_play`, `tick` and `end_play`) and methods that scripts can call. This page walks through creating one.
@@ -78,6 +78,12 @@ Set `streams` to `Some(reach)` if a streaming level may remove objects of this c
 ### `presentation`
 
 This controls how the component appears: with its own card in the inspector, or as a *facade*, meaning one card and one script component covering itself and everything it requires (see `plugins/vendor/character`).
+
+### Properties that name another object
+
+Some properties name an object in the level: the body a joint holds on to, or the rail a camera follows. When somebody duplicates or pastes a group, the copied joint must hold on to the copied body and not to the original. The editor can only correct a property it knows about, so register each class that has one, from `build` in your plugin's root crate, as an `ObjectReferenceRegistration` (in `pulsar_world_registry`). Its function `visit` is given the component and calls back with every text that names an object. Physics' joints are a good model.
+
+After a copy, the editor replaces the names of objects that were copied together with the ids of their copies. The name of any other object stays as it was. Your component must therefore accept both: look the text up as an id first and then as a name, as `NamedObject` (in `pulsar_scene_model::object_ref`) does.
 
 ### Sharing a component with other plugins
 
