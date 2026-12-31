@@ -131,6 +131,8 @@ A class without a reach says what it is with `role`:
 
 A class that says nothing stays too, and the report names it so that someone decides.
 
+The engine treats the **Save Game component** (`SaveGameComponent`) and the Level Streaming component as `Passive`. An object that a [saved game](/docs/engine-dev/gameplay/save-games#what-is-kept-and-how-to-change-it) leaves out can therefore leave the world like any other. It stays out of the save while it is away, and it keeps what play changed in it until the level ends.
+
 The unit of streaming is a whole subtree. It streams only when all of these hold:
 
 1. Every component in it belongs to a class that streams and has a known reach, or to a `Passive` class. At least one has a reach: without an extent, "far away" means nothing.
@@ -149,7 +151,7 @@ An object of a script class acts whether or not anyone sees it, so by default it
 
 When the cell of such an object leaves, the object leaves with its components and the variables of its script. When the cell comes back, the script goes on with the same variables. `begin_play` does not run again. Instead, `on_return(away_seconds)` runs with the seconds of game time that the object was away. While it is away, its `tick` does not run and it misses every event that is sent.
 
-The other rules for streaming still apply. Every other component of the class must belong to a class that streams, and at least one must have a reach. An object whose class has a construction script stays.
+The other rules for streaming still apply. Every other component of the class must belong to a class that streams or be `Passive`, and at least one must have a reach. An object whose class has a construction script stays.
 
 An object also stays for as long as leaving would lose something. The engine looks again every 5 seconds of game time. The object waits in these cases:
 
@@ -170,7 +172,10 @@ When a level streams less than expected, the [Problems panel](/docs/engine-dev/f
 
 | Cause | What it means |
 |---|---|
-| Class does not stream | The component's class declares no reach, so its plugin has not said that it may leave. For `ClassInstance`, the script class has no [Level Streaming component](#objects-with-a-script) that lets it leave. |
+| Class does not stream | The component's class declares no reach, so its plugin has not said that it may leave. |
+| Class does not say its objects may leave | The script class has no [Level Streaming component](#objects-with-a-script) that lets it leave, or `leaves_when_far` is off. |
+| Class has a construction script | The script makes the objects of the class when the level loads, so they cannot be put into cells before that. |
+| Class cannot be put into cells | The engine cannot read the class or one of its components, the class is turned off on the object, or the level already has an object that the class makes. |
 | No known size | The class declares a reach, but this component has none: a mesh that is not a `.mesh` file, or a directional light. |
 | Referenced by an object or by World Settings | Something outside the subtree names an object in it. |
 | Rigid frames or content spaces | The object defines a coordinate space or belongs to a content space. |
