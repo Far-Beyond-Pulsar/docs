@@ -4,7 +4,7 @@ description: "Choose what your game starts with and how it renders"
 category: "game-dev"
 position: 23
 icon: "Settings"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Project settings
@@ -50,6 +50,8 @@ The editor saves rendering settings in `.pulsar/project/rendering.toml`. If you 
 A **graphics backend** is the system interface that the engine draws through, such as Vulkan or DirectX 12. **Graphics Backend** is on the **Renderer / Device** page and starts on **Automatic**, which picks a suitable one on each player's computer.
 
 Leave it on **Automatic** unless you have a reason to change it. If you choose **Vulkan**, players with an NVIDIA Spark device (RTX Spark or N1X) see a warning at every start of the finished game. On such a device, Vulkan has crashed Windows with a blue screen within minutes, and a crash can cost the player unsaved work in other programs. The crashes were seen on one device, and their cause is not confirmed. **Automatic** uses DirectX 12 on these devices.
+
+The editor has a **Graphics Backend** of its own in **Editor Settings**. If your computer does not offer the one that you chose, the editor starts as if it were **Automatic**, and the Problems window says so.
 
 ## Find settings
 
