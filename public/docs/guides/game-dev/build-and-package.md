@@ -133,6 +133,16 @@ Pulsar Engine itself uses the Mozilla Public License 2.0 (MPL-2.0). The licence 
 
 A game for Android, iOS or the web does not get the notices file yet. The same is true of a game that `pulsar package` builds for another platform than your computer's.
 
+## Keep secrets out of the game
+
+Every player gets a copy of what you package, so a password or key in it is no longer private. The build therefore looks through the packed content for private keys, for access tokens of well-known services and for files such as `.env`. It names the file and the kind of secret, and never prints the secret.
+
+- A **Shipping** build of the game stops until you take the file, or the secret in it, out of the project. Check the **Always Include** list first, because a wide pattern there can pick up such files.
+- Other build modes and dedicated servers only warn.
+- A Google API key only warns, because some games ship one on purpose. Restrict the key in the Google console.
+
+The command `pulsar package` also looks through the program and the files beside it, and only warns there. The check knows a few common kinds of secret, so a build with no warning does not prove that the game holds none.
+
 ## Known limits
 
 - This guide has been checked only for Windows, on the machine that did the building.

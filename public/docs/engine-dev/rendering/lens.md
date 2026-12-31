@@ -2,7 +2,7 @@
 title: "Camera lens"
 description: "How the physically based camera lens works in Pulsar, from its components and render pass to field of view and overscan."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar has a physically based camera lens that works in screen space. It simulates the things a real lens does to an image: the focus field and thin-lens defocus, the shape of the pupil, a ray map (projection, distortion and lateral colour), transmission effects such as vignetting and filters, aberrations in the in-focus image, diffusion filters and contaminants on the glass, and real lens designs (prescriptions) that are baked in advance.
@@ -87,6 +87,8 @@ Elements, the flare, the number of blades and the quality have no value in betwe
 ## Behind glass
 
 Glass has no depth in the depth buffer. A pixel seen through a pane is therefore blurred by the distance of what stands behind it, exactly like the pixel beside the pane, and a pane that is itself out of focus stays sharp. Motion blur works the same way: it follows what moves behind the glass, and glass that moves smears nothing.
+
+How long a smear is comes from the motion blur of the post-process volume or the camera. An amount of 1 smears each pixel over the distance it moved since the last frame, 0.5 over half of it, and 0 not at all.
 
 ## Units and exposure
 
@@ -233,6 +235,23 @@ cargo test -p helio camera::tests
 cargo test -p lens_component -p lens_plugin
 cargo test -p ui_level_editor --test render_acceptance -- --test-threads=1
 ```
+
+### The reference scene
+
+`lens_reference` photographs one small scene with ten lens and exposure settings, always in the same way. The scene holds what a photographer uses to check a camera: eight grey patches that are one stop apart, a colour row, line targets at 3, 6 and 13 metres, small lamps and a grid.
+
+```text
+cargo run --release -p lens-examples --bin lens_reference -- --output-dir <folder>
+```
+
+It writes one picture for each case and prints numbers that need no eye:
+
+| Number | What it should say |
+|---|---|
+| `<case>_wedge_error` | How far the patches are from where the exposure puts them, in steps of 255. With one stop more light, every patch must look like its brighter neighbour did. A wider aperture must move none, because exposure does not depend on it. Expect about 1 or less. |
+| `<case>_lines_near`, `_mid`, `_far` | How much contrast each line target keeps. It is highest where the lens is focused. |
+
+Use `--only focus-near,barrel` for some of the cases. The [regression case](/docs/engine-dev/rendering/render-regression) `lens_reference` runs all of them.
 
 ## Related pages
 
