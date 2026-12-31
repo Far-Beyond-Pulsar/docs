@@ -550,7 +550,7 @@ These problems have been found and not fixed.
 - **The game's file watcher floods the game log** with "Applying file changes" for the asset cache folder (thousands of lines per second at startup, `editor_task_queue::shared`), pushing real lines out of the 20000-line live log buffer. For now, filter with `exclude_text`.
 - **Compiling a class takes 10 seconds or more per Blueprint** in the pack step (the project's world generation class), which blocks the first minute of the build.
 - **Only one local player has a view target** (`pulsar_game::view_target`, `camera_selection`). The state is keyed by player, but the hosts read only `LOCAL_PLAYER`, so there is no split screen. There is also no node that gives the camera shown now.
-- **A view that blends takes its lens effects and camera post-process from the nearer camera**, so those change at once halfway through the blend (see "The view target").
+- **A view that blends takes its camera post-process and the elements and flare of its lens from the nearer camera**, so those change at once halfway through the blend (see "The view target"). The rest of the lens moves smoothly.
 - **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (see the [MCP page](/docs/engine-dev/building/mcp)).
 
 The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.
