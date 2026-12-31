@@ -37,14 +37,16 @@ Some example pipelines of `render_bps` (LeanForward, NoPostProcess, DebugOverlay
 
 The mesh drawer (`helio-pass-forward-lit`) works out the surface at each fragment, exactly as the G-buffer's drawer does: the material graph, the normal map, the cut-out test and the side of a two-sided material that faces the camera. It then asks for the light in the same shader. Two shared pieces do that, so another plugin that draws in the Forward phase looks the same.
 
-- **The light.** `helio_light_api::ForwardLighting` is bind group 3 of the drawer's pipeline. It holds the light list and its bins, the shadow maps, the sun's occlusion pages, the lamps' profiles and the atmosphere. The function `forward_light` (`//!use forward_light`) returns all the light that a surface sends to the camera: every light with its shadow, the ambient light of the sky, the sky mirrored in highlights, and the surface's own glow.
+- **The light.** `helio_light_api::ForwardLighting` is bind group 3 of the drawer's pipeline. It holds the light list and its bins, the shadow maps, the sun's occlusion pages, the lamps' profiles and the atmosphere. The function `forward_light` (`//!use forward_light`) returns all the light that a surface sends to the camera: every light with its shadow, the ambient light of the sky, the sky mirrored in highlights, the light that the surfaces around it bounce, and the surface's own glow.
 - **The output.** `helio_frame_api::forward` names what every drawer of the phase writes: the scene colour and the motion of the pixel. The motion lets temporal upscaling and motion blur work without a G-buffer.
 
 Forward reads its shadows from the shadow maps on every graphics card. The direct light pass, which traces shadows for Deferred, builds nothing in this pipeline.
 
-The shadow maps need one more storage buffer than a small device may offer to a fragment shader. The pass builds without shadows there (`FragmentRoom`), so its surfaces are lit through objects.
+The shadow maps and the probes each need one more storage buffer than a small device may offer to a fragment shader. The group holds what fits (`ForwardLightParts`), shadows first. Without the shadow maps surfaces are lit through objects, and without the probes they take the open sky.
 
-The test `like_deferred_gpu` in the drawer's crate draws one scene through both pipelines and compares the pictures. The scene has a sun, a sky, two lamps, an emitter, a metal box and a two-sided sheet. It has no G-buffer effects, which the test turns off in Deferred: ambient occlusion, contact shadows and screen-space reflections. The two pictures then differ only by rounding, at most 14 of 255 steps in one channel at the edges of objects. On a card with ray queries the test also draws Forward with them on, and expects the same picture and no traced or denoised light.
+A surface reads the probes while it is drawn, so in this pipeline the probes update before the Forward phase. In Deferred they update after the G-buffer.
+
+The test `like_deferred_gpu` in the drawer's crate draws one scene through both pipelines and compares the pictures. The scene has a sun, a sky, two lamps, an emitter, a metal box and a two-sided sheet. It has no G-buffer effects, which the test turns off in Deferred: ambient occlusion, contact shadows and screen-space reflections. A second test gives both pipelines the same made-up probes, to compare the bounced light. In both tests the two pictures differ only by rounding, at most 14 of 255 steps in one channel at the edges of objects. On a card with ray queries the test also draws Forward with them on, and expects the same picture and no traced or denoised light.
 
 ## What Forward lacks
 
@@ -52,7 +54,7 @@ Only static and skeletal object meshes are drawn. **Foliage, virtual geometry, m
 
 In addition:
 
-- There is no bounced light. A face turned away from every light has only the light of the sky, and an interior has the light of the open sky.
+- Bounced light comes only from the light probes (see [Bounced light](/docs/engine-dev/rendering/bounced-light)). Deferred can also trace it from every pixel, which shows finer detail. On a card without ray queries nothing updates the probes for meshes, so a surface takes the light of the open sky, even indoors.
 - There is no ambient occlusion, contact shadow, screen-space or planar reflection, reflection capture, water transmission or baked irradiance. Highlights mirror only the sky.
 - A level without an atmosphere has no sky light and no sky in highlights, as in Deferred.
 - Buffer view modes that need a G-buffer show nothing (inferred).
