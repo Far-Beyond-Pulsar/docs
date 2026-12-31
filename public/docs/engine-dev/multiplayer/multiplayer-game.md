@@ -98,6 +98,8 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 
 The server does not send every object to every player. A player is told about whole cells of a grid around its camera, set by an entry radius, an exit margin and a maximum number of objects. Near objects are sent more often than far ones, and within a byte budget the most overdue are sent first, as described in [Replication for many players](#replication-for-many-players). An object can be visible to everyone or to its owner only. A separate maximum viewing distance per class is not built.
 
+A player's place is the camera only while they have no character. As soon as the server has a character for them, that character's place counts, whatever the client says. The camera of a player without a character, such as a spectator or someone who waits to play again, counts as they report it. The setting **Free Camera without a Character** (`free_view`) turns that off. Such a player then sees what is around the last place where the server had their character, and nothing nearby before the first. Turn it off when nobody should be able to look around the level without playing. A connection that has not yet said who the player is gets nothing nearby in either case.
+
 An object that only the players near it are told of is seen up to a distance from the origin of the world, or of [the frame it is on](#things-on-a-planet-or-a-ship). The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
 
 | Cell size | Reach along each axis |
@@ -955,7 +957,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 | Session | Maximum players, maximum players per address, how often a kept world is written, lag compensation and server log limit | 16, 8, 5 s, 400 ms and 50 MB |
 | Rates | Sends per second and server ticks per second | 30 and 30 |
 | Bandwidth | Budget and burst per player | 64 kB/s and 16 kB |
-| Interest | Radius, exit margin, cell size and most objects per player | 150 m, 20 m, 50 m and no limit |
+| Interest | Radius, exit margin, cell size, most objects per player and free camera without a character | 150 m, 20 m, 50 m, no limit and on |
 | Quantisation | Position step | 2 mm |
 
 ## Not built
