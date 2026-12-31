@@ -449,7 +449,9 @@ Cargo still looks for every crate that a feature names, even when the feature is
 
 `local_plugins::reach` works out what the game compiles. It follows the default features through all the crates of the plugin, so the tools can be in a crate of their own (`editor/`, an optional dependency of the root crate). The `[dev-dependencies]` of a crate that the game compiles must still be crates that games get.
 
-**Checking the whole project does not work with such a plugin.** Play, Build & Run and packaging build only the game. `cargo check --workspace` in the project also compiles a plugin's `editor/` crate, and `--all-features` turns on its `editor` feature. Both stop at the error of the stand-in. Check the plugin's root crate instead, with `cargo check -p <root crate>`.
+**Checking the whole project from the command line does not work with such a plugin.** Play, Build & Run and packaging build only the game. `cargo check --workspace` in the project also compiles a plugin's `editor/` crate, and `--all-features` turns on its `editor` feature. Both stop at the error of the stand-in. Check the plugin's root crate instead, with `cargo check -p <root crate>`, or leave the editor crate out, with `cargo check --workspace --exclude <editor crate>`.
+
+The Rust check that the editor runs when you save a file does this for you. In a game project, it uses the default features and leaves out the crates that only an editor feature uses (`local_plugins::editor_only_crates`). It therefore reports no compile errors in a plugin's editor tools. The list of crates is made when rust-analyzer starts. After you add an editor crate to a plugin, or allow a plugin that has one, restart rust-analyzer.
 
 ### Loading them into the editor
 
