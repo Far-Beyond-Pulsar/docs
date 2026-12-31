@@ -2,7 +2,7 @@
 title: "The render regression suite"
 description: "How stored pictures and numbers are used to catch rendering faults on the day they are introduced."
 order: 3
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 A change to the renderer can break a picture in ways that no unit test notices. The **render regression suite** guards against this. It is a fixed set of rendering cases, each with stored reference images and numbers, and it runs in the gate of every rendering phase (see section 7 of Helio's `docs/architecture/rendering.md`), so that a fault shows up on the day it is introduced. The tool that runs it is `tools/render_regress`, and the cases themselves belong to the plugins. This page explains where the pieces are, how to run the suite, how to read its report, and how to add and update cases.
@@ -40,7 +40,7 @@ If you changed the fog on purpose and the new picture is better, the old referen
 
 ## Where things are
 
-**Cases.** Each plugin keeps its cases in `regression/cases.toml`, beside its `pulsar-plugin.toml`. Today the plugins with cases are `plugins/vendor/fog`, `gi`, `lights`, `materials`, `meshes`, `particles`, `sky` and `voxel`. A case names:
+**Cases.** Each plugin keeps its cases in `regression/cases.toml`, beside its `pulsar-plugin.toml`. Today the plugins with cases are `plugins/vendor/fog`, `gi`, `lens`, `lights`, `materials`, `meshes`, `particles`, `portals`, `sky` and `voxel`. A case names:
 
 - an executable that the workspace builds (a binary or an example of a package);
 - its arguments and environment, where `{out}` is the run's folder, `{cache}` is a persistent working folder, and `{repo}` and `{plugin}` are also available;
@@ -70,7 +70,7 @@ Because the tool names the cases' executables, the recipe builds the tool first 
 
 ### Choosing cases
 
-A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing; see section 7 of `rendering.md`) and those marked `reference_only` (the path tracer's image).
+A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing, see section 7 of `rendering.md`; and `lens_reference` and `portal_showcase`, whose reference pictures are not stored yet) and those marked `reference_only` (the path tracer's image).
 
 When you name cases, the name is a prefix: `run voxel_craft` runs every case whose name starts with it. Pass `--exact` to match names exactly, so that sibling variants and `*_reference` or `*_path_traced` cases are not picked up.
 
@@ -135,7 +135,7 @@ Never widen a tolerance by hand. If a case's spread is too wide to be useful, th
 just render-regress measure <dir>
 ```
 
-This reports the temporal measures of the PNGs in a folder: speckle pixels per frame, temporal deviation, mean change, share of changing pixels and events. Files named `shot_PP_*.png` are grouped by pose, as produced by `voxel_craft`'s `VOXEL_CRAFT_BURST`. This command replaces `voxel_craft`'s `tools/flicker.py`.
+This reports the temporal measures of the PNGs in a folder: speckle pixels per frame, temporal deviation, mean change, share of changing pixels and events. Files named `shot_PP_*.png` are grouped by pose, as produced by `voxel_craft`'s `VOXEL_CRAFT_BURST`. This command replaces the flicker script that `voxel_craft` had.
 
 ## Measuring a camera flight
 

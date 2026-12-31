@@ -4,7 +4,7 @@ description: "Add a planet you can dig into, sculpt it, change what grows on it 
 category: "game-dev"
 position: 7
 icon: "Mountain"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 # Voxel worlds
@@ -57,7 +57,13 @@ The panel holds the tools:
 | Flatten | Levels the ground to the height where your stroke started |
 | Smooth | Evens out bumps |
 
-The brush is a sphere or a cube with a radius that you set. **One block** makes it exactly one block, for detailed work. In a world made of blocks, you can also place slabs, stairs, corner stairs, panels and posts.
+Press **Escape** while you drag to take the whole stroke back. **Flatten** and **Smooth** also have a **Strength**, which is how far one touch goes towards the level, and a **Falloff**, which fades the effect towards the edge of the brush.
+
+To edit an exact place, type it under **Position (x, y, z) in metres** and press **Apply at position**. The brush is applied there once, in whole blocks, wherever the camera is.
+
+If the status bar says that the world is still building, wait until it has finished before you sculpt.
+
+The brush is a sphere or a cube with a radius that you set. A cube can sit **Level**, lie **On slope** to match a hillside, or keep to the terrain's **Axes**. **One block** makes it exactly one block, for detailed work. In a world made of blocks, you can also place slabs, stairs, corner stairs, panels and posts.
 
 Try it: dig a tunnel into a hillside, then choose **Planks** in the **Voxel Materials** tab and build a floor in it. When you save the level, the tunnel is saved with it. Each stroke is one step for **Ctrl+Z**.
 
@@ -80,7 +86,7 @@ Select the terrain, either in the Hierarchy or in the list of the Terrain panel.
 | Materials | The look of each material |
 | Editing | Whether players can dig and build |
 
-The **seed** is the number that all the randomness starts from. The same seed always gives the same world, and another seed gives another world of the same kind. Change it and the hills move, while your edits stay where they were.
+The **seed** is the number that all the randomness starts from. The same seed always gives the same world, on every computer, and another seed gives another world of the same kind. Change it and the hills move, while your edits stay where they were.
 
 The recipe itself is a list of **layers** on a second component, **VoxelTerrainLayersComponent**. Each layer adds one thing, such as continents, mountains, craters or rivers, in the order of the list. Turn one off to see what it does. A planet, a moon and a desert differ only in this list and in their features.
 

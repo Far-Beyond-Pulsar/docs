@@ -2,7 +2,7 @@
 title: "Writing game code in Rust"
 description: "Write your game's classes in Rust, place them in a level and change them"
 order: 1
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Blueprints are practical for small behaviour. When a graph grows to fill the screen, or when you prefer to write code, you can make the same classes in Rust. This guide shows how. Put `.rs` files in
@@ -311,7 +311,8 @@ pub struct Rotator { /* .. */ }
 ```
 
 Keep `renamed_from` from then on. If you rename the class again, `renamed_from`
-still holds the first name.
+still holds the first name. Do not give the first name to another class: placed
+objects could not tell the two apart.
 
 ## 9. Using crates from crates.io
 
@@ -357,6 +358,7 @@ The table below lists common symptoms and their likely causes.
 |---|---|
 | the class is not in `.pulsar/build/classes` | the game has not been built since you added it |
 | `no method named get_mut` or a missing type | a missing `use pulsar::scene::..` |
+| `two Rust classes have the same name` | two files each have a class with that name; the game does not start until you rename one |
 | a warning about a module name | the file or folder name is not a Rust identifier |
 | your edit to a generated file vanished | generated files are rewritten; edit `src/` only |
 
@@ -364,12 +366,51 @@ The table below lists common symptoms and their likely causes.
 
 *A failed **Check** in the Build Dashboard. The compiler names the file, the line and the field that does not exist.*
 
+## What you can hook every frame
+
+The engine owns the main loop. It runs one **tick** after another, and your code runs at set points inside each tick. This section says which points you can use, so that you do not look for one that does not exist.
+
+One tick runs these steps in order:
+
+1. The input events of the frame are delivered.
+2. Plugins do the work that must come before physics.
+3. The engine runs its own systems.
+4. Components tick, and your Rust classes with them. The systems of plugins run here too.
+5. Scripts run: Blueprint and script `tick` functions, event handlers, timers and delays.
+6. Plugins publish what the tick collected.
+7. The engine streams the level, loads assets and exchanges data with other players.
+
+You have these ways in:
+
+| You want to | Use |
+|---|---|
+| do something for one object each frame | `Class::tick` in `src/`, or the **Tick** event of a Blueprint |
+| do something once, or later | `begin_play`, a timer or a **Delay** node |
+| react to something that happens | an [event](/docs/engine-dev/gameplay/script-languages) handler in a script |
+| run one function over the whole world each frame | a system in a [plugin of your project](/docs/engine-dev/foundations/plugin-system#a-projects-own-plugins) |
+| work before physics, or after the scripts | a tick phase in a plugin of your project |
+
+A **system** is a function that runs once a frame over the whole world. A plugin declares it with one of its component classes, and it runs only while that class is registered. It can say which systems it runs after or before. `pulsar.components` stands for the step where components tick. All systems run in step 4, so a system cannot run after the scripts.
+
+A **tick phase** (`TickPhaseRegistration`) has two functions that a plugin can fill in. `before_systems` runs in step 2 and `after_scripts` runs in step 6.
+
+A plugin of your project is native code in `extensions/<folder>/`, and you must allow it before the engine builds it.
+
+Code in `src/` alone cannot do the following:
+
+- Replace the main loop, or run a loop of its own inside the tick.
+- Add a system that runs over the whole world. Use a plugin of your project, or one class on a single object that walks `cx.world` in its `tick`.
+- Choose the order in which two classes tick.
+
+No plugin can add a step between the ones listed above, or reorder them. While the game is paused from the editor, no step runs, so timers and delays wait.
+
 ## Current limits
 
 - **Play in Editor** cannot run a project's own Rust code inside the editor.
   Pressing Play builds the game and runs it in a window of its own, starting on
   the level you have open, with your unsaved changes. Press **Stop** to close
-  it. Pause and step are not available for that game.
+  it. **Pause** and **Step** in the toolbar work on that game, and the **Events**
+  button of the Game tab lists what happens in it.
 - No starter code is created for a new project.
 - Game code can use what `pulsar_game` exposes and what is in `crate::plugins`.
 - Do not name your own module `plugins`.

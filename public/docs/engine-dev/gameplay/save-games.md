@@ -2,7 +2,7 @@
 title: "Saved games"
 description: "This page explains how games are saved and loaded, what a server keeps, and how the saving system works."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This page explains the engine's saved game system: how a script saves and loads a game, how levels the player has left are remembered, how multiplayer players and dedicated servers keep their state, how a save is stored, and what is not saved. Read it if your game needs saving, or if you are changing the code that does it.
@@ -36,18 +36,43 @@ The nodes are in the Blueprint category Save Game.
 | Node | Native function | What it does |
 |---|---|---|
 | Save Game | `save::save(slot)` | Saves to a slot, replacing what it held |
+| Set Autosave | `save::autosave(slot, seconds)` | Saves by itself, with that much play between two saves; 0 stops it |
 | Load Game | `save::load(slot)` | Ends the level and goes back to the saved one |
 | Delete Save | `save::delete(slot)` | Deletes a slot; an empty slot is not an error |
 | Does Save Exist | `save::exists(slot)` | Says whether a slot is in use |
 | Get Save Slots | `save::slots()` | Lists the slots in use, newest first |
 | Get Save Level, Time and Play Time | `save::level_of`, `time_of`, `play_time_of` | Read from the head of the file, for a load menu |
+| Describe Save | `save::report(slot)` | Says what a save consists of, as text to read while you make the game |
 | Forget Level | `save::forget_level(level)` | The level starts over the next time it loads |
 | Forget All Levels | `save::forget_levels()` | Every level starts over; for New Game |
 | Get Play Time, Get Loaded Slot | `save::play_time()`, `loaded_slot()` | Information about the running game |
 
 Saving and loading take more than one tick, so two events report how they went: `GameSaved { slot, error }` and `GameLoaded { slot, error }`, where an empty `error` means success. A failed load leaves the game running as it was. A slot name is 1 to 64 letters, digits, spaces, `-` or `_`.
 
-A host written in Rust calls the same operations on `TickLoop`: `save_game`, `load_game`, `delete_save`, `save_store`, and `set_save_dir` to keep saves somewhere else (the tests use this).
+A host written in Rust calls the same operations on `TickLoop`: `save_game`, `autosave`, `load_game`, `delete_save`, `save_store`, and `set_save_dir` to keep saves somewhere else (the tests use this).
+
+### Autosave
+
+`save::autosave(slot, seconds)` saves the game each time that much was played since the last save (`tick/saves/auto.rs`). It goes on from level to level until the game ends or calls it with 0 seconds. A save that the game asks for starts the time over, so the two do not follow each other closely.
+
+An autosave is an ordinary save in the same line as the others. Saves are written one at a time in the order they were asked, and `GameSaved` is sent in that order too, so an autosave never replaces a newer save of the same slot. An autosave waits until no other save is being written. On a slow disk there are therefore fewer autosaves, and they do not pile up.
+
+Nothing is saved while no level is loaded, on a multiplayer client, or on a server that keeps its world. The setting is not part of the save: call the node when the game starts.
+
+### What a save consists of
+
+`SaveStore::report(slot)` reads a save and returns a `SaveReport` (`save/report.rs`). Use it when a save is larger than you expect or when something is missing after a load. The Describe Save node returns the same as text.
+
+| Part | What it says |
+|---|---|
+| `file_bytes`, `data_bytes` | The size of the file, and of what is in it before it is compressed |
+| `families` | Objects of the level, spawned objects by class, and scripts by class, each with its count and bytes |
+| `components` | Component classes, with their count and bytes, which are a part of the bytes of the families |
+| `regions` | The places: the level played, its sublevels, each level left earlier and each player of another machine |
+| `destroyed` | How many objects of the levels are gone |
+| `not_saved` | What could not be saved, and why |
+
+A component that cannot be written, or a transform with a value that is not a number, does not stop a save. The rest is saved, and the record is named in `not_saved`, in the log and in the Problems panel. The same holds for a load: a value that no longer fits its component, or a script variable that cannot be read, is left as the level has it and is named in the log and in the Problems panel. Each list stops after 100 entries. A server that keeps its world only writes these to its log.
 
 ### Levels the player left
 
@@ -79,6 +104,31 @@ Three things are never saved: objects marked `Transient`, objects belonging to a
 
 The rules' own state is saved too: the checkpoint (`game::set_spawn_point`), the match clock and the match result (see the [gameplay framework page](/docs/engine-dev/gameplay/gameplay-framework)). This had not been verified by a run when it was written.
 
+## Waits, timers and variables left out
+
+A script often has something pending when the player saves, such as a door that closes in five seconds. A save holds these pending things, so that they happen after a load as they would have without it. The features in this section had not been run when it was written.
+
+A save holds three kinds of pending work for each script:
+
+- Calls that are waiting, including what their local values hold.
+- Latent timers, which are the ones that the `schedule` functions make.
+- The timers of `timer::set` that belong to an object.
+
+A load puts the saved ones in place of whatever `begin_play` started. It restores all of them or none. If a class changed and a saved call no longer fits its code, the script keeps what `begin_play` started. The same happens when a save holds nothing about pending work. That is the case for a save from an older version and for a script that was stopped at a breakpoint.
+
+Component references in variables and waiting calls are saved like object references. A reference to an object that is not saved is empty after the load.
+
+### Leave a variable out
+
+Some values belong to one run of the game, such as the time of the last click. A variable that is left out keeps the value that the class gives it at the start.
+
+| Language | How to leave a variable out |
+|---|---|
+| Blueprint | Select the variable and set **Saved with the game** to **No** |
+| TypeScript | Put `@dontSave` on the field |
+
+A variable whose name starts with `__` is never saved. A compiler records the other choice in the module, in `Module.unsaved`.
+
 ## How saving works
 
 **A save is a patch to the level file, keyed by StableId** (the permanent identifier of an object). It records which of the level's objects are gone, which are new and what they are made from, and which values differ. Loading a save loads the level, applies the patch and lets the ordinary level load do the rest. This has several consequences:
@@ -97,7 +147,7 @@ The rules' own state is saved too: the checkpoint (`game::set_spawn_point`), the
 ### Loading
 
 1. `load_game` reads the head of the slot at once. An empty, damaged or newer slot is refused at this point, and the game continues.
-2. The level loads as for Load Level (`tick/levels.rs`), except that the worker patches the level file: it drops destroyed objects and adds spawned ones. Physics, meshes and voxels never see an object that should not be there.
+2. The level loads as for Load Level (`tick/levels.rs`), except that the worker patches the level file: it drops destroyed objects and adds spawned ones. Physics, meshes and voxels never see an object that should not be there. What stays between levels, such as the objects of the game instance, counts its ids from the start of the program and can therefore have an id that an earlier run gave to an object of the save. The object of the save gets that id, and the one that stays gets another (`LevelHydration::taking_ids`).
 3. When the level's components are attached, a `Restoring` stage writes the saved values, a portion per tick within the level load's time budget.
 4. In the first script frame the variables are put back, `begin_play` runs, and then the variables and values are put back again. This is because `begin_play` sets up a new game and must not undo the saved one. Anything it asked to spawn that the save already has is dropped. Then `GameLoaded` is sent.
 
@@ -113,7 +163,8 @@ A level can hold only the objects near the viewer (see the [level streaming plan
 
 - **Gone is not destroyed.** The tick reads the journals just before and just after cells come and go (`SaveFlow::around_streaming`), so what streaming did is distinguished from what play did. An object that arrived belongs to the level, one that left unchanged is not in the save, and one that play destroyed is in the save, even after its cell has left.
 - **What play changed is still there to be saved.** A changed object leaves with its cell and its changes are written down, so a save made far away holds them. This holds for one player, in a multiplayer game and in a kept world. An object stays in the world where what is written down would not be enough. See "What play changes" on the [level streaming page](/docs/engine-dev/scene-data/level-streaming).
-- **What the save mentions is there when it is put back.** Every object whose id appears anywhere in the save (`SaveData::strings`, `split_for_save`) is in the world when the saved values are written onto the level: the changed ones, what hangs under them and what a script variable refers to. The values are therefore written once. After 5 seconds of game time, those that nobody is near leave like anything else play changed, so a world that has been played for months does not fill the memory after a restart.
+- **Scripts that are away are saved too.** An object of a script class can leave with its cell if [its class allows it](/docs/engine-dev/scene-data/level-streaming#objects-with-a-script). A save made while it is away holds its changed values and the variables of its script, as if it were in the world. A variable that is [left out](#leave-a-variable-out) of saves keeps its value while the object is away, but not after a load.
+- **What the save mentions is there when it is put back.** Every object whose id appears anywhere in the save (`SaveData::strings`, `split_for_save`) is in the world when the saved values are written onto the level: the changed ones, what hangs under them, what a script variable refers to and every object whose script the save holds. The values are therefore written once. After 5 seconds of game time, those that nobody is near leave like anything else play changed, so a world that has been played for months does not fill the memory after a restart.
 - **The game continues from where it was seen.** The save holds the positions the level streamed around (`viewed_from`), and the cells around them are loaded before gameplay starts.
 
 ### Sublevels
@@ -165,6 +216,12 @@ Games made in folders with the same name shared that old folder, so the game lea
 
 The engine never deletes a player's saves. The declared limit of `.pulsar/saves` only warns. The file `player.key` next to the saves is what identifies the player to servers (see the multiplayer game page, "Who a player is").
 
+## Files that Blueprints write
+
+The File I/O nodes (`pulsar_std`, `engine/nodes/file_io`) read and write in one folder, `files/` beside the folder of the saves: `<project>/.pulsar/files/` for a game run from its project, and the player's data folder for a packaged one. A game sets it when it makes its script driver (`file_io::set_files_folder`). A program that sets none, such as the editor before the first Play, gets an error from every node.
+
+`file_io/place.rs` decides which file a path is. It refuses a path by its words before it asks the disk, so a path to another computer or a device is never opened: a path that leads above the folder, an absolute one that is not in it, and a name that Windows does not allow or takes for a device. Then it refuses a path with a symbolic link in it. A project can turn the nodes off by leaving `fs` out of `scripting.allowed_capabilities` in its settings.
+
 ## Cost
 
 The following was measured on a 4-core cloud machine with a release build and no renderer, for a world of 20,000 objects with one component each (medians of 50 ticks). A "change" is a move plus one property write.
@@ -181,9 +238,9 @@ The following was measured on a 4-core cloud machine with a release build and no
 
 - Multiplayer **clients** cannot save or load, although the server can.
 - An object of the level that is not replicated and that a returning player brings back exists on the server but not on the players' machines.
-- **Script waits and timers** in progress. A script that was waiting five seconds starts over with its next event.
+- **Timers of global scripts** that were set with `timer::set`. Their waiting calls and `schedule` timers are saved.
+- **Variables that are left out** (see "Leave a variable out").
 - **What physics keeps for itself**: contacts, stored joint impulses and sleep state. A rigid body's velocity is a field of its component and is saved, so a falling body keeps falling.
-- **Component references** in script variables. References to objects are saved.
 - Fields of a **Rust class** that are not `#[property]` and not serialized.
 - The position in the component tree of a component **added during play**. It comes back on its object.
 
@@ -219,7 +276,9 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | Test | What it covers |
 |---|---|
 | `save/tests.rs` | A level changed in every way a save holds, saved and loaded into another run, over many ticks and in Play-in-Editor; that a save holds only what changed; a newer level; roles; a class that is not saved; failures |
+| `save/tests/slots.rs` | The nodes that save, load and delete; several saves of one slot; autosaves among saves by hand; the report of a save, and records that do not fit; a game killed as it writes, a disk without room and a folder that refuses the save; a save with an id that something else has |
 | `save/tests/streaming.rs` | A streaming level: cells that left and arrived, a game saved far from the start, what a loaded game had changed leaving again, and a save made before the level streamed |
+| `save/tests/scripted.rs` | Objects of script classes that leave a streaming level with their scripts: what keeps them in the world, saves made while they are away, layers, packaged levels and restarts |
 | `save/tests/left.rs` | Levels left and entered again, in the same run and from a save; restart and forget; what goes with the player |
 | `save/tests/players.rs` | Players who leave and come back, in the same run, from a save made with or without them present and in a level left meanwhile; a save in every tick of their return; that nothing is lost, duplicated or given to someone else |
 | `save/tests/keep.rs` | A server that keeps its world: continuing, writing only what is new, absent players, levels left, store failures and a damaged or newer world |
@@ -229,14 +288,14 @@ The tests are in `pulsar_game/src/save/` and `plugins/installed/tests/`.
 | `save/tests/sublevels.rs` | Nested sublevels, two displays of one level, sublevels that arrive during play, hidden and shown again, an old file and a missing one |
 | `save/earlier.rs` | Saves from the folder's name are copied once, and those of another game are left behind |
 | `save/store.rs` | Damaged, truncated and newer files, slot names and the previous save |
-| `plugins/installed/tests/save_game.rs` | A packaged game whose Blueprint saves and loads with every plugin and a falling physics body, and one that leaves a level and returns to its sublevel, from a save too |
+| `plugins/installed/tests/integration/save_game.rs` | A packaged game whose Blueprint saves and loads with every plugin and a falling physics body, and one that leaves a level and returns to its sublevel, from a save too |
 | `plugins/installed/tests/integration/loose_ground_saved.rs` | Footprints and tracks, which are not in a component either: saved and loaded |
-| `plugins/installed/tests/fluids_saved.rs` | A flood in progress whose state is not in a component: saved and loaded, in a level that was left and in a kept world |
+| `plugins/installed/tests/integration/voxel_saved.rs` | Terrain that is dug in every tick while five saves are made: each holds the ground of its own moment, and the level's own edits stay in the file beside it |
+| `plugins/installed/tests/integration/fluids_saved.rs` | A flood in progress whose state is not in a component: saved and loaded, in a level that was left and in a kept world |
 
-`cargo test -p pulsar_world_store --features postgres` with `PULSAR_TEST_POSTGRES` tests the stores themselves. `cargo test -p pulsar_game --release --lib what_following -- --ignored --nocapture` measures the cost, and `what_a_cut_costs` measures that of a kept world.
+`cargo test -p pulsar_world_store --features postgres` with `PULSAR_TEST_POSTGRES` tests the stores themselves. `cargo test -p pulsar_game --release --lib what_following_the_changes_costs -- --ignored --nocapture` measures the cost, and `what_a_cut_costs` measures that of a kept world.
 
 ## Not built
 
 - Saving a multiplayer client's game.
-- A "don't save" tick box for individual script variables.
 - State that is not in a component, on servers with several zones.
