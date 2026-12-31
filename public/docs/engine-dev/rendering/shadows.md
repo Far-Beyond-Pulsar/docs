@@ -100,7 +100,7 @@ These properties of the light component decide its shadow. The first column is t
 | `shadow_softness` | 1 | Scales the size of a directional light. 0 gives a hard edge. Other lights ignore it |
 | `cast_volumetric_shadow` | on | Whether the shadow shows in fog |
 | `volumetric_shadow_intensity` (**Volumetrics**) | 1 | How dark the shadow is in fog. At 0 the light passes through as if nothing stood in its way |
-| `cast_contact_shadows` | off | A short search in the depth buffer, 0.5 m long, for contacts that a map is too coarse for. Default traced lighting does not use it |
+| `cast_contact_shadows` | off | A short search in the depth buffer, 0.5 m long, for contacts that a map is too coarse for. With **Direct Lighting Method** set to **Analytic**, it is also added to a traced sun, because no ray meets grass blades. Surfaces that let light through, such as leaves and blades, do not take it from a traced sun: they would shadow themselves. **Resampled** does not use it |
 | `shadow_priority` | 1 | Maps only: a higher number wins a tile sooner |
 | `shadow_max_resolution` | 2048 | Maps only: the largest tile |
 

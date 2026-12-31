@@ -24,7 +24,7 @@ The window is made of these parts:
 - **Editor tabs**: each open level or asset has its own tab. An **asset** is one piece of game content, such as a model or a material.
 - **Level toolbar**: the tool mode, then the Edit, Create, Tools, View, Go and Project menus, and the **Save** button on the right.
 - **Viewport** (centre): the 3D view. It has its own toolbar for the transform tools (move, rotate and scale), snap values, **Overlays**, the view mode (**Lit**) and camera speed.
-- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object. If you select several objects and duplicate them together, the copies belong together: a copied door hangs on the copied frame, not on the original one.
+- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object. If you select several objects and duplicate them together, the copies belong together: a copied door hangs on the copied frame, not on the original one. When you rename an object, fields of other objects that named it by its old name follow it.
 - **Properties** (right): the name, transform and components of the selected object. The **transform** is its position, rotation and scale, and a **component** is a part that gives an object a feature. The **World** tab next to it holds settings for the whole level.
 - **Files** (bottom left): the files of your project.
 
@@ -86,6 +86,8 @@ To show or hide the files of your project, click **Files** at the bottom left or
 
 ![The Files drawer](/docs/assets/editor-tour/06-files.png)
 
+To find a file, type part of its name in **Filter files**. To see one type of file only, click the filter button beside it and choose the type. Folders stay visible, so that you can still open them. Choose **All types** to see everything again.
+
 You can rename and move files here while they are open in the code editor, and its tabs follow. A file that is open in another editor keeps its name. If you try to rename or move it, or a folder that contains it, a message names the file to close first.
 
 Levels, classes, assets, settings and scripts can name a file by its path. When you rename or move the file, or a folder it is in, the editor writes the new path into all of them. A message then says how many files it updated. Two cases need something from you:
@@ -134,6 +136,16 @@ To go back to a backup, close Pulsar and copy the files from the backup folder o
 
 The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back. **Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
 
+## Panel layouts
+
+**View ▸ Panel Layouts** keeps arrangements of the panel column on the right: how wide it is, whether it is open, how it is split and which panels share a group.
+
+- **Save Current Layout…** asks for a name. A name already used is replaced.
+- Pick a name to arrange the column that way. **Default** puts it back as the editor starts.
+- **Delete Layout** removes one.
+
+Saved layouts are yours, so every project offers them. A layout does not hold the viewports, a tool mode's panel on the left or a panel you popped out into its own window. The editor starts with the default arrangement, so pick your layout again after a restart.
+
 ## Viewport overlays
 
 An **overlay** is information or a control drawn on top of the 3D view. The **Overlays** menu turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
@@ -156,7 +168,9 @@ The table lists how to move the viewport camera with the mouse and keyboard.
 | Drag with the middle button | Pan |
 | Mouse wheel in an orthographic view | Zoom |
 
-An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging opens the context menu of the viewport.
+An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging or flying opens the context menu of the viewport.
+
+The **Viewport** page of **Editor Settings** has **Look Sensitivity**, and **Near Clip** and **Far Clip** for how close and how far the camera draws. A change shows at once. Over a planet's terrain the clip planes follow the ground instead.
 
 ## Keyboard shortcuts
 
@@ -178,7 +192,13 @@ You can change any of these in the Keyboard Shortcuts window (`Help > Shortcuts`
 
 ## Placing objects precisely
 
-Three tools put an object exactly where it belongs without typing numbers.
+A move, turn or stretch steps by the snap values in the viewport toolbar. Only the direction you drag snaps, so an object that sits off the grid stays there on its other axes. Choose **Off** in a snap's list to drag freely.
+
+The button that reads **Local**, **World** or **Parent** (or the X key) chooses which way the move and rotate handles point: along the object, along the world, or along the object's parent. Scale handles always follow the object.
+
+With several objects selected, the pivot button chooses where the handles stand: at the **Average** of the objects, at the middle of their **Bounds**, on the **Active** object (the one you picked last), or **Individual**, which turns and scales each object about itself.
+
+Three more tools put an object exactly where it belongs without typing numbers.
 
 - **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely.
 - **Vertex snapping** works while you hold V during a move. Grab the object near one of its corners and move the pointer to a corner of another object, and the two corners meet. It works with static meshes.

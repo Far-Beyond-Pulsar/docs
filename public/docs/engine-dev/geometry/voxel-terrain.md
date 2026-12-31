@@ -25,7 +25,7 @@ A level has one sky, sun and wind. A new world from step 1 therefore replaces th
 
 ### Sculpt it
 
-**Voxel Sculpt** has the tools **Dig**, **Build**, **Paint**, **Flatten** and **Smooth**. The brush is a sphere, a cube or a single block. Hold **Shift** to swap Dig and Build. One stroke is one undo step.
+**Voxel Sculpt** has the tools **Dig**, **Build**, **Paint**, **Flatten** and **Smooth**. The brush is a sphere, a cube or a single block. A cube used to dig, build or paint is **Level** with the world's cells, **On slope** (lying on the ground where it lands) or along the terrain's **Axes**. Hold **Shift** to swap Dig and Build. One stroke is one undo step.
 
 ## The terrain component
 
@@ -47,6 +47,8 @@ The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same 
 ### The layers of the ground
 
 The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters, rivers and dunes. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
+
+The ground is the same on every machine, because the players of one world each make it for themselves. The operating system's sines and powers differ in their last digits, so code that makes ground takes them from `exact.rs` in `helio-voxel-world`. The test `golden_ground.rs` holds several worlds to numbers that were written down once. If you change what a recipe makes, that test fails and prints the new numbers.
 
 ### Dunes
 
@@ -96,7 +98,7 @@ In a world of blocks, a block can also be a slab, stairs, a panel or a post. Eac
 
 ## How edits are saved
 
-Each edit is a brush: a sphere or a cube, with a place, a size, a material and what it does. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
+Each edit is a brush: a sphere, a cube or a turned cube (`VoxelBrushShape::Tilted`, which holds the direction its top faces), with a place, a size, a material and what it does. The turn is kept as two 16-bit numbers on an octahedron, and the grid tests a turned cube with integers, so the CPU and the GPU take the same cells. A turned cube reaches at most 8 192 cells. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
 
 Edits belong to the shape, size and voxel size of the world they were made in. If you resize a world, its edits are set aside, and they return when the old size does. The scale of the object multiplies these sizes, so a change of scale sets the edits aside as well. The seed, the layers and the features can change under them.
 
@@ -151,6 +153,8 @@ For each frame, the plugin does the following:
 3. The boxes of the chunks are drawn. Inside each box, a ray for each pixel steps through the voxels to the first solid one.
 4. The hits go into the G-buffer. From there on, the renderer lights the ground like any mesh.
 
+A large cell shows what is at its middle. A wall, a floor or a shaft that is thinner than a cell can therefore vanish at a distance, because no middle lies in it. A cell covers about one pixel, so only things that are thinner than a pixel are lost. They are lost sooner when **Detail (pixels a cell)** is above 1, or when the chunk memory is full. Physics and rays from scripts always use the real voxels, so a wall that you cannot see from far away still stops a body.
+
 When the camera and the world stand still, the view draws a few more frames until every chunk and every sun shadow is at its final detail. After that the terrain asks for no more frames, and the editor can rest.
 
 The graphics card and the processor work out the same ground from the same recipe, so they agree exactly on which cells are solid. What you see is therefore what physics and scripts find. On smooth ground the rounded surface differs a little: rays from scripts agree with the picture to a sixteenth of a cell, and the surface for physics to about 2 cm with voxels of 10 cm. Code that changes the generator has to keep this true, so it uses whole numbers only.
@@ -180,7 +184,7 @@ If a view needs more chunks than the memory holds, all cells become a little lar
 
 ## Find out what it is doing
 
-Start the editor with the environment variable `PULSAR_VOXEL_STATS=1`. It then writes a line that starts with `VOXEL_STATS` to `engine.log` twice a second. If `waiting` stays above 0 while the camera stands still, new chunks do not keep up.
+Start the editor with the environment variable `PULSAR_VOXEL_STATS=1`. It then writes a line that starts with `VOXEL_STATS` to `engine.log` twice a second. If `waiting` stays above 0 while the camera stands still, new chunks do not keep up. The fields that end in `_mib` say how much memory the ground uses in MiB, now and at the most since the world was made: `gpu_mib` for everything on the graphics card, then its parts, and `edit_cpu_mib` for the edits in main memory. Rust code reads them from `ChunkWorld::memory`.
 
 In the profiler, look for the scopes that begin with `VoxelChunks`.
 
@@ -208,6 +212,8 @@ The design is written down beside the code. Start with [the renderer's README](h
 - In a world split into zones, block shapes are not shared between the servers. Two servers can give the same number to different shapes. A falling piece can also jump back to its start when another server found it earlier.
 - After a dig wider than 512 cells, the terrain does not look for loose pieces.
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
+- A wall, floor or shaft that is thinner than about a pixel can vanish at a distance. [How it is drawn](#how-it-is-drawn) explains why.
+- The terrain refuses an edit that is too far up or down, because it could not number the voxels there. On a flat world the limit is about 5,300 km from the middle with voxels of 1 cm, and about 26,500 km for spheres with larger voxels. Over a planet, a sphere can be placed up to about two radii above the ground.
 - A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
 - A wood in the distance shows its grown trees only, so it has slightly more leaves up close, where the young trees are drawn too.
 - All dunes of a world move together and lie across one wind direction. Objects and plants that you placed on a dune stay where they are when it moves on, and a hole that was dug stays a hole.

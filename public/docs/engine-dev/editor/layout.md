@@ -49,6 +49,8 @@ The layout is stored per user in `<project>/.pulsar/layout.json`. It is written 
 }
 ```
 
+A second window belongs to the same project. An editor process holds one project for its whole life: choosing another project in the project switcher starts another editor on it and leaves this one open.
+
 In this example, `...` stands for structures serialised by the dock crate. Open a real file to see the exact output. Parts that are empty or have their default value are left out: `chrome`, `sidebar`, `zoomed`, `popouts`, `dormant` and `window`.
 
 ### How the file is read and written
@@ -103,6 +105,10 @@ A saved tab is resolved by trying these in order (`resolve_in_order`):
 2. A live singleton panel with the same `panel_name` (such as the agent chat or the level editor) is claimed by its entity id. Only roots of the main window can claim singletons; pop-outs never do. A singleton showing a file reserved for another saved tab cannot be claimed.
 3. A restorer registered for the tab's restore `kind` is used.
 4. Otherwise a file editor is created through the plugin manager (`create_editor_for_file`).
+
+## Named layouts of the level editor
+
+The level editor has a dock of its own inside its tab, and `layout.json` does not record it. A person can save its right dock under a name from **View ▸ Panel Layouts** (`ui_level_editor::ui::panel::layout_presets`). A layout is the dock's own `DockState`. Applying one rebuilds the dock from the panels that are alive, so they keep their scroll and search; a panel the layout does not name joins its last group, and a popped-out panel is left in its window. The layouts are kept in `configs/level_layouts.json` in the per-user app data folder, at most 32, so every project offers them. The file is read and written in editor tasks, and a file that cannot be parsed is never written over.
 
 ## Restorable, ephemeral and dormant tabs
 
@@ -182,3 +188,9 @@ The restore (`Resolver::sleeping`) restores every eligible tab asleep, so all ta
 A tab goes back to sleep after 10 minutes without being displayed (`SLEEP_AFTER`), checked once a minute (`start_tab_sleep_sweeper`). It stays awake if it is one of the last 3 used (`KEEP_AWAKE_RECENT`), has unsaved changes, cannot be rebuilt from its saved state, or owns panels that sit in another tab group.
 
 Tabs opened with a separate editor project root (used for browsing the engine source as a developer) and pop-out tabs are still built immediately.
+
+## When a panel cannot be built
+
+A panic while a panel is being built costs that panel and not the editor. The level editor (with its viewport), agent chat and manual tool panels are built through `build_or_placeholder` in `ui_core::app`, which puts a message in the panel's place under the same panel name, so a saved layout restores the real panel on the next start. A lazy tab whose builder panics stays asleep and says it could not be opened. Both report the panic as a survived one.
+
+This uses `App::catch_panic` in WGPUI, which puts back any entity, global or window that was being updated when the panic unwound. Their state may be half changed. A panic while a panel is drawn is not caught.
