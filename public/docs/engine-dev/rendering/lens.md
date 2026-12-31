@@ -2,7 +2,7 @@
 title: "Camera lens"
 description: "How the physically based camera lens works in Pulsar, from its components and render pass to field of view and overscan."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar has a physically based camera lens that works in screen space. It simulates the things a real lens does to an image: the focus field and thin-lens defocus, the shape of the pupil, a ray map (projection, distortion and lateral colour), transmission effects such as vignetting and filters, aberrations in the in-focus image, diffusion filters and contaminants on the glass, and real lens designs (prescriptions) that are baked in advance.
@@ -87,6 +87,8 @@ Elements, the flare, the number of blades and the quality have no value in betwe
 ## Behind glass
 
 Glass has no depth in the depth buffer. A pixel seen through a pane is therefore blurred by the distance of what stands behind it, exactly like the pixel beside the pane, and a pane that is itself out of focus stays sharp. Motion blur works the same way: it follows what moves behind the glass, and glass that moves smears nothing.
+
+How long a smear is comes from the motion blur of the post-process volume or the camera. An amount of 1 smears each pixel over the distance it moved since the last frame, 0.5 over half of it, and 0 not at all.
 
 ## Units and exposure
 
