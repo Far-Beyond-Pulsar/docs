@@ -2,7 +2,7 @@
 title: "Problems panel and findings"
 description: "This page explains what the Problems panel shows and how code in the engine or a plugin can report a finding to it."
 order: 9
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 The Problems panel is the place where the editor tells its user what needs attention. It lists two kinds of items: code diagnostics, such as compiler errors, and **findings**, which are actionable facts about performance, the project and the editor itself. If you write code that can detect a problem its user should know about, publishing a finding is the way to surface it.
@@ -106,7 +106,8 @@ Three sources in `helio_component` concern textures. Each is a `FindingSource`.
 - **Build and Game** (`ui_build/src/findings.rs`) report, under Project, a build that failed and a game that did not start or that crashed.
 - **Level streaming** (`ui_level_editor/src/ui/streaming_findings.rs`) reports, under Performance, why objects of a streaming level stay loaded, with one finding per cause and an action that selects the objects. There is one source per open level, updated when the level is opened or saved. See [level streaming](/docs/engine-dev/scene-data/level-streaming).
 - **Live edits** (`ui_live_edit/src/button.rs`) report what `just live` could not patch into the running editor.
-- **Plugins** (`ui_core/src/app/findings/project.rs`) report problems resolving the project's plugins and problems in the plugin catalog.
+- **Plugins** (`ui_core/src/app/findings/project.rs`) report problems resolving the project's plugins and problems in the plugin catalog. A mistake that makes `Pulsar.toml` unreadable is an error here, with its line and an action that opens the file.
+- **Project settings** (`ui_core/src/app/findings/project.rs`) report a settings file of the project that cannot be read: `Pulsar/project.json`, or a file under `.pulsar/project/`. The finding names the file and the line, and opens it. See [Settings](/docs/engine-dev/foundations/settings#a-settings-file-that-cannot-be-read).
 - **Editor tasks** (`ui_core/src/app/findings/editor.rs`) report stalled tasks, recently failed tasks, UI freezes and slow UI work. See [editor tasks](/docs/engine-dev/foundations/editor-tasks).
 - **Blueprint event nodes** (`blueprint_editor_plugin`, in `features/events/retarget.rs`) have one source per open graph canvas. A family node whose action is gone is a Project error, and one whose component is gone is a Project warning. Both offer Show node and Retarget actions, and they are listed only while the class is open.
 - **Material import** (`materials_graph_editor`, `unstated_sidedness`) has one source per imported FBX or OBJ file. It flags a material whose name says it is double sided although the file format states nothing about sidedness, so the material is drawn one-sided. It is published by each import and re-import, and it goes away once the material graph says `double_sided`. After a restart it does not reappear until the next import.
