@@ -2,7 +2,7 @@
 title: "Packages"
 description: "How a project adds content from GitHub, what the project's files record, and what a package may hold."
 order: 11
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A **package** is a GitHub repository, or a folder of one, that a project adds to get files made elsewhere. This page is about the crate `package_manager`: the files of a project and of a package, how versions are chosen, what is refused and what happens on disk. A package holds content, plugins or both. Plugins are native code, and nothing from them is built until you [allow it](#packages-with-plugins). Scripts are refused.
@@ -182,9 +182,36 @@ A package comes from someone you may not know, so the engine checks every file b
 
 The engine writes each file straight from git's stored objects. It never checks out a working copy, so no hook or filter of the repository runs. It only fetches from `https://github.com` and follows no redirect to another host. If your git configuration rewrites that address (`url.<base>.insteadOf`), the fetch is refused.
 
+## What is checked, and what is not
+
+A package is somebody else's work, and its plugins run on your computer with your rights. This table says what the engine finds out for you and what is left to you.
+
+| Question | Checked by the engine? |
+|---|---|
+| Are these the files of the commit you are shown? | Yes. They are read from git by the whole commit hash, and their SHA-256 is in `Pulsar.lock` |
+| Do all machines of a team get the same files? | Yes. A release tag that moves changes nothing, and a restore says that it moved |
+| Are the files really from the repository that `Pulsar.lock` names? | Yes. This computer remembers the repository and commit it read a folder from. If the lock names another one, the package counts as not downloaded |
+| Is there code outside the plugin folders, or a program that is already built? | Yes, by file name, by the first bytes and by the class folder rule. The package is then refused |
+| Which crates from outside the engine does a plugin compile? | Yes. Each is listed with its version, source and checksum, and no other one is compiled |
+| What does the code do? Is it safe? | **No.** Nobody has read it, and no scan is run |
+| Who wrote it? | **No.** Signatures of commits and tags are not checked |
+| Did the repository's owner publish that commit? | **No.** GitHub also hands out the commits of a repository's forks under the address of the repository. GitHub's page of such a commit says that it belongs to no branch there |
+| Are the crates known to have a security problem? | **No** |
+| What may allowed code reach? | **Nothing holds it back.** Build scripts, procedural macros and the plugin have all the rights of the person who builds or plays |
+
+So the question that you answer when you allow a package is whether you trust the people who wrote it and its crates. Read the code first: the review links to it.
+
 ## Packages with plugins
 
 A package can list plugin folders. `pulsar add <owner/repository> --with-code` writes such a package into the store and prints each plugin and every crate from outside the engine that building them compiles. It allows nothing. Read the list, then run `pulsar allow <id> --yes` to allow exactly that. The Extensions window has the same two steps. The agent tools refuse to add a package with plugins, but can restore and update one that is already there.
+
+Both lists name the repository and the whole commit hash, with a link to that commit's files on GitHub. If you allowed the package on this computer before, in any project, they also say what is new since then:
+
+- the version that you allowed last, with a link to GitHub's comparison of the two commits
+- each crate that was not on the list then, which includes another version of one that was
+- a warning if the files came from another repository then
+
+A permission that was given before the engine kept this has nothing to compare with. The first review after it then looks like that of a new package.
 
 Most crates come from crates.io or GitHub. A crate from another host was published where few people look at the code, so both lists name it in a warning with its host. The warning refuses nothing: you decide whether you trust the host.
 
@@ -267,7 +294,7 @@ The editor's chat agent has `packages_list`, `packages_search`, `packages_plan` 
 
 Opening a project uses the network only with **Download Packages on Open** turned on. `status` says whether packages are missing or whether the two files disagree. `mount_installed` shows the packages that are present and returns a **lease**; the editor calls `mount_project_packages`, which keeps that lease for the open project. While an editor holds the lease, another editor does not remove those folders.
 
-A folder is shown only after this computer has checked it against git. A cloned project can carry its own `.pulsar/packages` folder, and a lock with a hash that fits it, so those two prove nothing together. The check is recorded in the app data, outside the project. A folder with no record, or with a file written since, counts as missing until `pulsar restore` checks it again.
+A folder is shown only after this computer has checked it against git. A cloned project can carry its own `.pulsar/packages` folder, and a lock with a hash that fits it, so those two prove nothing together. The check is recorded in the app data, outside the project, with the repository and the commit that the files were read from. A folder with no record, with a file written since, or with a record that names another repository or commit than `Pulsar.lock` does, counts as missing until `pulsar restore` checks it again. The first version of the engine that records the repository asks for one restore of each project's packages. It downloads nothing that is still in the app data cache.
 
 ## In a packaged game
 
@@ -288,6 +315,7 @@ The network is used by `add`, `update` and `remove` when a version is not yet do
 ## What is not there yet
 
 - Loading a package's plugin in an editor that was installed without the engine sources.
+- One package's plugin using a crate of another package by the package's id. It can name the crate as a git dependency with a full commit, like any other.
 - A picture or a rating of a listed package.
 - Scanning is by file name, by the first bytes and by the class folder rule. A shader or material graph is data to these checks.
 
@@ -295,4 +323,8 @@ If a repository is deleted, a machine without the files cannot get them, and the
 
 ## How far this is tested
 
-The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. The tests of `path` packages passed too, on Linux. Adding and allowing a package with plugins, recording its crates, leaving it out and allowing it for one run are covered by tests against a small stand-in engine, with a stand-in for crates.io. So is `pulsar inspect`. Finding a package is covered by tests against a small git server. `pulsar search` also read the list on GitHub, on Linux, and gave the earlier list when GitHub could not be reached; no package was listed there yet. **Browse** was not looked at in the window. Signing in with git is covered by a test against a small git server that asks for a name and password. It was not tried with a private repository on GitHub, and Git LFS in a private repository is not tested at all. The warning about another host is covered by tests of the text, and was not looked at in the window. In the editor on Windows, one package with a plugin and one crate from crates.io was reviewed, allowed and built into a game from the Build window. After that crate changed to another version, the next build left the plugin out and the Problems panel named the package. That package came from a repository on the same computer, not from GitHub. Building a package's plugin for the editor has not been tried, nor have the restore checks, content packages in the editor, **Return to the published version**, **Show details first**, downloading on open and the agent tools. A vendor's files for a package's plugin are covered by a test with stand-in files, and were not downloaded from a vendor in the window.
+The package tests, the tests of the `pulsar` commands and the tests of the Extensions window passed for content packages. The tests of `path` packages passed too, on Linux. Adding and allowing a package with plugins, recording its crates, leaving it out and allowing it for one run are covered by tests against a small stand-in engine, with a stand-in for crates.io. So is `pulsar inspect`. Finding a package is covered by tests against a small git server. `pulsar search` also read the list on GitHub, on Linux, and gave the earlier list when GitHub could not be reached; no package was listed there yet. **Browse** was not looked at in the window. Signing in with git is covered by a test against a small git server that asks for a name and password. A private repository on GitHub was opened with git's own sign-in on Windows. Git LFS in a private repository is not tested at all. The warning about another host is covered by tests of the text, and was not looked at in the window. In the editor on Windows, one package with a plugin and one crate from crates.io was reviewed, allowed and built into a game from the Build window. After that crate changed to another version, the next build left the plugin out and the Problems panel named the package. That package came from a repository on the same computer.
+
+A package from a private repository on GitHub was also tried in the editor on Windows, in a light and a dark theme. It was added by its commit, reviewed, allowed and built into a game. After a move to a newer commit the review came back. It named the version that was allowed last and the one crate that was new, and the Problems panel said that the package waits to be allowed. After it was allowed, `pulsar` built the game with the newer version. Neither game was run, and the buttons that open GitHub were not pressed. Choosing a version by its release tag was not tried on GitHub, only against the small git server.
+
+Building a package's plugin for the editor has not been tried, nor have the restore checks, content packages in the editor, **Return to the published version**, **Show details first**, downloading on open and the agent tools. A vendor's files for a package's plugin are covered by a test with stand-in files, and were not downloaded from a vendor in the window.
