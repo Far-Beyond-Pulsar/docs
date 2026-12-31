@@ -77,7 +77,7 @@ To try a change, make the hero jump higher. Select it in the level and raise **J
 
 ## Portal Walk
 
-A **portal** is a rectangular opening that shows what is on the other side of its partner. In the `portal_walk` folder, you walk into the portal in the first room, arrive in a second room a hundred metres away and reach the green pad. Walk with **W**, **A**, **S** and **D** and look with the mouse.
+A **portal** is a rectangular opening that shows what is on the other side of its partner. This sample does not come with the editor. It is in the `assets/examples` folder of the [engine's repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native). In its `portal_walk` folder, you walk into the portal in the first room, arrive in a second room a hundred metres away and reach the green pad. Walk with **W**, **A**, **S** and **D** and look with the mouse.
 
 Each opening is an object with a **PortalComponent**. The two are a pair because they have the same **Link ID**. A portal is looked at from its local -Z side, so the sample turns the first one to face you.
 
