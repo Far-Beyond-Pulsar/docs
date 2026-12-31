@@ -251,8 +251,13 @@ A **camera flight** moves the level viewport's camera along a path and measures 
 | `captures` | The seconds at which to keep the picture, at most 64 |
 | `step_seconds` | A fixed step per frame instead of the clock. It gives the same frames on any machine, for comparing pictures. Without it, the path keeps its time, for measuring speed. |
 | `animate` | Lets scene time run (wind, water and clouds). Otherwise scene time is held, so that only the camera changes the picture. |
+| `limit_ms` | A frame whose interval is longer than this many milliseconds is a spike. The default is 16.7. |
 
 For each leg between two keys, the call returns the frame rate, the mean, median, 95th percentile and longest frame interval, the CPU and GPU time, and the GPU passes by cost. The file `flight.json` has every frame. After the timed flight, the camera goes to each captured pose again and waits until the picture is at rest. `moving_NN.png` and `settled_NN.png` therefore show the same view, and their difference is what motion does to it: noise, ghosting, and detail or shadows that arrive late. `render_regress flight <folder>` measures the pairs (see [Render regression](/docs/engine-dev/rendering/render-regression)).
+
+The answer and `flight.json` also report `spikes`: the limit, the longest interval and every frame over the limit, with its number, time, altitude, interval, CPU and GPU time, render scale, whether something compiled or a picture was taken in it (a picture stalls its frame), and its dearest CPU phases and GPU passes. For the 64 longest of them, `threads` also holds what the CPU profiler recorded on every thread during the frame: up to 12 scope names per thread, by their own time without the scopes inside them.
+
+Profiling is on while the path is flown, so that these scopes exist, and is off again afterwards. Recording scopes has a small cost, which the frame times include. If a profiler recording is already running, or starts during the flight, the flight leaves the events to it and `scopes_missing` says so. A viewer that attaches from another process during a flight is not detected, and the two then share the events, so do not record a flight that way.
 
 The result also records what decides whether two flights can be compared:
 
@@ -269,7 +274,7 @@ An empty `suspect` list does not rule out other programs competing for the CPU o
 
 At the end, the camera, scene time and settings are as they were before. One flight runs at a time. The viewport must be shown, but its window does not have to be focused.
 
-`tools/editor_flight` (`just editor-flight --project <dir> --out <dir>`) runs flights from a script. It starts the editor on a project with its windows behind the others, flies the stored paths (`flights/walk.json` near the ground, and `flights/climb.json` up to 1500 m and back) and prints every number on its own line. To fly other levels than the default one, give `--level <path in the project>` once for each; each level gets an editor of its own. A level that needs its own path has it in a folder of `flights/`, named for its levels in `STORED` (`src/main.rs`).
+`tools/editor_flight` (`just editor-flight --project <dir> --out <dir>`) runs flights from a script. It prints each flight's longest frame, the number of frames over the limit (`--limit-ms`) and one line for each of the 20 longest. With `--smooth`, it flies the smoothness routes instead of the others: fast turns and a 300 m dash on any level, and on `voxel_planet` a 1 km cruise, a descent from 3000 m, three swings between 20 m and 500 m and a 4 km crossing. They run on the clock and keep no pictures. `--flight <name>` flies any one of them. It starts the editor on a project with its windows behind the others, flies the stored paths (`flights/walk.json` near the ground, and `flights/climb.json` up to 1500 m and back) and prints every number on its own line. To fly other levels than the default one, give `--level <path in the project>` once for each; each level gets an editor of its own. A level that needs its own path has it in a folder of `flights/`, named for its levels in `STORED` (`src/routes.rs`).
 
 ## The command line client
 
