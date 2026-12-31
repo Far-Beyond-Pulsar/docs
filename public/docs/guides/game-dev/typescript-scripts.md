@@ -3,7 +3,7 @@ title: "Scripts in TypeScript"
 description: "Write a class in TypeScript, with arrays, maps and code shared between files"
 category: "game-dev"
 icon: "Code"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 You can write a class in TypeScript instead of drawing it as a Blueprint. The engine compiles the code to the same kind of module as a Blueprint, so there is no JavaScript runtime in your game. For that reason Pulsar understands a part of TypeScript and not all of it. This page builds a chest that counts what you put in it, and then lists what is supported.
@@ -61,6 +61,20 @@ export default class Chest extends ScriptClass {
 ```
 
 Place the class in a level and press **Play**. The log shows `The chest is worth 9`.
+
+## Catch up after being away
+
+An object can leave the world for a while and come back with its fields as they were. Its code does not run while it is away, so something such as a growing plant would fall behind. To catch up, give the class the method `on_return`:
+
+```ts
+on_return(awaySeconds: number): void {
+    this.growth += awaySeconds;
+}
+```
+
+The engine calls `on_return` when the object is back, in place of `begin_play`, which does not run again. `awaySeconds` is how many seconds of game time the object was away. The method is optional. Events that are sent while an object is away do not reach it, and `end_play` does not run when the object leaves.
+
+Level streaming does not put scripts away yet, so a game does not call `on_return`.
 
 ## Arrays and maps
 
