@@ -2,7 +2,7 @@
 title: "Crate layout"
 description: "This page is a map of the engine's crates and plugins, the layering rules between them, and how submodule versions are pinned."
 order: 2
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar is written in Rust and is split into many *crates*, which are Rust's unit of compilation and packaging. This page explains how those crates are organised, which of them may depend on which, and what each one does. Use it as a map when you need to find where something lives, or decide where new code belongs.
@@ -151,6 +151,7 @@ Different readers ask for different things:
 - Things that collide, as in physics, take a source's surface instead, as blocks of triangles around their bodies, in the source's own frame of reference. A source that moves, such as a planet, therefore keeps its bodies.
 - Solid things that move together with an object, such as doors and lifts, appear in neither of these. A reader that asks for them, such as sound, receives them as boxes.
 - What wants to know a whole planet at once, such as the simulated weather, asks for its map (`SolidSource::round_map`): the height and the material of the natural ground, smoothed over the width of a place on the map.
+- What lies on a planet, such as its sea, asks whether the ground there was drawn yet (`SolidSource::undrawn`). A large planet takes a while to build and to draw for the first time, and its sea alone would look like a ball of water. The water plugin therefore shows a planet's sea and lakes together with its ground. Swimming and floating do not wait.
 - Things that are still, upright and thinner than a reader's columns, such as a pane of glass or a fence, are given as flat panels (`SolidSource::panels`).
 
 Each may name the surface type it is made of (a collider names the one from its `.physmat`, and a voxel terrain says what stands in each column), and code that hits a source's blocks asks for the surface type at that place with `SolidSource::surface_at`. A source also says which object it belongs to (`PlacedSource::of`), so a body that lands on it hits that object, and whatever stands on a moving one is carried with it. Things that lead elsewhere instantly, such as portals, register their `Passage`s (`PassagesRegistration`). A planet declares itself a ball and answers for columns extending from its centre all the way round, in its own frame (`round`). What physics moves without there being an object, such as the rocks of an asteroid field or debris that fell off a terrain, is handled by the `loose` module: physics takes in the bodies near things that move and bodies that are falling, and reports where they went.
@@ -386,18 +387,17 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 
 ### Asset thumbnails
 
-`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_mesh_thumbnail_renderer` installs Helio's model renderer, along with every `ThumbnailRendererRegistration` linked into the binary. A crate that knows a format that `ui_common` cannot depend on contributes its renderer at link time:
+`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_thumbnail_renderers` installs the renderer of every enabled plugin. `ui_common` cannot depend on the crates that know the formats, so a plugin contributes its renderer from its root crate, in `build`, where `p` is the `PluginBuilder`:
 
 ```rust
-pulsar_reflection::inventory::submit! {
-    ui_common::asset_thumbnails::ThumbnailRendererRegistration {
-        extension: "mesh", // lower-case, no dot
-        render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
-    }
-}
+p.add(ui_common::asset_thumbnails::ThumbnailRendererRegistration {
+    origin: p.origin(),
+    extension: "mesh", // lower-case, no dot
+    render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
+});
 ```
 
-The reference implementation is `helio_component::mesh_thumbnail`, which handles `.mesh` files.
+A disabled plugin's renderers are left out. The reference implementation is the meshes plugin, which registers `render_mesh_thumbnail` for `.mesh` files in `plugins/vendor/meshes/src/editor.rs`.
 
 ## Subsystem, agent and vendored crates
 
@@ -448,6 +448,10 @@ Each *object kind* (a sort of thing that can exist in a scene, such as a light o
 - the rows of the scene-data closure ledger for what it ships (`ledger.toml`, checked by `scene_inventory`).
 
 Helio knows nothing about any kind (see Helio's `docs/architecture/plugin-migration.md`).
+
+### The example plugin
+
+`plugins/examples/tint` is the plugin to copy when you start your own. It is in this repository, the workspace builds it, and the test host links it, but it is not in the installed set, so no editor or game has it. A test also gives a copy of it to a project as the project's own plugin.
 
 ### Repositories and the workspace
 
@@ -510,7 +514,7 @@ The gameplay plugin mounts a read-only default player character class (`PlayerCh
 
 [`audio`](https://github.com/Far-Beyond-Pulsar/Plugin_Audio) (`pulsar.audio`) provides:
 
-- sound source components and the nodes that play sounds;
+- sound source components and the nodes that play sounds, with an optional Doppler effect (the `doppler` project setting, `0` by default);
 - the mixer (from Quasar's `quasar-audio`) with the project's buses, saved mixes and ducking (`.mixer` files), and the Audio Mixer window;
 - sound graphs (`.sound` files), which say what recordings a sound is made of according to chance, surface, speed or any value in the game, and their editor;
 - music that follows the game (`.music` files), with sections and layers that change on the beat, and its editor;
@@ -561,7 +565,7 @@ All of these are marked `editor_only`.
 | [`platform_android`](https://github.com/Far-Beyond-Pulsar/Plugin_Android) | `pulsar.platform_android` | Android as a target. Its `api` crate (`platform_android_api`) has the SDK, NDK, JDK and `cargo-apk` checks, NDK build settings, the `android_main` entry point, APK packaging, the `project.android` settings, and `adb` devices and installation |
 | [`platform_quest`](https://github.com/Far-Beyond-Pulsar/Plugin_Quest) | `pulsar.platform_quest` | Meta Quest headsets, built on `platform_android_api` |
 | [`platform_web`](https://github.com/Far-Beyond-Pulsar/Plugin_Web) | `pulsar.platform_web` | The web (WebAssembly) target; it reports that web games cannot be built yet |
-| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Publishes packaged builds to Steam through SteamCMD, with app, depot and branch settings in Project Settings > Plugins > Steam |
+| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Steam in a running game (the `steam::` functions for achievements, stats and the overlay, and saves in Steam Cloud) through Valve's library, which is loaded at run time and never in a repository. In the editor it publishes packaged builds through SteamCMD. The settings are in Project Settings > Plugins > Steam |
 
 ### The installed set and continuous integration
 

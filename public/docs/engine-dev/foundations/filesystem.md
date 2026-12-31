@@ -97,6 +97,8 @@ Use `write_file` only for what can be made again, such as a cache, a log or a pi
 
 `write_file_atomically` is the same write without the fallback: it returns an error where the provider cannot replace a file in one step.
 
+When one file says that another is up to date, `save_file` alone is not enough, because the program can also stop between the two files. Withdraw the statement first, then write the file, then make the statement again. The tests `killed_compile.rs` in `pulsar_class` and `import_killed.rs` in the meshes plugin kill a compile and an import many times and check what is left.
+
 ### Change many files
 
 `change_files` replaces and removes many files with few flushes on a local NTFS disk. Each file is whole or as it was; the set as a whole can be half done. On Windows, anywhere but on such a disk, a removed file can come back after a loss of power.

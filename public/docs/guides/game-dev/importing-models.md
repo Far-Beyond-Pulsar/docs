@@ -38,6 +38,8 @@ The import window holds the settings.
 | Create lights | Creates a light for each lamp in the file. See [Models with lamps](#models-with-lamps). |
 | Keep the source files / Convert once | Keep the originals so you can import again after changing them, or convert them one time. |
 
+To check the settings before you import, click **Show what these settings make** below them. The window then shows how many mesh assets, triangles, vertices and materials the first checked file gives, and how large the model is in metres. Nothing is written. Change a setting and click the button again to compare.
+
 Click **Import 1 file**.
 
 ## 3. Check the result
@@ -57,6 +59,10 @@ The screenshot also shows a second copy of the model, `crate_small`, which was i
 A model can name a texture that is not there, or use a kind of surface that the engine does not have. The import then still finishes, and the result shows a warning sign with a list of what is missing. Rest the pointer on the line to read the whole list.
 
 Put the missing texture beside the model, or in a folder named `textures` there, and import the model again.
+
+### If the import fails
+
+The message of a failed import names the file, says what is wrong with it and says what you can do, for example to export the meshes of a model that holds only cameras and lights. Change what the message names and import the file again.
 
 ## Change the model and import it again
 
