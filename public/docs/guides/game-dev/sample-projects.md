@@ -4,12 +4,12 @@ description: "Play three small finished games, read how they work and start your
 category: "game-dev"
 position: 3
 icon: "Gamepad2"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Sample games
 
-A finished game shows how the parts of the engine fit together. Pulsar has three small ones in the `assets/examples` folder of its repository. This page shows how to run them, how two of them work and how to start your own game from one.
+A finished game shows how the parts of the engine fit together. Pulsar has three small ones, which come with the editor and are in the `assets/examples` folder of its repository. This page shows how to run them, how two of them work and how to start your own game from one.
 
 | Sample | Folder | What you do in it |
 |---|---|---|
@@ -21,7 +21,15 @@ The scripts of all three are written in TypeScript. You do not need to write or 
 
 ## Run a sample
 
-From the folder of the Pulsar-Native repository, pass the folder of the sample to the editor. Then press **Play**.
+A downloaded editor holds the three samples in an `examples` folder beside the program. In the macOS app, the folder is in `Pulsar.app/Contents/Resources`. Releases up to 0.3.3 do not have it.
+
+The editor writes into a project that it opens, so copy the sample to a folder of your own first. Then pass the folder of the copy to the editor and press **Play**. On Windows the program is `pulsar_engine.exe`.
+
+```bash
+./pulsar_engine --project-path <your copy of examples/first_person>
+```
+
+From a source checkout, the samples are in `assets/examples`. In the folder of the repository, run this command and press **Play**.
 
 ```bash
 cargo run --release -p pulsar_engine -- --project-path assets/examples/first_person
