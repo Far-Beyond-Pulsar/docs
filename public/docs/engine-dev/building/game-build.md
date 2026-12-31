@@ -188,7 +188,7 @@ The effect was measured with `pulsar package --skip-build` on 2,423 files totall
 
 A compiler writes source paths into a program, for example the place a panic happened. A path below your home folder contains your user name, and players receive it. A Shipping build (in the editor or with `pulsar package --profile shipping`) therefore does three things:
 
-1. It tells the compiler to write other text for your folders (`--remap-path-prefix`). The home folder reads `~`, the Cargo and Rustup folders read `cargo` and `rustup`, and the project reads `game`.
+1. It tells the compiler to write other text for your folders (`--remap-path-prefix`). The home folder reads `~`, the Cargo folder reads `cargo`, the folder of the Rust toolchain reads `toolchain`, and the project reads `game`.
 2. It sets `PULSAR_NO_SOURCE_PATHS` while it compiles. The compiler does not remap `env!("CARGO_MANIFEST_DIR")`, so engine code that looks for its own sources uses `helio_core::source_dir!()`, which is empty when the variable is set. Use it, or `option_env!("PULSAR_NO_SOURCE_PATHS")`, in any new code of that kind.
 3. It reads the built program and its libraries for your folders, and warns about each file that still names one. The content has its own check.
 
