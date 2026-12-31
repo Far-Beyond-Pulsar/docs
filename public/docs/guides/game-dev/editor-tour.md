@@ -24,7 +24,7 @@ The window is made of these parts:
 - **Editor tabs**: each open level or asset has its own tab. An **asset** is one piece of game content, such as a model or a material.
 - **Level toolbar**: the tool mode, then the Edit, Create, Tools, View, Go and Project menus, and the **Save** button on the right.
 - **Viewport** (centre): the 3D view. It has its own toolbar for the transform tools (move, rotate and scale), snap values, **Overlays**, the view mode (**Lit**) and camera speed.
-- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object. If you select several objects and duplicate them together, the copies belong together: a copied door hangs on the copied frame, not on the original one.
+- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object. If you select several objects and duplicate them together, the copies belong together: a copied door hangs on the copied frame, not on the original one. When you rename an object, fields of other objects that named it by its old name follow it.
 - **Properties** (right): the name, transform and components of the selected object. The **transform** is its position, rotation and scale, and a **component** is a part that gives an object a feature. The **World** tab next to it holds settings for the whole level.
 - **Files** (bottom left): the files of your project.
 
@@ -195,6 +195,8 @@ You can change any of these in the Keyboard Shortcuts window (`Help > Shortcuts`
 A move, turn or stretch steps by the snap values in the viewport toolbar. Only the direction you drag snaps, so an object that sits off the grid stays there on its other axes. Choose **Off** in a snap's list to drag freely.
 
 The button that reads **Local**, **World** or **Parent** (or the X key) chooses which way the move and rotate handles point: along the object, along the world, or along the object's parent. Scale handles always follow the object.
+
+With several objects selected, the pivot button chooses where the handles stand: at the **Average** of the objects, at the middle of their **Bounds**, on the **Active** object (the one you picked last), or **Individual**, which turns and scales each object about itself.
 
 Three more tools put an object exactly where it belongs without typing numbers.
 
