@@ -2,7 +2,7 @@
 title: "Object groups, rigid frames and sublevels"
 description: "How an object's position is resolved through its parents, and how rigid frames and sublevels move large groups cheaply."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Objects in a level can contain other objects. When you move a container, everything inside it has to move with it, and the renderer has to do this cheaply. This page explains how Pulsar resolves those positions, what a *rigid frame* is, how sublevels are shown, and what the limits are.
@@ -108,7 +108,7 @@ A frame has a key, which `frame_key` works out from the id of its object. It is 
 
 Frames move in game time (`frame_time`). It starts at 0 with a new game and stands still while the game is paused or while the objects of a level come into the world. A host whose clock is shared with other machines calls `TickLoop::set_frame_time` before each tick. Time never goes back: when the shared clock is behind, the frames wait for it. The log says so once if it is more than a second behind.
 
-A game that goes on, or one that joins others, calls `TickLoop::start_frame_time` with the time and the poses it kept (`keep_frames`). It may do this before, during or after the load of the level. The frames get their poses once the level's objects are under their parents and before the surroundings are chosen. Two rules apply:
+Saved games and the stores of servers keep the time and the poses, and the engine puts them back when it loads one. A host that has them from somewhere else, for example because it joins others, calls `TickLoop::start_frame_time` with the time and the poses it kept (`keep_frames`). It may do this before, during or after the load of the level. The frames get their poses once the level's objects are under their parents and before the surroundings are chosen. Two rules apply:
 
 - While a level is being played, ask for the next level first. Otherwise the call is for the level that is played.
 - When a load fails, what was said for it is dropped. Call `start_frame_time` again for the next level.
@@ -119,7 +119,7 @@ Kept poses name a frame by its object's id, so a frame whose id changed loses it
 
 The machine that leads a frame reads its `FrameRecord` from `frame_records`. The others pass the record's `there` to `set_led_pose`, with a `PoseOrder` that says which of two poses is the newer one. A pose that comes late changes nothing, and one for a frame that is not in the world yet waits for it. What is written to the `Transform` of such a frame on another machine is undone in the next tick, and the log says so once.
 
-The engine does not send these records or save kept poses by itself yet.
+The servers of [a world in zones](/docs/engine-dev/multiplayer/multiplayer-game#planets-that-move) do this for the frames that the zones file names. The engine does not send the records to players yet.
 
 ## Sublevels
 

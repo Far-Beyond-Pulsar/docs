@@ -28,7 +28,7 @@ Screenshots still work, because the windows are real and keep drawing, whether o
 
 ## Companion flags for scripted runs
 
-- `--skip-compatibility-notice` (or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`) logs the startup compatibility notice instead of showing it (`crates/core/engine/src/args.rs`).
+- `--skip-compatibility-notice` (or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`) logs the startup compatibility notice instead of showing it, and starts without asking when the computer has no dedicated graphics card (`crates/core/engine/src/args.rs`).
 - `--level <path>` opens that level instead of the one the project would open. The path is absolute or relative to the project.
 - `PULSAR_MCP=1` and `PULSAR_MCP_PORT` turn on the MCP server for one session; see [MCP server](/docs/engine-dev/building/mcp).
 

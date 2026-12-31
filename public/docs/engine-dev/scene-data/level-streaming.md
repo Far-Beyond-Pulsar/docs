@@ -104,14 +104,22 @@ A class that bodies stand on or run into declares `solid` in place of `streams`:
 .class::<ColliderComponent>(ClassSpec { solid: Some(collider_reach), ..Default::default() })
 ```
 
-This reach is in metres, whatever the object's scale. What is solid is also kept in the world around bodies, as [Ground under bodies](#ground-under-bodies) describes. The physics plugin declares these:
+The function answers with a `HowFar`:
+
+| `HowFar` | The solid part reaches |
+|---|---|
+| `Metres` | That many metres, whatever the object's scale. |
+| `Scaled` | That far in the object's own units, so a larger object is solid further out. |
+| `Shown` | As far as what the object and everything under it show, because it is made of that. |
+
+What is solid is also kept in the world around bodies, as [Ground under bodies](#ground-under-bodies) describes. The physics plugin declares these:
 
 | Component | Streams when |
 |---|---|
-| `ColliderComponent` | It is a box, sphere, capsule, cylinder or cone, is not a trigger and does not have `scale_with_object` on. Its reach is its shape's, with its offset. |
+| `ColliderComponent` | It is not a trigger, and one made from meshes is where they are. The reach of a box, sphere, capsule, cylinder or cone is its shape's, with its offset: in metres, or in the object's units with `scale_with_object` on. That of a convex hull or triangle mesh is the size of the file it names, or `Shown` when it names none. |
 | `RigidBodyComponent` | Its body type is Static. A dynamic or kinematic body stays, and its colliders and children stay with it. |
 
-A convex hull or triangle mesh collider keeps its object in the world. It is built from meshes that are still loading when the object arrives, so it could not be solid in time. A trigger stays because kinematic objects can enter it wherever the viewer is. A collider with `scale_with_object` stays because the reach function sees the component without its object, so it does not know how large the collider is.
+A trigger stays because kinematic objects can enter it wherever the viewer is. A convex hull or triangle mesh with a `center` stays, and so does one with a `rotation` that names no file. So does one whose file cannot be read. A solid class whose reach is read from a file names that file with `reach_assets`, as `ColliderComponent` does.
 
 A class without a reach says what it is with `role`:
 
@@ -207,7 +215,11 @@ A cell may belong to something that moves, such as a planet. Its ground is then 
 
 If the ground cannot be read, the body stays where it is, because it would otherwise fall out of the level. A piece that broke off a voxel terrain is removed after five minutes without coming to rest, as anywhere else. The cell is tried once and the log reports it once. It is tried again only when it is needed anew, after neither a body nor a source needed it.
 
-A blocking load, such as in a headless run, still waits for the disk. Convex hull and triangle mesh colliders are not covered. Their objects do not leave the world because the viewer is far away, so streaming has no ground to wait for. The collider is solid only once its mesh has loaded, and streaming holds no body until then.
+A blocking load, such as in a headless run, still waits for the disk.
+
+A solid component that is made of what its object shows (`HowFar::Shown`) is not solid when its cell arrives, because the meshes under it still have to load. Its cell counts as ground that is coming until they have. Whoever makes the shape asks the same question, `engine_backend::scene::content::is_arriving`, so it is there before the bodies go on. Physics makes the collider in the first tick in which nothing under the object is loading any more, and never from half of it. A mesh that fails to load is not waited for. A collider that names a file does not need this: the simulation reads the file when it makes the shape, before the next step.
+
+A plugin whose objects show triangles that load later registers a `ContentRegistration` beside its `PickRegistration`. Its function says for one object that the content is `Arriving`, or hands out triangles that another thread can go through. The meshes plugin does. Without a registration the triangles are copied in the frame that makes the collider, and nobody waits for them.
 
 Only the cells' solid content counts, so a light or a mesh without a collider does not come in for a body nobody sees. A body that has not changed since the last tick is not looked up again.
 
@@ -251,7 +263,8 @@ A plugin that streams data of its own follows `sources::streaming_sources(world)
 - How far a mesh goes is read from its file, and a tick does not wait for that. The worker that splits the level has read it for every component, and that answer counts for as long as the component keeps its value, so an object that was only moved leaves with its cell. When play gave such a component another value, such as another mesh or material, it is measured in the background. The unit stays in the world until the streaming next looks at it, every 5 seconds of game time. A unit whose value changes before every look stays for as long as it does.
 - A layer that is turned off does not wait for this. It takes its units out wherever they are and however far they go. Once the layer is on again, such a unit is asked for both before it leaves by distance.
 - A unit stays while a script holds one of its objects or their components, whether or not play changed it. A script holds what its variables refer to, also inside lists, maps and tuples, and what the locals of a waiting call refer to. Every 5 seconds of game time the streaming looks again and takes out what no script holds any more. A script that keeps a list of many objects therefore keeps all of them in the world. References inside a native object are not seen.
-- In a multiplayer session and in a kept world (a server's persistent world), every changed unit stays until the level ends.
+- This is the same for one player, in a multiplayer session and in a [kept world](/docs/engine-dev/gameplay/save-games) (a server's persistent world). In a session, what the server replicates never leaves the server's world. What was changed on one machine only leaves and comes back there, and no other machine is told of it, not even one that joins later, so [replicate](#in-a-multiplayer-session) what the others are to see.
+- A game that goes on from a save starts with everything the save speaks of in the world, wherever it is, so that the saved values can be put back. From 5 seconds of game time on, what nobody is near leaves by the same rules (`LevelStreaming::bring_what_is_kept`).
 - A unit in which play changed a component's own value (such as a light's colour) has changed too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
 - State that a component does not serialize is not compared, and is as in a new game when the object comes back. A save does not hold it either.
 - What a component fills in by itself while it loads is not a change by play. A mesh adds the material slots of its file when the level does not list them, for example. Its class says so with `ClassSpec::as_loaded`, which does the same to the value from the level file before the two are compared.
@@ -319,7 +332,8 @@ What the server replicates is outside of streaming on both sides. An object that
 ## Where streaming does not apply
 
 - The editor does not stream. It holds the whole level, or the [regions](/docs/engine-dev/scene-data/level-files#opening-part-of-a-level) of a split level that are open. Play in Editor streams it (see above).
-- Objects with a mesh-shaped collider or a trigger stay in the world. Use primitive shapes for scenery that should stream.
+- Objects with a trigger stay in the world.
+- The box that bodies keep loaded around a mesh-shaped collider without a file holds everything its object shows, a lamp's light too. A collider on a folder with a whole street in it is one object that comes and goes as a whole.
 - Ray casts and overlap queries find only the colliders that are in the world. A script or a character that looks further than the load range sees nothing there.
 - A script that looks up an object by id or name does not find it while its cell is out. The log names the object, once, and says what to do. Turn on **Always Loaded** for what scripts look up from far away. Nothing is logged for an object that does not exist, that play destroyed or whose layer is off.
 - Colliders of the 2D physics plugin are not declared for streaming.
@@ -343,6 +357,7 @@ What the server replicates is outside of streaming on both sides. An object that
 | Which objects go together | `engine_backend::scene::level_streaming::plan::groups` |
 | What bodies need | `engine_backend::scene::level_streaming::bodies`, `LevelStreaming::follow_bodies` and `secure_bodies`; for physics `physics_plugin::streaming` |
 | Which bodies wait for ground on disk | `LevelStreaming::hold_bodies`, which reports it through `pulsar_solids`; for physics `physics_plugin::ground` and `holds` |
+| What an object shows, and whether it is still loading | `engine_backend::scene::content`; for meshes `meshes_component::mesh_content` |
 | Cells on disk | `engine_backend::scene::level_streaming::store`, `StreamedCells::keep_on_disk` |
 | Which component values play wrote | `engine_backend::scene::level_streaming::written`; `LevelStreaming::follow` on a tick that brings nothing in or out |
 | How far a changed mesh goes | `engine_backend::scene::level_streaming::measured` |
@@ -365,7 +380,7 @@ Two other causes of single slow ticks were the indexes that find objects by id a
 
 ## Not built
 
-- Streaming mesh-shaped colliders, which needs physics to wait for their meshes.
 - Loading a saved game or a zone of a server from the cells of a package ([level files](/docs/engine-dev/scene-data/level-files)): both read the whole level.
-- Letting a changed unit leave in a multiplayer session or a kept world. It stays in the server's world instead, which is how a client that joins late hears what changed.
+- Telling a client of scenery that was changed on the server and is not replicated.
+- Keeping what play changed on disk while it is out. It is held in memory, without its entities.
 - Something simpler that is drawn in place of the objects of a cell that is out.

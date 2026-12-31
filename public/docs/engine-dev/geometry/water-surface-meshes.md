@@ -18,6 +18,13 @@ All values are little endian:
 
 A damaged file is refused. A vertex on the bank should be placed slightly under the ground, so the shoreline is where the surface leaves the ground.
 
+## Rivers from splines
+
+The editor's Water tool (`water_editor::river`) writes these files from a spline: three vertices across at each sample
+(bank, middle, bank), level across and following the curve's height. The width and depth are read back from the loaded
+surface, so nothing but the file and `surface_file` is stored. Files are `water/rivers/<object>_a.watersurface` and
+`_b` in turn, so a rebuild is loaded and undo finds the previous one.
+
 ## Drawing
 
 The file is decoded on a worker (asset kind `pulsar.water.surface`) into two content-interned GPU pools, `water_surface_vertices` and `water_surface_indices`. All mesh surfaces are drawn in one non-indexed draw over the index pool: the vertex shader finds the volume that owns each index (at most 8 volumes) and places the vertex at the volume's owner, frame-relative so that large worlds work. Shading is the normal water material: refraction, absorption, in-scatter, Fresnel reflection, sun glint and contact foam, with aerial perspective applied.
