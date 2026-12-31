@@ -18,7 +18,6 @@ The list does not hold every open report. All of them are in the [issue list on 
 
 - Bevels that are thinner than a pixel can break into white dots when you see them from far away ([#2462](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2462)).
 - Distant trees made with virtual geometry can be slow to draw and can show floating specks of leaves ([#2227](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2227)).
-- With DirectX 12, virtual geometry takes much longer to draw than with Vulkan, mostly for leaves. To compare, choose Vulkan where your computer has it ([#3109](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/3109)).
 
 ## Large worlds
 
