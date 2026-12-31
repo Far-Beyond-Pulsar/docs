@@ -55,6 +55,39 @@ A lens is made of a stack of elements. `LensElementProps` is a flat struct, beca
 
 Every element also has a region that limits where it applies: `FullFrame`, `HalfPlane`, `Ellipse`, `Polygon`, `RadialBand` or `Mask`. Regions are measured in image-height units about the centre of the frame, and unless a feather is set they are feathered by the aperture.
 
+## Focus modes
+
+`focus_mode` says how the lens finds the distance it is sharp at.
+
+| Mode | What is sharp | While nothing is there |
+|---|---|---|
+| `Manual` | `focus_distance_m` | Always applies |
+| `AutoPoint` | The surface at the point `af_u`, `af_v` of the picture | On the sky, the lens keeps its last focus |
+| `Object` | The object named in `focus_target`, by id or name | When the object is gone or behind the camera, the lens keeps its last focus |
+
+For example, a cutscene that follows a runner sets `Object` and the runner's name, and the runner stays sharp even when a post passes in front. The distance is measured along the view, to the object's origin, so everything at that depth is sharp.
+
+`af_speed` applies to both automatic modes. It says how fast the focus moves, in dioptres, and 0 moves it at once. A camera cut always sets the focus at once.
+
+The engine finds the object on the CPU (`camera_lens_focus_target`) and gives the pass its distance (`FOCUS_TARGET`). A name that is not found is looked for again after half a second of frames, so an object may be spawned after the lens. Only the view that the lens was chosen for follows the object.
+
+## Units and exposure
+
+| Value | Unit | What it changes |
+|---|---|---|
+| `focal_length_mm` | Millimetres | The field of view and the blur |
+| `sensor_width_mm` | Millimetres | The field of view and the blur |
+| `f_number` | Focal length divided by the width of the aperture | The blur and the shape of highlights, not the brightness |
+| `t_stop` | As `f_number`, for the light that arrives | The brightness, and only through a `TStopLoss` element |
+| `focus_distance_m` | Metres along the view | What is sharp |
+| `max_coc_px` | Pixels of the output (0 means 32, at most 128) | The widest blur, which is a limit on cost |
+
+A photographer who opens the aperture gets a brighter picture and corrects it with the shutter or the film. The engine leaves that step out: **the aperture never changes the brightness.** Brightness is set in the post-process settings, in stops. `exposure_compensation` of +1 doubles the light, and `exposure_mode` set to `Auto` meters the picture within `exposure_min` and `exposure_max`. The lens has no shutter time and no film sensitivity, and motion blur is switched on in the post-process settings, with a limit in pixels (`motion_blur_max`).
+
+The blur is a share of the width of the picture, so a scene looks the same in a small panel and a large window. The limit `max_coc_px` is in pixels. A very strong blur that fits the limit at 1080p can therefore reach it at 4K and look weaker there. Raise the limit for such a shot.
+
+An orthographic camera keeps its own framing, because a focal length has no meaning for it. Focus, blur and a tilted focal plane work in it with the same distances.
+
 ## Presets
 
 `LENS_PRESETS` is data over the same fields as a custom lens (`LensPreset`; the `Custom` preset uses the fields themselves). Choosing any other preset replaces the optics, tilt, curvature, iris and element stack when the lens is resolved. The `bake_preset` method copies a preset into the fields so that you can edit it. New presets are appended to `LensPreset`.

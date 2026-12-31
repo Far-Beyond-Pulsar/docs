@@ -93,6 +93,10 @@ The **renderer** publishes from `engine_backend/src/services/renderer_findings.r
 
 `ui_core/src/app/findings/device.rs` compares Hardware Ray Queries in the editor's device settings with the same setting in the project's. When one is on and the other is off, the editor and a build light interiors differently (see [Settings](/docs/engine-dev/foundations/settings)). The finding is a Project one, says which side to change and opens that settings window.
 
+### Portals
+
+`portals_component::findings` reports, under Project, a Link ID that only one portal has or that more than two portals share, with the names of the objects. Under Performance it reports portals that show themselves again, with an action that opens the recursion depth setting. There is one source per renderer, checked about once a second, and a finding is listed when two checks in a row agree. See [Portals](/docs/engine-dev/scene-data/portals#when-a-portal-shows-nothing-or-repeats).
+
 ### Textures
 
 Three sources in `helio_component` concern textures. Each is a `FindingSource`.

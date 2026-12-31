@@ -43,6 +43,18 @@ The checkerboard drawn over openings is an editor overlay and appears only in ed
 | `project.portals.max_chains` | 300 | The most routes uploaded in one frame, kept shallowest first. |
 | `project.foliage.portal_eyes` | | Controls where foliage keeps tiles resident around places that chains show. |
 
+## When a portal shows nothing or repeats
+
+The [Problems panel](/docs/engine-dev/foundations/problems) names portals that do not do what they look like they should. The check runs about once a second while a level is drawn (`portals_component::findings`).
+
+| Finding | What it means | What to do |
+|---|---|---|
+| Only one portal has a Link ID | The portal leads nowhere, so it shows nothing | Give a second portal the same Link ID, or check that the second one is enabled and visible |
+| More than two portals share a Link ID | The engine cannot know which belong together, so none shows anything | Give each pair its own Link ID |
+| The view through a Link ID repeats | From where the portal comes out, the portal can be seen again, like two mirrors that face each other | Nothing, if you want the repeat. Otherwise turn one of the openings away, or lower **Portal depth** |
+
+A repeat is information and not an error, because an endless corridor is made in exactly this way. The recursion depth always ends it. The check looks at where the openings are and which way they face, and it does not notice a wall that stands between them.
+
 ## Camera traversal
 
 The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. A camera that arrives in a space of its own, such as a room that is a rigid frame, sees only the content of that space. One that arrives in the world sees everything, including the [rigid frames](/docs/engine-dev/scene-data/frames) in it, and can go through the portals of those frames. In this editor mode the W and S keys follow the view direction, including pitch.
