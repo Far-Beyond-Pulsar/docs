@@ -182,3 +182,9 @@ The restore (`Resolver::sleeping`) restores every eligible tab asleep, so all ta
 A tab goes back to sleep after 10 minutes without being displayed (`SLEEP_AFTER`), checked once a minute (`start_tab_sleep_sweeper`). It stays awake if it is one of the last 3 used (`KEEP_AWAKE_RECENT`), has unsaved changes, cannot be rebuilt from its saved state, or owns panels that sit in another tab group.
 
 Tabs opened with a separate editor project root (used for browsing the engine source as a developer) and pop-out tabs are still built immediately.
+
+## When a panel cannot be built
+
+A panic while a panel is being built costs that panel and not the editor. The level editor (with its viewport), agent chat and manual tool panels are built through `build_or_placeholder` in `ui_core::app`, which puts a message in the panel's place under the same panel name, so a saved layout restores the real panel on the next start. A lazy tab whose builder panics stays asleep and says it could not be opened. Both report the panic as a survived one.
+
+This uses `App::catch_panic` in WGPUI, which puts back any entity, global or window that was being updated when the panic unwound. Their state may be half changed. A panic while a panel is drawn is not caught.
