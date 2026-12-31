@@ -234,6 +234,12 @@ The **resource nodes** are:
 - A graph that fails to compile is reported (the editor shows the diagnostics from Compile). In the engine it is not offered (`refresh_project_pipelines` records why, as `PipelineState::Invalid`), and a renderer asked to run it shows the reason. No other pipeline replaces it.
 - A new pass registers a node with `NodeRegistry::register` (`pass_node` shows the shape). `helio-graph-asset` must stay free of pass types.
 
+## When a pass fails
+
+An error that a pass returns from `prepare` or `execute` ends its frame: nothing of that frame is submitted, and the screen keeps the picture before it. A pass that fails in every frame, for example because of a broken file, would therefore freeze the picture for good.
+
+After three such frames in a row, the graph runs without the pass if the others can do without it (`helio_core::graph::ports::can_do_without`). They can when no other pass loses an input or a texture that it draws over, and when the pass is not the one that makes the final picture. The log names the pass and its error once, and `RenderGraph::pass_states` reports `RunState::Failed`. The pass gets another try when the size of the graph changes or the graph is rebuilt. A pass that the others need continues to fail the frame, and the picture returns when the pass recovers.
+
 ## Lighting models and the unlit stand-in
 
 A built-in preset chooses a lighting model by id: `Preset::Deferred` is `deferred`, `Preset::Forward` is `forward`, and a model's own pipeline is `Preset::Model(..)`. The lights plugin registers the deferred and forward models. When no installed plugin has registered the chosen id (for example because the lights plugin is disabled), `resolve_model` falls back to the spine's `unlit` model. Its `UnlitPass` draws albedo plus emissive over the background, so Forward and Deferred show surfaces unlit instead of black or broken. Without the lights plugin, Forward is an unlit G-buffer pipeline. The fallback is not silent: `Preset::model` logs one warning for each missing id the first time a graph build uses it. The design is described in the lighting models section of Helio's `docs/architecture/plugin-migration.md`, and `graph_parity` pins the behaviour.
