@@ -1217,7 +1217,7 @@ html { font-size: 87.5%; }
   footer { background: var(--background); }
 }
 @media screen and (max-width: 800px) {
-  .docs-home-hero { grid-template-columns: 1fr; gap: 36px; padding: 48px 0; }
+  .docs-home-hero { grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 48px 0; }
   .docs-home-index section { padding: 36px 0; }
 }
 .high-contrast { --muted: #fff; --accent: #ffff00; --border: #fff; --surface: #111; }
@@ -1396,6 +1396,12 @@ html.dev-mode .doc-content h1::before { content: "// "; color: var(--accent); }
   .version-search { font-size: 16px; }
   .version-list li { min-height: 44px; }
 }
+
+/* The home page: the switch and the version menu share a row, and stack where it is too narrow. */
+.hero-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 18px; }
+.hero-controls > .dev-switch { height: 42px; margin-top: 0; }
+.hero-controls > .version-menu { width: 240px; max-width: 100%; margin-bottom: 0; }
+.hero-controls .version-button { height: 42px; }
 
 .dev-badge {
   position: fixed;
