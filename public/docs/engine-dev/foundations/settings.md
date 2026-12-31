@@ -67,6 +67,8 @@ A setting that a plugin's runtime reads, for example in physics, audio, input, s
 
 A renderer configuration built from a plain `project` owner rather than a settings group, such as the materials' `texture_sampling`, declares that owner with `rendering::RendererOwnerRegistration`. A change to it then rebuilds the render graph, just as a change to a group does.
 
+A setting that sizes something on the graphics card can ask for more than a card holds. The feature then takes the largest size that the device's limits allow, up to the one that was set, and says so in the log. The test `plugin_settings_rebuild.rs` in `plugins/installed` gives every plugin setting that rebuilds the graph its lowest and its highest value while frames go on and the window changes size. The rebuilt graph must be the same as that of a newly opened renderer.
+
 ## Describing a setting
 
 Besides its label, range and default, a `helio_settings::Setting` can say several other things. These are expressed as functions wrapped around the setting, for example `advanced(display_pixels(number(...)))`. All of them are generic, and none refers to a particular kind of object.
