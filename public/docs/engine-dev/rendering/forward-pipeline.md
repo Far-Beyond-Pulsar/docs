@@ -2,7 +2,7 @@
 title: "Forward pipeline and pipeline switching"
 description: "What the Forward pipeline does and lacks compared with Deferred, how switching pipelines behaves and how to check it."
 order: 50
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A level chooses a render pipeline in World Settings (see [Render pipelines and render graphs](/docs/engine-dev/rendering/render-graph)). The **Deferred** pipeline is the complete one. This page describes what is different about the others, especially **Forward**, and the known weaknesses of switching between them.
@@ -14,7 +14,7 @@ The two names describe when a surface is lit.
 
 Deferred needs more memory for these values, and gains something important from them. Every later effect, such as ambient occlusion, bounced light or decals, can ask the G-buffer what is at a pixel. Forward has no such record, and most of what it lacks below follows from this one difference.
 
-Use Forward for a simple scene of static and skeletal meshes on a weak graphics card, where memory bandwidth is what limits you. For everything else use Deferred.
+Use Forward for a level of static and skeletal meshes on a weak graphics card, where memory bandwidth is what limits you. Forward also draws every other kind of object, but a level that has one needs a G-buffer for it (see [Kinds without a forward version](#kinds-without-a-forward-version)) and saves less. For everything else use Deferred.
 
 The findings about switching and about wasted work come from a read-only audit of the source made on 24 December 2026. Items marked "inferred" follow from several pieces of code and need a run to confirm.
 
@@ -26,7 +26,7 @@ The `pulsar.default_pipelines` plugin generates these from the enabled plugins:
 |---|---|
 | `Deferred` | Shadows, G-buffer, lighting, GI, sky, fog, post-processing, with an upscaler or FXAA. |
 | `DeferredFxaa` | Deferred with FXAA in place of temporal anti-aliasing. |
-| `Forward` | Forward-lit opaque geometry without a G-buffer, with an upscaler or FXAA. |
+| `Forward` | Forward-lit opaque geometry, with a G-buffer only in the levels that need one, and with an upscaler or FXAA. |
 | `Sprites2D` | A 2D world with no lighting and no tone mapping, used by `.level2d` files. |
 
 The forward lighting model is registered by the lights plugin. Without that plugin, `Forward` resolves to unlit G-buffer shading, so its description is then wrong (inferred).
@@ -48,22 +48,38 @@ A surface reads the probes while it is drawn, so in this pipeline the probes upd
 
 The test `like_deferred_gpu` in the drawer's crate draws one scene through both pipelines and compares the pictures. The scene has a sun, a sky, two lamps, an emitter, a metal box and a two-sided sheet. It has no G-buffer effects, which the test turns off in Deferred: ambient occlusion, contact shadows and screen-space reflections. A second test gives both pipelines the same made-up probes, to compare the bounced light. In both tests the two pictures differ only by rounding, at most 14 of 255 steps in one channel at the edges of objects. On a card with ray queries the test also draws Forward with them on, and expects the same picture and no traced or denoised light.
 
+## Kinds without a forward version
+
+Only the drawer of static and skeletal meshes lights what it draws. Foliage, virtual geometry, mesh instance sets, impostors, decals, voxels, loose and wet ground, and what is seen through portals still draw into a G-buffer. A Forward frame therefore has a G-buffer part before the Forward phase. It runs only while one of these kinds has something to draw. A level without them has no G-buffer pass, and the G-buffer's textures do not exist.
+
+What takes the G-buffer's way depends on what the kind's pass writes (`helio_frame_api::surface_route`):
+
+- **A kind that writes depth draws objects of its own.** Only those objects go through the G-buffer. The node `forward_resolve` then lights them with the same light as the mesh drawer, and the meshes are drawn after it over the same depth.
+- **A kind that writes the G-buffer but no depth changes objects that others drew.** Decals and wet ground do this. While such a kind is there, every opaque object goes through the G-buffer, meshes included. The Forward mesh drawer leaves the frame and the G-buffer's own mesh drawer takes its place.
+
+Three things in the code decide this, and a plugin only has to know the first:
+
+- **`RenderPass::draws_nothing`** answers whether the pass has nothing to draw in this frame, for example because the scene has no foliage type. The graph asks it only in a Forward frame. A pass without an answer counts as drawing, so a level always pays for it.
+- **`NodeDescriptor::stands_in_for`** marks a Forward node with the G-buffer node that it draws instead of. A plugin gives its kind a forward version this way.
+- **`FrameNode::over_the_gbuffer`** marks a node that only works on what is in the G-buffer, such as the pass that clears it.
+
+World Settings lists these kinds under the pipeline's name (`pipelines::through_gbuffer_of`). It reads the graph and not the level, so it lists them whether or not the level uses them. The log names each one when it first draws. A render graph that was saved without the G-buffer part does not draw these kinds at all, and World Settings lists them as left out (`pipelines::left_out_of`).
+
+Two tests cover this. `like_deferred_gpu` draws an object of a kind without a forward version among meshes, both ways, and compares each picture with Deferred. `forward_route` loads a level with every plugin installed and expects no G-buffer pass until the level has a decal.
+
 ## What Forward lacks
-
-Only static and skeletal object meshes are drawn. **Foliage, virtual geometry, mesh instance sets, impostors, decals, voxel terrain and portals are not drawn**. World Settings says so under the pipeline's name: it lists the steps of the G-buffer phase that the chosen pipeline goes without (`pipelines::left_out_of`). It reads the graph, not the level, so it lists them whether or not the level uses them. All of these draw in or before the G-buffer phase. Some of them may still cast shadows while being invisible (inferred).
-
-In addition:
 
 - Bounced light comes only from the light probes (see [Bounced light](/docs/engine-dev/rendering/bounced-light)). Deferred can also trace it from every pixel, which shows finer detail. On a card without ray queries nothing updates the probes for meshes, so a surface takes the light of the open sky, even indoors.
 - There is no ambient occlusion, contact shadow, screen-space or planar reflection, reflection capture, water transmission or baked irradiance. Highlights mirror only the sky.
 - A level without an atmosphere has no sky light and no sky in highlights, as in Deferred.
-- Buffer view modes that need a G-buffer show nothing (inferred).
+- What is seen through a portal is lit at the place where it is drawn, not where it stands.
+- Buffer view modes that need a G-buffer show nothing in a level without one (inferred).
 
 ## Wasted work in Forward
 
 | Waste | Fix |
 |---|---|
-| Portal and visibility culling runs for things Forward cannot draw, and texture feedback draws the geometry a second time. | Skip them when nothing consumes the result. |
+| Portal and visibility culling runs in levels that have nothing for it, and texture feedback draws the geometry a second time. | Skip them when nothing consumes the result. |
 | Every covered fragment runs full lighting, with no depth prepass or front-to-back order. | Add a depth prepass or sort segments, and keep `discard` to cut-out pipelines. |
 
 ## Resolution and occlusion
