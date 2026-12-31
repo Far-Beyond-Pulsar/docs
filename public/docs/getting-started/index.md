@@ -24,6 +24,8 @@ Before you install, check the [system requirements](./system-requirements).
 
 To keep track of everything in one place, read [Managing Projects](./managing-projects).
 
+Before you report a problem, check the [known issues](./known-issues).
+
 When a project is open in the editor, continue with the guides. The [editor tour](../guides/game-dev/editor-tour) shows what is where, and [your first level](../guides/game-dev/first-level) builds something in a few minutes. If words such as component or asset are new to you, [Engine Reference](../core-concepts/index) explains them with one example.
 
 To work on the engine itself, see [Building Pulsar from source](../engine-dev/building-from-source).
