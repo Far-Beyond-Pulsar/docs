@@ -4,7 +4,7 @@ description: "Make a save point, load the game again and offer a Continue button
 category: "game-dev"
 position: 24
 icon: "Save"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Save games
@@ -39,6 +39,7 @@ The table lists the ones you need most.
 | Node | What it does |
 |---|---|
 | Save Game | Saves to a slot |
+| Set Autosave | Saves to a slot by itself, every so many seconds |
 | Load Game | Ends the level and goes back to the saved one |
 | Does Save Exist | Says whether a slot holds a save |
 | Get Save Slots | Lists the slots in use, newest first |
@@ -79,6 +80,12 @@ A **Continue** button should only work when there is something to continue. Ask 
 
 For a **New Game** button, call **Forget All Levels** before **Load Level**. The engine remembers the levels that the player has left, so that a cleared room stays cleared when the player comes back. Without this node, the first level of the new game would be as the last game left it.
 
+## Saving without a save point
+
+**Set Autosave** saves the game by itself while the player plays. Call it once when the game starts, with a slot of its own such as `autosave` and the number of seconds between two saves, for example `300` for five minutes. It goes on in every level. Call it with `0` to stop it, for example during a fight that the player should not be able to save in.
+
+Give the autosave its own slot, so that it does not replace a save the player made. When the game saves in another way, the time starts over. **On GameSaved** runs after each autosave too, so you can show a small sign when the slot is `autosave`.
+
 ## A menu with several slots
 
 A menu that offers three slots should say what each one holds, so that the player picks the right one. These nodes read that from a slot without loading it:
@@ -101,6 +108,8 @@ The sample [Coin Run](./sample-projects) has such a menu. Its script is `src/cla
 2. Press **Play in Editor**, push the box, use the save point and stop.
 3. Look in the folder `.pulsar/saves/` of your project. Saves that you make while playing in the editor are stored there, one file for each slot.
 4. Play again and load. The box is where you pushed it.
+
+To see what is in a save, connect **Describe Save** to **Print String**. Its text says how large the save is, how much each kind of object takes, and what could not be saved.
 
 If no file appears, check these causes first:
 
