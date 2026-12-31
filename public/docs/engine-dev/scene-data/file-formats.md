@@ -28,6 +28,21 @@ For a file format, do these steps in the same change.
 3. Add a test that reads a file of the previous shape, written out in the test as text.
 4. Keep every earlier migration.
 
+## Files that earlier builds wrote
+
+A test that writes a file and reads it back in the same build cannot see that a name changed on both sides at once. For the formats below, the repository therefore stores a file that an earlier build wrote, and a test reads it and compares everything in it.
+
+| Format | Stored files | Test |
+|---|---|---|
+| Saved game | `crates/core/pulsar_game/tests/fixtures/saves/` | `save/store.rs`, `saves_of_earlier_builds_still_load_whole` |
+| Packed content (`game.toc` and its containers) | `crates/core/pulsar_content/src/pak/fixtures/` | `pak/tests.rs`, `a_set_an_earlier_build_wrote_still_opens` |
+| Compiled script module, JSON and binary | `crates/core/pulsar_script_vm/tests/fixtures/modules/` | `stored_modules.rs` |
+| Level with a file for each object | `crates/core/level_files/src/fixtures/` | `tests.rs`, `a_split_level_of_an_earlier_build_is_read_whole_and_saved_unchanged` |
+
+If one of these tests fails, files that people have would no longer load whole. Change the code, not the stored file. After you raise a version, run the ignored test beside it (its name begins with `write_the_`), which adds the file of the new version and leaves the others as they are.
+
+The binary form of a script module is part of a packed game and is read only by the version that wrote it. Its test fails when the bytes change and the version does not.
+
 ## Refuse a newer file
 
 `engine_fs::format_version` has the check. A reader calls `check_json` on the bytes before it parses them, because a newer shape may fail to parse with no reason why. A writer calls `check_replaced_json` on the file it is about to replace. The writer needs its own check where the reader falls back to defaults, as the import database and the build configurations do.
