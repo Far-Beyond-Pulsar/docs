@@ -93,6 +93,10 @@ The **renderer** publishes from `engine_backend/src/services/renderer_findings.r
 
 `ui_core/src/app/findings/device.rs` compares Hardware Ray Queries in the editor's device settings with the same setting in the project's. When one is on and the other is off, the editor and a build light interiors differently (see [Settings](/docs/engine-dev/foundations/settings)). The finding is a Project one, says which side to change and opens that settings window.
 
+### Portals
+
+`portals_component::findings` reports, under Project, a Link ID that only one portal has or that more than two portals share, with the names of the objects. Under Performance it reports portals that show themselves again, with an action that opens the recursion depth setting. There is one source per renderer, checked about once a second, and a finding is listed when two checks in a row agree. See [Portals](/docs/engine-dev/scene-data/portals#when-a-portal-shows-nothing-or-repeats).
+
 ### Textures
 
 Three sources in `helio_component` concern textures. Each is a `FindingSource`.
@@ -114,6 +118,13 @@ Three sources in `helio_component` concern textures. Each is a `FindingSource`.
 - **Editor tasks** (`ui_core/src/app/findings/editor.rs`) report stalled tasks, recently failed tasks, UI freezes and slow UI work. See [editor tasks](/docs/engine-dev/foundations/editor-tasks).
 - **Blueprint event nodes** (`blueprint_editor_plugin`, in `features/events/retarget.rs`) have one source per open graph canvas. A family node whose action is gone is a Project error, and one whose component is gone is a Project warning. Both offer Show node and Retarget actions, and they are listed only while the class is open.
 - **Material import** (`materials_graph_editor`, `unstated_sidedness`) has one source per imported FBX or OBJ file. It flags a material whose name says it is double sided although the file format states nothing about sidedness, so the material is drawn one-sided. It is published by each import and re-import, and it goes away once the material graph says `double_sided`. After a restart it does not reappear until the next import.
+
+### Water
+
+The water plugin (`water_component`, `findings.rs`) publishes two Project findings from the water volumes of the level it draws, one source per world.
+
+- **Some water is not drawn**: the level shows more water volumes than the renderer draws at once, which is 8, with surface meshes such as rivers included. The finding names the ones that are left out. Hidden and disabled volumes take no place.
+- **Caves and basements under the water are full of it**: the Fluids plugin is off and the level has a sea or a lake. Still water fills all the space under its surface, so fog and swimming apply in dry ground too. The finding offers to open the plugin window.
 
 ### Meshes and foliage
 

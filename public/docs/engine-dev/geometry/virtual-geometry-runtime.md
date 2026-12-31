@@ -137,7 +137,7 @@ The hierarchy and the root pages are always resident, so streaming only adds det
 - A full pool gives up unused pages, then prefetched ones, then pages in use whose error is at least two classes smaller than the one waiting. A rule based on how often a page was requested starved meshes near the camera and must not return.
 - With `page_budget_mb` 0, the limit follows the card's free memory less a reserve of an eighth of the budget (512 to 2048 MiB), and is at least 512 MiB.
 
-Statistics are named `meshes.vg_detail_*` (held, limit, wanted and the largest error waiting), and the Problems panel reports "Detail Memory is full". The Memory Explorer lists each asset's fallback, classic and page bytes.
+Statistics are named `meshes.vg_detail_*` (held, limit, wanted and the largest error waiting), and the Problems panel reports "Detail Memory is full". A mesh whose coarsest level does not fit in the memory at all is drawn with its simple fallback instead. The Problems panel names these meshes, says what they are drawn with and which setting to raise, and the mesh gets its detail as soon as there is room. The Memory Explorer lists each asset's fallback, classic and page bytes.
 
 ## Rules for changes
 
