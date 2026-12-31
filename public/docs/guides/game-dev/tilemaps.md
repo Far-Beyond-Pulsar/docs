@@ -23,10 +23,10 @@ The editor saves each change at once. To take a change back, press **Undo** in t
 
 1. Add a **Tilemap** from the menu that creates objects.
 2. In the properties of the tilemap, choose your tile set.
-3. Choose the **Tile Paint** tool mode. A panel with your tiles opens.
+3. With the tilemap selected, click **Paint Tiles** in the level toolbar. A panel with your tiles opens. To stop painting, choose **Level Edit** in the tool mode menu.
 4. Click a tile in the panel, then drag across the level to paint a floor.
 
-The tool mode has these tools, and each has a key:
+Painting has these tools, and each has a key:
 
 | Tool | Key | What it does |
 |---|---|---|

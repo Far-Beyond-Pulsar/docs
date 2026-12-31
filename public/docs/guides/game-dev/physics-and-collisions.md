@@ -63,7 +63,7 @@ A scale that differs between X, Y and Z can stretch a box, but a sphere stays a 
 
 The setting is off in every collider that you add and in levels saved before it existed, so nothing in them changes.
 
-To change a size by eye, choose **Colliders** in the tool mode picker. The selected object's colliders get dots that you drag: each face of a box, the radius of a sphere, and the radius and length of a capsule, cylinder or cone. Dragging a face of a box leaves the opposite face where it is. Each drag is one undo step, and Escape cancels it. A mesh collider has no dots, because its size is that of its mesh.
+To change a size by eye, select the object in **Level Edit**. Its colliders have dots that you drag: each face of a box, the radius of a sphere, and the radius and length of a capsule, cylinder or cone. Dragging a face of a box leaves the opposite face where it is. Each drag is one undo step, and Escape cancels it. A mesh collider has no dots, because its size is that of its mesh.
 
 You cannot judge the size of a collider from the object alone, so the editor draws it. Select an object and its collider appears in the viewport as orange lines. A selected object also shows the capsule of its CharacterControllerComponent, and its joints. A joint shows its two anchors (the points it holds together) and its axis in magenta. A hinge or a slider with limits shows in yellow how far the object can travel.
 

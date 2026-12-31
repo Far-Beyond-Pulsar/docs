@@ -29,18 +29,18 @@ The questions do not include the waves. While the game plays, they follow water 
 
 ## Making rivers and sizing water
 
-Draw a spline along the river's course with the Spline tool, select it and choose the **Water** tool in the mode
-picker. The banks of the river are shown along the curve. Set its width and depth with the toolbar, or drag the handles
-at its middle, and press **Make River**. The object gets a water volume that draws the river. After moving the
+Draw a spline along the river's course with the Spline tool, then select it in **Level Edit**. Set the river's width
+and depth with the level toolbar. The banks of the river are shown along the curve, with handles at its middle that you
+can drag. Press **Make River**. The object gets a water volume that draws the river. After moving the
 spline's points, press **Rebuild River**.
 
-With a water volume that has a box (a lake or pool), the same tool shows handles on the box to size it and one on the
+With a water volume that has a box (a lake or pool), the selected object has handles on the box to size it and one on the
 surface to raise or lower the water.
 
 ## Decal
 
-To place a decal in the editor, choose the **Decals** tool in the mode picker and click a surface. The decal is put
-there, projecting into it, with the settings of the decal you had selected. Drag the handles on the faces of its box
+To place a decal in the editor, add a **Decal** from the menu that creates objects. It projects downward. Move and
+turn it onto the surface with the gizmo. Drag the handles on the faces of its box
 to size it. A selected decal shows the box it projects through and an arrow along the way it projects.
 
 **Max Angle** keeps a decal off surfaces that turn away from it. A decal on a floor would otherwise smear down the walls
