@@ -13,7 +13,7 @@ Saving lets a player close the game and continue later. In this guide you make a
 
 You do not have to list what to save. The engine compares the level with how it was when it loaded, and saves everything that changed: objects that moved, objects that are gone, the values of their components and the variables of your Blueprints. A door that the player opened is still open after loading.
 
-Each save goes into a **slot**, which is a save with a name. A game with one save uses one slot, for example `campfire`. A game with three save files uses three. Saving to a slot replaces what was in it.
+Each save goes into a **slot**, which is a save with a name. A game with one save uses one slot, for example `campfire`. A game with three save files uses three. Saving to a slot replaces what was in it, so [ask the player first](#a-menu-with-several-slots).
 
 Read [Blueprint basics](./blueprint-basics) first if you have not made a class yet.
 
@@ -78,6 +78,22 @@ Loading is one node. In the class of your menu or your game, connect a button or
 A **Continue** button should only work when there is something to continue. Ask **Does Save Exist** with the slot name first, and use the answer to turn the button on or off.
 
 For a **New Game** button, call **Forget All Levels** before **Load Level**. The engine remembers the levels that the player has left, so that a cleared room stays cleared when the player comes back. Without this node, the first level of the new game would be as the last game left it.
+
+## A menu with several slots
+
+A menu that offers three slots should say what each one holds, so that the player picks the right one. These nodes read that from a slot without loading it:
+
+| Node | What it gives you |
+|---|---|
+| Get Save Time | When the save was made, as a number of seconds |
+| Get Save Play Time | How many seconds the game had been played |
+| Get Save Level | The level that the player was in |
+
+Connect **Get Save Time** to **Format Human**, from the **DateTime** category, to get a text such as `2026-12-31 14:05` in the player's own time zone.
+
+Save Game replaces what a slot holds, and does not ask. Before you save, check the slot with **Does Save Exist**. When it holds a save, show a question first, such as "Replace slot 1?". Give the focus to the button that keeps the old save, so that pressing a key twice does not lose it.
+
+The sample [Coin Run](./sample-projects) has such a menu. Its script is `src/classes/Menu/class.ts`.
 
 ## Test it
 
