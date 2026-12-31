@@ -93,6 +93,10 @@ A watchdog thread checks every second. When a stall begins, it writes a `stalled
 
 A future that is dropped before it finishes ends in the `Cancelled` state with the message "dropped before it completed". This is what a `cx.spawn` cancelled by being dropped looks like.
 
+## Why a task started late
+
+`editor_task_queue::timeline` lays the recorded tasks out in the order they were submitted. For each it gives the task that submitted it, how long it waited to start, how long it ran and which tasks ran while it waited. The MCP tool `tasks_timeline` returns the same, and can list only the tasks that waited longer than a time. It covers the tasks still on record. It does not know what a running task is awaiting.
+
 ## The UI thread never blocks
 
 If the UI thread blocks, the whole editor freezes, so three separate checks watch for it. All three report a **failed** task in the category `ui`, which puts them in the Tasks window's Failed tab together with the place to fix.
