@@ -136,7 +136,7 @@ The plugin's page [Voxel worlds in a level](https://github.com/Far-Beyond-Pulsar
 
 Only the server digs. All players see its edits, including those who join later. On a player's machine the methods that change the ground return an error. To let players dig, give their character an event that runs on the server and dig there. The server must check what the player sent: how far away the place is, how large the hole is and how long ago the last one was.
 
-In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game#how-zones-work), each zone's server digs at once and tells the others. All servers and players put the edits in the same order, so they all have the same ground. A zone's server sends block events only for the edits it made itself, so that a drop given in such an event is given once. The exception is two servers that dig the same blocks at the same moment, before either has heard of the other: both then send an event for those blocks.
+In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game#how-zones-work), each zone's server digs at once and tells the others. All servers and players put the edits in the same order, so they all have the same ground. The same applies to digging in asteroid fields. A zone's server sends block events only for the edits it made itself, so that a drop given in such an event is given once. The exception is two servers that dig the same blocks at the same moment, before either has heard of the other: both then send an event for those blocks.
 
 ## What other systems see
 
@@ -218,8 +218,10 @@ The design is written down beside the code. Start with [the renderer's README](h
 ## Known limits
 
 - The first start after an install, an engine update or a driver update can take up to a couple of minutes, because the shaders of the generator have to be compiled. The ground appears when they are ready. Later starts take some seconds. A planet's sea and lakes wait for the ground in view, so you don't see a ball of water first.
-- A player's own dig shows only after the server has answered. In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game), digging in asteroid fields is not shared between the servers and is not sent to the players.
-- In a world split into zones, block shapes are not shared between the servers. Two servers can give the same number to different shapes. A falling piece can also jump back to its start when another server found it earlier.
+- A player's own dig shows only after the server has answered.
+- In a world split into zones, a falling piece can jump back to its start when another server found it earlier.
+- The number of a block shape can change when an edit from another server arrives late and introduces a shape first. A script that remembers a block should keep its form and material, and not its number.
+- How long the asteroids of a field have been turning is not saved. When all servers stop, the asteroids start from their first position. Pieces that were cut off an asteroid can drift apart between machines.
 - After a dig wider than 512 cells, the terrain does not look for loose pieces.
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
 - A wall, floor or shaft that is thinner than about a pixel can vanish at a distance. [How it is drawn](#how-it-is-drawn) explains why.

@@ -56,7 +56,7 @@ The report is written while the game ends, and not at its next start, because a 
 
 The thread that crashed may have no stack left or may hold a lock, so it must not write files. `pulsar_crash::watch` installs a handler that does as little as possible: it wakes a second thread, which was started for this purpose, and waits for at most 30 seconds. The second thread writes the report. Then the program ends as it would have, and the system's own error reporting still runs.
 
-The editor catches its own crashes with the same crate, and writes a memory dump for [its reports](/docs/engine-dev/foundations/crash-reports). A game never writes one, because a dump can hold a player's data. A process has one handler: a second call to `watch` returns `None`.
+The editor catches its own crashes with the same crate. It writes the same stack and, on Windows, a memory dump for [its reports](/docs/engine-dev/foundations/crash-reports). A game never writes one, because a dump can hold a player's data. A process has one handler: a second call to `watch` returns `None`.
 
 On Windows the handler is the process's filter for unhandled exceptions, and the second thread reads the stack of the first. On Linux and macOS it is a signal handler, and the thread that crashed walks its own stack.
 

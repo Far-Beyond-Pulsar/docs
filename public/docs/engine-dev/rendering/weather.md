@@ -198,6 +198,8 @@ While the weather is simulated, `rain_at` and `pulsar_air::clouds::rain` answer 
 
 A script can also ask which substance rains. `rain_of(entity, point, substance)` gives the rain of one substance in mm per hour, and `falling(entity, point)` names the substance that rains most there, or gives an empty text where nothing does. Each substance of the climate has a name (**Name**), such as `water` on Earth or `methane` and `acid` in the other kinds. A substance without a name answers to `substance` and its place in the list, such as `substance 2`. A sky without the simulation rains `water`.
 
+The drops that you see look as their substance says. Each substance has **Drop Colour**, **Drop Size** and **Fall Speed**: the colour of its drops, how many times as large as water's they are, and how many times as fast they fall in the same gravity. Methane falls slowly in large drops, acid is yellow, and the gas giant's ammonia is pale. Where two substances rain at once, the drops are in between, by how much of each falls. What a coloured rain wets also takes its colour, where the drop colour is not a grey: acid leaves yellow ground, and water leaves no colour. The colour stays until another rain falls. The clouds and the haze look as they do for water.
+
 ### Showers and storms
 
 A cell of the simulation is some 200 km wide on Earth, and a shower is not. While a game is played, the sky plugin therefore divides the rain of a wide country in two:
@@ -421,7 +423,7 @@ Choose the same entry again to stop. The weather goes back to the clouds that a 
 - Where the deep gas of a gas giant rises and sinks is a number that you give (`in_belts`), like the belts themselves.
 - The decks under **More Cloud Decks** have the towers and the open cells of the cloud layer, and their base stays at the height that you give. Only their amounts are their own.
 - `rain_at` and `pulsar_air::clouds::rain` answer with everything that rains together. To tell the substances apart, use `rain_of` or `falling`. Dust that settles is not rain.
-- What falls from every substance is drawn and wets the ground as water does.
+- Every substance wets the ground as water does. Only its colour differs.
 - The belts of a gas giant are numbers that you give, as streams in the deep gas. The simulation carries them up to the clouds and lets storms disturb them, but it does not find them, because what makes them is finer than its cells.
 - Only a planet has land for the weather. Over a flat level the ground is the same everywhere, because the level is smaller than one cell.
 - Rain that runs off the ground is gone. It makes no rivers, and it fills no lakes.
