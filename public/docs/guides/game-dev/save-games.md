@@ -4,7 +4,7 @@ description: "Make a save point, load the game again and offer a Continue button
 category: "game-dev"
 position: 24
 icon: "Save"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Save games
@@ -13,7 +13,7 @@ Saving lets a player close the game and continue later. In this guide you make a
 
 You do not have to list what to save. The engine compares the level with how it was when it loaded, and saves everything that changed: objects that moved, objects that are gone, the values of their components and the variables of your Blueprints. A door that the player opened is still open after loading.
 
-Each save goes into a **slot**, which is a save with a name. A game with one save uses one slot, for example `campfire`. A game with three save files uses three. Saving to a slot replaces what was in it.
+Each save goes into a **slot**, which is a save with a name. A game with one save uses one slot, for example `campfire`. A game with three save files uses three. Saving to a slot replaces what was in it, so [ask the player first](#a-menu-with-several-slots).
 
 Read [Blueprint basics](./blueprint-basics) first if you have not made a class yet.
 
@@ -39,6 +39,7 @@ The table lists the ones you need most.
 | Node | What it does |
 |---|---|
 | Save Game | Saves to a slot |
+| Set Autosave | Saves to a slot by itself, every so many seconds |
 | Load Game | Ends the level and goes back to the saved one |
 | Does Save Exist | Says whether a slot holds a save |
 | Get Save Slots | Lists the slots in use, newest first |
@@ -79,12 +80,36 @@ A **Continue** button should only work when there is something to continue. Ask 
 
 For a **New Game** button, call **Forget All Levels** before **Load Level**. The engine remembers the levels that the player has left, so that a cleared room stays cleared when the player comes back. Without this node, the first level of the new game would be as the last game left it.
 
+## Saving without a save point
+
+**Set Autosave** saves the game by itself while the player plays. Call it once when the game starts, with a slot of its own such as `autosave` and the number of seconds between two saves, for example `300` for five minutes. It goes on in every level. Call it with `0` to stop it, for example during a fight that the player should not be able to save in.
+
+Give the autosave its own slot, so that it does not replace a save the player made. When the game saves in another way, the time starts over. **On GameSaved** runs after each autosave too, so you can show a small sign when the slot is `autosave`.
+
+## A menu with several slots
+
+A menu that offers three slots should say what each one holds, so that the player picks the right one. These nodes read that from a slot without loading it:
+
+| Node | What it gives you |
+|---|---|
+| Get Save Time | When the save was made, as a number of seconds |
+| Get Save Play Time | How many seconds the game had been played |
+| Get Save Level | The level that the player was in |
+
+Connect **Get Save Time** to **Format Human**, from the **DateTime** category, to get a text such as `2026-12-31 14:05` in the player's own time zone.
+
+Save Game replaces what a slot holds, and does not ask. Before you save, check the slot with **Does Save Exist**. When it holds a save, show a question first, such as "Replace slot 1?". Give the focus to the button that keeps the old save, so that pressing a key twice does not lose it.
+
+The sample [Coin Run](./sample-projects) has such a menu. Its script is `src/classes/Menu/class.ts`.
+
 ## Test it
 
 1. Place a `SavePoint` in a level with something that can change, such as a box that the player can push.
 2. Press **Play in Editor**, push the box, use the save point and stop.
 3. Look in the folder `.pulsar/saves/` of your project. Saves that you make while playing in the editor are stored there, one file for each slot.
 4. Play again and load. The box is where you pushed it.
+
+To see what is in a save, connect **Describe Save** to **Print String**. Its text says how large the save is, how much each kind of object takes, and what could not be saved.
 
 If no file appears, check these causes first:
 
@@ -96,7 +121,7 @@ If no file appears, check these causes first:
 
 Everything is saved unless you say otherwise. This includes waits and timers, so a door that was due to close in 5 seconds still closes after loading.
 
-A variable of a Blueprint can be left out. Select the variable and set **Saved with the game** to **No**. After loading, the variable has the value that the class gives it at the start.
+A variable of a Blueprint can be left out. Select the variable and set **Saved with the game** to **No**. After loading, the variable has the value that the class gives it at the start. In TypeScript, put `@dontSave` before the field, for example `@dontSave shake: number = 0;`.
 
 **SaveGameComponent** on an object has a **Saved** setting that decides it for that object. To find its nodes, search for `savegame`.
 

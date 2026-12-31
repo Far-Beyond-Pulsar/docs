@@ -2,7 +2,7 @@
 title: "Script languages"
 description: "This page explains how a text or visual language becomes a scripting language of the engine, including its language server."
 order: 1
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 The engine lets game developers write behavior in more than one language. This page explains how a language, whether textual or visual, becomes a scripting language of the engine. It covers the registration a language plugin makes, the contract its compiler implements, language servers in the editor, what the engine's virtual machine can express, and the builder that helps a compiler produce modules. Read it before adding a language or changing how languages work.
@@ -51,7 +51,7 @@ The `LanguageRegistry` (in the kernel crate `pulsar_language`, which has no GPUI
 
 The compiler side of a language is the trait `pulsar_language::ScriptLanguage` (which must be `Send + Sync`). Every method has a default, so a language implements only what it has.
 
-- `compile_project(project_root, natives)` compiles **every class of this language** in the project into modules in the project's module store, without any GPUI or editor state. CI, `pulsar package` and the build before Play call it. The `_with_component_events` and `_for_cook` variants default to it. It returns every problem as a `CompileDiagnostic` with `class`, `file`, `location` (as `line:column` or a node id), `message` and severity, and any error means the project does not build. `natives` is the registry of native functions that the game links against, so resolve native calls through it and never through a private list.
+- `compile_project(project_root, natives)` compiles **every class of this language** in the project into modules in the project's module store, without any GPUI or editor state. CI, `pulsar package` and the build before Play call it. The variants `compile_project_with_component_events` and `compile_project_for_cook` default to it. It returns every problem as a `CompileDiagnostic` with `class`, `file`, `location` (as `line:column` or a node id), `message` and severity, and any error means the project does not build. `natives` is the registry of native functions that the game links against, so resolve native calls through it and never through a private list.
 - `validate_project(project_root)` performs the same checks without writing anything; an `Err` blocks Play.
 - `check_source(ctx, path, text)` produces diagnostics for the **unsaved** text of one file, writing nothing. The host calls it on an editor task, debounced by 400 ms, with one in flight per file and the latest text winning, when a file is opened, edited or saved. It publishes the result under `DiagnosticSource::Compiler(<language id>)` with the source name `Pulsar`, beside the server's diagnostics. A file that is not one of the language's compiled sources yields nothing. The result of a check still running when its file is closed is dropped, and a file that is opened again gets its own check, so two checks can overlap. `live_check_enabled()` lets the language gate this on a setting of its own plugin.
 - `compile_target(class_dir)` returns `Some("rust")` when a class also asks to be generated into the game crate. By default a class just runs as a script.
@@ -60,7 +60,7 @@ A language's plugin lists classes with `pulsar_class::is_owned_by(dir, id)`, so 
 
 ## Where compiled classes are stored
 
-A compiled class lives in the project's module store (`pulsar_class::ModuleStore`, keyed by class id). Calling `store.write(&entry, language_id, source_hash, module_json)` writes the module last, so a reader never sees a module with another source's record, together with a `language` marker file naming the writer. `ModuleStore::for_class_dir(dir)` gives the entry and store of a class directory.
+A compiled class lives in the project's module store (`pulsar_class::ModuleStore`, keyed by class id). Calling `store.write(&entry, language_id, source_hash, module_json)` writes the module, a record of the source that it was built from, and a `language` marker file naming the writer. When the source has changed, the old record is emptied first and the new one is written last. If the editor is closed by force in between, the class counts as out of date and is compiled again, so an old module never passes for the new one. `ModuleStore::for_class_dir(dir)` gives the entry and store of a class directory.
 
 `pulsar_class::modules::source_hash(files)` is the key for detecting that a module is out of date, so include every file the module depends on. The TypeScript plugin hashes `class.ts`, `class.schema.json` and every file that the class imports. `source_hash_with(files, inputs)` also includes what else the module was compiled against, such as the events that a Blueprint's components' assets declare. When a class fails to compile, call `store.remove(&entry.id)`, because no module built from an older source may be left to run.
 
@@ -136,6 +136,8 @@ A module is a set of functions over **typed registers** with explicit jumps. The
 ### Types
 
 The types (`Type`) are `Unit`, `Bool`, `Int` (`i64`), `Float` (`f64`), `Str`, `Entity`, `Component(name)` (a reference to a component on some entity that is checked to be alive), `Object(name)` (a registered value type such as `Vec3`), `List(T)`, `Map(K, V)` with a `bool`, `int` or `string` key, and `Tuple(..)`, which is what a native function with several results returns. Collections have value semantics.
+
+A registered value type says nothing about what its values contain. One whose values refer to no object can say so with `script_plain_value!(Type, "Name")`, beside its `script_value_type!`. A script that holds such a value can then be put away with its object (see [Component lifecycle](/docs/engine-dev/scene-data/component-lifecycle#scripts-that-are-put-away)). A type without the declaration keeps the object in the world, because a value could hide a reference.
 
 ### What is missing by design
 
@@ -215,7 +217,7 @@ The root crate is an editor tool (`editor_only = true`): a game runs the compile
 - **The front end**: a golden test per language (compile fixtures and compare them with checked-in modules), tests for every diagnostic, and a run on the virtual machine (`Program::link`, `Vm`) to check behavior. A parity test against an existing language's module is the strongest reference (`blueprint_parity.rs`).
 - **The plugin**: `compile_project` writes modules, a recompile after an edit that fails removes the stale module, and a class that another language owns is not compiled.
 - **The assembly**, in `plugins/installed/tests` (the only place that links plugins and kernel together, in `languages.rs` and `typescript_language.rs`): the language is registered, its markers make class directories, and disabling the plugin removes the language, markers, server, settings group and the diagnostics of both sources. Regenerate the installed block with `UPDATE_INSTALLED_PLUGINS=1 cargo test -p installed_plugins --test plugin_contracts installed_set::`.
-- **A packager check**, like `pulsar_package/tests/typescript_compile.rs`: a project with a class of the language builds headless with the language linked.
+- **A packager check**, like `pulsar_package/tests/integration/typescript_compile.rs`: a project with a class of the language builds headless with the language linked.
 
 ## The layer gate
 

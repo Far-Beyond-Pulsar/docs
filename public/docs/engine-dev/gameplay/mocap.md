@@ -2,7 +2,7 @@
 title: "Motion capture (pulsar.mocap)"
 description: "This page explains how the motion capture plugin records performances from cameras and devices, how cameras are calibrated, and how a take becomes an animation."
 order: 8
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Motion capture records how a person moves so that a character can move the same way. This page describes the engine's motion capture plugin: how it captures from cameras and devices, the file format it records into, how several cameras are calibrated and fused into one body, and how a recording (a **take**) becomes an animation.
@@ -76,7 +76,7 @@ flowchart LR
   source -->|video| mail --> view
 ```
 
-A **source** is an object that owns its own thread. It is described by a `SourceDescriptor` (id, kind, label and capabilities) and has a `SourceStatus` that the editor lists. Sources are discovered by `SourceProvider`s: cameras by enumeration, and VMC sources by a port that you add.
+A **source** is an object that owns its own thread. It is described by a `SourceDescriptor` (id, kind, label and capabilities) and has a `SourceStatus` that the editor lists. Cameras are found by listing those of the computer (`enumerate_cameras`), and you add a VMC source by its port.
 
 Video and poses are handled differently. **Video** is never queued: the viewport and any pose estimator read the newest frame from a `VideoMailbox`, so a slow consumer loses frames rather than gaining latency. **Poses** go into a bounded queue. When it overflows, the oldest is dropped and counted. The session display shows the drops, and the recorder refuses to claim a clean take if any occurred.
 
