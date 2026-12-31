@@ -9,7 +9,7 @@ Pulsar follows one firm rule about the disk: **everything the engine generates h
 
 The rule exists because of real experience. One project once held a 27 GB texture cache, 7.8 GB of profiler recordings, a 4.3 GB database write-ahead log beside a database of 47 MB, and 1.2 GB of engine logs from 389 runs. Nobody had decided that any of these should be that large.
 
-The code that declares and enforces the limits is in `crates/core/engine_fs/src/disk_budget*`.
+The folders and their limits are declared in the `disk_locations` crate (`crates/core/disk_locations`), and `engine_fs` enforces them (`engine_fs/src/disk_budget*`). Only the program's top level depends on `disk_locations`, so declaring a folder does not rebuild the crates that sit on `engine_fs`. The editor calls `disk_locations::register` when it starts. A program that does not call it has no declared folders, so it sweeps, lists and clears nothing.
 
 None of these was a bug in the usual sense. Each file was written for a good reason, and each time somebody thought "it is only a few megabytes". A cache of 40 MB for each project becomes 27 GB after a year in which nobody deletes from it. So the question that you have to answer is not "how much do I write?" but "what makes it stop growing?".
 
@@ -21,7 +21,7 @@ What you need to do depends on what you are adding:
 
 | You are adding | Do this |
 |---|---|
-| A folder or file under `.pulsar/` or the application data folder | Declare it in `disk_budget/locations.rs` with a `Policy`. |
+| A folder or file under `.pulsar/` or the application data folder | Declare it in `disk_locations/src/lib.rs` with a `Policy`. |
 | A log or other stream that grows while the engine runs | Write it through `disk_budget::CappedLog`. |
 | A SQLite database in write-ahead logging (WAL) mode | Set `journal_size_limit` next to `journal_mode`. |
 | A file that is written to a temporary name and then renamed | Name the temporary (staging) file `*.tmp`. The sweep removes stale ones under `.pulsar/cache/`. |
@@ -53,7 +53,7 @@ The world file of a dedicated server, given with `--world` (the `pulsar_world_st
 
 The settings windows show every declared location with its size and its limit. **Project Settings > Disk Usage** lists the project's `.pulsar/` folder, and **Editor Settings > Disk Usage** lists the application data folder. The page is `ui_settings/src/components/disk_usage.rs`, and the data comes from `disk_budget::usage`.
 
-Only locations that the engine can make again can be cleared. They are listed, with what each holds, in `PROJECT_REBUILDABLE` and `USER_REBUILDABLE` in `locations.rs`. When you declare a new cache, add it to that list so that people can clear it. Never add a folder that holds something the user made, a save, a backup or a record of what happened, such as a log or a crash report.
+Only locations that the engine can make again can be cleared. They are listed, with what each holds, in `PROJECT_REBUILDABLE` and `USER_REBUILDABLE` in the `disk_locations` crate. When you declare a new cache, add it to that list so that people can clear it. Never add a folder that holds something the user made, a save, a backup or a record of what happened, such as a log or a crash report.
 
 Clearing keeps what another running editor may still use: the newest entries that the budget protects, anything written within its `min_idle` period, and the file index `cache/files.db`. A location that is a link is refused.
 
@@ -61,9 +61,9 @@ A location that is both rebuildable and `Capped` also takes a size limit of the 
 
 ## The gate
 
-A gate is a test that fails the build when a project rule is broken. The disk gate is `crates/core/engine_fs/tests/integration/disk_budget_gate.rs`, part of the workspace tests that continuous integration (CI) runs. It fails on three things:
+A gate is a test that fails the build when a project rule is broken. The disk gate is two test files that are part of the workspace tests that continuous integration (CI) runs: `crates/core/disk_locations/tests/declared_folders.rs` and `crates/core/engine_fs/tests/integration/disk_budget_gate.rs`. Together they fail on three things:
 
-- A folder named under `.pulsar/` or `appdata_dir()` that `locations.rs` does not declare.
+- A folder named under `.pulsar/` or `appdata_dir()` that `disk_locations` does not declare.
 - A WAL database without `journal_size_limit`.
 - A new file that opens with `.append(true)`. The permitted exceptions are listed in `architecture/unbounded-appends-allowed.txt`, a list that may only shrink.
 
