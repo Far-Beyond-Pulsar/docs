@@ -44,7 +44,7 @@ The sections below take these parts one by one: roles, what replicates, the serv
 
 ## Roles
 
-Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks only two questions of it: `has_authority()` (true on a server or in a standalone game) and `has_local_player()`.
+Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks one question of it: `has_authority()`, which is true on a server and in a standalone game.
 
 Objects with a special role in a session exist in different places:
 
@@ -961,6 +961,18 @@ Some things belong to no zone of a world with [several servers](#how-zones-work)
 - **`class`** names the component that holds the state, if there is one. An object made during play for such a component stays on its server, since every server has its own.
 
 The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/integration/npcs_zones.rs`. Without zones, a shared state is never asked.
+
+## The protocol number
+
+Two builds can play together only if they read each other's bytes the same way. The number `PROTOCOL` in `pulsar_game/src/net/protocol.rs` says which way that is, and a server refuses a player with another one.
+
+The test `wire_bytes_are_those_of_this_protocol` keeps the bytes of one sample of every message in `net/protocol/golden.txt`. It also keeps the fingerprint of the layout of an object's state. If you change what goes on the wire, the test fails. Raise `PROTOCOL` and write the file again:
+
+```
+PULSAR_WRITE_WIRE=1 cargo test -p pulsar_game --lib wire_bytes
+```
+
+The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`.
 
 ## Project settings
 

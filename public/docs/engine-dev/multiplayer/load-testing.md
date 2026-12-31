@@ -39,7 +39,9 @@ just net-bots --out <folder>                     also write report.md and report
 - `--zones` puts the world on several servers, each with its own store, behind a gateway. `--servers` adds a director that splits and joins zones; `--kill-every` kills servers.
 - At the end everything stands still and each player's objects are compared with the server's. Missing, misplaced and extra ones are counted. A player receives whole cells, so objects up to two cell sizes past the margin are not counted as extra.
 
-The numbers come from `ServerStats` (`TickLoop::server_stats`). `capture` (finding what changed) is part of the game's tick. The network thread does, per send, `receive`, `interest` (what each player is due), `encode` (each segment once per baseline), `state` (sealing and sending) and `reliable`.
+The numbers come from `ServerStats` (`TickLoop::server_stats`). The report also has a table for each player's connection, from `TickLoop::server_player_loads`. It shows the least and most kilobytes a second that one player was sent, and the deepest **queue**: the bytes of reliable messages that waited for a player. A queue that keeps growing means that a player's connection cannot take what the server sends it.
+
+`capture` (finding what changed) is part of the game's tick. The network thread does, per send, `receive`, `interest` (what each player is due), `encode` (each segment once per baseline), `state` (sealing and sending) and `reliable`.
 
 Runs differ by about 10% in light cases and more in heavy ones. Compare a change only with a run on the same machine on the same day.
 
