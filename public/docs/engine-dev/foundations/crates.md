@@ -66,12 +66,12 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 |---|---|
 | `engine` | The program's entry point, the startup graph and creation of the GPUI application |
 | `engine_backend` | The window and rendering backend, and the points where plugins hook into the engine (render features, scene rows, game hooks, level rules) |
+| `helio_textures` | Textures: decoding, cooking, texture assets and their residency, texture groups and streaming tiles. `helio_component` re-exports its modules under the old paths |
 | `engine_state` | The typed resource system: `StateStore`, `ResourceHandle` and `EngineContext` (see [engine lifecycle](/docs/engine-dev/foundations/engine-lifecycle)) |
 | `window_manager` | Management of multiple windows and window definitions |
 | `editor_task_queue` | The editor's [task system](/docs/engine-dev/foundations/editor-tasks) |
 | `pulsar_findings` | What the [Problems panel](/docs/engine-dev/foundations/problems) lists besides code errors |
 | `pulsar_mcp` | The [MCP server](/docs/engine-dev/building/mcp): the registration of tools and the transport |
-| `pulsar_error` | The shared error type |
 | `pulsar_crash` | Catching a native crash and naming the code it happened in, without a memory dump (see [crash reports](/docs/engine-dev/building/crash-reports)) |
 | `pulsar_secrets` | A user's secrets, kept in the operating system's own store |
 | `pulsar_dialog_embed` | The dialog helper program that the engine carries inside itself |
@@ -410,7 +410,7 @@ These are kernel crates for scene management. There is no subsystem registry any
 
 `agent_chat_core` (the contract for AI providers: `ProviderCrate`, `ChatProvider`, `AgentProviderRegistration`) and `agent_chat_tools` (tool execution) belong to the editor's kernel. The chat panel is built in and names no provider.
 
-The providers come from the `pulsar.ai` plugin (`plugins/vendor/ai`), which has one crate for each provider under `providers/`, all registered by the root `ai_plugin`. An editor without this plugin, because its library was not built or it is disabled, offers no providers. The providers are anthropic, aws_bedrock, demo_random, docker_model_runner, gemini, github_copilot, openai, opencode and vertex_ai.
+The providers come from the `pulsar.ai` plugin (`plugins/vendor/ai`), which has one crate for each provider under `providers/`, all registered by the root `ai_plugin`. An editor without this plugin, because its library was not built or it is disabled, offers no providers. The providers are anthropic, aws_bedrock, demo_random, docker_model_runner, gemini, github_copilot, openai, opencode and vertex_ai. `providers/openai_wire` (`agent_openai_wire`) is not a provider: it holds the OpenAI message format, the event stream and the HTTP client, which the providers that speak that format share.
 
 ### The user interface framework
 
