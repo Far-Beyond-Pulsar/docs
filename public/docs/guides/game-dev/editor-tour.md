@@ -180,7 +180,11 @@ You can change any of these in the Keyboard Shortcuts window (`Help > Shortcuts`
 
 ## Placing objects precisely
 
-Three tools put an object exactly where it belongs without typing numbers.
+A move, turn or stretch steps by the snap values in the viewport toolbar. Only the direction you drag snaps, so an object that sits off the grid stays there on its other axes. Choose **Off** in a snap's list to drag freely.
+
+The button that reads **Local**, **World** or **Parent** (or the X key) chooses which way the move and rotate handles point: along the object, along the world, or along the object's parent. Scale handles always follow the object.
+
+Three more tools put an object exactly where it belongs without typing numbers.
 
 - **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely.
 - **Vertex snapping** works while you hold V during a move. Grab the object near one of its corners and move the pointer to a corner of another object, and the two corners meet. It works with static meshes.
