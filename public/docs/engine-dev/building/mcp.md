@@ -2,7 +2,7 @@
 title: "MCP server"
 description: "How the editor serves tools to external AI clients, and how to connect one."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 The editor hosts a server for the **Model Context Protocol** (MCP), a standard way for AI applications to call tools in another program. An external AI client, such as Claude Code or an IDE, connects to the running editor and calls its tools. It can build and run the game, read the engine's log, list tasks, threads, problems and plugins, and drive the open level through the same tools that the editor's chat panel uses. This page explains the protocol and its security, how to connect a client, how tools are registered, and what the available tools do.
@@ -119,7 +119,27 @@ The rows returned by `tasks_list` carry `details`, which are key and value pairs
 |---|---|---|
 | `npc_list`, `npc_why`, `nav_test_path`, `behavior_format`, `behavior_read`, `behavior_write` | `pulsar.npcs` (`plugins/vendor/npcs/editor/src/ai_tools.rs`), through the provider | Lists the level's NPCs and what each is doing, explains why one does it (its cards, memory and last decisions), finds the route between two places for a body, writes a behavior to the project and reports its problems, and says what the cards take. |
 | `clade_report`, `clade_why`, `clade_frame_report` | `pulsar.meshes` (`plugins/vendor/meshes/src/clade_tools.rs`) | Read-only. What a plant's Clade draws at given distances, why one piece takes its level, and what the last frame of each running renderer drew. |
+| `widget_inspect`, `widget_animation_edit`, `widget_animation_sample`, `widget_animation_export` | `pulsar.ui` (`plugins/vendor/ui_editor/src/editor/mcp.rs`) | The animations of the widget that is open in the widget editor. They read its nodes, parameters and animations; change an animation; read the values of its tracks at any time; and export it as a picture, frames or a video. See [Widget animations](#widget-animations). |
 | `profile_status`, `profile_start`, `profile_stop`, `profile_list_recordings`, `profile_query_sql`, `profile_top_scopes`, `profile_frame_times`, `profile_frame_breakdown`, `profile_threads`, `profile_gpu`, `profile_latency`, `profile_gaps`, `profile_compare`, `profile_export`, `profile_memory` | `ui_flamegraph/src/mcp.rs` | The profiler: records the running game or this editor with the Profiler window's recorder, and reads recordings through prepared read-only queries. See "Profiling" below. |
+
+## Widget animations
+
+The `widget_*` tools work on a widget that is open in the widget editor, through the operations that its panels use. A change therefore shows at once and is one step of the editor's undo history. Open the file first with `editor_open_file`.
+
+`widget_animation_edit` takes a list of `steps`. All of them are one undo step, and if one cannot be done, the widget stays as it was and the answer names that step. This makes a title come in letter by letter:
+
+```json
+{ "steps": [
+  { "create": { "name": "Show", "seconds": 1.5 } },
+  { "key": { "target": { "node": 4, "prop": "opacity" }, "seconds": 0, "value": 0, "easing": "ease_out" } },
+  { "key": { "target": { "node": 4, "prop": "opacity" }, "seconds": 0.4 } },
+  { "parts": { "track": 1, "part": "letter", "delay_seconds": 0.05 } }
+] }
+```
+
+A target is a property of a node, a value of its place in the parent (`slot`) or a parameter (`param`). `widget_inspect` with a `node` lists what can be animated and what each property holds at rest, which is also the value of a key that names none. Ids of tracks and keys are in every answer.
+
+To see a result, call `widget_animation_export` with a `path`. Without a `format` it draws one PNG at the time `from`, and the answer contains the picture. The tool saves the widget first, because the export reads the file, and it does not replace a file unless `overwrite` is set. Exports are described in [Movie rendering](/docs/engine-dev/rendering/movie-rendering).
 
 ## Profiling
 
@@ -209,7 +229,7 @@ The call returns the path, size, format, number of bytes, number of tiles and ti
 
 `viewport_screenshot {"camera": "play"}` writes the frame of the game that Play is running (`ui_level_editor/src/ai/game_screenshot.rs`), whether the Game tab is in front, behind another tab or in a minimized window. It is the game's own picture, without the tab's status and Events chips, at the size at which the tab shows the game. `width` and `height` are therefore refused, and the `hide_*` flags do nothing. `path`, `jpeg_quality`, `viewport` (which level's game) and `timeout_seconds` work as above.
 
-The call leaves a `GameScreenshotRequest` in the play state (`PieControl::pending_screenshot`), and the Game tab takes it on the game's next tick (`game_viewport/screenshot.rs`), which draws even when nothing is showing the game. The user interface thread only submits a copy of the game's texture, under the surface's submit guard. An editor task named "Game screenshot (MCP)" waits for the GPU, encodes and writes. The texture is sRGB, so its bytes go into the file as they are. A frame larger than 256 MiB is refused. The call fails at once when no game is running or it is still being built, and also when the game stops first.
+The call leaves a `GameScreenshotRequest` in the play state (`PieControl::pending_screenshot`), and the game's thread takes it (`game_viewport/screenshot.rs`), drawing even when nothing is showing the game. That thread only submits a copy of the game's texture, under the surface's submit guard. An editor task named "Game screenshot (MCP)" waits for the GPU, encodes and writes. The texture is sRGB, so its bytes go into the file as they are. A frame larger than 256 MiB is refused. The call fails at once when no game is running or it is still being built, and also when the game stops first.
 
 The picture is a single frame, so right after pressing Play it can still show the game loading. A game that nobody is looking at first draws 90 frames (`SETTLING_FRAMES`), so that its exposure and temporal effects settle, at the size its tab last had on screen (1280 by 720 if it never had one). The hand-over is tested in `game_screenshot.rs`; the settling, row layout and size limit are tested in `game_viewport/screenshot.rs`.
 
@@ -233,6 +253,19 @@ A **camera flight** moves the level viewport's camera along a path and measures 
 | `animate` | Lets scene time run (wind, water and clouds). Otherwise scene time is held, so that only the camera changes the picture. |
 
 For each leg between two keys, the call returns the frame rate, the mean, median, 95th percentile and longest frame interval, the CPU and GPU time, and the GPU passes by cost. The file `flight.json` has every frame. After the timed flight, the camera goes to each captured pose again and waits until the picture is at rest. `moving_NN.png` and `settled_NN.png` therefore show the same view, and their difference is what motion does to it: noise, ghosting, and detail or shadows that arrive late. `render_regress flight <folder>` measures the pairs (see [Render regression](/docs/engine-dev/rendering/render-regression)).
+
+The result also records what decides whether two flights can be compared:
+
+| Field | Meaning |
+|---|---|
+| `resolution` | The internal size, output size and upscaling preset when the path began |
+| `render_scale` | For each frame, the share of the output's width and height the scene was drawn at, and for each leg its minimum and maximum. Under dynamic resolution it changes, and two runs with different scales drew different pixel counts. |
+| `present_mode` | How the editor's window presents (`fifo`, `mailbox`, `immediate` or `other`), or `uncapped` while a profiling recording lifts the frame-rate cap |
+| `fps_limit` | The `viewport.max_fps` setting when the path began, or `null` for no limit |
+| `compiling` | For each frame, whether shaders or pipelines were compiling in the process; each leg counts these frames in `compiling_frames` |
+| `suspect` | The reasons not to trust the times: a frame-rate limit is set, or something compiled during the flight. An empty list means neither happened. |
+
+An empty `suspect` list does not rule out other programs competing for the CPU or GPU, or a display that paces the frames. `editor_flight` prints a `WARNING` line for each reason.
 
 At the end, the camera, scene time and settings are as they were before. One flight runs at a time. The viewport must be shown, but its window does not have to be focused.
 
@@ -263,7 +296,7 @@ A tool result with structured content (or JSON text) is printed as aligned table
 
 ## Tests
 
-- `pulsar_mcp`: unit tests of the protocol; `tests/http.rs` over a real socket (initialize, list a registered tool, call it, a missing argument, a missing, wrong or wrongly formed token giving 401, a foreign Host or Origin giving 403, `GET` giving 405, and the endpoint file); and `tests/endpoints.rs` (one file per editor process, where two servers keep their own and each names its project, a taken port falls back to a free one, and the listing skips what it cannot read).
+- `pulsar_mcp`: unit tests of the protocol; `tests/integration/http.rs` over a real socket (initialize, list a registered tool, call it, a missing argument, a missing, wrong or wrongly formed token giving 401, a foreign Host or Origin giving 403, `GET` giving 405, and the endpoint file); and `tests/integration/endpoints.rs` (one file per editor process, where two servers keep their own and each names its project, a taken port falls back to a free one, and the listing skips what it cannot read).
 - `ui_log_viewer`: log filters and cursors, and `logs_wait` (it returns when a line arrives and times out when none does).
 - `editor_task_queue`: a multi-line message produces one log row per line.
 - For a tool registered by a plugin, see `plugins/installed/tests` (the fixture plugin).

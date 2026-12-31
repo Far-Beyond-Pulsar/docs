@@ -2,7 +2,7 @@
 title: "Settings"
 description: "This page explains how settings are declared, stored, shown in the settings windows and read by code, and lists the engine's texture and plant settings."
 order: 8
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A setting is a value that a person can change to alter how the editor or a game behaves. Pulsar keeps all settings in one database and builds its settings windows from their declarations, so that adding a setting does not require writing any interface code. This page explains who may declare settings and where they are saved, how to declare and read them, how the two settings windows work, and what the larger groups of settings do.
@@ -67,6 +67,8 @@ A setting that a plugin's runtime reads, for example in physics, audio, input, s
 
 A renderer configuration built from a plain `project` owner rather than a settings group, such as the materials' `texture_sampling`, declares that owner with `rendering::RendererOwnerRegistration`. A change to it then rebuilds the render graph, just as a change to a group does.
 
+A setting that sizes something on the graphics card can ask for more than a card holds. The feature then takes the largest size that the device's limits allow, up to the one that was set, and says so in the log. The test `plugin_settings_rebuild.rs` in `plugins/installed` gives every plugin setting that rebuilds the graph its lowest and its highest value while frames go on and the window changes size. The rebuilt graph must be the same as that of a newly opened renderer.
+
 ## Describing a setting
 
 Besides its label, range and default, a `helio_settings::Setting` can say several other things. These are expressed as functions wrapped around the setting, for example `advanced(display_pixels(number(...)))`. All of them are generic, and none refers to a particular kind of object.
@@ -90,7 +92,13 @@ This has consequences for code that reads or writes settings:
 - Write with `rendering::set` (in `engine_state::settings::renderer_settings`). It turns the drivers above the setting to Custom and keeps every other follower at the value it had.
 - To make a temporary change, such as a preview, use `rendering::Held`, which puts the value back.
 
-A follower's default must equal what its driver's default gives. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/foliage_settings.rs`.
+A follower's default must equal what its driver's default gives, except under a driver whose default is `custom`, such as the quality preset. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/projects/foliage_settings.rs`.
+
+### The quality preset
+
+`rendering.quality_preset` (`helio_settings::QUALITY_PRESET`) is the driver over every group, with the options `low`, `medium`, `high`, `ultra` and `custom`, its default. A plugin puts a setting under it with `following(quality_preset!(Text: "low", "medium", "high", "ultra"), ..)`, so the plugin that knows what a setting costs says what each preset gives it. A new setting that trades cost for quality belongs under the preset. A limit that depends on the project's content, such as the most decals or sprites drawn at once, does not, because a low preset would drop content. A setting can follow only one driver, so a setting that already follows one (the foliage details under `foliage.overall`) reaches the preset through that driver.
+
+The `project.platform_quality` settings (`pulsar_settings::project::platform_quality`) name the preset that a game starts with on each platform. A standalone host applies it in `load_player_graphics`, before the player's saved choices. The editor and Play-in-Editor show the project's own settings.
 
 ### Upgrading older project files
 
@@ -207,9 +215,40 @@ A card can also lack a feature that the renderer needs, or there may be no card 
 | The editor | `gpui::Application::gpu_error`, which `engine::startup` asks before it runs the application | The dialogue helper, or the system's message box |
 | A packaged game | `GpuError` in `pulsar_game::windowed_app::gpu` | A second copy of the game, through `pulsar_crash::tell` ([crash reports](/docs/engine-dev/building/crash-reports)) |
 
-## The startup compatibility notice
+## A settings file that cannot be read
 
-The editor may show a notice about known compatibility issues when it starts. The setting `editor.compatibility.dismissed_issues` (a comma-separated list of issue IDs, on the Startup page) is what the notice's "Don't show this again" option writes. An issue from `ui_loading_screen/data/known_issues.json` that is listed there no longer opens the notice, while any other still does. A scripted run can skip the notice without saved settings by using `--skip-compatibility-notice` or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`; the matched issues are then logged.
+A typing error, or a merge that left its marks in a file, must not change a project without anyone noticing. A project file that cannot be read therefore has three effects:
+
+- The editor uses the default of each setting in that file, and the Problems panel has an error with the file and the line.
+- Saving Project Settings leaves the file as it is and saves the others. The save reports the file that was left out. If the file is corrected while the project is open, a later save keeps what it sets and adds only what was changed in the editor. Open the project again to use the corrected values.
+- Packaging stops with the same message, because the game would otherwise ship with the defaults.
+
+`engine_state::unreadable_settings` finds and reads these files, and `ProjectSettings` in `engine_state/src/settings.rs` keeps the list of those that were not loaded.
+
+## Known issues of graphics cards and drivers
+
+The file `engine_state/data/known_issues.json` lists known problems of graphics cards and their drivers. Each entry says which computers it fits: the manufacturer, the driver, the name of the card, the operating system, the graphics backend and the engine version. `*` fits everything. An entry can also list `devices`, which is a family of devices: it fits a computer that matches any one of them, by the name of the card or by the processor (`arch`).
+
+An entry does one of two things, depending on whether it has the key `use_backend`.
+
+### An entry that shows a notice
+
+The editor may show a notice about known issues when it starts. The setting `editor.compatibility.dismissed_issues` (a comma-separated list of issue IDs, on the Startup page) is what the notice's "Don't show this again" option writes. An issue that is listed there no longer opens the notice, while any other still does. A scripted run can skip the notice without saved settings by using `--skip-compatibility-notice` or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`; the matched issues are then logged.
+
+### An entry that changes the graphics backend
+
+Some problems are too dangerous for a notice, because the notice itself would already be drawn with the dangerous graphics backend. Such an entry names the backend to use instead in `use_backend`. `known_issues::advice` finds it before any backend starts, from the names of the graphics cards. It does not know the driver at that point, so such an entry must hold for every driver version and engine version.
+
+On a computer that the entry fits, the following applies:
+
+- **Automatic** gives the backend in `use_backend`. The engine does not look for graphics cards through the dangerous backend at all.
+- If the settings ask for the dangerous backend by name, `DevicePolicy::choose_backends` asks the person first. The editor shows a dialogue that describes the danger, and a packaged game shows a message box of the system. Enter, Escape and closing the editor's dialogue all choose the safe backend.
+- Where nobody can answer, the safe backend is used and the log says so. This applies to a scripted editor and to a game that was not packaged.
+- The question returns at every start and cannot be dismissed for good. While the editor runs on the dangerous backend, the Problems panel shows an error.
+
+The entry `vulkan-crashes-nvidia-spark` is of this kind. It gives Direct3D 12 to every NVIDIA Spark device on Windows (RTX Spark, N1X and any other NVIDIA graphics on Windows on ARM), with every driver version. On such a device, one scene drawn with Vulkan ended in a blue screen within about 1 to 3 minutes, with the drivers 621.47 and 621.40. There were four blue screens in one day, and other programs crashed too, so unsaved work and files are at risk. The same scene ran for 18 minutes on Direct3D 12 without a problem. The crashes were seen on one device, and it is not confirmed whether the driver, the firmware or that device's hardware causes them.
+
+The rule covers the editor, games and the engine's headless device. It does not cover a test or an example that makes its own `wgpu::Instance`. On a Spark device, set `WGPU_BACKEND=dx12` for those that read it, and do not run the others.
 
 ## The Game page
 
@@ -217,11 +256,22 @@ The first page of the Project Settings window, **Game**, is different from the o
 
 - **Default Level** (`startup_level`). When the key is absent, the page shows the level that would load, marked "(default)". Choosing None writes `""`, meaning no level, and reset removes the key.
 - **Game Instance** (`game_instance`, a class folder). Choosing None, or reset, removes the key.
+- **Loading Screen** (`loading_screen`). Whether levels load behind a [loading screen](/docs/engine-dev/scene-data/level-loading#the-loading-screen). It is on when the key is absent, and turning it off writes `false`.
 - **Included Levels** (`levels`, a list of paths). The levels that the game ships besides the default level. The packager cooks only these.
 - **Ship Only Used Package Files** (`only_used_package_files`). Whether a packaged game leaves out the files of [packages](/docs/engine-dev/foundations/packages) that it does not use.
 - **Always Include** (`always_include`, a list of paths and patterns). Files that the game ships although nothing the packager can read names them. [What a build includes](/docs/engine-dev/building/cook-reference-graph) has the rules.
 
-The first three use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
+Default Level, Game Instance and Included Levels use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
+
+## Discord status
+
+While the editor runs, it can set the status on your Discord profile. The setting `editor.discord.status` (**Discord Status**, on the Discord page of Editor Settings) says how much the status tells. The default shows no names, because anyone who can see your profile can read the status. A change applies at once.
+
+| Choice | Value | What Discord shows |
+|---|---|---|
+| **Off** | `off` | Nothing. The editor closes its connection to Discord. |
+| **Only "Pulsar"** | `pulsar` (default) | The word "Pulsar" and the logo. |
+| **Project and Tab Names** | `names` | The project name, the open tab and its icon, and the time since the editor started. |
 
 ## Viewport settings
 

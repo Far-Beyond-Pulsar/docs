@@ -2,7 +2,7 @@
 title: "Memory: how it is held, bounded and inspected"
 description: "How the engine holds and limits memory for assets, and how to find where it is using it."
 order: 1
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This page explains how Pulsar holds asset data in memory, what limits it and how to find out where memory has gone. It matters to anyone who adds code that loads or keeps large data.
@@ -123,11 +123,11 @@ Several changes have been made since the original problem.
 
 - **Every engine device asks for BC texture compression** (`render_runtimes::request_engine_device`). Previously only the editor's window asked for it, so a built game's device had none, and every texture cooked and stayed as RGBA8. The Bistro test level's 565 textures took 8.26 GB of video memory in the game and 2.07 GB as BC7 (from the allocator report, `PULSAR_FRAME_STATS` and round 5 of the game performance log). The detail budget did not catch this at the time, because the bias was set as textures were bound, and textures bound before the total crossed the budget stayed at full size. That has been fixed.
 - **A texture's use decides its format.** `TextureUse` (Color, Data or Normal) is part of the cook key and of the per-device share key, and the material graph's `texture_uses` assigns it. Data and normal textures are linear BC7 by default; BC5, which is the same size as BC7, can be chosen for a group with `normal_format` (see "BC5 normal maps" below).
-- **The default material sampler** (in the materials plugin's `component/src/sampler.rs`) uses trilinear filtering, 8× anisotropy and repeat, taken from `streaming.texture_filter`, `texture_anisotropy` and `texture_wrap`, and is installed after the renderer is built.
+- **The default material sampler** (in the materials plugin's `component/src/sampler.rs`) uses trilinear filtering, 8× anisotropy and repeat, taken from the project settings `texture_sampling.filter`, `anisotropy` and `wrap`, and is installed after the renderer is built.
 - **How much of a texture is in memory** follows a budget and what the views need, or, for a group that asks for it, tiles. See [Texture streaming](/docs/engine-dev/memory/texture-streaming).
 - **The `texture_stream_pool_mb` setting is gone.** It fed SceneDB's tier engine (through `configure_tiers` with no materialisations), which counts pool ranges and column rows that the engine never promotes. No texture was counted there, so it limited nothing. A saved value is skipped on load and not written again.
 - **Textures load coarse first** (`streaming.coarse_texture_size`, 128 by default), with the full cook following, nearest first. Both are cooked, cached and budgeted like any texture (the coarse cook is keyed by its size). Binding is budgeted per frame (`streaming.asset_bind_budget_ms` and `asset_bind_max_per_frame`). See "Asset streaming" on [Level loading](/docs/engine-dev/scene-data/level-loading).
-- **Prefetching** reaches `bind_mesh_material` through `warm`.
+- **Prefetching** goes through `warm`. It brings back the forms of a texture that were used before and that the cache has since dropped, so the read is under way before the scene needs the texture.
 - **A hang in parallel `gpu_assets` tests** was caused by creating graphics devices concurrently in tests. Every GPU test helper now takes a `DEVICE_CREATION` mutex.
 **A freed range waits for the flush.** Handle tables reach the GPU when the scene's mirror is flushed, while pool contents are written at once. A variable-length pool of a `SceneGpuStore` therefore does not hand out a freed range again until the next flush has queued tables that no longer name it (`pulsar_scenedb::gpu::var_len_pool`, "When a freed range can be written again"). A range taken since the last flush is in no uploaded table and is reused at once. Content that changes between two flushes can so occupy its old and new ranges until the second one.
 

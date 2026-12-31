@@ -30,6 +30,8 @@ A level with 20,000 objects makes the difference visible. You click a lamp. What
 
 A row is changed in place and the tree shares it, so a rename needs no new list. Only a change to a list of children walks the expanded tree again, and that walk keeps every row it already has. The panel reads everything again only when a journal overflowed or the world was replaced. The test `rows::tests::following_agrees_with_reading_everything_after_any_edit` compares the kept rows with freshly read ones after random edits.
 
+**Searching by name.** A search also shows objects that have no row, so `HierarchyRows::search` reads the name of every object once, when the text changes. After that, `update` tests only the objects that a change wrote or moved. The walk then enters only the objects that have a match under them, and reads rows only for what it shows. Without search text, none of this runs.
+
 **Values inside components.** A row also shows a value from a component's fields, the movability of a mesh or light. No cursor follows those fields. They change through edits, so when the revision of the undo history changes, the panel reads that value and the icon again for the rows that are shown.
 
 **The tree widget.** `hierarchical_list_view.rs` flattens the items it is given once for each content key. The panel changes the key only when the list of rows changes. A host that gives the widget only some of its items states the full number with `with_item_count`.

@@ -124,6 +124,8 @@ Set both **Playing** and **Playback Rate**, or nothing moves. **Playing** pauses
 
 **Root Motion Mode** decides whether the movement stored in a clip moves the object itself. Leave it on **IgnoreRootMotion**. The character then animates on the spot, and your game code decides where it goes.
 
+For attacks and dodges you can let a Montage move the character: choose **RootMotionFromMontagesOnly**. When the object has a **CharacterControllerComponent**, the controller walks that movement, so a wall stops the character and it falls past a ledge. An object without a controller goes through walls.
+
 ## 6. Play
 
 Press Play. The character is in the **Game** tab, using the graph.
@@ -133,6 +135,29 @@ Press Play. The character is in the **Game** tab, using the graph.
 The parameter's **Default** is 0 here, which is the Idle end of the blend space, so the robot stands and idles. To make the character walk, set the parameter from a script, or change its default. A script does this with `anim_set_float` on the **AnimationComponent**, giving the parameter's name and the new value. A rename of `Param1` to something like `Speed` makes that script easier to read.
 
 A number parameter can also fill itself. In the graph editor, **Filled by** can take the value from how fast the object moves or which way it moves, so no script is needed. Speed is measured in centimetres per second, so the blend space axis must then use that scale too: put Walk at the character's walking speed rather than at 1.
+
+## Put something in a character's hand
+
+A sword, a torch or a hat has to move with the character that carries it. A **socket** is a named point on a skeleton, fixed to one bone, for exactly that. An object attached to a socket takes the socket's position and rotation in every frame of play.
+
+To add a socket, open the `.skeleton`, add a socket to the bone that carries the object (the right hand, for a sword), give it a name such as `RightHand` and save. You can also attach to a bone directly, by its name.
+
+For an object that the character holds from the start, select the object (not the character) and **Add component**, then **SocketAttachmentComponent**:
+
+| Setting | Value |
+|---|---|
+| Target | the name of the character object |
+| Socket | the socket or bone, such as `RightHand` |
+| Offset Position | where the object sits as seen from the socket |
+| Offset Rotation | how it is turned from the socket, in degrees |
+
+To pick something up or drop it while the game runs, call `anim_attach_to_socket` on the character's **AnimationComponent** with the name of the object and of the socket. `anim_detach_from_socket` lets go, and the object stays where it is at that moment. For example, a Blueprint of the character can run **Anim Attach To Socket** with `Sword` and `RightHand` when the player presses a key.
+
+Limits to know about:
+
+- The object moves to the socket while the game plays. In the level editor it stays where you put it.
+- The object keeps its own scale.
+- An object whose mobility is static does not move, so it cannot be attached.
 
 ## Animate a face
 

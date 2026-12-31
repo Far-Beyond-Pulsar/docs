@@ -70,6 +70,7 @@ Parenting the contents to the ship would avoid those writes, but would change th
 
 ## Limits
 
+- Physics is one tick ahead of the transforms that a script reads. A script that puts something into a ship at 2,000 m/s, with 60 ticks a second, aims 33 m behind the hold. Add the way that the ship goes in one tick, or put things aboard while it is slow.
 - A kinematic body that is not under the ship in the hierarchy stays in the outer world, even inside the volume.
 - A joint between two grids does not leave each end on its own deck: both ends are simulated in one place.
 - The weight of characters is not passed on to the ship.

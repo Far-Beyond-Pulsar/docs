@@ -4,7 +4,7 @@ description: "Bind keyboard, gamepad and steering wheel controls to actions your
 category: "game-dev"
 position: 31
 icon: "Keyboard"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Input actions and mappings
@@ -31,6 +31,8 @@ A **trigger** is the rule for when the action fires. With no trigger, the action
 
 ![The trigger list](/docs/assets/input/03-add-trigger.png)
 
+An action is silent while a script has paused the game. For an action that a pause menu needs, turn on **Works when paused**. The horn does not need it.
+
 Press **Save**.
 
 ![The saved action](/docs/assets/input/04-action-saved.png)
@@ -54,6 +56,8 @@ Click **Choose a key**. Search the list, or press **Listen for input** and use t
 Gamepad and steering wheel controls are in the same list. Searching for `wheel` shows the **Steering**, **Throttle Pedal**, **Brake Pedal** and **Clutch Pedal** of a steering wheel, and also the mouse wheel.
 
 ![Wheel controls in the key picker](/docs/assets/input/08-key-picker-wheel.png)
+
+A phone or tablet has touch controls instead of keys. The keys that start with **Touch** are the sticks and buttons that a widget draws on the screen (see [Game UI](./game-ui)). **Listen for input** does not hear them, so pick them from the list.
 
 Pick **H** and press **Save**.
 
