@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { Check, ChevronDown, Tag } from 'lucide-react';
 
 /** One entry of versions.json, which scripts/build-versions.mjs writes. */
 interface DocsVersion {
@@ -18,6 +19,13 @@ const CURRENT = process.env.NEXT_PUBLIC_DOCS_VERSION || '';
 export default function VersionMenu() {
   const pathname = usePathname();
   const [versions, setVersions] = useState<DocsVersion[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const id = useId();
 
   useEffect(() => {
     if (!CURRENT) return;
@@ -28,7 +36,37 @@ export default function VersionMenu() {
       .catch(() => { /* the page works without the menu */ });
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    // A touch screen would raise its keyboard over the list, so only a mouse goes to the search field.
+    if (window.matchMedia('(pointer: fine)').matches) search.current?.focus();
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setIsOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen) document.getElementById(`${id}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen, active, id]);
+
   if (!versions.length) return null;
+
+  const wanted = query.trim().toLowerCase();
+  const found = versions.filter(version => `${version.name} ${version.label}`.toLowerCase().includes(wanted));
+  const current = versions.find(version => version.name === CURRENT);
+
+  const show = () => {
+    setQuery('');
+    setActive(Math.max(0, versions.findIndex(version => version.name === CURRENT)));
+    setIsOpen(true);
+  };
+
+  const close = () => {
+    setIsOpen(false);
+    button.current?.focus();
+  };
 
   const open = async (name: string) => {
     const version = versions.find(entry => entry.name === name);
@@ -43,22 +81,92 @@ export default function VersionMenu() {
     window.location.assign(found ? page : version.url);
   };
 
+  const choose = (name: string) => {
+    close();
+    if (name !== CURRENT) open(name);
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (!isOpen) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        show();
+      }
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive(index => (found.length ? (index + step + found.length) % found.length : 0));
+    } else if (event.key === 'Enter' && found[active]) {
+      event.preventDefault();
+      choose(found[active].name);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if (event.key === 'Tab') {
+      setIsOpen(false);
+    }
+  };
+
   const released = versions.find(entry => entry.url === ROOT);
 
   return (
-    <div className="mb-5">
-      <label className="flex items-center justify-between gap-3 text-sm text-muted">
-        Version
-        <select
-          value={CURRENT}
-          onChange={event => open(event.target.value)}
-          className="min-w-0 flex-1 cursor-pointer rounded-md border border-divider bg-background px-2 py-1.5 text-gray-100"
-        >
-          {versions.map(version => (
-            <option key={version.name} value={version.name}>{version.label}</option>
-          ))}
-        </select>
-      </label>
+    <div className="version-menu mb-5" ref={root} onKeyDown={onKeyDown}>
+      <button
+        type="button"
+        ref={button}
+        className="version-button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        onClick={() => (isOpen ? setIsOpen(false) : show())}
+      >
+        <Tag size={15} aria-hidden="true" />
+        <span>Version</span>
+        <span className="version-current">{(current?.label ?? CURRENT)?.replace(/ \(.*\)$/, '')}</span>
+        <ChevronDown size={15} className="version-chevron" aria-hidden="true" />
+      </button>
+
+      {isOpen && (
+        <div className="version-popup">
+          <input
+            ref={search}
+            className="version-search"
+            type="text"
+            role="combobox"
+            aria-label="Search versions"
+            aria-expanded="true"
+            aria-controls={`${id}-list`}
+            aria-activedescendant={found[active] ? `${id}-${active}` : undefined}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Search versions"
+            value={query}
+            onChange={event => {
+              setQuery(event.target.value);
+              setActive(0);
+            }}
+          />
+          <ul id={`${id}-list`} role="listbox" aria-label="Versions" className="version-list">
+            {found.map((version, index) => (
+              <li
+                key={version.name}
+                id={`${id}-${index}`}
+                role="option"
+                aria-selected={version.name === CURRENT}
+                data-active={index === active}
+                onPointerMove={() => setActive(index)}
+                onClick={() => choose(version.name)}
+              >
+                <span>{version.label}</span>
+                {version.name === CURRENT && <Check size={15} aria-hidden="true" />}
+              </li>
+            ))}
+          </ul>
+          {!found.length && <p className="version-none">No version matches</p>}
+        </div>
+      )}
       {released && released.name !== CURRENT && (
         <p className="mt-2 text-xs text-muted">
           {CURRENT === 'next'
