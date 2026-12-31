@@ -15,6 +15,8 @@ A point is always a place in the world. Actions that take a number of seconds ru
 
 ## Water volume
 
+**Liquid Density** says what a cubic metre of the water weighs, in kilograms. It is 1000 for fresh water, about 1025 for the sea and about 1200 for a salt lake, and a floating body sits higher in heavier water. It does not change how the water looks. Where the Fluids plugin moves the water in a playing game, the density of its fluid applies instead.
+
 The questions do not include the waves. While the game plays, they follow water that flows: a dry cave below the sea has no water, and one that has filled up does. A water surface given as a mesh, such as a river, has no depth to ask about.
 
 | Node | What it does |
