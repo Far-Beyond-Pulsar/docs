@@ -2,7 +2,7 @@
 title: "NPCs (pulsar.npcs)"
 description: "This page explains how computer-controlled characters are built from behavior trees, a navigation mesh and senses, and what they cost to run."
 order: 6
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A **non-player character** (NPC) is a character that the computer plays. To behave convincingly it must decide what to do, find a way to where it wants to go, and notice what is around it. This page explains how the `pulsar.npcs` plugin provides these things: behavior trees and tasks for decisions, a navigation mesh for movement, and senses for perception. It covers the components an author uses, how the runtime works, the file formats, the editors, performance at large scale and what is still missing.
@@ -211,7 +211,7 @@ Sight tests distance, angle and team first, and casts rays only for what is left
 
 A **navmesh** (navigation mesh) is a description of where characters can walk. It is built per tile from the colliders marked for navigation, on editor tasks, and moving something solid rebuilds only the tiles it touches. The builder is [`rerecast`](https://docs.rs/rerecast), a Rust port of Recast (licensed MIT or Apache-2.0), kept behind one module. Path queries are written in the plugin: A* over tile polygons with ground costs, followed by the shortest line through them. They are written here because they must work with streamed tiles, large coordinates and a frame budget, with long searches spread over several frames. A failed path is never silent: the agent goes to the nearest reachable point, or reports why it could not (the start or end is off the navmesh, the body is wrong, or the points are not connected), in the same words that the test path uses.
 
-`npcs_nav` holds tiles, paths, crossings and the file format. `npcs_component` holds the three navigation components, `.navtypes`, `navigation::follow` (run each frame by a game and by the editor), the `NavmeshBuilder` and `save`. `npcs_editor` holds Navigation mode, its panel and the overlay. The test over real colliders is `plugins/installed/tests/npcs.rs`.
+`npcs_nav` holds tiles, paths, crossings and the file format. `npcs_component` holds the three navigation components, `.navtypes`, `navigation::follow` (run each frame by a game and by the editor), the `NavmeshBuilder` and `save`. `npcs_editor` holds Navigation mode, its panel and the overlay. The test over real colliders is `plugins/installed/tests/projects/npcs.rs`.
 
 Several choices differ from the original plan:
 
@@ -386,7 +386,7 @@ Navmeshes, agents and crowds of a planet are kept in its frame of reference (`co
 
 Tiles are built as needed (`component/src/build.rs`, `Cover`): ground within 64 m of an agent and 32 m of its path, up to 1024 m ahead, nearest first, and released 64 m farther away. An agent whose path ends where ground is still to come waits there. These tiles are not saved in the `.navmesh`. A goal that is farther, or whose ground is not yet built, is reached in stages of up to 512 m along the straight way, each to the farthest place with ground to go on (`component/src/agent/search.rs`, `stage`).
 
-Senses, hiding places, groups, the Look At task and what the editor draws all ask which way is up. Characters are steered in the frame in which they stand. One crowd may be partly in the level and partly on planets, and people avoid each other across the edge of a map. The tests are `nav/tests/ball.rs` (whole small planets) and `plugins/installed/tests/npcs_planets.rs` (a voxel planet in a level).
+Senses, hiding places, groups, the Look At task and what the editor draws all ask which way is up. Characters are steered in the frame in which they stand. One crowd may be partly in the level and partly on planets, and people avoid each other across the edge of a map. The tests are `nav/tests/ball.rs` (whole small planets) and `plugins/installed/tests/integration/npcs_planets.rs` (a voxel planet in a level).
 
 There are limits. A goal is a point in the world when it is given and is converted to the planet's frame on the agent's next turn. An NPC that is not sent anywhere should be a child of a planet that moves. Sight on a planet asks physics only, so hills that are not colliders hide nobody. A stage does not see what is beyond it, so an obstacle wider than the ground built along the way (about 60 m to each side) ends the way.
 
@@ -453,7 +453,7 @@ Trees, senses and paths run only where `NetRole::has_authority()` is true; clien
 
 Every NPC that has a controller, or that was sent somewhere, is automatically replicated to nearby players (`pulsar_class::replication::Replicated`, which the plugin puts on it; a Replication component on the object can say otherwise). Players' machines do no AI work. The copies that a group makes are not in the level file, so each one says which object it copies (`CopyOf`), and a player's machine makes it from its own level file together with everything on it and in it (see [the multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game), "Kinds that replicate by themselves, and copies"). Players on other machines are noticed like the local one, and NPCs near any of them move most often.
 
-The test `plugins/installed/tests/npcs_multiplayer.rs` runs a server and two players with 50 ms delay each way and one datagram in twenty lost. A patrolling guard and a group of six stay within 0.27 m of where the server has them, and a player who joins after the group's first member is gone still receives the other five whole. The test `plugins/installed/tests/npcs_zones.rs` covers a level shared by two servers: a guard whose round crosses the edge goes back and forth between them, is never on both, keeps its round and what it was told, and a group is made only once.
+The test `plugins/installed/tests/integration/npcs_multiplayer.rs` runs a server and two players with 50 ms delay each way and one datagram in twenty lost. A patrolling guard and a group of six stay within 0.27 m of where the server has them, and a player who joins after the group's first member is gone still receives the other five whole. The test `plugins/installed/tests/integration/npcs_zones.rs` covers a level shared by two servers: a guard whose round crosses the edge goes back and forth between them, is never on both, keeps its round and what it was told, and a group is made only once.
 
 ### Many NPCs on a server
 
@@ -520,7 +520,7 @@ The file has a header (`PNAV`, version and body ids), a tile directory and indep
 
 ### Packaging
 
-The packager follows a property only if its name ends in `_asset` (or its type is one the kernel knows), so the properties are named `behavior_asset` and `tiles_asset`. A `.behavior` file ships with the files that its cards name rewritten to where the package puts them, and its graphs beside it in `<file>.graphs/<task id>.pvm`. A `.navmesh` brings `Navigation.navtypes` with it. This is held by `plugins/installed/tests/npcs_package.rs`.
+The packager follows a property only if its name ends in `_asset` (or its type is one the kernel knows), so the properties are named `behavior_asset` and `tiles_asset`. A `.behavior` file ships with the files that its cards name rewritten to where the package puts them, and its graphs beside it in `<file>.graphs/<task id>.pvm`. A `.navmesh` brings `Navigation.navtypes` with it. This is held by `plugins/installed/tests/integration/npcs_package.rs`.
 
 ## The editors
 
