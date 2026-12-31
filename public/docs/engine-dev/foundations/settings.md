@@ -213,6 +213,16 @@ A card can also lack a feature that the renderer needs, or there may be no card 
 | The editor | `gpui::Application::gpu_error`, which `engine::startup` asks before it runs the application | The dialogue helper, or the system's message box |
 | A packaged game | `GpuError` in `pulsar_game::windowed_app::gpu` | A second copy of the game, through `pulsar_crash::tell` ([crash reports](/docs/engine-dev/building/crash-reports)) |
 
+## A settings file that cannot be read
+
+A typing error, or a merge that left its marks in a file, must not change a project without anyone noticing. A project file that cannot be read therefore has three effects:
+
+- The editor uses the default of each setting in that file, and the Problems panel has an error with the file and the line.
+- Saving Project Settings leaves the file as it is and saves the others. The save reports the file that was left out. If the file is corrected while the project is open, a later save keeps what it sets and adds only what was changed in the editor. Open the project again to use the corrected values.
+- Packaging stops with the same message, because the game would otherwise ship with the defaults.
+
+`engine_state::unreadable_settings` finds and reads these files, and `ProjectSettings` in `engine_state/src/settings.rs` keeps the list of those that were not loaded.
+
 ## Known issues of graphics cards and drivers
 
 The file `engine_state/data/known_issues.json` lists known problems of graphics cards and their drivers. Each entry says which computers it fits: the manufacturer, the driver, the name of the card, the operating system, the graphics backend and the engine version. `*` fits everything. An entry can also list `devices`, which is a family of devices: it fits a computer that matches any one of them, by the name of the card or by the processor (`arch`).
