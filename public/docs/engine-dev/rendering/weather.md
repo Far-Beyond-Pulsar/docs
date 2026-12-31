@@ -203,7 +203,7 @@ A cell of the simulation is some 200 km wide on Earth, and a shower is not. Whil
 
 A storm lives for 40 minutes, and the wind carries it along with the clouds. It grows, rains and thins out again, so a player sees it come over the plain, stands in it for a quarter of an hour and has the sun back. The country as a whole gets as much rain as the simulation has for it: most places are dry, and a few get a lot. Where a storm lifts enough warm and damp air it also has [lightning](#thunderstorms).
 
-You do not place storms, and there is no list of them. Which there are follows from the weather, its seed, its clock and how far the wind has carried the clouds, so every player of a game has the same ones. A game that takes the cloud of a storm also ends its shower. In the editor, before you press Play, no time goes by and all of the rain falls under all the clouds.
+You do not place storms, and there is no list of them. Which there are follows from the weather, its seed, its clock and how far the wind has carried the clouds, so every player of a game has the same ones. A game that takes the cloud of a storm also ends its shower. In the editor, before you press Play or [run time](#running-the-weather-in-the-editor), no time goes by and all of the rain falls under all the clouds.
 
 The camera sees the towers of storms up to 120 km away. A tower ends at the top of the cloud layer, so raise **Cloud Top** if you want storms that stand high over the other clouds.
 
@@ -395,13 +395,19 @@ A planet can warm or cool while its weather runs, for seasons, an oval orbit or 
 
 `warmest_c` moves the temperature, and with it where rain falls as snow. It does not change how much vapour the air can hold, which each substance says for itself.
 
-These values make another weather, which begins anew: the radius, `day_hours`, `gravity_m_s2`, `air_density_kg_m3`, `air_heat_j_kg`, `cloud_pole`, `cloud_seed`, and the number of substances, which also changes when you turn the clouds off or on. In the editor, where the weather does not advance, every change begins it anew.
+These values make another weather, which begins anew: the radius, `day_hours`, `gravity_m_s2`, `air_density_kg_m3`, `air_heat_j_kg`, `cloud_pole`, `cloud_seed`, and the number of substances, which also changes when you turn the clouds off or on. In the editor, unless you [run time](#running-the-weather-in-the-editor), every change begins it anew.
 
 A saved game and a player who joins late get the value that the planet has reached, and go on from there.
 
+## Running the weather in the editor
+
+To see how a climate behaves without pressing Play, open the viewport's **Overlays** menu and choose **Run time**, **Run time 60 times as fast** or **Run time 600 times as fast**. Clouds, rain and wind then move as they do in a game, and a change of `warmest_c` [drifts in](#changing-the-climate-during-play). Lightning is not shown.
+
+Choose the same entry again to stop. The weather goes back to the clouds that a game begins with. The switch is yours and lasts for the session: it is not saved, and it does not change the level. Choosing it also turns **Realtime** on, because the weather only runs while the level's main viewport draws.
+
 ## In the editor, in saved games and with several players
 
-- **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula. When you press Play, the game starts under the clouds that the editor showed, and goes on from there once its own weather is ready.
+- **In the editor**, the weather does not advance unless you run time. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula. When you press Play, the game starts under the clouds that the editor showed, and goes on from there once its own weather is ready.
 - **A saved game** keeps the weather (`weather_kept` on the component), which adds about 440 KB to the file, or 550 KB over a planet with soil. A loaded game goes on with the same storms. See [Save games](/docs/engine-dev/gameplay/save-games).
 - **With several players**, every machine computes the weather from the same seed. The server tells its time every 10 seconds, and all of the weather once in each day of the weather, about 330 KB in parts, or 410 KB over a planet with soil. A player who joins late receives all of it at once. A server without a GPU computes the weather too, because rain and cloud cover are part of the game.
 
