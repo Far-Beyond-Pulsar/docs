@@ -186,6 +186,8 @@ A move, turn or stretch steps by the snap values in the viewport toolbar. Only t
 
 The button that reads **Local**, **World** or **Parent** (or the X key) chooses which way the move and rotate handles point: along the object, along the world, or along the object's parent. Scale handles always follow the object.
 
+With several objects selected, the pivot button chooses where the handles stand: at the **Average** of the objects, at the middle of their **Bounds**, on the **Active** object (the one you picked last), or **Individual**, which turns and scales each object about itself.
+
 Three more tools put an object exactly where it belongs without typing numbers.
 
 - **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely.
