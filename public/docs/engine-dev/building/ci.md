@@ -2,7 +2,7 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
@@ -13,7 +13,7 @@ You open a draft pull request. Almost nothing runs, because a draft is not finis
 
 You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
 
-It is merged. The same checks run once more on `main`, and every night.
+It is merged. The same checks, and the ones too slow for a pull request, run on `main` every night.
 
 About once a week, a version is cut from `main` to be tested. The engine is built for five platforms and packaged, and most packages are started once to see whether the editor opens. When people have tried those packages, the same commit is released, and the Hub offers it to users (see [Release branches](#release-branches)).
 
@@ -21,14 +21,13 @@ About once a week, a version is cut from `main` to be tested. The engine is buil
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| `ci.yml` | Pull requests that are not drafts, pushes to `main` and `staging`, nightly and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
-| `workflow-lint.yml` | Pull requests, pushes to `main`, nightly and manually | Lints the workflows, actions and Dependabot configuration with `jactionlint` |
+| `ci.yml` | Pull requests that are not drafts, pushes to `staging`, nightly and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
+| `quick-checks.yml` | Pull requests, nightly and manually | Lints the workflows with `jactionlint`, reviews the dependencies a pull request adds (which needs the repository's dependency graph enabled), and blocks commits marked `[FORCE-RELEASE]` |
 | `live-edit.yml` | Pull requests that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
 | `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `main`, `staging`, nightly and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
-| `security.yml` | Pull requests that touch manifests, and weekly | A dependency review (which needs the repository's dependency graph enabled) and `cargo audit` |
+| `security.yml` | Weekly and manually | `cargo audit` |
 | `release.yml` | A push to `staging`, and a tag `v<version>` on `prod` | The full release gate, then `package-engine.yml`. For a tag also signing and publishing. The release stays a draft without the Windows x64 editor. |
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
-| `pr-release-guard.yml` | Pull requests | Blocks commits marked `[FORCE-RELEASE]` |
 | `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
 | `comment-guard.yml` | Each new or edited issue, comment, discussion or review, every 15 minutes, and manually | Hides comments from outsiders that contain a command which downloads and runs code, and warns the owners. It uses the organisation's own action, `Far-Beyond-Pulsar/comment-guard` |
 | `welcome.yml` | A first issue or pull request | Greets a new contributor |
@@ -55,7 +54,7 @@ A new test of this kind passes the adapter it asked for through `gpu_test::adapt
 
 ### Caches
 
-Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `main` and the nightly run (`cache-save-if`), because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
+Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `main` (`save-if`), which in `ci.yml` is the nightly run, because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache's key covers the job, the toolchain, `Cargo.lock`, the manifests and the target a job adds. It does not cover source files, because cargo rebuilds what changed. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
 
 ### The TODO check
 
@@ -125,13 +124,27 @@ Two more tests make up the job `plugin-costs`, which runs on `main` and not on p
 
 The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
+### Test results
+
+`scripts/run-tests.sh` writes two files to `target/nextest/ci/`. `junit.xml` holds the result of every test. `run-info.json` says what produced them: the commit, the target, the command with its cargo and `PULSAR_` settings, and the versions of nextest, cargo and rustc. `ci.yml` keeps both for 14 days as the artifact `test-results-<job>`, also when tests fail.
+
+A test must not change a committed file, because the tests after it would read something else. The Linux job fails when the test run leaves one changed. The switches that rewrite reference data, such as `UPDATE_GOLDEN`, are for your own machine, and no workflow may set them.
+
+### Flaky tests
+
+A **flaky** test fails now and then without a fault in what it tests. nextest runs no test a second time, so such a test fails the run and someone sees it. A retry may be added to `.config/nextest.toml` only for a test listed in `.config/flaky-tests.toml`. The entry names an owner, an issue, what would make the test reliable again, and a date to look at it again. CI fails on a retry without an entry, and after that date.
+
+## Features
+
+An optional feature can stop compiling on its own while the workspace still builds, because another crate turns on what it lacks. `scripts/check-features.sh` compiles each optional feature of the engine without the others, on Linux, and the job `features` of `ci.yml` runs it every night. Add a new feature to the list in the script. Code for DirectX 12 and Metal is compiled by the Windows and macOS lanes instead.
+
 ## The browser build
 
 The Linux job runs `scripts/check-web.sh` (locally, `just check-web`). It compile-checks `tools/page_player`, which is a game without its renderer, for `wasm32-unknown-unknown`. Code and dependencies that exist only for the browser are compiled nowhere else, so a change could break them unnoticed. The script does not run the page. To do that, use `just page-player --check` (see "Players in a browser" in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game)).
 
 ## Clippy warnings
 
-Clippy in `ci.yml` uses the same allow list as `release.yml` (`-A warnings` plus a few named lints), so warnings are reported but do not fail the run, while errors and deny-level lints do. Locally, `just clippy` still denies warnings. So that new warnings in this repository's own crates are not hidden among those of the submodules, `ci.yml` also lints the libraries and binaries without `-A warnings` and counts the warnings from the crates outside the submodules (`scripts/clippy-warning-count.ps1`, which adds a table to the job summary). The step fails when the count is above the number in `architecture/clippy-warnings.txt`, and that number may only go down (issue #2295).
+The Linux job runs `scripts/clippy.sh`, which lints this repository's own crates and fails on any warning. The crates of the submodules are left out, because their own repositories lint them. `release.yml` runs `scripts/clippy.sh --all`, which includes them and fails only on errors. Locally, `just clippy` and `just clippy-all` do the same.
 
 The build of the whole workspace's tests links only while `tools/workspace_hack` is current; see section 2 of [Build lessons](/docs/engine-dev/building/build-lessons).
 
