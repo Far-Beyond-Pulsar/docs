@@ -992,9 +992,11 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 
 The engine tells the match this way too, as the state `game.match` (`pulsar_game/src/scripting/driver/match_state.rs`), for which clients have no game mode to mirror.
 
+What play changes in the [scenery of a level that streams](/docs/engine-dev/scene-data/level-streaming#scenery-that-play-changes-on-the-server) is told this way as well, as the state `pulsar.scenery` (`net/scenery.rs`). It goes only to the players who are near. `Row` remembers for each player which parts they were too far from, and looks at those again when the player has moved 16 m.
+
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
-The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/integration/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
+The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/integration/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and a plugin cannot yet say that a part is only for the players who are near.
 
 ## Shared states: what is the same in every zone
 
