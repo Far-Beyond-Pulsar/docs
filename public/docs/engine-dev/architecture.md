@@ -228,7 +228,7 @@ A *gate* is an automated check that fails the build when a rule is broken. These
 |---|---|
 | `just check`, `just clippy`, `just test` | The whole workspace. |
 | `just test-crate <name>` | One crate, together with the libraries its tests load. |
-| `just arch` | Layers, names of kinds, access to the disk and the look of editor panels. |
+| `just arch` | Layers, names of kinds, access to the disk, the look of editor panels and the layout of the structs that shaders read (see [Structs shared with shaders](/docs/engine-dev/rendering/render-graph#structs-shared-with-shaders)). |
 | `cargo test -p one_owner` | That no shader function or key has been copied, so every concept has exactly one owner. |
 | `cargo test -p installed_plugins` | The plugins working together, and each one in turn being absent. |
 | `just render-regress` | Rendered frames against stored pictures; this needs a GPU (see [Render Regression](/docs/engine-dev/rendering/render-regression)). |

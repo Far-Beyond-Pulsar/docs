@@ -18,11 +18,12 @@ If you are new, read the first two guides under "Building levels", then [Physics
 3. [Importing models](./importing-models): bring in a model made in a 3D tool
 4. [Materials](./materials): change how a surface looks
 5. [Lighting and sky](./lighting-and-sky): a sun, a sky and changing weather
-6. [Foliage](./foliage): grow grass over a level
-7. [Voxel worlds](./voxel-worlds): ground and planets that players can dig into
-8. [Fluids](./fluids): ponds, pumps, buckets and fire
-9. [Paths and splines](./splines): lifts, patrol routes and other movement along a path
-10. [Tilemaps](./tilemaps): paint a 2D level from small pictures
+6. [Colour tables](./colour-tables): give the picture a finished look
+7. [Foliage](./foliage): grow grass over a level
+8. [Voxel worlds](./voxel-worlds): ground and planets that players can dig into
+9. [Fluids](./fluids): ponds, pumps, buckets and fire
+10. [Paths and splines](./splines): lifts, patrol routes and other movement along a path
+11. [Tilemaps](./tilemaps): paint a 2D level from small pictures
 
 ## Scripting and game systems
 
@@ -51,6 +52,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Graphics options menu](./graphics-options): let players choose window and quality
 - [Build and package your game](./build-and-package): make something that others can run
 - [Steam](./steam): achievements, the overlay and cloud saves
+- [Before you run a public server](./public-server): what a server trusts and what to keep private
 - [Upgrading your project](./upgrading): move to another version of Pulsar safely
 
 ## Driving and physics
@@ -59,3 +61,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Vehicles](./vehicles): build a car
 - [Force feedback from Blueprints](./force-feedback): shake a gamepad or push a steering wheel
 - [Racing game tutorial](./racing-tutorial): put all of these together
+
+## Sample projects
+
+The engine repository has sample projects in `assets/examples`, such as `coin_run`, a small complete game. No sample project is a multiplayer game, so none shows two players or a move between servers. No sample combines characters that the computer controls, voxel ground and sound either.

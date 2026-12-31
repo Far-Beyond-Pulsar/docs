@@ -2,7 +2,7 @@
 title: "NPCs (pulsar.npcs)"
 description: "This page explains how computer-controlled characters are built from behavior trees, a navigation mesh and senses, and what they cost to run."
 order: 6
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A **non-player character** (NPC) is a character that the computer plays. To behave convincingly it must decide what to do, find a way to where it wants to go, and notice what is around it. This page explains how the `pulsar.npcs` plugin provides these things: behavior trees and tasks for decisions, a navigation mesh for movement, and senses for perception. It covers the components an author uses, how the runtime works, the file formats, the editors, performance at large scale and what is still missing.
@@ -160,6 +160,8 @@ The editor lists these cards under **Add node** and shows what each one can hold
 
 To see what a network would do without playing, select the Task Network card and set the values under **Try it**. The editor shows the steps of the plan. Under **Passed over** it lists each method that the planner tried first, with the reason it did not fit, such as "Attack, Shoot: needs armed is yes". While you watch an NPC, the Tasks and methods that led to its current step light up with it. Below the tree you see the steps of its plan, with the current one in brackets, and the same reasons. The assistant reads both with `npc_plan_try` and `npc_why`. A recording does not hold the reasons.
 
+A crowd that has to plan at once does so over several frames, within the time for NPCs. `npcs_plugin`'s `tests/networks.rs` tells 2,000 guards of one intruder in the same frame, at 30 frames a second. On a Mac mini (M4) in a release build, the last guard has a plan after 0.2 s, and after 0.1 s with a tree of the same steps. A frame takes at most 0.2 ms more with the network, at the median of the first second. These numbers are for frames that keep the processor busy, as the rest of a game does. A processor that sleeps between frames wakes up slow: there the last guard needs 1.3 to 1.7 s, and 0.8 to 0.9 s with the tree.
+
 The Problems panel lists these mistakes in a network, among others:
 
 - **A Task that nothing uses.** Neither the network nor a Do card leads to it.
@@ -211,7 +213,7 @@ Sight tests distance, angle and team first, and casts rays only for what is left
 
 A **navmesh** (navigation mesh) is a description of where characters can walk. It is built per tile from the colliders marked for navigation, on editor tasks, and moving something solid rebuilds only the tiles it touches. The builder is [`rerecast`](https://docs.rs/rerecast), a Rust port of Recast (licensed MIT or Apache-2.0), kept behind one module. Path queries are written in the plugin: A* over tile polygons with ground costs, followed by the shortest line through them. They are written here because they must work with streamed tiles, large coordinates and a frame budget, with long searches spread over several frames. A failed path is never silent: the agent goes to the nearest reachable point, or reports why it could not (the start or end is off the navmesh, the body is wrong, or the points are not connected), in the same words that the test path uses.
 
-`npcs_nav` holds tiles, paths, crossings and the file format. `npcs_component` holds the three navigation components, `.navtypes`, `navigation::follow` (run each frame by a game and by the editor), the `NavmeshBuilder` and `save`. `npcs_editor` holds Navigation mode, its panel and the overlay. The test over real colliders is `plugins/installed/tests/npcs.rs`.
+`npcs_nav` holds tiles, paths, crossings and the file format. `npcs_component` holds the three navigation components, `.navtypes`, `navigation::follow` (run each frame by a game and by the editor), the `NavmeshBuilder` and `save`. `npcs_editor` holds Navigation mode, its panel and the overlay. The test over real colliders is `plugins/installed/tests/projects/npcs.rs`.
 
 Several choices differ from the original plan:
 
@@ -228,7 +230,7 @@ One trap matters if you work on the tile code: a polygon edge lying on a tile's 
 
 ### Moving along a path
 
-`NavAgentComponent` (`component/src/agent.rs`) plans a path, follows it and steers around other agents. It moves a `CharacterComponent` when its object has one. Move To, Follow and Stop are script methods, so a Blueprint can use an agent without a behavior. A card's pace and stopping distance apply to that trip only (`agent::Trip`), and the component's own settings are never written. An agent that is blocked gives up after 8 seconds, or after a minute when it is among others who are also on their way, so that a queue at a door does not close it.
+`NavAgentComponent` (`component/src/agent.rs`) plans a path, follows it and steers around other agents. It moves a `CharacterComponent` when its object has one. Move To, Follow and Stop are script methods, so a Blueprint can use an agent without a behavior. A card's pace and stopping distance apply to that trip only (`agent::Trip`), and the component's own settings are never written. An agent that is blocked gives up after 8 seconds, or after a minute when it is among others who are also on their way, so that a queue at a door does not close it. An agent that follows an object stops and fails with "what it follows is gone" as soon as that object no longer exists, whether it walks, flies or swims.
 
 An agent reaches its speed, stops and turns at `acceleration` (20 m/s², or the character's own), and brakes in time for the end of its path. Whatever placed a `pulsar_scene_model::motion::Course` on the object (its animation does, for motion matching) is told the next four seconds of the path every frame, including corners and the end (`agent.rs`, `say_courses`). An agent gives up after 8 seconds of getting nowhere, and time spent among others on their way counts for less, so a queue may stand for a minute. In tests where crowds cross at a door and in a corridor, an acceleration of 10 m/s² made them take a tenth longer and come closer to each other (24 crossings each); at 20 m/s² they took 4 percent longer than with no limit.
 
@@ -345,6 +347,8 @@ There are limits. A way over a nav link is not driven, and the agent says that i
 
 Ground that can be dug or built on is walked on as it is right now, both in the editor and while playing. The contract crate `pulsar_solids` has one extra question for this, `SolidSource::footing`: where something could stand, including trees and rocks. The answer is columns (`Footing::Known`), not known yet (`Loading`), or "read it through its components" (`Components`, the default; physics colliders are read that way, so they are not counted twice). `component/src/ground.rs` asks the question, and `npcs_nav::Columns` fills the heightfield before the triangles of the colliders do, so ground, floors and props meet in one tile. Slope is taken from neighboring columns, and a tile's stamp mixes in its columns only where there is such ground, so older `.navmesh` files stay valid.
 
+In a game, a saved tile that is not loaded is not built from the colliders. It is checked when it loads. Only a tile whose ground changed is built while its saved tile is out, and it then stays in memory.
+
 One `NavmeshBuilder` does the building: a scene subsystem running on editor tasks in the editor, and the plugin's tick in a game (`build::play`), because a server has no scene renderer to install subsystems into. A game builds on threads that no frame waits for (`editor_task_queue::pools::spawn_background`), since building on the tick threads made each tick wait for the tiles before it. A game reads colliders once and then follows only the ground, except in a level that streams (below). A packaged level without such ground builds nothing either, unless one of its navmeshes has no saved tiles (a level made by a tool and never saved in the editor), in which case the game builds them as it starts.
 
 In a level that streams, a game also follows the colliders that come in, a few in each tick. Tiles that the game built itself are built again with them. Saved tiles have them already, so they stay as they are, also while the meshes of a collider are still loading. A collider that is made of what its object shows is taken once all of that is loaded (`engine_backend::scene::content`), so nobody walks through half a house. When a collider leaves the world, no tile changes, and a tile that is built while a collider is streamed out lacks it until it returns. A collider that leaves with a [rigid frame](/docs/engine-dev/scene-data/level-streaming#cells-that-move) that has moved on is taken out of its tiles, because it will come back elsewhere.
@@ -354,6 +358,25 @@ The world may have only part of the level: the editor leaves closed regions in t
 Tiles that have been dug are their own job, done before the rest, and the old tile stays until the new one is ready. Agents look again when their way changes, and those that lost their way look first. In the editor, Test Path and the other tools point at the navmesh as well as at colliders (`Navmesh::hit`), so they work on terrain.
 
 In a release build on four cores (`npcs_voxel.rs`), an NPC has another way 84 ms after its way is dug away, the longest frame of navigation and movement is 0.6 to 1.8 ms while digging goes on (0.4 ms otherwise), and 36 tiles of woodland are built in 4.6 s off the frame. Worlds larger than their navmesh box are not supported, although planets can be walked all the way round, as described next.
+
+## Saved tiles come and go by distance
+
+A large level has more navmesh than a game needs at one time. A game that plays a level therefore loads the saved tiles that are near somebody, and drops them when nobody is near any more. This happens in every level with a large navmesh, whether or not it uses [level streaming](/docs/engine-dev/scene-data/level-streaming). The editor keeps every tile, because it writes them back. The code is `component/src/saved.rs`.
+
+At the start, the game reads only the header and the tile table of each `.navmesh` file, and it keeps the table. It then reads tiles one by one on a background thread, the nearest first. A source of the file layer that cannot read parts of a file keeps the packed bytes of the whole file in memory instead. SceneDB's `StreamGrid` decides which tiles are in memory. A tile is wanted:
+
+- within the range of a [streaming source](/docs/engine-dev/scene-data/level-streaming#asking-for-a-place), such as the camera or a player. The range is the setting `project.npcs.navmesh_range` (**Navmesh range** in Project Settings > Plugins > NPCs, 256 m by default);
+- within 96 m of every NPC, because an NPC stays in the world when the viewer leaves;
+- around every spawner, as far as its radius and 96 m more;
+- within 32 m of the straight way of each NPC that is going somewhere.
+
+A tile is dropped once it is 1.15 times its range away. Distances ignore height, so a source high in the air keeps the ground under it. A tile that the game built again, for example over a hole, stays in memory and the file never replaces it. A damaged tile is left out with an error in the log, and the other tiles work.
+
+The straight way of an NPC can end at a wall whose door is far to one side. When a way ends short and tiles are still out, the NPC walks as far as it can while more are loaded: first 128 m beside its way, then 512 m, then every tile of the level. It stays `Moving` meanwhile, so a behaviour does not take the short way for no way. It fails only when nothing more can be loaded. The table does not say which tiles connect, so an NPC can walk into a dead end before it finds the door.
+
+The tiles take at most 256 MiB, a limit fixed in the code. When it is reached, the furthest tiles are left out, and the log says so. A way that needs them then fails. The last step above also needs the whole file to fit: it is skipped when eight times the packed size of the file is over the limit. A teleport can wait for the tiles where it goes, because the plugin registers an `AreaReadyRegistration`.
+
+A level whose navmesh is small has all of it in memory, wherever its viewers are: that is when eight times the packed size of its files is at most 32 MiB. In a larger level, only walking NPCs make tiles stay along a way. A script or a spot search that asks there for a path to a place far from every source and NPC finds no tiles.
 
 ## Planets
 
@@ -365,7 +388,7 @@ Navmeshes, agents and crowds of a planet are kept in its frame of reference (`co
 
 Tiles are built as needed (`component/src/build.rs`, `Cover`): ground within 64 m of an agent and 32 m of its path, up to 1024 m ahead, nearest first, and released 64 m farther away. An agent whose path ends where ground is still to come waits there. These tiles are not saved in the `.navmesh`. A goal that is farther, or whose ground is not yet built, is reached in stages of up to 512 m along the straight way, each to the farthest place with ground to go on (`component/src/agent/search.rs`, `stage`).
 
-Senses, hiding places, groups, the Look At task and what the editor draws all ask which way is up. Characters are steered in the frame in which they stand. One crowd may be partly in the level and partly on planets, and people avoid each other across the edge of a map. The tests are `nav/tests/ball.rs` (whole small planets) and `plugins/installed/tests/npcs_planets.rs` (a voxel planet in a level).
+Senses, hiding places, groups, the Look At task and what the editor draws all ask which way is up. Characters are steered in the frame in which they stand. One crowd may be partly in the level and partly on planets, and people avoid each other across the edge of a map. The tests are `nav/tests/ball.rs` (whole small planets) and `plugins/installed/tests/integration/npcs_planets.rs` (a voxel planet in a level).
 
 There are limits. A goal is a point in the world when it is given and is converted to the planet's frame on the agent's next turn. An NPC that is not sent anywhere should be a child of a planet that moves. Sight on a planet asks physics only, so hills that are not colliders hide nobody. A stage does not see what is beyond it, so an obstacle wider than the ground built along the way (about 60 m to each side) ends the way.
 
@@ -432,7 +455,7 @@ Trees, senses and paths run only where `NetRole::has_authority()` is true; clien
 
 Every NPC that has a controller, or that was sent somewhere, is automatically replicated to nearby players (`pulsar_class::replication::Replicated`, which the plugin puts on it; a Replication component on the object can say otherwise). Players' machines do no AI work. The copies that a group makes are not in the level file, so each one says which object it copies (`CopyOf`), and a player's machine makes it from its own level file together with everything on it and in it (see [the multiplayer page](/docs/engine-dev/multiplayer/multiplayer-game), "Kinds that replicate by themselves, and copies"). Players on other machines are noticed like the local one, and NPCs near any of them move most often.
 
-The test `plugins/installed/tests/npcs_multiplayer.rs` runs a server and two players with 50 ms delay each way and one datagram in twenty lost. A patrolling guard and a group of six stay within 0.27 m of where the server has them, and a player who joins after the group's first member is gone still receives the other five whole. The test `plugins/installed/tests/npcs_zones.rs` covers a level shared by two servers: a guard whose round crosses the edge goes back and forth between them, is never on both, keeps its round and what it was told, and a group is made only once.
+The test `plugins/installed/tests/integration/npcs_multiplayer.rs` runs a server and two players with 50 ms delay each way and one datagram in twenty lost. A patrolling guard and a group of six stay within 0.27 m of where the server has them, and a player who joins after the group's first member is gone still receives the other five whole. The test `plugins/installed/tests/integration/npcs_zones.rs` covers a level shared by two servers: a guard whose round crosses the edge goes back and forth between them, is never on both, keeps its round and what it was told, and a group is made only once.
 
 ### Many NPCs on a server
 
@@ -495,11 +518,11 @@ The tree stores no positions; its layout is computed from its structure, so a fi
 
 ### `.navmesh`
 
-The file has a header (`PNAV`, version and body ids), a tile directory and independently compressed tiles, in tile-local 32-bit coordinates with a 64-bit origin. Each tile stores a hash of its input, so opening a level rebuilds only stale tiles, and tiles load with their sublevel. The file is written by the editor and by packaging, and what a game builds again is not saved. It has not yet been checked whether asset preparers are asked about what a level's components need, as opposed to individual assets (see [asset preparation](/docs/engine-dev/rendering/asset-preparation), "Open").
+The file has a header (`PNAV`, version and body ids), a tile directory and independently compressed tiles, in tile-local 32-bit coordinates with a 64-bit origin. Each tile stores a hash of its input, so opening a level rebuilds only stale tiles, and tiles belong to their sublevel. A game loads them [by distance](#saved-tiles-come-and-go-by-distance). The file is written by the editor and by packaging, and what a game builds again is not saved. It has not yet been checked whether asset preparers are asked about what a level's components need, as opposed to individual assets (see [asset preparation](/docs/engine-dev/rendering/asset-preparation), "Open").
 
 ### Packaging
 
-The packager follows a property only if its name ends in `_asset` (or its type is one the kernel knows), so the properties are named `behavior_asset` and `tiles_asset`. A `.behavior` file ships with the files that its cards name rewritten to where the package puts them, and its graphs beside it in `<file>.graphs/<task id>.pvm`. A `.navmesh` brings `Navigation.navtypes` with it. This is held by `plugins/installed/tests/npcs_package.rs`.
+The packager follows a property only if its name ends in `_asset` (or its type is one the kernel knows), so the properties are named `behavior_asset` and `tiles_asset`. A `.behavior` file ships with the files that its cards name rewritten to where the package puts them, and its graphs beside it in `<file>.graphs/<task id>.pvm`. A `.navmesh` brings `Navigation.navtypes` with it. This is held by `plugins/installed/tests/integration/npcs_package.rs`.
 
 ## The editors
 

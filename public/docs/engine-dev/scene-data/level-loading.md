@@ -2,7 +2,7 @@
 title: "Level loading: what blocks, and the rule"
 description: "How a level loads without freezing the editor or the game, and the rule every new load must follow."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Opening a level means reading files, parsing them, creating thousands of objects and fetching textures and meshes. If any of that happened on the thread that draws the screen, the program would freeze. This page explains how Pulsar loads levels and assets without stalling, what it costs and what is still unfinished. Read it before you add any new kind of load.
@@ -33,6 +33,8 @@ Loading is split into two halves so that each can run on the right thread.
 | `RuntimeLevel::apply_prepared` or `apply_prepared_under` | Spawns objects, attaches components and expands classes, using only memory. | On a frame thread, under the world's write lock. |
 
 `apply_prepared` never waits for assets. The renderer's per-frame `pump_assets` step binds them as they arrive, and sublevels are requested from workers (`sublevel_display::sync_level_instances_deferred`).
+
+What a sublevel display shows is read only in the editor. A scene command that would change one of those objects, or put something inside one, does nothing, and neither the gizmo nor a nudge moves one. Each is marked `LevelInstanceMember`, and is edited by opening the sublevel's own level.
 
 Blocking versions still exist, named and documented as blocking, for headless runs, tools and tests. These are `RuntimeLevel::load_into` (and `load_into_with_classes`), `load`, the `from_scene_file` family, `sublevel_display::sync_level_instances` and `scene::resolve_level_assets`, which waits up to `LEVEL_ASSET_WAIT` (120 seconds).
 
@@ -96,7 +98,7 @@ Each call to `scene::pump_assets` applies and binds at most `streaming.asset_bin
 
 ### Memory budget for loading
 
-Kinds that register a load cost with `register_load_cost` (meshes do, computing it from the file's header in `meshes_component::load_cost`) are held together to `streaming.load_budget_mb`, a single budget for the whole process. The cost counts from the start of the load until what it produced is bound and a frame has uploaded it, so a level's peak memory is what it keeps plus the budget. A load that would exceed the budget waits without occupying a thread, in the order loads were started. A load larger than the whole budget runs alone, and one under 1 MiB is not counted. Finished loads that nobody binds (for example from a preview that stopped drawing) stop counting after 10 seconds if others are waiting. The log records the peak when a level settles. The budget does not cover geometry read for an instance that turns virtual geometry off, authored level-of-detail files fetched by a view, preparation of impostors and virtual geometry, or other kinds of asset.
+Kinds that register a load cost with `register_load_cost` (meshes and textures do, computing it from the file's header in `meshes_component::load_cost` and `helio_component::texture_assets::load_cost`) are held together to `streaming.load_budget_mb`, a single budget for the whole process. The cost counts from the start of the load until what it produced is bound and a frame has uploaded it, so a level's peak memory is what it keeps plus the budget. A load that would exceed the budget waits without occupying a thread, in the order loads were started. A load larger than the whole budget runs alone, and one under 1 MiB is not counted. Finished loads that nobody binds (for example from a preview that stopped drawing) stop counting after 10 seconds if others are waiting. The log records the peak when a level settles. The budget does not cover geometry read for an instance that turns virtual geometry off, authored level-of-detail files fetched by a view, preparation of impostors and virtual geometry, or other kinds of asset.
 
 ### Texture size changes
 
@@ -124,7 +126,7 @@ Profiling a level with 560 textures (the Bistro scene, recorded under "Streaming
 
 Some work still happens on the frame thread: the renderer's first-use work such as pipeline creation (which the renderer owns), the SceneDB mirror's scatter writes for rows that a step changed (10 to 21 ms at worst), and the per-instance copy of mesh geometry when a static mesh component binds (issue 8 in the game performance log).
 
-When you run the application on a level with many textures, the textures should appear blurry within moments and then sharpen, nearest first, while the frame time stays flat (check the `scene::pump_assets` scope in the Tasks window). The test `plugins/installed/tests/texture_heavy_level_probe.rs` (which reads `PROBE_PROJECT`, `PROBE_LEVEL` and optionally `PROBE_FRAME_BUDGET_MS`) now streams the level and prints the median, 99th percentile and worst frame times and when assets settled. It has **not been run**: no project heavy in textures was available, and the workspace did not build `installed_plugins` while `plugins/vendor/materials` had other changes in progress.
+When you run the application on a level with many textures, the textures should appear blurry within moments and then sharpen, nearest first, while the frame time stays flat (check the `scene::pump_assets` scope in the Tasks window). The test `plugins/installed/tests/gpu_local/texture_heavy_level_probe.rs` (which reads `PROBE_PROJECT`, `PROBE_LEVEL` and optionally `PROBE_FRAME_BUDGET_MS`) now streams the level and prints the median, 99th percentile and worst frame times and when assets settled. It has **not been run**: no project heavy in textures was available, and the workspace did not build `installed_plugins` while `plugins/vendor/materials` had other changes in progress.
 
 The following are not done:
 

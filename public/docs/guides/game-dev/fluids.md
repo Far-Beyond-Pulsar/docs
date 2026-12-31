@@ -4,7 +4,7 @@ description: "Fill a pond, move water with springs, pumps and buckets, light a f
 category: "game-dev"
 position: 31
 icon: "Droplets"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Fluids
@@ -135,7 +135,7 @@ You do not need a FluidBodyComponent for a sea or a lake that is a **WaterVolume
 
 Boats, crates and swimming characters ride the waves of the sea. If they move too much, lower **wave_amplitude** on the WaterVolumeComponent. At 0 the sea is flat.
 
-A cave below the level of the sea is dry unless it is open to the sea. If you dig from the sea into a dry cave, the cave fills through the hole.
+A cave below the level of the sea is dry unless it is open to the sea. If you dig from the sea into a dry cave, the cave fills through the hole. This needs the Fluids plugin: without it, every cave and basement under the water is full of it, and the Problems panel says so.
 
 The clouds of the sky hold water too. The container methods `fill_from_clouds` and `pour_into_clouds` take water from the clouds over a place and give water back to them. The clouds thin or grow where you do this.
 
@@ -160,6 +160,21 @@ Start from one of the four presets, then change single rules if you need to.
 
 **Column Width** is the size of the smallest piece of fluid that moves by itself. A smaller width shows finer flow and costs more time. A wall that is thinner than the column width still holds the fluid.
 
+The other rules are the following. The defaults are those of the Survival preset.
+
+| Rule | Default | What it does |
+|---|---|---|
+| Show Fluids As Blocks | Off | Draws fluid as blocks |
+| Fluids Flow | On | When off, all fluid lies still and lakes never run out |
+| Lakes Never Run Out | Off | Taking water from a lake does not lower it |
+| Steps A Second | 30 | How often the flow is worked out, from 5 to 120. More is smoother and costs more time |
+| Dries Up | 0 | Millimetres that dry up in an hour of play |
+| Soaks Into The Ground | 12 | Millimetres of a puddle that soak away in a minute. This is why spilled water disappears. Set it to 0 to keep puddles |
+| Rain (The Clouds' Is 1) | 1 | How many times as much it rains as the clouds say |
+| Saved Games Keep Fluids | On | Whether a saved game keeps where the fluid went |
+
+If a fluid component does nothing in the game, open the **Problems** panel. A setting with a number that makes no sense, such as a pond with a depth of zero, is listed there under **Project**, with the values that it can have.
+
 ## 8. Make a fluid of your own
 
 A `.fluid` file describes one fluid. Right-click in the Files drawer and choose **New > Fluid**. The name of the file becomes the name of the fluid.
@@ -167,6 +182,13 @@ A `.fluid` file describes one fluid. Right-click in the Files drawer and choose 
 ![The editor of a fluid file](/docs/assets/fluids/04-fluid-file.png)
 
 Opening the file shows its values in four groups. **Flow** says how heavy and how thick the fluid is, and whether it is a gas. **Look** sets its colour, with a preview for five depths. **Fire** says whether it burns and into which gas. **Game** holds what only your game knows.
+
+**Look** also has settings for special fluids:
+
+- **Glow Color** and **Glow Brightness** make the fluid give light by itself, as lava does.
+- **Crust**, for liquids, covers the glow with dark plates that break up where the liquid flows. It says how much of its glow the crust keeps, from 0 to 1.
+- **Foam** and **Ripples**, for liquids, go from 0 to 1.
+- **Wisps**, for gases, says how torn the gas looks. 0 is as even as fog, and 1 is the most torn.
 
 Two settings under **Game** connect the fluid to your scripts:
 
@@ -185,7 +207,6 @@ In a multiplayer game the server decides where the fluid is. Call the methods th
 
 - A closed door holds gas back, but not water. Use a collider that does not move to hold water.
 - Water that fills a room does not push the gas out of it.
-- The wind does not move gas on a planet.
 - At most 96 blocks of 8 × 8 × 8 m can hold gas at the same time. Gas beyond them goes with the wind.
 - Different liquids mix evenly. Oil does not rise to the top of water.
 - A lake that is a WaterVolumeComponent must reach into the shore on every side. One that ends over open ground stays as you placed it, without waves.
