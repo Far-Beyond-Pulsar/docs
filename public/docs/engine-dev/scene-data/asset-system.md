@@ -42,6 +42,8 @@ Some things are deliberately outside this model: images compiled into the progra
 
 Every error that `asset_import` returns for a file names the file, the problem and what the user can do about it. An importer says what the user can do through `Importer::remedy`. Return `None` there for a problem that the importer knows nothing more about, and the service gives a general answer.
 
+An importer can also tell the import window what an import would make. It returns `true` from `Importer::previews` and gives label and value pairs from `Importer::preview`, which reads and converts the source and writes nothing. The window calls it on a background task.
+
 ## GPU textures
 
 GPU textures are held in a single table, `pulsar_scenedb::gpu::shared_textures`, whose operations are `acquire`, `holds` and `release`, using the types `TextureRequest` and `TextureImage`. Entries are keyed by the texture store, the asset and the variant. The table is shared per graphics device and, because it lives in the asset registries, by every plugin library. The crate `helio_component` supplies the texture processor, which chooses the format, cooks the data and applies the detail bias (see [Texture Streaming](/docs/engine-dev/memory/texture-streaming)). Mesh geometry is shared on the GPU in a different way, through an interned pool keyed by content.
