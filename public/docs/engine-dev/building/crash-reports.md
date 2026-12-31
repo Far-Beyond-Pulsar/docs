@@ -2,7 +2,7 @@
 title: "Logs and crash reports of released games"
 description: "What a released game writes when it crashes, how a crash is caught, and how to read a report."
 order: 13
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A released game on Windows has no console, so without a file its log is lost, and a crash closes the window without a word. A released game therefore writes a log of each run and a report of each crash to the player's computer. This page explains what is written and when, how the engine catches a crash, and how you turn a report into function names.
@@ -35,13 +35,15 @@ A run leaves nothing in these cases:
 - It has no window, renders a movie or was started by a tool.
 - It is a dedicated server, which has its own `--log` option.
 
+When the reason is that no graphics card can draw the game, the player gets a different message, even when the project turns the messages about crashes off. It says what they can do and why the card could not be used. On Linux the message needs `zenity`, `kdialog` or `xmessage`; without any of them, the reason is only printed and in the log.
+
 To see the files for any other run, set `PULSAR_CRASH_REPORTS_DIR` to a folder. The run then writes there, and no message is shown.
 
 ## What counts as a crash
 
 A game ends early in four ways, and each one leads to a report:
 
-- **A panic that nothing caught.** A panic is Rust's way to stop on an error. Many panics are caught, for example when the graphics device is lost, and the game goes on. The engine writes all of them to the log, but makes a report only when the game ends.
+- **A panic that nothing caught.** A panic is Rust's way to stop on an error. Many panics are caught, for example when the graphics device is lost, and the game goes on. The engine writes all of them to the log, but makes a report only when the game ends. A background job that panics is such a case: the work of that job is lost and the game goes on.
 - **A panic on the tick thread.** That thread runs the game's logic. Without it the window would stay open and stand still, so the game writes the report and closes.
 - **A native crash**, such as reading memory that does not exist. This happens in drivers and libraries, or in unsafe code.
 - **An error that the game cannot start with**, such as missing content or no usable graphics device.
@@ -60,7 +62,15 @@ The report is written twice. The first version has no log, because writing to th
 
 ## What a report says, and what it leaves out
 
-A report holds the error, the thread, the game's version, the time, the system's version, the stack, and the start and end of the log.
+A report holds the error, the thread, the game's version and build, the engine's version, the time, the system's version, the stack, and the start and end of the log.
+
+Three lines say what exactly crashed:
+
+- **Game version** is the version in `Pulsar.toml`, which you may forget to change between two builds.
+- **Game build** is the ID that the linker gives each program, so two builds of one version have different IDs. The debug symbols of a build have the same ID. After the stack, the report lists the ID of every program and library in it.
+- **Engine** is the version of the engine that the game was built with. A game built with a released engine also names the engine's commit.
+
+The log begins with the same three.
 
 It must not hold more about the player than it needs. Two decisions follow from this rule:
 
@@ -75,6 +85,14 @@ To turn offsets into function names, you need the debug symbols of the exact bui
 
 A Shipping build makes the `.pdb` file too. On Linux and macOS the symbols are inside the program, and a Shipping build removes them, so its offsets cannot be read. A Release build keeps them.
 
+To find out which copy belongs to a report, compare the ID in its **Game build** line with that of each copy:
+
+| System | Command | What to compare |
+|---|---|---|
+| Windows | `llvm-pdbutil dump --summary game.pdb` | `GUID` without its dashes and braces, followed by `Age` in hexadecimal |
+| Linux | `readelf -n game` | `Build ID` |
+| macOS | `dwarfdump --uuid game` | `UUID` |
+
 The tool `llvm-symbolizer`, which is part of LLVM, answers with a function name for each offset. It takes the `.exe` file and finds the `.pdb` file beside it. This command asks about one offset of a Windows game:
 
 ```
@@ -86,7 +104,7 @@ The same command reads a Linux program. The offsets are ready to use: the engine
 ## Known limits
 
 - Some failures skip every handler of a Windows process: `abort`, a damaged heap, and ending the process from outside. They leave a log that stops, and no report.
-- The message to the player is shown only on Windows, and only in English.
+- The message about a crash is shown only on Windows, and only in English.
 - A game on Android, iOS or the web writes neither file. Android's own log has the game's output.
 - A crash before the content is found leaves no report unless it is a panic or an error.
 - The names in the stack of a Release or Shipping build have no line numbers. A panic always names its source file and line.

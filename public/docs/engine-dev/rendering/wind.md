@@ -2,7 +2,7 @@
 title: "Wind and gusts"
 description: "The one wind of a level, how its gusts travel, and how a shader or a game asks for the wind at a place."
 order: 5
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 A level has one wind. The plants, the waves, the cables, the smoke, the fog and the particles all move in it. This page explains how its gusts work and how to read them, in a shader and in game code.
@@ -35,7 +35,7 @@ The gusts keep their strength and their size, and they travel with the air. If t
 
 The wind asks the weather once a second, and everything that reads the level's wind gets the same answer. In a game with several players, each machine asks for the place of its own player.
 
-While you edit a level, the weather does not advance, and the wind is the one that you set. The grass, the ripples and everything else that the renderer moves show each change at once.
+While you edit a level, the weather does not advance. A wind that follows the weather then has the direction and speed of the weather that the game begins with. Any other wind is the one that you set. The grass, the ripples and everything else that the renderer moves show each change at once.
 
 ## Read the wind in a shader
 

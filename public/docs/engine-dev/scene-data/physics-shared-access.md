@@ -2,7 +2,7 @@
 title: "Physics and shared access to the scene"
 description: "How the physics step exchanges data with SceneDB, what it costs and what is needed to write without the scene-wide lock."
 order: 53
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 The physics plugin (`plugins/vendor/physics_plugin`, repository `Plugin_Physics`) simulates on its own thread and exchanges typed messages with the game thread. This page explains that exchange and the rules that limit how far it can be made parallel. SceneDB's shared access types (`SharedWorld`, `SharedView`, `SharedSlot`, `write_many`, coalesced change cursors) are documented in `crates/external/scenedb/docs/SHARED_ACCESS.md`.
@@ -33,6 +33,14 @@ The simulation thread, named `Pulsar-Physics` (one per session), never sees the 
 Results arrive one frame late and are fenced against moves made by others. All reads go through journals, not scans.
 
 The step runs inside the component phase of the tick, which holds the scene write lock (`write_in_turn` on the `RwLock<SceneDb>` in `crates/core/pulsar_game/src/tick/phases.rs`). Every component system and script callback shares that one acquisition, so physics takes no lock of its own.
+
+## After a panic in the simulation
+
+A panic is Rust's way to stop on an error. When a simulation step panics, Rapier's state may be half changed, so the physics thread throws it away and does not simulate until it has a new one. The scene still has everything needed to make one, as it does at the start of Play. In the next frame, the game thread ends every contact and overlap that the lost simulation had reported, and sends all colliders and bodies again. Each body goes on from its last place in the scene, at its last speed.
+
+Whatever caused the panic may still be in the level. After three panics within ten seconds, physics stands still until the next Play. Each panic is in the log, and the editor [reports it](/docs/engine-dev/foundations/crash-reports).
+
+The scene does not know everything that the simulation knew. A joint that had broken holds again after a panic.
 
 ## What shared access already gives
 

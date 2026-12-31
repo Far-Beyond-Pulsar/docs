@@ -4,7 +4,7 @@ description: "Build a car from boxes and cylinders, set its controls, drive it a
 category: "game-dev"
 position: 32
 icon: "Car"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Vehicles
@@ -115,7 +115,7 @@ The player who owns a car drives it. The server decides who that is, so set the 
 Everyone near the car sees it drive, with its wheels, skids and sounds. You do not need to add a component for that.
 
 - The engine is the server's: call `set_engine_on` on the server.
-- The driver's keys go to the server before the car moves, so the car answers a little late: by the time it takes to reach the server and come back, plus about a tenth of a second.
+- The driver's own machine moves the car at once and does not wait for the server. A car that pulls a trailer or drives aboard a ship is the exception: it answers with the delay of the network.
 - A car whose player leaves the game or loses the connection rolls with its pedals released.
 
 ## Edit the car
@@ -161,7 +161,7 @@ The **AudioSourceComponent** of the car sets the bus, the volume and how far awa
 
 - The engine is one loop played higher and lower, so it sounds thin far from the speed it was recorded at.
 - NPCs do not hear vehicles.
-- In a multiplayer game, the driver feels the delay of the network.
+- In a multiplayer game, your own car answers at once, but a car that pulls a trailer or drives aboard a ship answers with the delay of the network. When two moving cars collide, your car may be moved a little afterwards, because the server decides what happened.
 - In a world split over several servers, driving from one server's part to the next was not tested.
 - An NPC that drives does not keep clear of NPCs that walk, and does not cross nav links.
 - Only keyboard driving of the hatchback was checked for this guide.

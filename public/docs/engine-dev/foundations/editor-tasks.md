@@ -41,6 +41,8 @@ This is why the rules below leave so little freedom. The list is useful only if 
 5. **Framework paths are enforced.** Building an editor tab and Helio's first-frame initialisation always run as tasks. Plugins cannot opt in or out of this, and you should not add a second way to build an editor or a renderer.
 6. **The UI thread never blocks.** Its job is to build and update views. Disk access, the file index, running a process, the network, a lock held by another thread and heavy parsing each run in a task, which sends its result back with `cx.in_task(desc, work, apply)` (`ui_common::in_task::InTask`). This rule is checked automatically, as described under [The UI thread never blocks](#the-ui-thread-never-blocks).
 
+At most 4096 submitted tasks wait for a worker at once. A task submitted past that is recorded as failed and never runs, and whoever awaits its result is told. Saves go through `editor_task_queue::writes`, which has no such limit, so a save is never refused.
+
 ## Entry points
 
 There are four ways to start a task. A *future* here is Rust's representation of asynchronous work, and an *executor* is the machinery that drives it.
@@ -175,6 +177,10 @@ At startup, `engine/src/runtime.rs` calls into `editor_task_queue::pools`, which
 - `install_rayon_global(None)` builds rayon's global pool with a `spawn_handler`, so that every worker is registered (role Compute, pool `rayon`). `par_iter`, `rayon::join` and `rayon::spawn` anywhere then run on it. Rayon offers no hook for when a worker parks, so its workers show the state "Not reported".
 - `spawn_background(work)` is for long parallel work that no frame is waiting for. It runs on a second rayon pool (`rayon-background`) with half of the cores and a lower priority, and every `par_iter` inside it runs there too. This matters because a frame waits for each of its own `par_iter` calls, and a worker finishes what it is already doing first, so work lasting many milliseconds on the global pool would hold up every frame until it was done.
 - `build_tokio_runtime(workers, on_start)` creates the tokio runtime. Its workers register when they start and report parked or running through tokio's park and unpark hooks. `tokio_handle()` returns the engine's runtime for code that needs to do async work and has no runtime of its own, and `tokio_metrics()` gives the number of workers, live tasks and queue depth. Per-task hooks would need `--cfg tokio_unstable`, which is not enabled: it would have to be added to every `[target.*] rustflags` entry in `.cargo/config.toml` (these override `[build]`), and it rebuilds everything.
+
+A job that panics on either rayon pool ends alone. The pool logs which job it was, and the editor [reports it](/docs/engine-dev/foundations/crash-reports) and goes on. Without this handling, rayon would end the whole process. A panic inside `par_iter` or `rayon::join` still reaches the caller, as before.
+
+The code that waits for a job's result must expect that none comes, or it waits for ever. If the job sends its result through a channel, the receiver sees `Disconnected` once the job is gone. Treat that as a failure: let go of the job, and start the work again after a pause or mark it as failed. Do not start it again in the next frame, because whatever made it panic may still be there.
 
 The registry cannot capture a crate that builds its **own** pool or runtime, for example with `ThreadPoolBuilder::new().build()`, `Runtime::new()` or `reqwest::blocking`.
 

@@ -102,13 +102,14 @@ An NPC can drive a vehicle with the same behaviours that it uses on foot. See [V
 
 ## Reference
 
-The list shows what comes with NPCs and where to set the time budget.
+The list shows what comes with NPCs and where to set the time budget and the navmesh range.
 
 - Ready-made behaviours in `plugins/NPCs/behaviors/`: Wander, Patrol, Guard, Chase, Flee and ArmedGuard. An armed guard without a weapon fetches one first.
 - Components for one NPC: AiController, NavAgent, Senses, Noticeable, PatrolRoute and Schedule (what it does at what hour).
 - Components for many NPCs: NpcGroup (copies one NPC), Spawner (keeps a number of them alive), Squad (shares memory) and Attitudes (which teams are friends or enemies).
-- Components for the level: Navmesh, NavArea, NavLink, ActivitySpot (a place that an NPC takes, such as a bench), SpotSearch (finds a good place) and DayClock (the time of day).
+- Components for the level: Navmesh, NavArea, NavLink, ActivitySpot (a place that an NPC takes, such as a bench), SpotSearch (finds a good place) and DayClock (the time of day). A **Time of Day** component shows the same hour and moves the sun with it, as [Lighting and sky](./lighting-and-sky) describes.
 - **Project Settings > Plugins > NPCs > Time for NPCs (ms per frame)** sets how many milliseconds of each frame NPCs may use.
+- **Project Settings > Plugins > NPCs > Navmesh range (m)** sets how far around the camera and every player a running game loads the saved navmesh. It is 256 m by default. The game also loads it around every NPC.
 
 ## Known limits
 

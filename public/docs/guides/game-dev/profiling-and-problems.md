@@ -17,7 +17,7 @@ To open the panel, click the problem count in the status bar at the bottom of th
 
 ![The Problems window](/docs/assets/profiling-and-problems/01-problems-window.png)
 
-The window has four tabs, one for each kind of problem. **Code** is about the code of your project. **Project** lists warnings about the project as a whole, such as something that a plugin needs and does not get.
+The window has four tabs, one for each kind of problem. **Code** is about the code of your project. **Project** lists warnings about the project as a whole, such as something that a plugin needs and does not get. It also names each file that objects of the open level use and that cannot be loaded, for example a mesh that was deleted. **Select these objects** then selects the objects that use the file.
 
 ![The Project tab](/docs/assets/profiling-and-problems/02-problems-project-tab.png)
 
