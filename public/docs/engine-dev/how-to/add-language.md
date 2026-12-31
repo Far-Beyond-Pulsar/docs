@@ -2,7 +2,7 @@
 title: "Add a Language"
 description: "How to add a scripting language, and optionally its language server, as a plugin."
 order: 3
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar can run classes written in more than one scripting language. Each language is added as a single plugin whose root registers one `Language`. Its *front end* compiles a class's source code into a script `Module` (the bytecode the virtual machine runs) using `ModuleBuilder`. A language may also come with a *language server*, a separate program that gives the editor completions and diagnostics.
@@ -99,7 +99,7 @@ The host runs the process. The standard settings group (`enabled`, `path`, `args
 1. Add the plugin to the workspace (both the `Cargo.toml` members and dependency), then regenerate the block of installed plugins with `UPDATE_INSTALLED_PLUGINS=1 cargo test -p installed_plugins --test plugin_contracts installed_set::`.
 2. Test the front end with a golden test (fixture classes compared with checked-in modules, as in `typescript/compiler/tests/golden.rs`), one test for each diagnostic, tests of behaviour on the virtual machine (`Program::link` and `Vm`), and a parity test against another language's module if one exists.
 3. Test the plugin: `compile_project` writes modules, a recompile that fails removes the stale module, and a class owned by another language is not compiled.
-4. Test the assembly in `plugins/installed/tests`, which is the only place that links plugins with the kernel. Check that the language is registered, that its marker creates class directories, and that disabling the plugin removes the language, its markers, server, settings group and diagnostics (see `languages.rs` and `typescript_language.rs`). Add a packager test like `pulsar_package/tests/typescript_compile.rs`.
+4. Test the assembly in `plugins/installed/tests`, which is the only place that links plugins with the kernel. Check that the language is registered, that its marker creates class directories, and that disabling the plugin removes the language, its markers, server, settings group and diagnostics (see `languages.rs` and `typescript_language.rs`). Add a packager test like `pulsar_package/tests/integration/typescript_compile.rs`.
 5. Run `cargo check --workspace --all-targets`, `cargo clippy --no-deps` on the crates you touched, and `just arch`.
 
 ## Checklist

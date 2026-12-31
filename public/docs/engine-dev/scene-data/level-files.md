@@ -111,8 +111,8 @@ A copy of the level (Save as Default, or the snapshot that Play in Editor runs) 
 
 While a split level is open, the editor watches its files, so a git pull or another program shows in the open level:
 
-- An object that was changed, added or deleted outside is followed when it has no unsaved edits.
-- An object that was changed on both sides is left alone, in the editor and on the disk. The Problems panel lists it with **Keep the editor's** and **Take the file's**. The level's own settings are treated in the same way.
+- An object that was changed, added or deleted outside is followed when it has no unsaved edits. When more than 500 objects changed at once, none is followed. The Problems panel says how many there are, and you open the level again to see them.
+- An object that was changed on both sides is left alone, in the editor and on the disk. The Problems panel lists it with **Keep the editor's** and **Take the file's**. The level's own settings are never followed. When they change outside, the panel offers **Keep the editor's**, and you open the level again to get those of the file.
 - Files that cannot be read are listed there too, with a button that opens the file.
 - A change in a closed region comes in when the region is opened.
 - Undo and redo keep what came from the files. A step that would take it away is dropped, with a notice. A step whose region cannot be read stays until the file is repaired.
