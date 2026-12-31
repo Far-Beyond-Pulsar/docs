@@ -2,7 +2,7 @@
 title: "Texture streaming"
 description: "How the engine decides how much of each texture to keep in video memory, and how shaders read it."
 order: 3
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Textures are usually the largest thing in video memory, and most of the time only part of their detail can be seen. *Texture streaming* means keeping in memory only the detail that is needed. This page explains how the engine decides how much of each texture to hold and how a shader reads it. It describes what is built. The settings and their defaults are on the [Settings](/docs/engine-dev/foundations/settings) page (under "Texture Quality" and "Texture streaming settings"), memory in general is on [Memory](/docs/engine-dev/memory/memory) and loading is on [Level loading](/docs/engine-dev/scene-data/level-loading).
@@ -34,7 +34,7 @@ A texture passes through these steps.
 
 | Step | Where |
 |---|---|
-| **Cook**: BC7 compression with mips; BC5 only for normal maps in groups that ask for it; RGBA8 where the device has no BC support. | `helio_component/src/cooked_texture.rs` |
+| **Cook**: BC7 compression with mips; BC5 only for normal maps in groups that ask for it; RGBA8 where the device has no BC support. A shipping package [brings the cooked form](/docs/engine-dev/building/game-build#textures-ready-for-the-gpu). | `helio_component/src/cooked_texture.rs` |
 | **Hold**: `TextureStore` gives the texture an id and, while it has video memory, a slot in the bound table. | SceneDB `gpu/assets.rs` and `gpu/shared_textures` |
 | **Name**: a row holds a handle made of 24 bits of id and 8 bits of generation. A handle to a released texture reads as white, never as another texture. | SceneDB `scenedb_api/src/gpu/texture_entry.rs` |
 | **Publish**: each renderer keeps a buffer with one entry per id (slot, first mip, sampler class and mode), updated from the store's change journal. | The materials plugin, `MaterialTextureTable::sync` |
