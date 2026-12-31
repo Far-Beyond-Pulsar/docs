@@ -60,7 +60,7 @@ Put the missing texture beside the model, or in a folder named `textures` there,
 
 ### If the import fails
 
-An import that fails makes no assets. The message names the file, says what is wrong with it and says what you can do, for example to export the meshes of a model that holds only cameras and lights. Change what the message names and import the file again.
+The message of a failed import names the file, says what is wrong with it and says what you can do, for example to export the meshes of a model that holds only cameras and lights. Change what the message names and import the file again.
 
 ## Change the model and import it again
 
