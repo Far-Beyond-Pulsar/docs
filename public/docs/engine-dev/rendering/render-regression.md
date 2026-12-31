@@ -2,7 +2,7 @@
 title: "The render regression suite"
 description: "How stored pictures and numbers are used to catch rendering faults on the day they are introduced."
 order: 3
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 A change to the renderer can break a picture in ways that no unit test notices. The **render regression suite** guards against this. It is a fixed set of rendering cases, each with stored reference images and numbers, and it runs in the gate of every rendering phase (see section 7 of Helio's `docs/architecture/rendering.md`), so that a fault shows up on the day it is introduced. The tool that runs it is `tools/render_regress`, and the cases themselves belong to the plugins. This page explains where the pieces are, how to run the suite, how to read its report, and how to add and update cases.
@@ -135,7 +135,7 @@ Never widen a tolerance by hand. If a case's spread is too wide to be useful, th
 just render-regress measure <dir>
 ```
 
-This reports the temporal measures of the PNGs in a folder: speckle pixels per frame, temporal deviation, mean change, share of changing pixels and events. Files named `shot_PP_*.png` are grouped by pose, as produced by `voxel_craft`'s `VOXEL_CRAFT_BURST`. This command replaces `voxel_craft`'s `tools/flicker.py`.
+This reports the temporal measures of the PNGs in a folder: speckle pixels per frame, temporal deviation, mean change, share of changing pixels and events. Files named `shot_PP_*.png` are grouped by pose, as produced by `voxel_craft`'s `VOXEL_CRAFT_BURST`. This command replaces the flicker script that `voxel_craft` had.
 
 ## Measuring a camera flight
 

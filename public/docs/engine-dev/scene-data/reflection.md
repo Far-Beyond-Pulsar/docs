@@ -50,7 +50,7 @@ The `structure` field is a `TypeStructure`, which has these variants:
 
 - `Primitive` is plain data such as `f64`, `i32` or `bool`.
 - `String` is used for string types.
-- `Wrapper { wrapper_kind: WrapperType, inner: &'static RuntimeTypeInfo }` is a type that wraps another. The `WrapperType` is one of `Vec`, `Box`, `Arc`, `Rc`, `Option`, `Result`, `HashMap`, `HashSet` or `Custom(&'static str)`.
+- `Wrapper { wrapper_kind: WrapperType, inner: &'static RuntimeTypeInfo }` is a type that wraps another. The `WrapperType` is one of `Vec`, `Box`, `Arc`, `Rc`, `Option`, `Result`, `HashMap`, `HashSet` or `Custom(&'static str)`. `Vec<T>`, `Option<T>`, `HashMap<String, T>` and `BTreeMap<String, T>` are reflected for every reflected `T`, including another container, and need no registration of their own. Both maps are `HashMap` here and are saved as an object whose keys are sorted.
 - `Struct { fields: &'static [FieldInfo] }` is a struct. Each `FieldInfo` is `{ name: &'static str, type_info: &'static RuntimeTypeInfo, offset: usize }`.
 - `Enum { variants: &'static [&'static str] }` is an enum.
 - `Wildcard` is a type-erased placeholder.

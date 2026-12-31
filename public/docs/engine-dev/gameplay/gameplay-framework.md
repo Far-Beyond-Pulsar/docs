@@ -2,7 +2,7 @@
 title: "Gameplay framework: a whole game in Blueprints"
 description: "This page explains the components, events and nodes that let a project built only with Blueprints become a complete game."
 order: 4
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A game needs more than objects that move: it needs health, score, a way to win or lose, and a way for the player to use things. This page describes the components, events and nodes that let a project that contains only Blueprints (the engine's visual scripting) provide all of these, and it lists what is still missing.
@@ -44,7 +44,7 @@ A typical game loop works like this. The Game Mode starts things in `on_game_sta
 
 Put the delay before a respawn in the Game Mode, because the dying character's script ends with the character. When the HUD first appears, read `health` with the component's getter in `begin_play`, since the event only reports changes.
 
-The tests are `plugins/installed/tests/game_loop.rs` (a packaged, headless game using only Blueprints) and the unit tests in `plugins/vendor/gameplay/src/health.rs`.
+The tests are `plugins/installed/tests/integration/game_loop.rs` (a packaged, headless game using only Blueprints) and the unit tests in `plugins/vendor/gameplay/src/health.rs`.
 
 ## Score, finding objects, interaction and match time
 
@@ -88,11 +88,11 @@ A world split into zones keeps no match clock across its servers, and its player
 
 ### How these events are registered
 
-The health, score and interaction events belong to the gameplay plugin (`plugins/vendor/gameplay/src/events.rs`). Each is offered by a `ComponentEventRegistration` of the component that raises it, which is the engine's extension point for a plugin's events. A name without a `Class.` part gets `On`, `Send` and `Broadcast` nodes like a built-in event. If the plugin is disabled, the events are on no hub and in no palette, and a Blueprint that names one fails to compile with a message that says which plugin it needs (`explain_disabled_plugin`; tested in `plugins/installed/tests/disabled_plugin_events.rs`). `MatchEnded`, `MatchPhaseChanged` and the match clock belong to the core engine, because the match result and the game mode role live in the core game loop.
+The health, score and interaction events belong to the gameplay plugin (`plugins/vendor/gameplay/src/events.rs`). Each is offered by a `ComponentEventRegistration` of the component that raises it, which is the engine's extension point for a plugin's events. A name without a `Class.` part gets `On`, `Send` and `Broadcast` nodes like a built-in event. If the plugin is disabled, the events are on no hub and in no palette, and a Blueprint that names one fails to compile with a message that says which plugin it needs (`explain_disabled_plugin`; tested in `plugins/installed/tests/projects/disabled_plugin_events.rs`). `MatchEnded`, `MatchPhaseChanged` and the match clock belong to the core engine, because the match result and the game mode role live in the core game loop.
 
 Beyond events, objects can talk to each other with `Send <Event> to` an entity found by the nodes above, and with component getters and methods on that entity. Timers and spawning need nothing new: `delay`, `timer::set`, `schedule::*`, `world::spawn` and `destroy` cover them.
 
-The tests for this group are `plugins/installed/tests/gameplay_framework.rs` (one packaged, headless Blueprint project for each group of nodes) and the unit tests in the plugin's `score.rs` and `interaction.rs`.
+The tests for this group are `plugins/installed/tests/integration/gameplay_framework.rs` (one packaged, headless Blueprint project for each group of nodes) and the unit tests in the plugin's `score.rs` and `interaction.rs`.
 
 ## Trait calls and HUD values
 
@@ -108,7 +108,7 @@ Calling a trait or method that does not exist, or with parameters different from
 
 ### Showing values on the HUD
 
-No new node is needed. Handlers for `ScoreChanged` and `HealthChanged` set widget parameters with `WidgetComponent`'s setters, and the clock is read with `game::match_time` on each tick (this is tested in `plugins/installed/tests/gameplay_framework.rs`). The UI and gameplay plugins know nothing about each other; your Blueprint connects them.
+No new node is needed. Handlers for `ScoreChanged` and `HealthChanged` set widget parameters with `WidgetComponent`'s setters, and the clock is read with `game::match_time` on each tick (this is tested in `plugins/installed/tests/integration/gameplay_framework.rs`). The UI and gameplay plugins know nothing about each other; your Blueprint connects them.
 
 Declarative widget binding, where a widget shows a game value without any script, was deliberately decided against. Values reach widgets through a script, as described above. The other half of that request, exposing a widget's parameters and functions as typed Blueprint nodes, is separate work.
 
