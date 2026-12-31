@@ -40,7 +40,7 @@ The mesh drawer (`helio-pass-forward-lit`) works out the surface at each fragmen
 - **The light.** `helio_light_api::ForwardLighting` is bind group 3 of the drawer's pipeline. It holds the light list and its bins, the shadow maps, the sun's occlusion pages, the lamps' profiles and the atmosphere. The function `forward_light` (`//!use forward_light`) returns all the light that a surface sends to the camera: every light with its shadow, the ambient light of the sky, the sky mirrored in highlights, the light that the surfaces around it bounce, and the surface's own glow.
 - **The output.** `helio_frame_api::forward` names what every drawer of the phase writes: the scene colour and the motion of the pixel. The motion lets temporal upscaling and motion blur work without a G-buffer.
 
-Forward reads its shadows from the shadow maps on every graphics card. The direct light pass, which traces shadows for Deferred, builds nothing in this pipeline.
+Forward reads its shadows from the shadow maps on every graphics card. The direct light pass, which traces shadows for Deferred, builds nothing in this pipeline. A shadow map's texel can cover several pixels, and an edge one texel wide shows those texels as steps. Forward therefore filters the sun's edges over a disk of 1.5 texels in radius (`ShadowSettings::forward_sun_edge_texels`). A larger radius gives softer edges.
 
 The shadow maps and the probes each need one more storage buffer than a small device may offer to a fragment shader. The group holds what fits (`ForwardLightParts`), shadows first. Without the shadow maps surfaces are lit through objects, and without the probes they take the open sky.
 
