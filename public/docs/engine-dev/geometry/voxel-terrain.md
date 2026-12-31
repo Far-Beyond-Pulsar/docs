@@ -2,7 +2,7 @@
 title: "Voxel terrain"
 description: "Worlds made of small blocks that can be dug anywhere: how to add one, how edits are saved, how scripts and physics use it, how it is drawn and what its limits are."
 order: 41
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A **voxel** is a small cube of material, and voxel terrain is ground made of voxels. Every part of it can be dug, built on and painted, both in the editor and while the game runs. A world can be a flat plane, an endless plane or a whole planet the size of the Earth, with voxels between 0.1 m and 1 m wide. This page explains how to add such a world, how it fits into the engine and where its limits are. The code is in the plugin `pulsar.voxel`.
@@ -44,6 +44,14 @@ A level has one sky, sun and wind. A new world from step 1 therefore replaces th
 
 The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same edits. Smooth ground is drawn and walked on as a rounded surface. A piece that breaks off smooth ground is smooth too.
 
+### The size of the voxels
+
+The shape of the ground does not depend on the voxel size, because every setting of the ground is in metres. The caves need one more explanation. The generator divides the ground into square **cave regions**, with at most one network of caves in each. A region has to be a power of two voxels wide, so its width in metres is only close to the **Spacing (m)** of the caves. Voxels of 0.1, 0.2, 0.4 and 0.8 m have the same regions, and their caves are in the same places. Another size, such as 0.25 m or 1 m, has caves in other places, but about as many of them.
+
+A world that was saved before this rule existed follows an older one, so that its caves do not move. Under the older rule, large voxels had regions of up to 1 km and few caves. To use the new rule in such a world, turn on **Spacing at any voxel size** in its caves. This moves the caves if the voxels are larger than about 0.28 m, so do it before you build near them.
+
+The component offers voxels between 0.1 m and 1 m, and planets up to 26 800 km in radius. Code that makes a `Grid` itself can use voxels down to 1 cm, but not for every world. A planet has fewer than 2^29 voxels along each side of its six faces. An Earth can therefore have voxels of 19 mm or more, and voxels of 1 cm fit planets up to about 3400 km in radius, such as Mars. `Grid::new` refuses a smaller size and says which size fits.
+
 ### The layers of the ground
 
 The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters, rivers and dunes. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
@@ -83,6 +91,8 @@ A spawn divides the ground into squares of **Spacing** and puts at most one plan
 The material of the ground depends on its slope, because steep ground is bare rock. A wood therefore ends by itself where the ground becomes too steep, and it needs no **Max relief**. Give its trees a small **Sink**, such as 0.2 m, or their trunks show a gap on the downhill side.
 
 Order the list from the widest spacing to the narrowest. A later spawn keeps away from what an earlier one stands on: the trunk of a tree, or the whole floor of a hut. It can grow under the crown of a tree, so young trees, bushes and rocks fill the ground of a wood. The ready-made Earth has two spawns of young trees that use **Grows in** to follow its broadleaf woods and its conifers.
+
+A planet is made of six faces, like a cube blown up to a ball. A tree or a rock always stands whole on one face, so its trunk keeps the reach of its own crown from the edge between two faces. The crowns of both sides meet there. A very wide feature, such as a crater of 100 m, leaves a strip along the edge that has no other crater.
 
 Far away, single trees are too small to draw. If a spawn has a **Far material**, the ground where it grows is drawn as a closed or broken canopy of that material instead. The same rule decides both, so a wood that you see from a distance is there when you reach it. Young trees have no far form of their own.
 
