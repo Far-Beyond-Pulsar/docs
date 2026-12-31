@@ -77,6 +77,8 @@ Save the level.
 
 A level that you are editing is silent. Press **Play in Editor** to hear its sounds.
 
+You can replace a sound file while the editor or a game from it is running, for example by exporting it again from your audio program. The new file is heard the next time the sound starts. A sound that is already playing finishes, or loops on, with the old audio.
+
 One recording that repeats still sounds like a machine. To make footsteps sound like walking, add a second and a third step recording and connect each of them to **Random**. The shares then divide between them, and **Vary** makes even the same recording a little different each time.
 
 ## Known limits
