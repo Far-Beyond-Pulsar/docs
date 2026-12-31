@@ -4,7 +4,7 @@ description: "Build your game, run it and find the files to share"
 category: "game-dev"
 position: 24
 icon: "Package"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Build and package
@@ -59,6 +59,8 @@ The **build mode** trades the time it takes to compile against the speed of the 
 | Release | Testing real performance |
 | Shipping | Release with fat LTO, one codegen unit and no symbols in the program |
 
+Choose Shipping for a game that you give to players. A Shipping build for a computer also converts your textures to the form that the graphics card reads. In the other modes the game converts them itself, which makes its first start longer. The converted textures are stored beside the originals, so the package is larger.
+
 Fat link-time optimisation (LTO) and one codegen unit both let the compiler optimise across more of the program at once, which makes compiling slower. **Symbols** are the names used for debugging. On Windows they are in a separate `.pdb` file, which you need to read a crash report.
 
 ## 2. Build
@@ -77,7 +79,7 @@ If the build fails, the status says **Failed** and the log says why.
 
 ## 3. Run
 
-The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a message about it. Then it loads the first level behind a progress bar.
+The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a dark picture with a bar. Then it loads the first level behind a progress bar.
 
 ![The game loading](/docs/assets/build-and-package/07-game-loading.png)
 

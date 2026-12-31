@@ -43,7 +43,7 @@ Scripts cannot call a lifecycle function directly. The lifecycle crate does not 
 | `construct` | The component was added or changed, at most once per frame for each instance. | Editor and play. |
 | `begin_play` | The session first sees the enabled instance. | Play. |
 | `tick` | Every frame, for each live enabled instance, ordered by class name and then by entity. | Play. |
-| `end_play` | The component is disabled or removed, its object is despawned, or the session ends. | Play. |
+| `end_play` | The component is disabled or removed, its object is despawned, its plugin is turned off, or the session ends. | Play. |
 
 ![The component list of a selected cube in the Properties panel](/docs/assets/physics/05-collider-added.png)
 
@@ -74,6 +74,16 @@ Events are queued and delivered between phases, so a handler never runs in the m
 ## Scripts: a class instance is a component
 
 An object that has a script class carries a `ClassInstance` component, whose table (in `pulsar_class/src/lifecycle.rs`) is a `WorldActor`. These callbacks do not run any script, because the scene is locked at that moment. Instead they post a message to the `ClassInbox`, a session resource. Later, the `ScriptDriver` applies those messages at the start of the script phase: ends first, then changes, then new instances, from parents to children. A session without a script driver, such as the editor, has no inbox, and nothing happens. At the end of a session, the script runtime ends every instance itself, in the order in which they started.
+
+### Scripts that are put away
+
+A host that takes an object out of the world for a while must not end its script, because the script goes on when the object returns. For that case the `ScriptDriver` offers `put_away`, which keeps the variables and drops the instance without `end_play`. It publishes neither `EndPlay` nor `EntityDestroyed`. When the object is in the world again, the host hands the script back with `expect_back`. The next script phase then starts it without `begin_play` and runs its `on_return(away_seconds: float)`, if the class has one. The seconds are game time. Events sent while the object was away are not delivered to it.
+
+A script is put away only when nothing would be lost, which `may_be_put_away` answers. It stays while a call of it waits or is stopped in the debugger, while a timer runs or an event handler is due, when its class has a construction script, and while a variable holds something that would not come back.
+
+A variable that holds a value of a native type, such as a vector, is one such case, because the value could refer to an object. A type that holds no references says so with `script_plain_value!`, as the math types do (see [the types of the script virtual machine](/docs/engine-dev/gameplay/script-languages)). A variable that a saved game holds also needs a type with a saved form.
+
+Level streaming does this with the scripts of objects whose class [lets them leave](/docs/engine-dev/scene-data/level-streaming#objects-with-a-script).
 
 ## Boxed actors (`NativeActor`)
 

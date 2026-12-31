@@ -58,6 +58,10 @@ A model can name a texture that is not there, or use a kind of surface that the 
 
 Put the missing texture beside the model, or in a folder named `textures` there, and import the model again.
 
+### If the import fails
+
+The message of a failed import names the file, says what is wrong with it and says what you can do, for example to export the meshes of a model that holds only cameras and lights. Change what the message names and import the file again.
+
 ## Change the model and import it again
 
 When you save a new version of the source file, right-click it in Files and reimport it. The materials that you assigned stay on their parts. The engine finds each one by the **name** of the material in the modelling program, so you can add materials there or change their order. If you rename a material, the engine takes it for a new one, and you assign its material asset again.

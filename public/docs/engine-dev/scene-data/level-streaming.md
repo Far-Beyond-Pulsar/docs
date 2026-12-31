@@ -2,7 +2,7 @@
 title: "Level streaming: ordinary objects by distance"
 description: "How a level can keep only the objects near the viewer in the world, which objects may stream and what it costs."
 order: 52
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 By default a level holds every object in the world from load to end. With **level streaming**, objects far from the viewer wait in cells, and the game brings them in and takes them out while it runs. Terrain (`pulsar.voxel`), foliage and textures stream through their own systems and are not affected.
@@ -86,7 +86,7 @@ A class whose reach does not follow its object's scale declares `streams_metres`
 
 | Component | Streams when |
 |---|---|
-| `AudioSourceComponent` | It loops and plays on start. Its reach is `max_distance` or `noise_reach`, whichever is larger. |
+| `AudioSourceComponent` | It loops, plays on start and has no `noise_reach`. Its reach is `max_distance`. |
 | `AmbientSoundComponent` | It plays on start and has a radius. Its reach is the radius with the fade. |
 | `ImpactSoundComponent`, `FootstepComponent` | Always: they matter where their object does. |
 
@@ -141,7 +141,28 @@ Units that name each other come and go together, as one group in one cell. A gro
 
 An object can also be kept on purpose: turn on **Always Loaded** beside its name in the Properties panel. It stays with everything under it, whatever its components are. Use it for what a script looks up by id or name from far away. It is stored as `always_loaded` in the object's `props`.
 
-Scripted class instances, dynamic bodies, singletons and sublevel displays therefore stay in the world. An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
+Dynamic bodies, singletons and sublevel displays therefore stay in the world. So do objects of a script class, unless the class [says that they may leave](#objects-with-a-script). An object with no components (a folder) whose subtree cannot stream as a whole, or is wider than half a smallest cell, stays and its children are considered one by one, so a level kept under one folder still streams.
+
+## Objects with a script
+
+An object of a script class acts whether or not anyone sees it, so by default it stays in the world. Many such objects, such as doors and chests, only matter when a player is near. To let them leave, add a **Level Streaming component** (`LevelStreamingComponent`) to the root of the class. Its property `leaves_when_far` is on when you add the component. You can also add the component to one placed object, where it takes precedence over the one in the class.
+
+When the cell of such an object leaves, the object leaves with its components and the variables of its script. When the cell comes back, the script goes on with the same variables. `begin_play` does not run again. Instead, `on_return(away_seconds)` runs with the seconds of game time that the object was away. While it is away, its `tick` does not run and it misses every event that is sent.
+
+The other rules for streaming still apply. Every other component of the class must belong to a class that streams, and at least one must have a reach. An object whose class has a construction script stays.
+
+An object also stays for as long as leaving would lose something. The engine looks again every 5 seconds of game time. The object waits in these cases:
+
+- A timer of its script runs, a call of it waits or is stopped in the debugger, or a variable holds something that would not come back.
+- A script on another object holds the object or one of its components.
+- Its own script refers to an object that streams and does not come and go together with it.
+- A player controls it, or it plays one of the roles of the level.
+
+Objects that come and go together wait for each other. If the script of one cannot leave, all of them stay.
+
+In a multiplayer session and in a [kept world](/docs/engine-dev/gameplay/save-games), all objects of script classes stay in the world, because others follow what their scripts do.
+
+No `end_play` runs for an object that is away when the level ends. An object that is destroyed while it is away does not come back.
 
 ## Why an object stays loaded
 
@@ -149,7 +170,7 @@ When a level streams less than expected, the [Problems panel](/docs/engine-dev/f
 
 | Cause | What it means |
 |---|---|
-| Class does not stream | The component's class declares no reach, so its plugin has not said that it may leave. |
+| Class does not stream | The component's class declares no reach, so its plugin has not said that it may leave. For `ClassInstance`, the script class has no [Level Streaming component](#objects-with-a-script) that lets it leave. |
 | No known size | The class declares a reach, but this component has none: a mesh that is not a `.mesh` file, or a directional light. |
 | Referenced by an object or by World Settings | Something outside the subtree names an object in it. |
 | Rigid frames or content spaces | The object defines a coordinate space or belongs to a content space. |
@@ -240,6 +261,8 @@ if sources::area_state(world, there) == AreaState::Ready {
 
 `area_state` is `Loading` until a tick has looked at the source, `Ready` when every object the source wants is in the world, and `Failed` when all is there but cells that could not be read. `Ready` does not mean that textures have arrived. In a level that does not stream every place is ready. Sources end with the level.
 
+Scripts have the same as nodes in the category **Level Streaming**: **Add Streaming Source**, **Move Streaming Source**, **Remove Streaming Source**, **Is Area Ready** and **Has Area Failed**. Check **Has Area Failed** as well while you wait, because a place with a part that cannot be read never becomes ready.
+
 Scripts have the same as `streaming::add_source`, `move_source`, `remove_source`, `is_ready` and `has_failed`.
 
 A plugin takes part with registrations:
@@ -252,7 +275,7 @@ A plugin takes part with registrations:
 
 Once the objects of a place are in the world, every plugin with an `AreaReadyRegistration` is asked each time code asks about that place, also while another plugin is not ready. The answer must therefore be quick. A plugin may begin its part when it is asked, so the plugins prepare a place at the same time and not one after the other.
 
-A plugin that streams data of its own follows `sources::streaming_sources(world)`, which has every source of the last tick whether or not the level streams. Cell events are only for data that belongs to the objects of a cell. A listener reads the world and does not write it: a change made there would not be saved as play's.
+A plugin that streams data of its own follows `sources::streaming_sources(world)`, which has every source of the last tick whether or not the level streams. The [navmesh](/docs/engine-dev/gameplay/npcs#saved-tiles-come-and-go-by-distance) does so. Cell events are only for data that belongs to the objects of a cell. A listener reads the world and does not write it: a change made there would not be saved as play's.
 
 ## What play changes
 
@@ -263,6 +286,7 @@ A plugin that streams data of its own follows `sources::streaming_sources(world)
 - How far a mesh goes is read from its file, and a tick does not wait for that. The worker that splits the level has read it for every component, and that answer counts for as long as the component keeps its value, so an object that was only moved leaves with its cell. When play gave such a component another value, such as another mesh or material, it is measured in the background. The unit stays in the world until the streaming next looks at it, every 5 seconds of game time. A unit whose value changes before every look stays for as long as it does.
 - A layer that is turned off does not wait for this. It takes its units out wherever they are and however far they go. Once the layer is on again, such a unit is asked for both before it leaves by distance.
 - A unit stays while a script holds one of its objects or their components, whether or not play changed it. A script holds what its variables refer to, also inside lists, maps and tuples, and what the locals of a waiting call refer to. Every 5 seconds of game time the streaming looks again and takes out what no script holds any more. A script that keeps a list of many objects therefore keeps all of them in the world. References inside a native object are not seen.
+- The variables of a script leave and come back with its object if [its class allows it](#objects-with-a-script).
 - This is the same for one player, in a multiplayer session and in a [kept world](/docs/engine-dev/gameplay/save-games) (a server's persistent world). In a session, what the server replicates never leaves the server's world. What was changed on one machine only leaves and comes back there, and no other machine is told of it, not even one that joins later, so [replicate](#in-a-multiplayer-session) what the others are to see.
 - A game that goes on from a save starts with everything the save speaks of in the world, wherever it is, so that the saved values can be put back. From 5 seconds of game time on, what nobody is near leaves by the same rules (`LevelStreaming::bring_what_is_kept`).
 - A unit in which play changed a component's own value (such as a light's colour) has changed too. `LevelStreaming` follows the writes to every class that streams in SceneDB's change journals, each tick, and leaves out what it wrote itself. When a cell leaves, only the instances that were written to are compared with the level's record, both as the JSON a save would hold, so an object that no one wrote to costs no comparison. An instance that an engine system wrote to without changing its data (a mesh that shows its fallback geometry) still leaves.
@@ -272,7 +296,7 @@ A plugin that streams data of its own follows `sources::streaming_sources(world)
 
 ## Layers
 
-A layer is a named set of objects that a script turns on and off, such as a burnt variant of a village. An object is in the layer that its **Layer** field in the Properties panel names, with everything under it. A layer that is off is out of the world wherever the viewer is, and what play changed in it comes back with it. It goes also when a script holds one of its objects; the script is then left with a reference to nothing.
+A layer is a named set of objects that a script turns on and off, such as a burnt variant of a village. An object is in the layer that its **Layer** field in the Properties panel names, with everything under it. A layer that is off is out of the world wherever the viewer is, and what play changed in it comes back with it. It goes also when a script holds one of its objects; the script is then left with a reference to nothing. An object whose [class lets it leave](#objects-with-a-script) goes with its layer and comes back with its variables. If its own script cannot leave yet, the object stays until it can. After `unload_layer`, its script begins anew.
 
 A layer is on when the level starts, unless **Layers Off at Start** in the World Settings lists it. The list has commas between the names. The button beside it lists the layers that the level's objects name, and marks a name in the text that no object has. The **Layer** field of an object has the same list. In a level that is split into regions, the names in closed regions come from the [heads of the object files](/docs/engine-dev/scene-data/level-files#what-the-head-says-for-streaming). A file from before the head had them says nothing, so its layer is missing from the list until the region is open.
 
@@ -294,7 +318,7 @@ A player who carries something of the layer loses it, so do not build an invento
 
 Two kinds of object stay as they are:
 
-- An object that does not stream is not reset, because no layer takes it out. This is so for one with a script and for one that is Always Loaded.
+- An object that does not stream is not reset, because no layer takes it out. This is so for one that is Always Loaded, and for one with a script whose class does not let it leave.
 - An object under which play put something that the level does not have there stays, with what is under it.
 
 Layers work in a level that does not stream too: only they come and go in it. A saved game knows which layers play turned on or off, and so does a server that keeps its world.
@@ -363,6 +387,7 @@ What the server replicates is outside of streaming on both sides. An object that
 | How far a changed mesh goes | `engine_backend::scene::level_streaming::measured` |
 | What play changed, while it is out | `engine_backend::scene::level_streaming::changed`; for saves `pulsar_game::save::track` and `capture` |
 | What scripts hold | `LevelStreaming::ask_what_is_held`, `ScriptRuntime::each_entity_held` |
+| Objects of script classes | `pulsar_class::streaming_rule` for the component; `engine_backend::scene::level_streaming::plan::classes` puts them into cells; `LevelScripts` in `scripted` is the interface to the scripts, which `pulsar_game::scripting::driver::streamed` implements |
 | Layers | `engine_backend::scene::level_streaming::layers` |
 | In the game loop | `pulsar_game::tick::levels` and its `streaming` module; `TickLoop::level_streaming` |
 | In Play in Editor | `pulsar_game::embed::PieSession::new`; the snapshot is written by `ui_level_editor`'s `begin_pie` |
@@ -378,9 +403,12 @@ An earlier version made the median frame much worse while cells moved. The cause
 
 Two other causes of single slow ticks were the indexes that find objects by id and by parent (see [Indexes](/docs/engine-dev/scene-data/scene-data#indexes)). An index that nothing read while cells moved made the next reader pay for all of them, and one that outgrew its hash table moved every entry at once. Both are now spread over the ticks. What remains is SceneDB's component columns: a column is one contiguous array, so when the number of objects in the world first passes a power of two, the columns are copied in the tick that does it. The ignored test `what_a_streaming_tick_costs` measures all of this.
 
+In a debug build, 1,000 objects of a script class, each with a child object, left the world in 105 ticks and came back in 57. The median tick took 3.0 ms, compared with 1.1 ms for a tick in which nothing streamed. The longest took 11.5 ms. A release build was not measured.
+
 ## Not built
 
 - Loading a saved game or a zone of a server from the cells of a package ([level files](/docs/engine-dev/scene-data/level-files)): both read the whole level.
 - Telling a client of scenery that was changed on the server and is not replicated.
 - Keeping what play changed on disk while it is out. It is held in memory, without its entities.
 - Something simpler that is drawn in place of the objects of a cell that is out.
+- Letting objects of script classes leave in a multiplayer session or in a kept world.

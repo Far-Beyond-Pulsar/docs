@@ -10,7 +10,7 @@ A **struct** is a type made of named **fields**, each with a type of its own. An
 
 ## Make an enum
 
-1. In the Files drawer, right-click and choose the new **Enum**. The file ends in `.enum.json`.
+1. In the Files drawer, right-click and choose **New > Types > Enum**. The file ends in `.enum.json`.
 2. Open it. The name at the top is what scripts call the type. A new file takes its file name.
 3. Press **Add variant** for each choice and give it a name.
 4. Press **Save**.
