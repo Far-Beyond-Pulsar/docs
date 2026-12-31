@@ -33,6 +33,16 @@ The forward lighting model is registered by the lights plugin. Without that plug
 
 Some example pipelines of `render_bps` (LeanForward, NoPostProcess, DebugOverlays) contain no pass that draws meshes, although their descriptions suggest otherwise. Minimal draws nothing by design.
 
+## When to pick Forward
+
+Pick `Forward` for a game that runs mostly on Apple devices, and `Deferred` for one that runs mostly on a PC with a strong graphics card.
+
+The GPU of an Apple chip draws the picture in small tiles, in fast memory of its own. Forward writes one colour per pixel and stays in that memory. Deferred writes several G-buffer textures to the shared memory and reads them back, which costs more there than on a card with its own memory. In the sample Coin Run on an M4 at 1080p, a frame took 16.8 ms in Forward and 41.8 ms in Deferred, both without upscaling.
+
+The pictures are close, but not the same. In Forward, corners have no ambient occlusion, soft shadow edges are a little rougher, and objects that glow light their surroundings only through the light probes. See [What Forward lacks](#what-forward-lacks).
+
+For this reason, a new level that is made on an Apple device names `Forward`. The level's file holds the choice, so the level looks the same on every device. A level that exists already keeps its pipeline. To change it, open World Settings and pick another pipeline in the first section.
+
 ## How Forward lights a surface
 
 The mesh drawer (`helio-pass-forward-lit`) works out the surface at each fragment, exactly as the G-buffer's drawer does: the material graph, the normal map, the cut-out test and the side of a two-sided material that faces the camera. It then asks for the light in the same shader. Two shared pieces do that, so another plugin that draws in the Forward phase looks the same.
@@ -111,6 +121,7 @@ Virtual geometry keeps its G-buffer in Forward. It first writes down which trian
 ## What Forward lacks
 
 - Bounced light comes only from the light probes (see [Bounced light](/docs/engine-dev/rendering/bounced-light)). Deferred can also trace it from every pixel, which shows finer detail. On a card without ray queries nothing updates the probes for meshes, so a surface takes the light of the open sky, even indoors.
+- An object that glows, such as a coin, lights the ground and the walls near it only as far as the probes carry its light. In Deferred, traced light shows the glow at its feet.
 - There is no ambient occlusion, contact shadow, screen-space or planar reflection, reflection capture, water transmission or baked irradiance. Highlights mirror only the sky.
 - A level without an atmosphere has no sky light and no sky in highlights, as in Deferred.
 - What is seen through a portal is lit at the place where it is drawn, not where it stands.
