@@ -133,28 +133,28 @@ Two things are not covered yet. Observer and subscription callbacks are timed to
 
 ## Locks and blocking on critical threads
 
-A **critical thread** is one whose delay a person sees: the user interface (UI) thread, the threads that draw, the game thread of Play in Editor and the network thread of a game. This section records an audit of the locks and blocking calls on those threads. The audit read the code of `crates/core`, `crates/editor` and `crates/subsystems`. It did not run the code, and it did not cover the plugins or the renderer.
+A **critical thread** is one whose delay a person sees: the user interface (UI) thread, the threads that draw, the game thread of Play in Editor and the network thread of a game. This section records an audit of the locks and blocking calls on those threads. The audit read the code of `crates/core`, `crates/editor`, `crates/subsystems`, the renderer and the plugins. It was not exhaustive: it did not follow every lock that a called function takes, and it only searched the text of the editor plugins for interfaces.
 
 The check in `editor_task_queue::blocking_call` only sees calls that report themselves, which today are file operations of `engine_fs`. It does not see a wait for a lock or a thread.
 
-### Places that can freeze the editor
+On the UI thread, take the renderer with `lock_for_ui` (`ui_level_editor`, `renderer_lock.rs`). It gives up after 100 ms, so a first build of a renderer does not freeze the editor.
+
+### Places that can still make a person wait
 
 | Where | What happens |
 |---|---|
-| `ui_level_editor`, `helio_viewport/assets.rs` and `panel/handlers/objects.rs` | The UI thread locks the renderer, which is held during each frame and during the whole first build of a renderer. There is no time limit. When an asset drag ends, the UI thread also holds the shared state for writing while it waits, so every reader of the state waits too. |
-| `ui_level_editor`, `GameThread::stop` | The UI thread joins the game thread. The game thread reads the stop command only between frames and after it has started, so a long load or a script that loops freezes the editor. |
+| `ui_level_editor`, `GameThread::stop` | The UI thread joins the game thread. The game thread reads the stop command only between frames and after it has started, so a long load, or native code that blocks, delays the editor until it returns. A script cannot loop for ever, because each event has an instruction budget. A project can set that budget very high. |
 | `engine_backend`, `pie_host.rs` | The scene stays locked for writing from the time the game library takes the lock until it gives it back. A library that hangs blocks every UI read of the scene. |
-| `ui_build`, `Drop` of the configurator | The UI thread waits for all saves on their way, with no time limit. |
 | `ui_level_editor`, after a save and on discard | The UI thread deletes recovery files itself, and can wait for the autosave that holds the same lock. |
 | `ui_level_editor`, `workspace/panels/hierarchy.rs` | A plugin callback that creates an object runs while the shared state is locked for writing. A callback that locks the same state again never returns. No plugin does that today. |
-
-`ui_build`'s Cargo runner has a smaller problem of the same kind: it holds the child process's lock while it waits for the process to end, so **Cancel** cannot stop a child that closed its output and kept running.
+| Virtual geometry (`meshes`, `vg-shade` and `vg-raster`) | When there is no other way to draw the pixels, the render thread waits for a pipeline to compile. This is on purpose, and shows as a hitch on first use. |
+| Fluids, `Shared::with` | The game thread can wait for one step of the fluid simulation. |
 
 ### Lock order
 
 The audit found one pair of locks that two places take in opposite orders. `ui_level_editor`'s `state/scene.rs` takes the collaboration session while it holds the scene for writing, and in other functions reads the scene while it holds the session. The two cannot deadlock today, because every caller first holds the outer editor state, and the first path holds that state exclusively. A new caller that skips the outer state can deadlock, so take the scene before the session in new code.
 
-No other opposite order was found. The search followed nested locks line by line, so it misses a second lock that a called function takes.
+No other opposite order was found.
 
 ## The Tasks window
 
