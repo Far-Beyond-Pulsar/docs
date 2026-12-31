@@ -193,4 +193,8 @@ Tabs opened with a separate editor project root (used for browsing the engine so
 
 A panic while a panel is being built costs that panel and not the editor. The level editor (with its viewport), agent chat and manual tool panels are built through `build_or_placeholder` in `ui_core::app`, which puts a message in the panel's place under the same panel name, so a saved layout restores the real panel on the next start. A lazy tab whose builder panics stays asleep and says it could not be opened. Both report the panic as a survived one.
 
-This uses `App::catch_panic` in WGPUI, which puts back any entity, global or window that was being updated when the panic unwound. Their state may be half changed. A panic while a panel is drawn is not caught.
+This uses `App::catch_panic` in WGPUI, which puts back any entity, global or window that was being updated when the panic unwound. Their state may be half changed.
+
+A panic while a panel is drawn costs that panel too. The dock draws each tab's content inside `gpui::panic_boundary`. When the panel panics in its render, layout, prepaint or paint, or in a popover it opened, the window throws the whole frame away and draws it again with every view rebuilt, so nothing half built is presented or replayed. The panel is then replaced by a message and a **Try Again** button. The boundary covers drawing only: a panic in an event listener, a task, a tooltip or a tab's title goes where it went before. A panel must leave shared state usable when it panics, because a lock that it poisons stays poisoned.
+
+To crash a panel on purpose, start the editor with the environment variable `PULSAR_CRASH_PANEL=<panel>:<phase>:<times>`, where `<panel>` is the panel's name (such as `properties` or `hierarchy`), `<phase>` is `layout`, `prepaint` or `paint`, and `<times>` is how many draws of it panic (1 if left out). After those draws the panel works again.
