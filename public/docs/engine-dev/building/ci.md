@@ -24,7 +24,7 @@ A fix for that version is a pull request into `staging`. When you mark it as rea
 | `live-edit.yml` | Pull requests into `staging` and pushes to it that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
 | `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `staging` and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
 | `security.yml` | Weekly and manually | `cargo audit` |
-| `coverage.yml` | Weekly and manually | Runs the tests of this repository's crates instrumented (`cargo llvm-cov`), prints the lines each crate's tests never run and uploads the HTML report. There is no required percentage. Libraries loaded at run time are counted |
+| `coverage.yml` | Manually | Runs the tests of this repository's crates instrumented (`cargo llvm-cov`), prints the lines each crate's tests never run and uploads the HTML report. There is no required percentage. Libraries loaded at run time are counted |
 | `release.yml` | A push to `staging`, and a tag `v<version>` on `prod` | The full release gate, then `package-engine.yml`. For a tag also signing and publishing. The release stays a draft without the Windows x64 editor. |
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
 | `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
@@ -37,7 +37,7 @@ The cargo steps of the smoke test job each build and then run a single package s
 
 ## Cost rules
 
-- Nothing runs for `main`, and pushing any other branch than `staging` does not run CI. The weekly `security.yml` and `coverage.yml` are the exceptions. A new push cancels the superseded run for that pull request.
+- Nothing runs for `main`, and pushing any other branch than `staging` does not run CI. The weekly `security.yml` is the exception. A new push cancels the superseded run for that pull request.
 - Changes that touch only documentation, and draft pull requests, skip CI.
 - In `ci.yml`, tests run on Linux only. Windows and macOS minutes are spent on `staging`.
 - Tests that need a GPU are excluded by `.config/nextest.toml` (the `ci` profile).
