@@ -124,7 +124,7 @@ The root manifest carries over from the engine only what applies to the game's g
 
 A Rust class is the same kind of thing as a Blueprint or TypeScript class: it is listed, placed, overridden per instance, spawned and called in the same way. The attribute `#[pulsar::class]` (`pulsar_game::class`) makes a component with its lifecycle (`pulsar_game::Class`) and a class definition (`pulsar_class::code`). The attribute `#[pulsar::methods]` makes its methods callable from scripts. A class is made of components and traits, and there is no inheritance.
 
-- **Id.** The id comes from the name, or from `renamed_from`, which keeps the id across a rename.
+- **Id.** The id comes from the name, or from `renamed_from`, which keeps the id across a rename. Two classes must therefore not share a name, even in different modules, nor may a new class take the name that another one was renamed from. Objects placed as one class would run the other. `pulsar_class::code::check` finds this when the game starts and when the build lists the game's natives. Both stop with an error that names the two classes, their files and their lines.
 - **Components.** `requires(SomeComponent)` takes the type. The generated module `crate::plugins` re-exports the component crate of each enabled plugin (`plugins/vendor/<kind>/component`), which exports its components at its root. A plugin that is a single crate and provides classes (physics and input) is its own component crate.
 - **Discovery.** The editor learns the classes when the game first runs (Play or Run), not after a Build alone. A packaged game does not depend on this.
 - `end_play` is not called for an object that is despawned.
