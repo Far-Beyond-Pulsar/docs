@@ -213,9 +213,30 @@ A card can also lack a feature that the renderer needs, or there may be no card 
 | The editor | `gpui::Application::gpu_error`, which `engine::startup` asks before it runs the application | The dialogue helper, or the system's message box |
 | A packaged game | `GpuError` in `pulsar_game::windowed_app::gpu` | A second copy of the game, through `pulsar_crash::tell` ([crash reports](/docs/engine-dev/building/crash-reports)) |
 
-## The startup compatibility notice
+## Known issues of graphics cards and drivers
 
-The editor may show a notice about known compatibility issues when it starts. The setting `editor.compatibility.dismissed_issues` (a comma-separated list of issue IDs, on the Startup page) is what the notice's "Don't show this again" option writes. An issue from `ui_loading_screen/data/known_issues.json` that is listed there no longer opens the notice, while any other still does. A scripted run can skip the notice without saved settings by using `--skip-compatibility-notice` or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`; the matched issues are then logged.
+The file `engine_state/data/known_issues.json` lists known problems of graphics cards and their drivers. Each entry says which computers it fits: the manufacturer, the driver, the name of the card, the operating system, the graphics backend and the engine version. `*` fits everything. An entry can also list `devices`, which is a family of devices: it fits a computer that matches any one of them, by the name of the card or by the processor (`arch`).
+
+An entry does one of two things, depending on whether it has the key `use_backend`.
+
+### An entry that shows a notice
+
+The editor may show a notice about known issues when it starts. The setting `editor.compatibility.dismissed_issues` (a comma-separated list of issue IDs, on the Startup page) is what the notice's "Don't show this again" option writes. An issue that is listed there no longer opens the notice, while any other still does. A scripted run can skip the notice without saved settings by using `--skip-compatibility-notice` or `PULSAR_SKIP_COMPATIBILITY_NOTICE=1`; the matched issues are then logged.
+
+### An entry that changes the graphics backend
+
+Some problems are too dangerous for a notice, because the notice itself would already be drawn with the dangerous graphics backend. Such an entry names the backend to use instead in `use_backend`. `known_issues::advice` finds it before any backend starts, from the names of the graphics cards. It does not know the driver at that point, so such an entry must hold for every driver version and engine version.
+
+On a computer that the entry fits, the following applies:
+
+- **Automatic** gives the backend in `use_backend`. The engine does not look for graphics cards through the dangerous backend at all.
+- If the settings ask for the dangerous backend by name, `DevicePolicy::choose_backends` asks the person first. The editor shows a dialogue that describes the danger, and a packaged game shows a message box of the system. Enter, Escape and closing the editor's dialogue all choose the safe backend.
+- Where nobody can answer, the safe backend is used and the log says so. This applies to a scripted editor and to a game that was not packaged.
+- The question returns at every start and cannot be dismissed for good. While the editor runs on the dangerous backend, the Problems panel shows an error.
+
+The entry `vulkan-crashes-nvidia-spark` is of this kind. It gives Direct3D 12 to every NVIDIA Spark device on Windows (RTX Spark, N1X and any other NVIDIA graphics on Windows on ARM), with every driver version. On such a device, one scene drawn with Vulkan ended in a blue screen within about 1 to 3 minutes, with the drivers 621.47 and 621.40. There were four blue screens in one day, and other programs crashed too, so unsaved work and files are at risk. The same scene ran for 18 minutes on Direct3D 12 without a problem. The crashes were seen on one device, and it is not confirmed whether the driver, the firmware or that device's hardware causes them.
+
+The rule covers the editor, games and the engine's headless device. It does not cover a test or an example that makes its own `wgpu::Instance`. On a Spark device, set `WGPU_BACKEND=dx12` for those that read it, and do not run the others.
 
 ## The Game page
 
