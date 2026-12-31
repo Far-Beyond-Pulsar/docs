@@ -70,6 +70,7 @@ The sections below follow the same order. If you want to know why a build was sl
 | `.pulsar/build/code/` | Generator | No | The package `game_code`, which compiles `src/` (only when it has sources) |
 | `.pulsar/build/game/` | Generator | No | The game: its library (setup) and executable |
 | `.pulsar/build/play/` | Generator | No | The Play-in-Editor library |
+| `.pulsar/build/editor/` | Generator | No | Empty stand-ins for the engine crates that only the editor features of the project's plugins use (see [Plugin system](/docs/engine-dev/foundations/plugin-system)) |
 | `.pulsar/build/classes/` | The game, when it runs | No | Class folders written from Rust classes |
 | `.pulsar/build/generated.json` | Generator | No | What was generated, with hashes |
 
