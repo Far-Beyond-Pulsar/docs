@@ -328,6 +328,28 @@ The event **On Show Finished** runs when the animation comes to its end. To reac
 
 From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`.
 
+### Export an animation as a picture or a video
+
+A trailer, a store page or a web site often needs a menu or a logo that you have already animated in the engine. Recording the screen loses the sharp edges and shows what is behind the widget. The Timeline can instead write each frame at the exact size and time you ask for.
+
+1. Open the animation in the Timeline and click **Export** at the right end of the bar.
+2. Choose the **Format**:
+
+| Format | Use it for |
+|---|---|
+| **Picture (PNG)** | One moment. Move the playhead to it first. |
+| **Pictures, one per frame (PNG)** | A video editor. The frames go into a folder of their own. |
+| **Video (WebM)** | A web page, or a video over something else. It can be transparent. |
+| **Video (MP4)** | Everywhere else. It cannot be transparent, so choose a **Background**. |
+
+3. Set the size, the frames per second and the part to show. They start as the design size of the widget and the whole animation. An animation that runs back and forth is exported there and back once.
+4. Leave **Transparent background** on to see through where the widget draws nothing. Turn it off to choose a colour.
+5. Click **Export** and say where the file goes. An export reads the saved widget, so with unsaved changes the button reads **Save and export**.
+
+The game renderer draws the frames, so they look as they do in the game. You can close the window and go on working: the button in the Timeline shows how far the export is. If you cancel it, no files are left behind.
+
+A video needs [FFmpeg](https://ffmpeg.org), a free program that Pulsar does not include. Install it and add it to the `PATH` of your computer. Without it, only the picture formats can be chosen.
+
 ## Make your own loading screen
 
 While a level loads, the game shows a dark picture with a progress bar. You do not have to do anything for it. To show your own picture instead, put a widget on the **game instance**, the object that stays while levels change. Its widgets are drawn over the built-in loading screen, and all other widgets are hidden.
@@ -367,6 +389,7 @@ To read the pause key, use a raw key event such as **On KeyDown**. Input actions
 - Copy and paste work on Windows, macOS and Linux only.
 - The **Set** node of a slider does not limit the value to **Minimum** and **Maximum**. The handle stops at the end, but **Get** returns the number that you set.
 - A widget cannot play the animations of a widget that is placed inside it. Animate the parameters of the inner widget instead.
+- An exported video has no sound, and a Blueprint does not run while it is made. The widget has the values of its parameters that are set in the widget editor.
 - When two animations change the same property, the one that started last is seen.
 - **Get** returns the value that was set, not the one an animation shows.
 - A path is a line. It cannot be filled, and it has no dashes.
