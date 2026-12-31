@@ -14,7 +14,7 @@ The two names describe when a surface is lit.
 
 Deferred needs more memory for these values, and gains something important from them. Every later effect, such as ambient occlusion, bounced light or decals, can ask the G-buffer what is at a pixel. Forward has no such record, and most of what it lacks below follows from this one difference.
 
-Use Forward for a level of static and skeletal meshes on a weak graphics card, where memory bandwidth is what limits you. Forward also draws every other kind of object, but a level that has one needs a G-buffer for it (see [Kinds without a forward version](#kinds-without-a-forward-version)) and saves less. For everything else use Deferred.
+Use Forward for a level of static and skeletal meshes and grass on a weak graphics card, where memory bandwidth is what limits you. Forward also draws every other kind of object, but a level that has one needs a G-buffer for it (see [Kinds without a forward version](#kinds-without-a-forward-version)) and saves less. For everything else use Deferred.
 
 The findings about switching and about wasted work come from a read-only audit of the source made on 24 December 2026. Items marked "inferred" follow from several pieces of code and need a run to confirm.
 
@@ -50,7 +50,7 @@ The test `like_deferred_gpu` in the drawer's crate draws one scene through both 
 
 ## Kinds without a forward version
 
-Only the drawer of static and skeletal meshes lights what it draws. Foliage, virtual geometry, mesh instance sets, impostors, voxels, loose and wet ground, and what is seen through portals still draw into a G-buffer. A Forward frame therefore has a G-buffer part before the Forward phase. It runs only while one of these kinds has something to draw. A level without them has no G-buffer pass, and the G-buffer's textures do not exist.
+Two drawers light what they draw: the one of static and skeletal meshes, and the one of procedural foliage (see [Foliage](#foliage)). Plants stored in a foliage file, virtual geometry, mesh instance sets, impostors, voxels, loose and wet ground, and what is seen through portals still draw into a G-buffer. A Forward frame therefore has a G-buffer part before the Forward phase. It runs only while one of these kinds has something to draw. A level without them has no G-buffer pass, and the G-buffer's textures do not exist.
 
 What takes the G-buffer's way depends on what the kind's pass writes (`helio_frame_api::surface_route`):
 
@@ -59,13 +59,13 @@ What takes the G-buffer's way depends on what the kind's pass writes (`helio_fra
 
 Three things in the code decide this, and a plugin only has to know the first:
 
-- **`RenderPass::draws_nothing`** answers whether the pass has nothing to draw in this frame, for example because the scene has no foliage type. The graph asks it only in a Forward frame. A pass without an answer counts as drawing, so a level always pays for it.
+- **`RenderPass::draws_nothing`** answers whether the pass has nothing to draw in this frame, for example because the scene has no voxel terrain. The graph asks it only in a Forward frame. A pass without an answer counts as drawing, so a level always pays for it.
 - **`NodeDescriptor::stands_in_for`** marks a Forward node with the G-buffer node that it draws instead of. A plugin gives its kind a forward version this way.
 - **`FrameNode::over_the_gbuffer`** marks a node that only works on what is in the G-buffer, such as the pass that clears it.
 
 World Settings lists these kinds under the pipeline's name (`pipelines::through_gbuffer_of`). It reads the graph and not the level, so it lists them whether or not the level uses them. The log names each one when it first draws. A render graph that was saved without the G-buffer part does not draw these kinds at all, and World Settings lists them as left out (`pipelines::left_out_of`).
 
-Two tests cover this. `like_deferred_gpu` draws an object of a kind without a forward version among meshes, both ways, and compares each picture with Deferred. `forward_route` loads a level with every plugin installed and expects no G-buffer pass, with and without a decal.
+Two tests cover this. `like_deferred_gpu` draws an object of a kind without a forward version among meshes, both ways, and compares each picture with Deferred. `forward_route` loads a level with every plugin installed and expects no G-buffer pass, also with a decal and with grass.
 
 ## Surface changes
 
@@ -80,6 +80,16 @@ Decals work this way. The pass `DecalBin` sorts them and finds the decals that m
 A change needs a graphics card that reads textures by handle and offers 20 storage buffers to a fragment shader. On a card without them, decals go through the G-buffer as described above. An object can refuse decals in both pipelines.
 
 The test `like_deferred_gpu` in the decal plugin draws one scene with five decals through both pipelines and compares the pictures.
+
+## Foliage
+
+Grass and other procedural plants have a forward version, the pass `FoliageForward`. It shares its placement, its culling and its shapes with the G-buffer's pass (`foliage_draw.wgsl`), so a blade stands at the same place in both pipelines. Only the end of the shader differs: it hands the blade's surface to `forward_light` and writes the colour.
+
+The pass has no depth prepass. The depth test keeps the nearest blade, but a blade that was drawn before the one in front of it was lit for nothing. Graphics chips that shade a screen in tiles, such as Apple's, remove hidden blades before they shade them. Other cards pay for them.
+
+The foliage that is seen through a portal still goes through the G-buffer.
+
+The test `like_deferred_gpu` in the foliage pass's crate draws a meadow of smooth and blocky grass through both pipelines and compares the pictures.
 
 ## What Forward lacks
 
