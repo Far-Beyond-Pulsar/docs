@@ -29,20 +29,6 @@ If the connection fails in step 4, Ben can look around but not edit. Otherwise h
 
 Participants in an editing session are **trusted**, so no edit is checked for permission or plausibility and none is rejected for one. This applies to editing only; game multiplayer still validates everything. What protects a session is protection against outsiders and faults: the join credential and encryption, bounds on every decoded length, no path outside the project, secrets and ignored files are never sent, and concurrent writes are detected so that no work is lost.
 
-A relay server is part of that trust. It makes the password of the session and passes on everything that is sent, so use a relay that is run by you or by someone you would give the project to. A direct connection needs no relay.
-
-### Participants who may only look
-
-Sometimes a person should see a project being worked on without changing it. The host can make a participant **view only**. In the Collaboration window, the button on their row switches between **Can edit** and **Can view**. The switch **People who join later can edit** sets what newcomers get. Over MCP, `session_host` takes `newcomers_view_only`, and `session_status` shows `view_only` for each person. The host is never view only, and a participant cannot change the choice.
-
-A view-only participant still receives everything as it happens: files, shared fields, presence and the open levels. On their machine `may_edit()` is false, so saves and level edits are refused and a banner says why. The change applies at once in both directions. The choice stays with the participant when they reconnect.
-
-The participant's machine does not decide alone. The host does not apply a file change that a view-only participant announces. A participant in **Authority is law** mode gets the host's version back, and theirs goes to the trash folder. In **Merge** mode the file is shown as a conflict. The host also drops changes to shared texts and values from that participant.
-
-In an open level it is the participant's own editor that holds their edits back. View only prevents accidents between people who trust each other. It does not replace that trust, so invite only people you would let edit.
-
-The authority of a level is a person who may edit it, when one of them has it open. The role moves when its holder becomes view only, or when an editor opens a level that only view-only participants hold.
-
 ## File status
 
 `engine_fs::sync_status` is the one store the whole engine reads. A path has no entry outside a session.
@@ -91,6 +77,8 @@ The join screen (`ui_session_sync`) lists conflicts first, each with a differenc
 
 A participant cannot change anything until their copy is synced: the plan accepted, every needed download verified by hash, and everything it replaces kept in the trash. Until then they may look, but nothing they do is written or replicated. The rule is enforced below the UI in one place: the session filesystem and the replication session both refuse while `SyncStatusStore::may_edit()` is false. A failed or interrupted sync leaves them unable to edit, and a reconnect syncs again first. The authority can always edit. `ReadOnlyBanner` shows over the editor while editing is locked, and a project opened without its host offers "Edit without the host", confirmed in a dialog.
 
+The level editor holds its level in memory, so refusing to write files is not enough: an edit made while the connection is down would look right, reach nobody and vanish at the next sync. Its commands, undo and redo, its tools and the AI tools therefore do nothing while the copy is locked, and a message says why. The renderer moves an object while you drag it, so the editor puts the object back when that drag ends. Selecting, looking around and Play still work.
+
 ## Saving
 
 Editors save through `virtual_fs` as usual. Before the copy is synced a participant's writes fail (`engine_fs::sync::is_edit_locked(&error)`). Afterwards each save is atomic, applies at once and is sent. A save that cannot reach the authority stays `Modified` and is retried, never dropped. The authority sends every accepted change to the others.
@@ -113,9 +101,7 @@ The editor side uses only the status store (`engine_fs::sync_status::store()`):
 | `send(SyncCommand::Prioritize(path))` | An editor is opening this file |
 | `send(SyncCommand::Rescan)` | Files changed outside the engine |
 | `read_theirs(path, timeout)` | The authority's copy of a planned file, for a difference view. It blocks, so never call it on the UI thread or the task driving the replica |
-| `may_edit()` | False for a participant until `Ready`, and while the host lets them only look |
-| `is_synced()` | Whether the copy follows the session; true for a view-only participant who is `Ready` |
-| `set_view_only(bool)`, `is_view_only()` | The host's choice for this participant; the session sets it and it does nothing for the authority |
+| `may_edit()` | False for a participant until `Ready` |
 | `file(path)`, `folder(path)` | Badges; a folder gives participants and up to four colours |
 
 After `Accept` the engine goes to `Transferring` and then `Ready` or `Failed`. It returns to `AwaitingAccept` only when there is something new to review, which can happen without any other phase being visible to a poller, so compare `progress().review` with its previous value.
@@ -195,15 +181,14 @@ A setting appears only once what it controls exists.
 
 One session exists per process. It lives in `crates/editor/project_session`: `Session::host` and `Session::join` run a network thread and, as the "Project file sync" service, the file-sync replica from `engine_fs::sync`. The transport is `pulsar_net`, either directly over TCP or inside the relay's `CollabFrame`s. Both are encrypted and the host checks the join password. There are channels for control (people and levels), file sync, shared fields and levels. Direct connections reconnect by themselves, and the relay window rejoins its relay session with backoff, after which both ends repeat the handshake.
 
+A **join token** is the signed text that the relay gives to the host, and that everybody joins with. It is good for one hour, and after that for as long as the session it was made for goes on (`RendezvousCoordinator::admit`). A person who lost the connection can therefore return after several hours, and the host can invite somebody else with the same token. The relay forgets a session when nobody has been in it for an hour, or when the host closes it. An old token does not open a later session with the same id. The relay keeps its sessions and its signing key in memory, so a token does not outlive a restart of the relay.
+
 The Multiplayer window (`ui_multiplayer`) is the entry point. The same actions are available over MCP: `session_status`, `session_host`, `session_join`, `session_leave`, `session_sync_mode` and `session_resolve`.
 
 The editor shell (`ui_core::app::session`) starts the shared-field system, announces the files of open tabs, draws the File Explorer badges, rebuilds a tab whose file someone else saved (with a notification if the tab has unsaved changes), and opens the sync review when a participant's copy needs one.
 
 ## Known limits
 
-- The host remembers who is view only while it hosts. A participant who restarts their editor counts as a newcomer.
-- A view-only participant can still type into a shared text or field on their own screen. Nothing of it reaches the others. If the host then allows them again, later changes to that same text may not reach the others.
-- An unsaved level edit that only view-only participants still hold is lost when an editor opens that level.
 - A shared value is last-writer-wins, and a list without ids is one value.
 - Two concurrent additions with the same id can merge.
 - A physics layer rename or widget reparent is a removal followed by an addition.

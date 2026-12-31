@@ -2,7 +2,7 @@
 title: "Multiplayer in a game"
 description: "How a networked Pulsar game works, from replication and prediction to dedicated servers, zones, browsers and voice chat."
 order: 1
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This page explains how a networked game built with Pulsar works: who decides what happens, what information is sent, how players join, how a dedicated server runs and what has been measured. Read it if you are making a multiplayer game or working on the networking code. Measurements at large scale are in [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). Several people working together in one *editor* session is a different feature, described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
@@ -509,6 +509,7 @@ A game sends few bytes but needs them early, so the transport watches the queue 
 - The rate starts at 120 kB/s, grows only while the game has more to send than it may, and stays between 4 kB/s and 8 MB/s. The project's "Budget per Player" setting is a second limit.
 - When nothing arrives at all, an eighth of the rate continues to be sent, so that the end of an outage is noticed, after which the limit is found again.
 - While state is waiting, reliable messages get at most half of the rate, and they are always guaranteed their share.
+- Unreliable calls and voice are of no use later, so they are sent even when the rate allows nothing more. They use up what state may send, but not the share of the reliable messages, so a call that must arrive still leaves when a cut takes the rate below what voice needs.
 - `Viewer::pack` receives what the link can take at that moment. What does not fit is sent later, the most overdue first.
 
 ### Socket buffers
@@ -540,6 +541,34 @@ A player's number lasts for one session, but their **identity** lasts. It is 32 
 This system has limits. Whoever has the key file is that player, and whoever loses it becomes a new one. One person can create many identities, so a ban by identity only stops someone who does not try to get around it. A key file that cannot be read is left alone, and the player gets a new identity for that session, with a warning. The file is protected like any other of the user's files and no more. It is never part of a synchronised project, and the generated `.gitignore` leaves it out.
 
 Not built: platform tickets (such as Steam's), which prove ownership of an account. These would come from a plugin and stand beside this system.
+
+### Removing and refusing players
+
+A server can have a player leave, so that one person cannot spoil the game for the others. The player's `SessionEnded` event has the reason as its error text, which the game can show.
+
+- **Remove Player** (`session::remove_player`) ends a player's session. They may join again.
+- **Refuse Player** (`session::refuse_player`) does the same, and the server does not let them in again.
+- **Allow Player** (`session::allow_player`) takes an identity off the list of refused players.
+
+The nodes work on the server only, and the player who hosts a game cannot be removed. In Rust, call `TickLoop::remove_player`.
+
+A dedicated server that was started with `--stdin` also takes these lines on its standard input, and answers in its log:
+
+| Line | What it does |
+|---|---|
+| `players` | Lists the players, by number and identity |
+| `remove 12 Reason` | Removes player 12 |
+| `refuse 12 Reason` | Removes player 12 and refuses them from now on. An identity can take the place of the number |
+| `allow IDENTITY` | Lets a refused player join again |
+| `refused` | Lists who is refused, and why |
+
+The list is the file `refused_players.json` in the folder of the game's saves, or the file given with `--refused-players FILE`. It holds one line for each identity, with the reason. A server reads it again every 2 seconds, so several servers can share one file and a person can edit it. If it cannot be read when a server starts, the server does not start, because it would otherwise let everyone in. If it becomes unreadable later, those who were refused stay refused and the log has an error.
+
+An identity is a file on the player's computer. A player who deletes it is a new player to every server, so refusing someone does not stop a person who knows this. Use a password for a game among friends.
+
+In a world on several servers, the gateways hold the connections and the list. The two nodes that remove a player also work on the server of a zone, which passes the request on, but the lines and Allow Player belong to a gateway. Gateways on one computer share the file. On several computers, copy it.
+
+The code is `net/refused.rs` (the list), `net/door.rs` (the lines) and `net/delivery.rs` (who is turned away).
 
 ## What stays of a player
 
@@ -590,7 +619,8 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
 
 ```text
 <project>-server [--port N] [--level LEVEL] [--max-players N] [--tick-rate HZ]
-                 [--password-file FILE] [--session-service NAME] [--world WHERE] [--content DIR]
+                 [--password-file FILE] [--refused-players FILE] [--session-service NAME]
+                 [--world WHERE] [--content DIR]
                  [--log FILE] [--stdin] [--ticks N]
                  [--browsers | --certificate FILE --certificate-key FILE]
                  [--zones FILE (--zone NAME | --gateway N | --host ADDRESS | --director)
@@ -629,6 +659,8 @@ All three processes also need the same secret of at least 16 characters, given w
 - **What is loose in a ship goes with the ship.** Crates, vehicles and characters inside a [physics grid](/docs/engine-dev/scene-data/physics-grids) are not under the ship in the hierarchy, but belong to the ship's zone. The ship's own place decides, and everything aboard leaves in the same save, however much there is. Whoever boards a ship of another zone goes to that zone. A player who arrives while the ship flies on is put back at the same spot aboard. Something that stands still on every server, such as a station that is scenery, takes nothing along.
 - **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
 - **What waits for a stopped server has a limit.** Parcels for a zone whose server is gone stay in the memory and the store of the sender. When 4,096 parcels or 64 MiB wait for one zone, nothing more goes there. Objects and players that walk into its ground stay with the server they are on, and play goes on for them. They go on by themselves when the zone takes something again. No parcel is ever dropped. The log says when a zone reaches the limit and when things go there again.
+- **All servers of zones run the same game.** When two of them connect, each says which component classes its program has and which classes its content has, and packaged content also says which levels (`zones/runs.rs`). If these differ, the connection is refused, and the log of the servers says whether the build or the content is another one. Until both run the same, nothing moves between them, and what is on its way waits in the store of the zone it leaves. In a project folder, levels are not compared.
+- **What cannot be read stays where it was.** If a zone still receives a parcel that it cannot read, it puts nothing of it into its world and does not confirm it. The other zone keeps that parcel and everything that goes there after it, and sends it again when the two servers next connect, for example after the server that could not read it was replaced. Until then nothing more arrives from that zone, and the log says so as an error.
 - **When a server stops**, its players stay connected and see its objects standing still. The next server with the same store continues from the last save (at most `keep_world_every_s`, 5 seconds, earlier), and the players continue with it.
 - **When a zone lost its store**, the zone that takes in new players cannot know who was lost with it, because some players had already gone on to a third zone. When such a player wants to play, it asks every zone whether it has them, and lets them begin anew only when none has. Each zone is asked twice, so that a player who moves in the meantime is not missed (`zones/search.rs`). A zone whose server is not there is waited for, because it may come back with its store. Until then the player has no character, and never two.
 - **When the zone that takes in new players lost its own store**, it does not know who went on from it. Another zone that knew it before tells it so, and from then on it asks every zone about each player it does not know. A store that is new cannot know whether there was one before it. For that reason, while a world begins, a new player waits until the servers of all zones have been there once.

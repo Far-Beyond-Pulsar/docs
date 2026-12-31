@@ -74,6 +74,8 @@ requires = [                      # contracts it uses: never another plugin's id
 
 A project lists what it turns on or off in its `Pulsar.toml`, for example `[plugins] "pulsar.fog" = false`. The function `pulsar_plugins::resolve` combines that list with the descriptors to produce the set of enabled plugins (see [Contracts](#contracts)), and `activate_project` makes it the set used by the running process.
 
+A mistake in `Pulsar.toml` makes the whole file unreadable, and with it the list. Without the list, a plugin that the project turned off would come on, and could change the level or the project's files. The editor therefore reads what it still can, line by line (`pulsar_plugins::UnreadableList`). A plugin follows its own line if that line is still clear. It stays off if the file names it in any other way, and follows its default if the file does not name it. If the file cannot be read at all, every plugin stays off. The Problems panel shows the line with the mistake, and a build stops with the same message.
+
 Every registration names the plugin it came from, which is called its **origin**, using `pulsar_plugins::origin!()` (the submitting package). Registries are read with `pulsar_plugins::registered::<T>()`, which skips any registration whose origin is the root crate of a disabled plugin. A disabled plugin is therefore absent: its classes, features, settings and editors are not registered.
 
 ### What a dedicated server leaves out
@@ -245,7 +247,7 @@ The core and editor crates, together called the *kernel*, know nothing about any
 - **`FileProvider`** (`engine_fs`) lets the plugin provide files to every project at `plugins/<display name>/` (the engine's own are at `plugins/Pulsar/`, and the plugin ID still resolves as a legacy alias). The files can come from any source, and the plugin changes them at run time through the `PluginFolder` capability it is given. Nothing else writes there. See "Plugin folders" on the [filesystem page](/docs/engine-dev/foundations/filesystem).
 - **`AssetChangeKind`** (`engine_fs::watchers`) says which files changed on disk count as an asset update of which kind, such as the animation plugin's files or the materials' images.
 - **`RecordMigrationRegistration::retired_fields`** (`pulsar_class::records`) lists fields that a plugin's classes no longer use, which are removed from saved data. For your own component, mark the change on the class instead. See [component versions](/docs/engine-dev/scene-data/component-versions).
-- **`WorldSettingField`** (`ui_level_editor::extend`) is a setting that the plugin keeps in each level's `world_settings`, edited by kind in World Settings (the input mapping and gravity are examples). The kinds are `Toggle`, `Switch`, `Number`, `Choice`, `Presets`, `Vector3`, `Text` and `AssetPath`. `Choice` shows a button for each of a few numbers. `Presets` shows buttons that each set several other fields at once. A preset stores nothing itself, and its button is lit only while those fields have its values.
+- **`WorldSettingField`** (`plugin_editor_api::world_settings`) is a setting that the plugin keeps in each level's `world_settings`, edited by kind in World Settings (the input mapping and gravity are examples). The kinds are `Toggle`, `Switch`, `Number`, `Choice`, `Presets`, `Vector3`, `Text` and `AssetPath`. `Choice` shows a button for each of a few numbers. `Presets` shows buttons that each set several other fields at once. A preset stores nothing itself, and its button is lit only while those fields have its values.
 
 ### Traits, roles and scripts
 

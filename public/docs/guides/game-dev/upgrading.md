@@ -4,7 +4,7 @@ description: "What Pulsar promises about opening your project with another versi
 category: "game-dev"
 position: 20
 icon: "ArrowUpCircle"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Upgrading your project
@@ -31,6 +31,8 @@ From the first beta release on, Pulsar keeps these promises for the project file
 ## Going back
 
 An older version cannot always read what a newer one saved. To go back, restore the files from before the upgrade: from version control, or from the backup folder. [Editor tour and navigation](./editor-tour) says how to restore a backup.
+
+A backup is made only when the version changes. After a crash, Pulsar offers the changes you had not saved: see [Getting unsaved work back](./editor-tour#getting-unsaved-work-back).
 
 ## What the promise does not cover
 
