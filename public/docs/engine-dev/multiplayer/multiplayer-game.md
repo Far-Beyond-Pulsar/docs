@@ -98,7 +98,9 @@ A client sends its inputs (repeating them until the server acknowledges them), p
 
 The server does not send every object to every player. A player is told about whole cells of a grid around its camera, set by an entry radius, an exit margin and a maximum number of objects. Near objects are sent more often than far ones, and within a byte budget the most overdue are sent first, as described in [Replication for many players](#replication-for-many-players). An object can be visible to everyone or to its owner only. A separate maximum viewing distance per class is not built.
 
-An object that only the players near it are told of is seen up to a distance from the origin of the world. The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
+A player's place is the camera only while they have no character. As soon as the server has a character for them, that character's place counts, whatever the client says. The camera of a player without a character, such as a spectator or someone who waits to play again, counts as they report it. The setting **Free Camera without a Character** (`free_view`) turns that off. Such a player then sees what is around the last place where the server had their character, and nothing nearby before the first. Turn it off when nobody should be able to look around the level without playing. A connection that has not yet said who the player is gets nothing nearby in either case.
+
+An object that only the players near it are told of is seen up to a distance from the origin of the world, or of [the frame it is on](#things-on-a-planet-or-a-ship). The distance depends on the cell size, because the cells are counted in 32 bits along each axis. The server that players connect to, which is the gateway in a world of several servers, logs this distance when it starts.
 
 | Cell size | Reach along each axis |
 |---|---|
@@ -108,6 +110,33 @@ An object that only the players near it are told of is seen up to a distance fro
 | 4,096 m or more | 8.8 billion km, which is the most |
 
 An object further out leaves what players see, and is sent again when it is back within reach. The same happens while its scale is above 524,288 along any axis, so a planet should not be a small sphere scaled up to its size. A player keeps their own character on their own machine, so that they can bring it back. An object whose position, rotation or scale is not a finite number stays where players last had it. The log names the first objects to which this happens and says which value was wrong. After that it only names one now and then, with the count so far.
+
+### Things on a planet or a ship
+
+A player is told where something is relative to what it is on. A planet that flies at 30 km/s would otherwise change the position of everything on it in every tick, and a machine that shows the planet a moment later would show its things in the wrong place.
+
+What a thing is on is the first of these that applies:
+
+1. Its parent in the hierarchy.
+2. The ship whose [physics grid](/docs/engine-dev/scene-data/physics-grids) it is inside.
+3. The [rigid frame](/docs/engine-dev/scene-data/frames) whose gravity pulls it the most. It is let go a little further out than it is taken, so that something at the edge does not go back and forth.
+4. The level.
+
+A crate that lies on a flying planet therefore sends nothing. Two players on two planets, 150 million km apart, each see their surroundings to within 3 mm.
+
+- **Everyone is told where the frames are.** A frame that is replicated sends its pose, velocity and spin to every player, and each machine works out its way from there. A new pose is sent only when that way is wrong by more than 1 mm or a billionth of a radian.
+- **The server sends its game time** while a frame moves. A player's machine shows the frames, and what is on them, at the same moment of that time.
+- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship.
+- **A player's own character** is said to stand on its planet or in its ship. The server's machine and the player's show the planet at different places, and agree about the spot on it. The player is not set back for how the planet flies.
+- **A shot** is judged where the shooter saw the target relative to the ground of the shooter.
+
+Give the object of the frame a `ReplicationComponent`, so that players hear of its pose. Scripts have nothing else to do: `Transform` is still where a thing is in the level, or under its parent. These limits remain:
+
+- A frame that something steers, such as a ship under thrust, has a new pose in every send, about 140 bytes for each player.
+- Something on a frame that a player's machine does not have yet is shown once the frame is there.
+- In a world on several servers, players are still told positions in the level.
+
+The tests are `net/frames_tests.rs` in `pulsar_game` and, with real physics and a bad network, `plugins/installed/tests/integration/planets_players.rs`.
 
 ## Starting a session, and what replicates
 
@@ -274,7 +303,7 @@ The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 obj
 ### Limits
 
 - Scripts still run on clients, including `world::spawn`, which creates an object that exists only on that machine. Use `game::has_authority` (see [Replicated variables and properties](#replicated-variables-and-properties)).
-- A replicated child object sends its transform relative to its parent. One spawned at run time under a parent arrives without the parent, and interest measures its relative position.
+- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. In a world on several servers, one spawned at run time arrives without the parent, and interest measures its relative position.
 - A plain object spawned from nothing has no mesh on the client. Only class instances and level objects look right.
 
 ## Replication for many players
@@ -296,6 +325,8 @@ flowchart LR
 ```
 
 **Segments.** The objects in a cell (50 m across) are stored in segments of a few slots. Each segment is a block of bytes holding a record of fixed size per object. An object that moves into another cell changes segment, but only a little past the edge, so that an object standing on the edge does not flip back and forth. Positions are whole steps from the corner of the cell, so they are as precise 100 km away as at the origin.
+
+**Frames.** Objects that are on a planet, on a ship or under a parent are kept in cells of their own for each such frame, in its coordinates (`Publisher::set_in`). The server tells the network thread where each frame is in the world (`Fanout::set_anchor`). A frame that moves therefore changes no segment, while how near a player is to an object is still measured in the world. The key of the frame is sent once with each segment that is new to a player, and takes one byte for the level.
 
 **Publishing takes no lock.** The game hands the network thread a `Frame` containing the blocks that changed, which then belongs to that thread. Four frames may be waiting. Beyond that, changes stay with the publisher until there is room, so a slow network thread costs a bounded amount and receives the newest state. A segment in which nothing changed is not included.
 
@@ -657,6 +688,7 @@ All three processes also need the same secret of at least 16 characters, given w
 - **A folder does not tie its things together.** A folder is an object without a component, under nothing but folders, that is neither a rigid frame nor a content space. It is on every server with the scenery in it. Each thing in it that a server decides belongs to the zone it stands in, and moves by itself, keeping its place in the world. A script that moves, hides or destroys a folder does so on its own server only. Give the parent a `ReplicationComponent` or a class if its contents have to stay together.
 - **A rigid frame or a content space**, such as a ship, belongs to one zone, with all that is in it. A planet that several servers share is the exception; see [Planets that move](#planets-that-move).
 - **What is loose in a ship goes with the ship.** Crates, vehicles and characters inside a [physics grid](/docs/engine-dev/scene-data/physics-grids) are not under the ship in the hierarchy, but belong to the ship's zone. The ship's own place decides, and everything aboard leaves in the same save, however much there is. Whoever boards a ship of another zone goes to that zone. A player who arrives while the ship flies on is put back at the same spot aboard. Something that stands still on every server, such as a station that is scenery, takes nothing along.
+- **A driver stays the driver.** The [owner](#control-of-vehicles-and-other-things) of a vehicle still owns it in the next zone, and their pedals count there from the first moment. If the character is under the vehicle in the hierarchy, it goes along and keeps its seat. If not, it stays in its own zone while its player drives on.
 - **A move loses nothing and duplicates nothing**, whenever any server stops. What is moving leaves the world in the same save that puts it into a numbered parcel. The parcel is sent once the store has that save, and is dropped once the other side's store has it (`zones/moves.rs`). An object moves when it is 4 m outside its zone, along with everything under it but without the folder it is in, and a player moves with everything they own.
 - **What waits for a stopped server has a limit.** Parcels for a zone whose server is gone stay in the memory and the store of the sender. When 4,096 parcels or 64 MiB wait for one zone, nothing more goes there. Objects and players that walk into its ground stay with the server they are on, and play goes on for them. They go on by themselves when the zone takes something again. No parcel is ever dropped. The log says when a zone reaches the limit and when things go there again.
 - **All servers of zones run the same game.** When two of them connect, each says which component classes its program has and which classes its content has, and packaged content also says which levels (`zones/runs.rs`). If these differ, the connection is refused, and the log of the servers says whether the build or the content is another one. Until both run the same, nothing moves between them, and what is on its way waits in the store of the zone it leaves. In a project folder, levels are not compared.
@@ -721,7 +753,7 @@ These limits remain:
 
 - Zones that change with the load cannot have frames.
 - A level without a frame that the zones file names is refused.
-- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves.
+- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves, as they do [with one server](#things-on-a-planet-or-a-ship).
 - Objects just outside the reach of a planet's gravity have no copies in the planet's zones, and the other way round.
 - A player who left the game on a planet comes back at the same place in the level. The planet may have flown on by then.
 - Physics takes along what lies on moving voxel ground. It does not do so for something loose on another kind of frame, apart from a [physics grid](/docs/engine-dev/scene-data/physics-grids).
@@ -925,7 +957,7 @@ Multiplayer settings are in Project Settings, **Multiplayer** (`project.multipla
 | Session | Maximum players, maximum players per address, how often a kept world is written, lag compensation and server log limit | 16, 8, 5 s, 400 ms and 50 MB |
 | Rates | Sends per second and server ticks per second | 30 and 30 |
 | Bandwidth | Budget and burst per player | 64 kB/s and 16 kB |
-| Interest | Radius, exit margin, cell size and most objects per player | 150 m, 20 m, 50 m and no limit |
+| Interest | Radius, exit margin, cell size, most objects per player and free camera without a character | 150 m, 20 m, 50 m, no limit and on |
 | Quantisation | Position step | 2 mm |
 
 ## Not built
