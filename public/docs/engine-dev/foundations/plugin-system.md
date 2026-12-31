@@ -451,10 +451,11 @@ Cargo still looks for every crate that a feature names, even when the feature is
 
 **Checking the whole project from the command line does not work with such a plugin.** Play, Build & Run and packaging build only the game. `cargo check --workspace` in the project also compiles a plugin's `editor/` crate, and `--all-features` turns on its `editor` feature. Both stop at the error of the stand-in. Check the plugin's root crate instead, with `cargo check -p <root crate>`, or leave the editor crate out, with `cargo check --workspace --exclude <editor crate>`. Also leave out any crate whose own default features need the editor.
 
-The Rust check that the editor runs when you save a file avoids that error. In a game project, it uses the default features and leaves out those crates (`local_plugins::left_out_of_workspace_builds`). It therefore reports no compile errors in a plugin's editor tools. Two limits remain:
+The Rust check that the editor runs when you save a file avoids that error. In a game project, it uses the default features and leaves out those crates (`local_plugins::left_out_of_workspace_builds`). It therefore reports no compile errors in a plugin's editor tools. It also leaves out a plugin's crate whose default features the game turns off, if they use any other engine crate that the game does not. The library code of such a crate is still checked as part of the game, but its tests are not. Three limits remain:
 
 - The list of crates is made when rust-analyzer starts. After you add an editor crate to a plugin, or allow a plugin that has one, restart rust-analyzer.
 - The crates are left out through rust-analyzer's `check.extraArgs` option. If you set that option yourself in the project's server options, your value replaces it. Add `--all --exclude <editor crate>` to your value.
+- While a crate is left out, every check covers the rest of the project, even if you turn off rust-analyzer's `check.workspace` option.
 
 ### Loading them into the editor
 
