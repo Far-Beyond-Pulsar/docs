@@ -119,7 +119,7 @@ Kept poses name a frame by its object's id, so a frame whose id changed loses it
 
 The machine that leads a frame reads its `FrameRecord` from `frame_records`. The others pass the record's `there` to `set_led_pose`, with a `PoseOrder` that says which of two poses is the newer one. A pose that comes late changes nothing, and one for a frame that is not in the world yet waits for it. What is written to the `Transform` of such a frame on another machine is undone in the next tick, and the log says so once.
 
-The servers of [a world in zones](/docs/engine-dev/multiplayer/multiplayer-game#planets-that-move) do this for the frames that the zones file names. A server without zones does it for its players with every frame that is replicated; see [Things on a planet or a ship](/docs/engine-dev/multiplayer/multiplayer-game#things-on-a-planet-or-a-ship).
+The servers of [a world in zones](/docs/engine-dev/multiplayer/multiplayer-game#planets-that-move) do this for the frames that the zones file names. Every server does it for its players with each frame that is replicated; see [Things on a planet or a ship](/docs/engine-dev/multiplayer/multiplayer-game#things-on-a-planet-or-a-ship).
 
 ## Sublevels
 

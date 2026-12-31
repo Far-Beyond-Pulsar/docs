@@ -134,7 +134,8 @@ Give the object of the frame a `ReplicationComponent`, so that players hear of i
 
 - A frame that something steers, such as a ship under thrust, has a new pose in every send, about 140 bytes for each player.
 - Something on a frame that a player's machine does not have yet is shown once the frame is there.
-- In a world on several servers, players are still told positions in the level.
+
+All of this also holds in [a world on several servers](#planets-that-move).
 
 The tests are `net/frames_tests.rs` in `pulsar_game` and, with real physics and a bad network, `plugins/installed/tests/integration/planets_players.rs`.
 
@@ -303,7 +304,7 @@ The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 obj
 ### Limits
 
 - Scripts still run on clients, including `world::spawn`, which creates an object that exists only on that machine. Use `game::has_authority` (see [Replicated variables and properties](#replicated-variables-and-properties)).
-- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. In a world on several servers, one spawned at run time arrives without the parent, and interest measures its relative position.
+- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. This includes one that is spawned at run time, also in a world on several servers.
 - A plain object spawned from nothing has no mesh on the client. Only class instances and level objects look right.
 
 ## Replication for many players
@@ -398,7 +399,7 @@ It needs no work in a Blueprint or a TypeScript class. Make the shot an event th
 It works in three steps.
 
 1. Every call from a client carries the moment that the client was showing, as a fraction of a server tick.
-2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. An object that has not moved is not kept again.
+2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. It keeps where each stood on its planet, ship or parent, so a target on a planet is found where the shooter saw it on the ground. An object that has not moved there is not kept again.
 3. While the server runs the call, physics queries made with `Filter::as_seen(world)` treat each object that has moved since as standing where it stood then. The `physics::` functions of scripts all do so. Rust code that decides what a player hit must call `as_seen` itself.
 
 No object is moved for this, so nothing else in the tick sees the past. The query is carried to each such object instead. The player's own character stays where the server has it, and so do whatever that character stands on and the vehicle the player drives, because a player sees these without delay. In [a world on several servers](#one-world-on-several-servers), the gateway translates the moment into the time of the server that runs the call.
@@ -745,21 +746,25 @@ A zone may have a part of several frames, and of the level's ground as well. The
 
 - **What belongs to a frame** is what is under its object in the hierarchy, and what its gravity pulls the most. A crate that lies on a planet is thus in one of the planet's zones wherever the planet is. Everything else goes by the level's ground.
 - **One server moves a frame.** It is the zone in which the frame's object begins, or the one named by `pose`. The other servers hear each new pose from it. If this server begins again from an older save, the others tell it the pose they know.
-- **All servers have the same game time.** Each asks the first zone for it and makes its own ticks up to 2% longer or shorter until the two agree. A server that is more than a second behind goes on at the right time at once.
+- **All servers have the same game time.** This holds in every world with a rigid frame, so also in one that has ships and no planets. Each server asks the first zone that is running for the time and makes its own ticks up to 2% longer or shorter until the two agree. A server that is more than a second behind goes on at the right time at once.
 - **What leaves a zone keeps its place on the frame.** Its parcel says where it is on the planet, and not where it is in the level. By the time the parcel arrives, the planet has flown on.
 - **A store also keeps the poses and the time**, so a planet flies on after a restart as if nothing had happened.
+- **Players see one planet.** Every server says where the frames are in its own world, and calls them by its own numbers. The gateway of a player joins them by the id of their object (`net/merge/grounds.rs`). It passes on the pose from the zone that moves the frame, and the time of one zone. If that zone is silent, another one takes its place. Where a player listens, speaks or looks from is worked out by the gateway too, from their place on the frame.
+- **Players notice nothing at a border.** They are told where things are [on the planet or the ship](#things-on-a-planet-or-a-ship), which stays the same when another server takes over.
 
 These limits remain:
 
 - Zones that change with the load cannot have frames.
 - A level without a frame that the zones file names is refused.
-- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves, as they do [with one server](#things-on-a-planet-or-a-ship).
+- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose.
 - Objects just outside the reach of a planet's gravity have no copies in the planet's zones, and the other way round.
 - A player who left the game on a planet comes back at the same place in the level. The planet may have flown on by then.
 - Physics takes along what lies on moving voxel ground. It does not do so for something loose on another kind of frame, apart from a [physics grid](/docs/engine-dev/scene-data/physics-grids).
 - A frame that gets a very different speed from one tick to the next does not take along what lies on it. Give a planet its speed when the level begins.
 
 The tests are `save/tests/planets.rs` and, with real physics on a voxel planet, `plugins/installed/tests/integration/planets_zones.rs`. In the second one, a crate and a player stay within 0.1 m of their place while they go from server to server, on a planet that flies at 29.8 km/s and on one at 900 m/s.
+
+`planets_walk_zones.rs` beside it has two servers, a gateway and two players. One of them walks over the border on a planet at 29.8 km/s and is never set back, and the other sees them walk. `ships_zones.rs` checks that cargo lies still on a player's screen while the ship changes zones. The joining is tested in `net/merge_tests.rs`.
 
 ## Zones that split and join with the load
 
