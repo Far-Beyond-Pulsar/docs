@@ -97,6 +97,8 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
 | `pulsar_project_trust` | Which projects' own native code the user allowed on this machine: their plugins and their native extension crates (see [plugins in a project](/docs/engine-dev/foundations/plugin-system)) |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
+| `package_interface` | The data and operations of `package_manager` that `pulsar_project` uses without depending on it; `package_manager` submits the operations. A program that does not link it reports an error for a project with a `Pulsar.lock` |
+| `disk_locations` | Every folder the engine writes to, with [what bounds it](/docs/engine-dev/foundations/disk-usage). Only the program's top level depends on it |
 
 `engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
 
