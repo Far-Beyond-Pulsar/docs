@@ -37,6 +37,8 @@ A run leaves nothing in these cases:
 
 When the reason is that no graphics card can draw the game, the player gets a different message, even when the project turns the messages about crashes off. It says what they can do and why the card could not be used. On Linux the message needs `zenity`, `kdialog` or `xmessage`; without any of them, the reason is only printed and in the log.
 
+Two other endings have a message of their own in the same way, in place of the one about a crash. When the graphics card runs out of memory, the message says so and what helps: closing other programs, or lower graphics settings. When the graphics driver stops again and again, or does not come back, the message says that. A crash report is still written for a crash.
+
 To see the files for any other run, set `PULSAR_CRASH_REPORTS_DIR` to a folder. The run then writes there, and no message is shown.
 
 ## What counts as a crash
@@ -62,7 +64,7 @@ The report is written twice. The first version has no log, because writing to th
 
 ## What a report says, and what it leaves out
 
-A report holds the error, the thread, the game's version and build, the engine's version, the time, the system's version, the stack, and the start and end of the log.
+A report holds the error, the thread, the game's version and build, the engine's version, the time, the system's version, the stack, and the start and end of the log. Once the game has chosen a graphics card, the report also names the card, the driver and the graphics backend (the graphics API, such as Vulkan). Drivers differ, so a problem in one often shows on only one card.
 
 Three lines say what exactly crashed:
 

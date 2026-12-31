@@ -25,7 +25,7 @@ A level has one sky, sun and wind. A new world from step 1 therefore replaces th
 
 ### Sculpt it
 
-**Voxel Sculpt** has the tools **Dig**, **Build**, **Paint**, **Flatten** and **Smooth**. The brush is a sphere, a cube or a single block. Hold **Shift** to swap Dig and Build. One stroke is one undo step.
+**Voxel Sculpt** has the tools **Dig**, **Build**, **Paint**, **Flatten** and **Smooth**. The brush is a sphere, a cube or a single block. A cube used to dig, build or paint is **Level** with the world's cells, **On slope** (lying on the ground where it lands) or along the terrain's **Axes**. Hold **Shift** to swap Dig and Build. One stroke is one undo step.
 
 ## The terrain component
 
@@ -44,9 +44,19 @@ A level has one sky, sun and wind. A new world from step 1 therefore replaces th
 
 The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same edits. Smooth ground is drawn and walked on as a rounded surface. A piece that breaks off smooth ground is smooth too.
 
+### The size of the voxels
+
+The shape of the ground does not depend on the voxel size, because every setting of the ground is in metres. The caves need one more explanation. The generator divides the ground into square **cave regions**, with at most one network of caves in each. A region has to be a power of two voxels wide, so its width in metres is only close to the **Spacing (m)** of the caves. Voxels of 0.1, 0.2, 0.4 and 0.8 m have the same regions, and their caves are in the same places. Another size, such as 0.25 m or 1 m, has caves in other places, but about as many of them.
+
+A world that was saved before this rule existed follows an older one, so that its caves do not move. Under the older rule, large voxels had regions of up to 1 km and few caves. To use the new rule in such a world, turn on **Spacing at any voxel size** in its caves. This moves the caves if the voxels are larger than about 0.28 m, so do it before you build near them.
+
+The component offers voxels between 0.1 m and 1 m, and planets up to 26 800 km in radius. Code that makes a `Grid` itself can use voxels down to 1 cm, but not for every world. A planet has fewer than 2^29 voxels along each side of its six faces. An Earth can therefore have voxels of 19 mm or more, and voxels of 1 cm fit planets up to about 3400 km in radius, such as Mars. `Grid::new` refuses a smaller size and says which size fits.
+
 ### The layers of the ground
 
 The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters, rivers and dunes. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
+
+The ground is the same on every machine, because the players of one world each make it for themselves. The operating system's sines and powers differ in their last digits, so code that makes ground takes them from `exact.rs` in `helio-voxel-world`. The test `golden_ground.rs` holds several worlds to numbers that were written down once. If you change what a recipe makes, that test fails and prints the new numbers.
 
 ### Dunes
 
@@ -84,6 +94,8 @@ The material of the ground depends on its slope, because steep ground is bare ro
 
 Order the list from the widest spacing to the narrowest. A later spawn keeps away from what an earlier one stands on: the trunk of a tree, or the whole floor of a hut. It can grow under the crown of a tree, so young trees, bushes and rocks fill the ground of a wood. The ready-made Earth has two spawns of young trees that use **Grows in** to follow its broadleaf woods and its conifers.
 
+A planet is made of six faces, like a cube blown up to a ball. A tree or a rock always stands whole on one face, so its trunk keeps the reach of its own crown from the edge between two faces. The crowns of both sides meet there. A very wide feature, such as a crater of 100 m, leaves a strip along the edge that has no other crater.
+
 Far away, single trees are too small to draw. If a spawn has a **Far material**, the ground where it grows is drawn as a closed or broken canopy of that material instead. The same rule decides both, so a wood that you see from a distance is there when you reach it. Young trees have no far form of their own.
 
 Under dense trees there is far less light than on open ground. With a fixed exposure the floor of a wood is almost black. In the `PostProcessVolumeComponent` of the level, turn on **Override Exposure** and set **Exposure Mode** to **Auto**, so that the picture adapts to the shade. The levels with woods that come with the engine use an **Exposure Compensation** of -1, an **Exposure Min** of 1 and an **Exposure Max** of 4. Open ground then looks as it does with a fixed exposure, and shade is lit up to eight times brighter.
@@ -116,7 +128,7 @@ The generator's ground and the stamps are computed with the same integer arithme
 
 ## How edits are saved
 
-Each edit is a brush: a sphere or a cube, with a place, a size, a material and what it does. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
+Each edit is a brush: a sphere, a cube or a turned cube (`VoxelBrushShape::Tilted`, which holds the direction its top faces), with a place, a size, a material and what it does. The turn is kept as two 16-bit numbers on an octahedron, and the grid tests a turned cube with integers, so the CPU and the GPU take the same cells. A turned cube reaches at most 8 192 cells. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
 
 Edits belong to the shape, size and voxel size of the world they were made in. If you resize a world, its edits are set aside, and they return when the old size does. The scale of the object multiplies these sizes, so a change of scale sets the edits aside as well. The seed, the layers and the features can change under them.
 
@@ -202,7 +214,7 @@ If a view needs more chunks than the memory holds, all cells become a little lar
 
 ## Find out what it is doing
 
-Start the editor with the environment variable `PULSAR_VOXEL_STATS=1`. It then writes a line that starts with `VOXEL_STATS` to `engine.log` twice a second. If `waiting` stays above 0 while the camera stands still, new chunks do not keep up.
+Start the editor with the environment variable `PULSAR_VOXEL_STATS=1`. It then writes a line that starts with `VOXEL_STATS` to `engine.log` twice a second. If `waiting` stays above 0 while the camera stands still, new chunks do not keep up. The fields that end in `_mib` say how much memory the ground uses in MiB, now and at the most since the world was made: `gpu_mib` for everything on the graphics card, then its parts, and `edit_cpu_mib` for the edits in main memory. Rust code reads them from `ChunkWorld::memory`.
 
 In the profiler, look for the scopes that begin with `VoxelChunks`.
 

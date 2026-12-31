@@ -173,6 +173,8 @@ The other rules are the following. The defaults are those of the Survival preset
 | Rain (The Clouds' Is 1) | 1 | How many times as much it rains as the clouds say |
 | Saved Games Keep Fluids | On | Whether a saved game keeps where the fluid went |
 
+If a fluid component does nothing in the game, open the **Problems** panel. A setting with a number that makes no sense, such as a pond with a depth of zero, is listed there under **Project**, with the values that it can have.
+
 ## 8. Make a fluid of your own
 
 A `.fluid` file describes one fluid. Right-click in the Files drawer and choose **New > Fluid**. The name of the file becomes the name of the fluid.

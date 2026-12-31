@@ -43,6 +43,10 @@ To place a decal in the editor, choose the **Decals** tool in the mode picker an
 there, projecting into it, with the settings of the decal you had selected. Drag the handles on the faces of its box
 to size it. A selected decal shows the box it projects through and an arrow along the way it projects.
 
+**Max Angle** keeps a decal off surfaces that turn away from it. A decal on a floor would otherwise smear down the walls
+inside its box. A surface that is turned further than this many degrees shows nothing of the decal, and the decal fades
+out over the 15 degrees before. A decal that you place in the editor has 80 degrees, and 90 is no limit.
+
 | Node | What it does |
 |---|---|
 | Spawn At | Puts a copy of this decal on a new object at a point, lying on the surface there. With a lifetime above 0 the copy stays that long, then fades and is removed. Give it the point and normal of a raycast hit |
