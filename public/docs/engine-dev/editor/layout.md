@@ -2,7 +2,7 @@
 title: "Layout persistence"
 description: "How the editor remembers your panels, tabs and windows from one session to the next."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 When you arrange the editor, you expect it to look the same the next time you open the project. The layout system remembers the dock tree (the arrangement of panels docked to the sides and centre), the tabs, the zoom state, the drawers, the window's size and position, pop-out windows, and every window of the project.
@@ -66,6 +66,8 @@ In this example, `...` stands for structures serialised by the dock crate. Open 
 ## Slots and windows
 
 Each editor window of a project owns one slot. The slots are managed by `LayoutStore` in `store.rs`, of which there is one for the whole process. When a window is built it claims the lowest number that no live window of the project holds, so the primary window is slot `0`. Each window reads and writes only its own slot. Each write reads, changes and rewrites the file under a single in-process lock, followed by the atomic rename. If two engine **processes** open the same project, there is no lock between them, and the last write to a slot wins.
+
+The same is true of the project settings and of levels that are saved as one file, so the editor warns about a second process. An editor process holds an operating system lock on `.pulsar/editor.lock` while it has the project open (`engine_fs::editor_lock`). When another process holds the lock, the editor shows the warning **This project is open in another editor** and blocks nothing. The system releases the lock when a process ends, so a crash leaves no false warning. A folder that cannot hold the lock gives no warning.
 
 Closing a secondary window while others remain drops its slot. Closing the primary window, closing the last window, or closing anything while the application is quitting keeps all slots (`on_app_quit` records that the application is quitting before the windows are torn down). A slot is released when the window's entity is released, so a close that is refused loses nothing.
 
