@@ -947,6 +947,18 @@ Some things belong to no zone of a world with [several servers](#how-zones-work)
 
 The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/integration/npcs_zones.rs`. Without zones, a shared state is never asked.
 
+## The protocol number
+
+Two builds can play together only if they read each other's bytes the same way. The number `PROTOCOL` in `pulsar_game/src/net/protocol.rs` says which way that is, and a server refuses a player with another one.
+
+The test `wire_bytes_are_those_of_this_protocol` keeps the bytes of one sample of every message in `net/protocol/golden.txt`. It also keeps the fingerprint of the layout of an object's state. If you change what goes on the wire, the test fails. Raise `PROTOCOL` and write the file again:
+
+```
+PULSAR_WRITE_WIRE=1 cargo test -p pulsar_game --lib wire_bytes
+```
+
+The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`.
+
 ## Project settings
 
 Multiplayer settings are in Project Settings, **Multiplayer** (`project.multiplayer`, defined in `pulsar_settings/src/project/multiplayer.rs`). The server's values win, and clients are told the ones that matter when they join. A dedicated server's command line can override some of them.
