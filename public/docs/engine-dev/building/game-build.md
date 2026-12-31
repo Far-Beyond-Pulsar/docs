@@ -2,7 +2,7 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [Rust game code](/docs/guides/rust-game-code) instead.
@@ -124,7 +124,7 @@ The root manifest carries over from the engine only what applies to the game's g
 
 A Rust class is the same kind of thing as a Blueprint or TypeScript class: it is listed, placed, overridden per instance, spawned and called in the same way. The attribute `#[pulsar::class]` (`pulsar_game::class`) makes a component with its lifecycle (`pulsar_game::Class`) and a class definition (`pulsar_class::code`). The attribute `#[pulsar::methods]` makes its methods callable from scripts. A class is made of components and traits, and there is no inheritance.
 
-- **Id.** The id comes from the name, or from `renamed_from`, which keeps the id across a rename.
+- **Id.** The id comes from the name, or from `renamed_from`, which keeps the id across a rename. Two classes must therefore not share a name, even in different modules, nor may a new class take the name that another one was renamed from. Objects placed as one class would run the other. `pulsar_class::code::check` finds this when the game starts and when the build lists the game's natives. Both stop with an error that names the two classes, their files and their lines.
 - **Components.** `requires(SomeComponent)` takes the type. The generated module `crate::plugins` re-exports the component crate of each enabled plugin (`plugins/vendor/<kind>/component`), which exports its components at its root. A plugin that is a single crate and provides classes (physics and input) is its own component crate.
 - **Discovery.** The editor learns the classes when the game first runs (Play or Run), not after a Build alone. A packaged game does not depend on this.
 - `end_play` is not called for an object that is despawned.
@@ -155,7 +155,7 @@ Cargo does run when anything differs or cannot be read, when a file changed whil
 
 Play has its own, simpler check. It reuses its library when the engine's stamp matches and no `.rs` or `.toml` file under the project is newer (`any_source_newer` in `pie.rs`). A project with no code of its own needs no library, so Play just compiles its scripts and starts.
 
-**An editor built on shared libraries runs a project with Rust code in its own window.** Such an editor cannot load the project's code. The names of the symbols in the shared libraries depend on the Cargo workspace that a crate is built in, and a project builds in its own workspace ([Pulsar-Native#2663](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2663)). For a project for which `pulsar_project::has_code` is true, Play therefore does not build a library. It writes the open level, unsaved edits included, to `target/pie/play.level`. Then it runs Build & Run on this machine with hot reload (`ui_build::run_for_play`) and passes the game `--play-level` and `--play-level-name`. The editor stays in edit mode, and **Stop** closes the game. Pause, step and the events panel do not reach such a game. A static editor, which has no shared libraries, still loads the library itself.
+**An editor built on shared libraries runs a project with Rust code in its own window.** Such an editor cannot load the project's code. The names of the symbols in the shared libraries depend on the Cargo workspace that a crate is built in, and a project builds in its own workspace ([Pulsar-Native#2663](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2663)). For a project for which `pulsar_project::has_code` is true, Play therefore does not build a library. It writes the open level, unsaved edits included, to `target/pie/play.level`. Then it runs Build & Run on this machine with hot reload (`ui_build::run_for_play`) and passes the game `--play-level` and `--play-level-name`. The editor stays in edit mode, and **Stop** closes the game. **Pause**, **Step** and the Game tab's events panel work on it too: the game connects to the editor over the game line (`engine_backend::services::game_line`), Build & Run opens that line with `open_for_play`, and the game's tick loop answers the question `host.play` (`services::game_play`) between ticks, paused or not. The editor asks it a few times a second, and the toolbar's controls stay dimmed until the first answer. A static editor, which has no shared libraries, still loads the library itself.
 
 The editor never unloads a game library it has loaded (`pie_host/loaded.rs`). The library is a second copy of the engine, and after it has run, threads, thread-local destructors, `inventory` registrations and component data point into it, so freeing it crashes the editor. Pressing Play again on an unchanged build uses the loaded copy, which means the game's `static` variables keep their values between those Plays. A rebuilt library is loaded as another copy, as is the library of a Play that follows the loss of the GPU device, and every copy stays in memory until the editor is closed. Restart the editor to release them.
 
@@ -196,6 +196,8 @@ A graphics card reads a texture fastest in a block-compressed format, with a cha
 
 The packer reads what the editor already cooked from the project's derived-data cache (`.pulsar/cache/derived`), so only textures that nobody has opened are cooked during the build.
 
+The effect was measured on a forest level packaged as loose files, on a 16-core Ryzen 9 9950X3D with an RTX 4090. Both packages were the same, except that one had its prepared textures removed (88 files, 259 MB). These are medians of three first starts, each with an empty game cache. The level loaded after 5.0 seconds with prepared textures and after 5.8 seconds without them. Without them, the game went on making textures until 8.9 seconds. The processor time of the first 13 seconds was 36.5 seconds with prepared textures and 81.3 seconds without them, added up over all cores. A processor with fewer cores has not been measured.
+
 The project's settings for single textures (`.pulsar/texture_groups.json`) ship too, and the prepared sizes follow them. The packager writes a file for the game, because an image has another path there: `textures/ui/a.png` in the project is `assets/textures/ui/a.png` in the game, and a rule for `textures/ui/**` would match nothing. The game's file therefore has one entry for each shipped texture that an entry or a rule of the project applies to, and no rules. The build gives a warning when the project's file cannot be read, or when the game's file is over the limit in **Streaming > Texture Overrides File Limit**.
 
 ## What is not built
@@ -210,13 +212,13 @@ The project's settings for single textures (`.pulsar/texture_groups.json`) ship 
 ## Known problems
 
 - **A path from the engine's machine can end up in a game.** `helio_component/src/subsystems.rs` looks for built-in assets under `CARGO_MANIFEST_DIR/../../../assets`, which in a game is `.pulsar/sdk/assets`. Files that a crate embeds from outside its own folder must be listed in the root `Cargo.toml` (`[workspace.metadata.pulsar] sdk-files`), and the SDK gate (`cargo repo-check sdk`, part of `just arch` and CI) fails when one is not.
-- **Native extension crates** (`native/<crate>/`, `native_libs.rs`) are a second convention for user Rust code, outside the workspace.
+- **Native extension crates** (`native/<crate>/`, `native_libs.rs`) are a second convention for user Rust code, outside the workspace. The game loads their libraries only after you allow the project in the Extensions window (see [Plugins in a project](/docs/engine-dev/foundations/plugin-system)).
 - **A game's build prints the engine's warnings**, because the copied crates are path dependencies and Cargo does not cap the lints of path dependencies.
 - **The first sync on a machine needs the network**, because `cargo tree --target all` downloads the crates of other platforms.
 - **A remote project** has no local folder for its SDK copy, and where that copy should live is undecided.
 - **Android's `[package.metadata.android]`** section has no replacement now that `Cargo.toml` is generated.
 - A `--target-dir` or `--profile` in a build configuration's extra arguments is not seen by the pack step, which then writes `Content/` to the wrong folder.
-- `PakSet::read` holds one lock while it reads an entry, so parallel readers of different containers wait on each other. Cooked levels stay in memory until they are packed.
+- `PakSet::read` locks the container it reads from, so parallel readers of one container wait on each other. Cooked levels stay in memory until they are packed.
 
 ## Related pages
 

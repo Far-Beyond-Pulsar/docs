@@ -156,7 +156,17 @@ The steps take no repeat, invert or ignore failure, and *Run Behavior* cannot be
 
 The limits are 64 Tasks, 64 methods, 64 step cards, 64 comparisons, 8 counted values, 32 steps in a plan, Tasks 16 deep and 256 methods entered in one search. A Task counts once for each set of parameters it is used with. A network keeps the last 256 plans that it found.
 
-The editor lists these cards under **Add node** and edits their names and conditions. It has no fields for the parameters of a Task, for the Task that a Do card stands for or for the effects of a step. Write those in the `.behavior` file, or let the assistant do it with `behavior_write`. **Try it** works for Plan cards only. A watched NPC shows the steps of its plan, with the current one in brackets.
+The editor lists these cards under **Add node** and shows what each one can hold when you select it. A Task has a list of parameters. A Do card has **Stands for**, which offers the Tasks of this behavior and those of other behaviors, and then one row for each parameter of that Task. A step has a list of effects. The conditions, effects and settings of a card below a Task offer the parameters of that Task beside the memory of the NPC.
+
+To see what a network would do without playing, select the Task Network card and set the values under **Try it**. The editor shows the steps of the plan. Under **Passed over** it lists each method that the planner tried first, with the reason it did not fit, such as "Attack, Shoot: needs armed is yes". While you watch an NPC, the Tasks and methods that led to its current step light up with it. Below the tree you see the steps of its plan, with the current one in brackets, and the same reasons. The assistant reads both with `npc_plan_try` and `npc_why`. A recording does not hold the reasons.
+
+The Problems panel lists these mistakes in a network, among others:
+
+- **A Task that nothing uses.** Neither the network nor a Do card leads to it.
+- **A Task that leads back to itself with nothing changed.** The planner never takes such a way, because it would not end.
+- **A compared value that nothing changes.** A method that waits for such a value never fits, or always does. If the level or a script changes the value, turn on **Set from outside** on that memory value, which is `from_outside` in the file. A value that is filled by a sense or set on each NPC is not reported.
+
+The example project `examples/locked_armoury` of the plugin shows all of these cards. A guard unlocks an armoury, fetches the weapon, fires until its magazines are empty, raises the alarm and takes cover.
 
 The search is in `behavior/src/htn.rs`, the compiled card in `behavior/src/tree/network.rs` and the running of it in `behavior/src/runner/network.rs`.
 
@@ -218,7 +228,7 @@ One trap matters if you work on the tile code: a polygon edge lying on a tile's 
 
 ### Moving along a path
 
-`NavAgentComponent` (`component/src/agent.rs`) plans a path, follows it and steers around other agents. It moves a `CharacterComponent` when its object has one. Move To, Follow and Stop are script methods, so a Blueprint can use an agent without a behavior. A card's pace and stopping distance apply to that trip only (`agent::Trip`), and the component's own settings are never written. An agent that is blocked gives up after 8 seconds, or after a minute when it is among others who are also on their way, so that a queue at a door does not close it.
+`NavAgentComponent` (`component/src/agent.rs`) plans a path, follows it and steers around other agents. It moves a `CharacterComponent` when its object has one. Move To, Follow and Stop are script methods, so a Blueprint can use an agent without a behavior. A card's pace and stopping distance apply to that trip only (`agent::Trip`), and the component's own settings are never written. An agent that is blocked gives up after 8 seconds, or after a minute when it is among others who are also on their way, so that a queue at a door does not close it. An agent that follows an object stops and fails with "what it follows is gone" as soon as that object no longer exists, whether it walks, flies or swims.
 
 An agent reaches its speed, stops and turns at `acceleration` (20 m/s², or the character's own), and brakes in time for the end of its path. Whatever placed a `pulsar_scene_model::motion::Course` on the object (its animation does, for motion matching) is told the next four seconds of the path every frame, including corners and the end (`agent.rs`, `say_courses`). An agent gives up after 8 seconds of getting nowhere, and time spent among others on their way counts for less, so a queue may stand for a minute. In tests where crowds cross at a door and in a corridor, an acceleration of 10 m/s² made them take a tenth longer and come closer to each other (24 crossings each); at 20 m/s² they took 4 percent longer than with no limit.
 
@@ -243,11 +253,11 @@ Each body type says what it does **In deep water**: it *Swims* (the default), *S
 
 A tile holds the water that it was built with, and its stamp includes that water, so a saved level loads as it is. The builder looks at still liquids five times a second (`component/src/waters.rs`). When the surface of a pool rises or sinks by about 0.1 m, or the pool moves, the tiles in it are built again. Where a liquid is simulated, the tiles around each NPC are looked at every 4 seconds, and are built again when the surface there has changed by about 0.25 m.
 
-Between two builds a swimmer follows the real surface, up to 1 m from where the navmesh has it. When the water runs out from under a swimmer, it sinks with the surface and goes on walking on the bed.
+Between two builds a swimmer follows the real surface, up to 1 m from where the navmesh has it. Whoever has to go lower than the navmesh says stops at the bed, which it looks for in the ground and among the colliders below (`component/src/agent/bed.rs`). When the water runs out from under a swimmer, it sinks with the surface and goes on walking on the bed.
 
 ### Swim
 
-`NavAgentComponent` swims at its **Swim Speed**, 1 m/s by default. `Is Swimming` tells a script whether it swims, and the events `Started Swimming` and `Stopped Swimming` say when that changes, which is where a Blueprint changes the animation. An object with a `CharacterComponent` swims by itself, and the agent gives it the way and the speed.
+`NavAgentComponent` swims at its **Swim Speed**, 1 m/s by default. A current carries a swimmer, which *Swim against a current* below describes. `Is Swimming` tells a script whether it swims, and the events `Started Swimming` and `Stopped Swimming` say when that changes, which is where a Blueprint changes the animation. An object with a `CharacterComponent` swims by itself, and the agent gives it the way and the speed.
 
 *Find Spot*, *Wander*, hiding places, spot searches and spawners leave deep water out, unless the NPC is swimming already. An NPC therefore enters water only when it is on its way somewhere.
 
@@ -256,7 +266,8 @@ With 10,000 NPCs on their way, a frame takes 9.5 ms on land and 10.5 ms when all
 ### Limits
 
 - Swimmers on a navmesh stay at the surface. An NPC that dives needs the **Movement** *Swimming*, which the next section describes.
-- Swimmers ignore the current.
+- A character follows the current through physics, which does not hold it on its way. Its agent steers it back to the way.
+- The cost of a way does not include the current, so an NPC may choose to swim up a fast river.
 - An object that is not a character floats up to 0.1 m too high or too low, because that is how exact a navmesh is where it stood on land.
 
 ## Flying and swimming
@@ -271,6 +282,14 @@ Nothing is saved. A game builds the tiles within 24 m of each agent and along th
 
 A collider that appears or goes while a level is played is followed for open space, but not for the navmesh.
 
+### Follow doors and lifts
+
+Open space also follows a collider that a script moves, such as a door or a lift (`component/src/build/moving.rs`). The collider can be on an object without a body or on a *Kinematic* one. The builder looks five times a second at which objects moved, and builds the tiles around those colliders again. A closed door therefore blocks the way, and an open one frees it. An NPC that is already on its way round keeps that way when a door opens, because its way is still free.
+
+A tile is a moment old when it is ready, so a moving collider also stands where it will be at the next look. That keeps an NPC out of the place that a door is about to take. If a collider still reaches an NPC, the NPC moves out of it at its own speed, or at 1 m/s if that is faster.
+
+A collider on an NPC, or on an object under one, is not part of open space. NPCs keep clear of each other through avoidance instead.
+
 ### Find a way
 
 `OpenSpace::flight` (`nav/src/open/search.rs`) searches from box to box with A* and then pulls the way tight, so that it touches only the corners that it goes round. When the goal lies in a closed space, a short search outwards from the goal finds that out before the long search starts. The agent then goes to the nearest place that it can reach and fails with a reason, as on foot. On a planet the same search works on the maps of the ball, and ways are arcs round it.
@@ -284,17 +303,24 @@ Agents that fly or swim are moved together after those that walk (`component/src
 - **Avoidance** (`nav/src/open/flock.rs`) is reciprocal velocity avoidance in three dimensions. Each agent looks at its twelve nearest neighbours up to two seconds ahead, and at less time where it is crowded. It also reads how far it is from solid things in six directions, so that it does not give way into a wall. Agents that walk and players near it count too, but they do not give way to it.
 - **Turning.** The object faces along its way, and its nose goes up and down with it by at most **Leans** degrees.
 - **Liquids.** Where a simulated surface sinks below the top of a swimmer, the swimmer goes down with it.
+- **Currents.** The next section describes how a swimmer moves in a liquid that flows.
 - **Checks.** An agent looks at its way again only when a tile that the way goes through has changed.
 
 In a release build on four cores at 2.1 GHz, 1,000 agents that fly between and over 400 blocks take 3.0 ms a frame at the median and 4.4 ms at the 95th percentile (`npcs_plugin`'s `tests/fly.rs`, `a_thousand`). Each of them is sent to a new place as soon as it arrives.
+
+### Swim against a current
+
+A liquid tells how it flows at each point (`pulsar_liquids::Wet::flow`), and that current carries whoever swims in it. A simulated fluid flows, and the water plugin's lakes and oceans report no flow. The swimmer turns part of its speed against the current to stay on its way (`nav/src/current.rs`). It is therefore faster down a river than up it, and a swimmer that has arrived holds its place.
+
+A current that is faster than the swimmer takes it along. After about 10 seconds without progress its trip fails with the reason "the current is too strong". The same rules hold for an NPC on foot that swims at the surface, unless it has a `CharacterComponent`.
 
 ### Limits
 
 - An object with a `CharacterComponent` cannot fly or swim, because a character walks by itself. Its trip fails and says so.
 - An agent does not change its **Movement** by itself. A script can set it at any time. An NPC on foot swims at the surface without that (see *Walking into water*).
 - *Find Spot*, hiding places and the `nearest` sense look for places on a navmesh, so they do not find any in the air.
-- Swimmers ignore the current.
-- Open space does not see a collider that a script moves, such as a door or a lift.
+- The cost of a way does not include the current.
+- Open space leaves out a body that physics moves, such as a crate that falls or a door that swings on a joint. It also does not notice when a script changes the **Body Type** of a body that is already in the level.
 - The ground is read once for each column, so a sharp edge of the ground can be off by half a column, about 20 cm for a person.
 
 ## Driving a vehicle
@@ -319,13 +345,36 @@ There are limits. A way over a nav link is not driven, and the agent says that i
 
 Ground that can be dug or built on is walked on as it is right now, both in the editor and while playing. The contract crate `pulsar_solids` has one extra question for this, `SolidSource::footing`: where something could stand, including trees and rocks. The answer is columns (`Footing::Known`), not known yet (`Loading`), or "read it through its components" (`Components`, the default; physics colliders are read that way, so they are not counted twice). `component/src/ground.rs` asks the question, and `npcs_nav::Columns` fills the heightfield before the triangles of the colliders do, so ground, floors and props meet in one tile. Slope is taken from neighboring columns, and a tile's stamp mixes in its columns only where there is such ground, so older `.navmesh` files stay valid.
 
-One `NavmeshBuilder` does the building: a scene subsystem running on editor tasks in the editor, and the plugin's tick in a game (`build::play`), because a server has no scene renderer to install subsystems into. A game builds on threads that no frame waits for (`editor_task_queue::pools::spawn_background`), since building on the tick threads made each tick wait for the tiles before it. A game reads colliders once and then follows only the ground. A packaged level without such ground builds nothing either, unless one of its navmeshes has no saved tiles (a level made by a tool and never saved in the editor), in which case the game builds them as it starts.
+In a game, a saved tile that is not loaded is not built from the colliders. It is checked when it loads. Only a tile whose ground changed is built while its saved tile is out, and it then stays in memory.
+
+One `NavmeshBuilder` does the building: a scene subsystem running on editor tasks in the editor, and the plugin's tick in a game (`build::play`), because a server has no scene renderer to install subsystems into. A game builds on threads that no frame waits for (`editor_task_queue::pools::spawn_background`), since building on the tick threads made each tick wait for the tiles before it. A game reads colliders once and then follows only the ground, except in a level that streams (below). A packaged level without such ground builds nothing either, unless one of its navmeshes has no saved tiles (a level made by a tool and never saved in the editor), in which case the game builds them as it starts.
+
+In a level that streams, a game also follows the colliders that come in, a few in each tick. Tiles that the game built itself are built again with them. Saved tiles have them already, so they stay as they are, also while the meshes of a collider are still loading. A collider that is made of what its object shows is taken once all of that is loaded (`engine_backend::scene::content`), so nobody walks through half a house. When a collider leaves the world, no tile changes, and a tile that is built while a collider is streamed out lacks it until it returns. A collider that leaves with a [rigid frame](/docs/engine-dev/scene-data/level-streaming#cells-that-move) that has moved on is taken out of its tiles, because it will come back elsewhere.
 
 The world may have only part of the level: the editor leaves closed regions in their files, and a level that streams has what is near. `pulsar_solids::absent` says where that is. The builder leaves a saved tile there as it is, since building it from the colliders that happen to be in the world would lose the others. A game still builds a tile that nobody saved, and one whose ground play changed, from what is there.
 
 Tiles that have been dug are their own job, done before the rest, and the old tile stays until the new one is ready. Agents look again when their way changes, and those that lost their way look first. In the editor, Test Path and the other tools point at the navmesh as well as at colliders (`Navmesh::hit`), so they work on terrain.
 
 In a release build on four cores (`npcs_voxel.rs`), an NPC has another way 84 ms after its way is dug away, the longest frame of navigation and movement is 0.6 to 1.8 ms while digging goes on (0.4 ms otherwise), and 36 tiles of woodland are built in 4.6 s off the frame. Worlds larger than their navmesh box are not supported, although planets can be walked all the way round, as described next.
+
+## Saved tiles come and go by distance
+
+A large level has more navmesh than a game needs at one time. A game that plays a level therefore loads the saved tiles that are near somebody, and drops them when nobody is near any more. This happens in every level with a large navmesh, whether or not it uses [level streaming](/docs/engine-dev/scene-data/level-streaming). The editor keeps every tile, because it writes them back. The code is `component/src/saved.rs`.
+
+At the start, the game reads only the header and the tile table of each `.navmesh` file, and it keeps the table. It then reads tiles one by one on a background thread, the nearest first. A source of the file layer that cannot read parts of a file keeps the packed bytes of the whole file in memory instead. SceneDB's `StreamGrid` decides which tiles are in memory. A tile is wanted:
+
+- within the range of a [streaming source](/docs/engine-dev/scene-data/level-streaming#asking-for-a-place), such as the camera or a player. The range is the setting `project.npcs.navmesh_range` (**Navmesh range** in Project Settings > Plugins > NPCs, 256 m by default);
+- within 96 m of every NPC, because an NPC stays in the world when the viewer leaves;
+- around every spawner, as far as its radius and 96 m more;
+- within 32 m of the straight way of each NPC that is going somewhere.
+
+A tile is dropped once it is 1.15 times its range away. Distances ignore height, so a source high in the air keeps the ground under it. A tile that the game built again, for example over a hole, stays in memory and the file never replaces it. A damaged tile is left out with an error in the log, and the other tiles work.
+
+The straight way of an NPC can end at a wall whose door is far to one side. When a way ends short and tiles are still out, the NPC walks as far as it can while more are loaded: first 128 m beside its way, then 512 m, then every tile of the level. It stays `Moving` meanwhile, so a behaviour does not take the short way for no way. It fails only when nothing more can be loaded. The table does not say which tiles connect, so an NPC can walk into a dead end before it finds the door.
+
+The tiles take at most 256 MiB, a limit fixed in the code. When it is reached, the furthest tiles are left out, and the log says so. A way that needs them then fails. The last step above also needs the whole file to fit: it is skipped when eight times the packed size of the file is over the limit. A teleport can wait for the tiles where it goes, because the plugin registers an `AreaReadyRegistration`.
+
+A level whose navmesh is small has all of it in memory, wherever its viewers are: that is when eight times the packed size of its files is at most 32 MiB. In a larger level, only walking NPCs make tiles stay along a way. A script or a spot search that asks there for a path to a place far from every source and NPC finds no tiles.
 
 ## Planets
 
@@ -467,7 +516,7 @@ The tree stores no positions; its layout is computed from its structure, so a fi
 
 ### `.navmesh`
 
-The file has a header (`PNAV`, version and body ids), a tile directory and independently compressed tiles, in tile-local 32-bit coordinates with a 64-bit origin. Each tile stores a hash of its input, so opening a level rebuilds only stale tiles, and tiles load with their sublevel. The file is written by the editor and by packaging, and what a game builds again is not saved. It has not yet been checked whether asset preparers are asked about what a level's components need, as opposed to individual assets (see [asset preparation](/docs/engine-dev/rendering/asset-preparation), "Open").
+The file has a header (`PNAV`, version and body ids), a tile directory and independently compressed tiles, in tile-local 32-bit coordinates with a 64-bit origin. Each tile stores a hash of its input, so opening a level rebuilds only stale tiles, and tiles belong to their sublevel. A game loads them [by distance](#saved-tiles-come-and-go-by-distance). The file is written by the editor and by packaging, and what a game builds again is not saved. It has not yet been checked whether asset preparers are asked about what a level's components need, as opposed to individual assets (see [asset preparation](/docs/engine-dev/rendering/asset-preparation), "Open").
 
 ### Packaging
 
@@ -553,7 +602,7 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 
 | Test | What it covers |
 |---|---|
-| `npcs.rs` | A navmesh over real colliders, saved and read back; a cart, a character and a link; 50 agents through one 2.4 m door both ways; senses |
+| `npcs.rs` | A navmesh over real colliders, saved and read back; a cart, a character and a link; 50 agents through one 2.4 m door both ways; a bird and a door that a script opens; senses |
 | `npcs_behaviors.rs` | A guard patrols, chases, sets and clears memory, goes back and reloads a saved file |
 | `npcs_level.rs` | Spawners, squads, schedules with the day clock, spot searches, and 50 people through one door with and without bodies, each in a whole level that the game's own loop plays |
 | `npcs_package.rs` | Packaging |
@@ -563,7 +612,7 @@ The tests in `plugins/installed/tests` run in release (see [build lessons](/docs
 | `npcs_voxel.rs` | Voxel ground: dug in the editor, saved and read back; dug while playing; woods |
 | `npcs_zones.rs` | A world that two servers share: a guard walks from one to the other and keeps its round, and a spawner runs on one server only. It is the same hour on both, whichever sets it, and after one or both of them restart |
 
-The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/fly.rs` and `tests/swim.rs` cover flying and swimming; `tests/wade.rs` covers walking into water that lies still, moves, rises and runs dry; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
+The task graph test `tests/task_graph.rs` in `npcs_behavior` (4 tests) shows that a task graph runs beside the NPC's own Blueprint on one object until the task finishes, that stopping it early tidies up and the next run starts fresh, that a breakpoint names the author's node, and that a wire to a deleted parameter is reported at its node. In `npcs_plugin`, `tests/ground.rs` covers dug ground without a terrain plugin, as a game; `tests/crowd.rs` covers crowds in a corridor and door; `tests/fly.rs` and `tests/swim.rs` cover flying and swimming, also in a current; `tests/doors.rs` covers doors and lifts that a script moves in front of NPCs that fly; `tests/wade.rs` covers walking into water that lies still, moves, rises and runs dry; `tests/pace.rs` covers getting going, braking and reporting the way; and `tests/senses.rs` covers hills and walls that hide and muffle. The tree alone is tested in `npcs_behavior`, and paths and avoidance alone in `npcs_nav`.
 
 ## Design decisions
 

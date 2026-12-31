@@ -2,7 +2,7 @@
 title: "Collision sources"
 description: "How the scene's colliders are published so that any effect can read them in the same way."
 order: 6
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Several visual effects need to know where the solid objects in a scene are. Smoke has to flow around a wall, and sparks should land on the floor instead of falling through it. Rather than give each effect its own private copy of the colliders, Pulsar publishes them once, in one format that says nothing about what kind of effect will read it. The physics plugin produces this data, and any plugin may consume it. This is called a *contract*: a named, typed piece of data that one side publishes and another reads.
@@ -39,14 +39,14 @@ The producer writes one *source row* for each collider. A row is 20 words (80 by
 | 1 | `layers` | Physics layer membership bits (bit `i` is layer `i`). It is 0 when the producer resolves no layers. Physics writes 0: it resolves the project's `.physlayers` for the simulation, but no consumer filters by layer. |
 | 2 | `kind` | 0 none, 1 box, 2 sphere, 3 capsule, 4 cylinder, 5 cone. Any other value is inert to readers that predate it. |
 | 3 | `axis` | 0 X, 1 Y, 2 Z: the direction a capsule, cylinder or cone runs along. |
-| 4..7 | `center` | The offset of the shape's centre in the owner's space (`w` is 0). |
+| 4..7 | `center` | The offset of the shape's centre in the owner's space. `w` is `METRES` (0), or `OWNER_SCALE` (1) when the offset and `dims` take the owner's scale. |
 | 8..11 | `dims` | For a box, the half extents. For a sphere, the radius in `x`. For a capsule, cylinder or cone, the radius in `x` and the full length in `y`. |
 | 12..15 | `linear_velocity` | Velocity of the shape's centre in metres per second, along world axes. It is zero for a collider that no body moves. |
 | 16..19 | `angular_velocity` | Angular velocity in radians per second, along world axes. |
 
 Placing a source row at its owner produces a *placed row*, `PlacedCollider`, of 32 words. It holds the transform from the frame's space into the collider's local space (an affine matrix of three rows), the centre in the frame, the kind, axis, effects, layers, dimensions and both velocities. The velocity of the collider at a point `p` is `linear + angular × (p − centre)`.
 
-A shape is placed where physics simulates it, which is at its owner's position and rotation but **not** its scale, because Rapier (the physics library) never sees scale. Hidden owners still collide, since there is no visibility filter.
+A shape is placed where physics simulates it, which is at its owner's position and rotation. Its sizes are metres, and the owner's scale does **not** change them unless the row says `OWNER_SCALE`. Physics writes that for a collider whose `scale_with_object` is on. It writes the row without knowing the owner, so the placement does the scaling, by the [same rules as the simulation](/docs/engine-dev/gameplay/gameplay#a-simple-shape-and-the-scale-of-its-object). A placed row is always in metres, so a consumer does not need to know. Hidden owners still collide, since there is no visibility filter.
 
 ### Effect bits
 
@@ -95,4 +95,5 @@ An audit on 2026-12-21 looked at every system that touches colliders or physics 
 - **Fluids** (`pulsar.fluids`) simulate on the CPU and take the ground from `pulsar_solids`, which includes voxel terrain and thin walls.
 - **`physics2d`** has its own 2D world and no coupling to 3D colliders.
 - **Particles** consume this contract under `POINT_SIMULATIONS` (built after the audit). Each step first lists the colliders within reach of a component, and its particles test only those. An emitter that does not have `Collide` set pays nothing.
-- **Foliage, decals, audio, AI and character** code do not consume colliders today. Each would add a table under its own bit.
+- **Foliage** gives solids and takes none: the trunks and rocks of a [foliage volume](/docs/engine-dev/geometry/foliage-volumes) are a source of `pulsar_solids`, not rows of this contract.
+- **Decals, audio, AI and character** code do not consume colliders today. Each would add a table under its own bit.

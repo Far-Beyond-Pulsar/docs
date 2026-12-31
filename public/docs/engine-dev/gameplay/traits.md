@@ -2,7 +2,7 @@
 title: "Traits"
 description: "This page explains traits, the named contracts that define what a class can be, and the gameplay roles built on them."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Gameplay code often needs to talk to objects without knowing what they are. A rule might say "tell the game mode the game has started", or "ask this thing to take damage", without caring whether it is a Blueprint or a native component. **Traits** make this possible, and they are also how the engine gives gameplay **roles** (such as game mode or player controller) to classes. This page explains what a trait is, how the engine finds who implements it, how roles work and what happens when a level plays. It is useful for anyone writing gameplay classes, plugins that add traits or the engine code behind them.
@@ -80,7 +80,7 @@ Engine-owned traits are defined as files in `crates/core/pulsar_traits/content/t
 
 The ids are plain integers until the spawn path can hand Blueprints typed actor references; changing a parameter type then would be a contract version bump.
 
-The engine also serves a **Game Instance** trait (`pulsar.GameInstance`, with `on_init()`, `on_level_loaded(level: String)` and `on_shutdown()`, all with default bodies). It is **not a role**: the project picks it in Project Settings (`Pulsar/project.json`, `game_instance`), World Settings does not list it, and switching levels does not end it. See [the game instance and level switching](/docs/engine-dev/gameplay/gameplay).
+The engine also serves a **Game Instance** trait (`pulsar.GameInstance`, with `on_init()`, `on_loading_progress(level: String, progress: f32)`, `on_level_loaded(level: String)` and `on_shutdown()`, all with default bodies). It is **not a role**: the project picks it in Project Settings (`Pulsar/project.json`, `game_instance`), World Settings does not list it, and switching levels does not end it. See [the game instance and level switching](/docs/engine-dev/gameplay/gameplay).
 
 ### What a role is
 
@@ -92,7 +92,7 @@ This design differs from engines where a game mode class lists the classes it us
 
 ### Choosing roles in a level
 
-World Settings builds one picker for each registered role, listing the implementers of its trait that run as a script class (effective implementers, so sub-traits count). The selections are stored in `WorldSettingsData::values` under each role's key, together with every plugin's fields (`ui_level_editor::extend::WorldSettingField`, such as the input plugin's player input mapping and the physics plugin's toggle and gravity), which are rendered by kind. Keys that nobody registers are preserved untouched.
+World Settings builds one picker for each registered role, listing the implementers of its trait that run as a script class (effective implementers, so sub-traits count). The selections are stored in `WorldSettingsData::values` under each role's key, together with every plugin's fields (`plugin_editor_api::world_settings::WorldSettingField`, such as the input plugin's player input mapping and the physics plugin's toggle and gravity), which are rendered by kind. Keys that nobody registers are preserved untouched.
 
 `WorldRoles::for_level(level_json, project_root)` resolves a level's selections against the stored index. It reads only, and returns `Unchecked` when there is no index, as in shipped content. The outcomes are `Valid`, `NotInIndex`, `MissingTrait` and `Unchecked`. It also carries the level's `world_settings` (`WorldRoles::setting(key)`), from which a plugin reads its own values (such as the input plugin's `PLAYER_INPUT_MAPPING_KEY`, through `game_hooks::PossessionContext::roles`). `TickLoop::load_world_roles` is called when a level loads, both in a standalone game (`standalone::load_level`) and in Play-in-Editor (`embed.rs`, from `target/pie/play.level`).
 
@@ -205,7 +205,7 @@ The Blueprint editor offers the project's input actions as event entry points un
 
 ## What the roles do today
 
-- **View target and camera.** The possessed pawn becomes the local player's view target. `advance_possession` calls `follow_pawn_view`, which sets the player's view target to the pawn and warns once when the pawn has no enabled `CameraComponent` on it or beneath it. The frame's camera is built from the pawn's camera rig (`camera_selection::render_camera`), and the host's free camera stands down through the possession gate (`FreeCam::set_suspended`). `ScriptDriver::possessed_pawn()` tells hosts which pawn it is.
+- **View target and camera.** The possessed pawn becomes the local player's view target, and stops being it when the possession ends (see "The view target" on the [gameplay page](/docs/engine-dev/gameplay/gameplay)). `advance_possession` calls `follow_pawn_view`, which sets the player's view target to the pawn and warns once when the pawn has no enabled `CameraComponent` on it or beneath it. The frame's camera is built from the pawn's camera rig (`camera_selection::render_camera`), and the host's free camera stands down through the possession gate (`FreeCam::set_suspended`). `ScriptDriver::possessed_pawn()` tells hosts which pawn it is.
 - **Player start and movement.** The character's `WorldCommand::Spawn` in `spawn_role` carries `position: player_start(roles, role)`, which reads the level's `world_settings.player_start` (`[x, y, z]` in meters). Every other role spawns at the origin, and a level with no `player_start` puts the character at the origin. World Settings edits it as "Player Start" (this had not been verified by a run when it was written). Movement is done by the pawn's own handlers for the `input::` events, or by the controller's `on_input`.
 - **Input mapping lookup.** The input library scans and reads the project through `engine_fs::virtual_fs` (mounting the project first), so a packaged game finds the mapping and its actions in the content pak as well as in loose project files.
 - **No file reads in the tick.** A game reads a mapping that lies outside the project, such as a player's saved key bindings, on another thread. The mapping is attached once the read has arrived, also when a script asked for it only once, and it stays switched off if a script switched it off in the meantime. The driver notices later edits in its background check of the attached files. This has not been compiled or run.

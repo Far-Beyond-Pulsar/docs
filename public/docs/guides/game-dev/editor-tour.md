@@ -4,7 +4,7 @@ description: "Find your way around the level editor: panels, menus, tools and ca
 category: "game-dev"
 position: 1
 icon: "Map"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Editor tour and navigation
@@ -24,7 +24,7 @@ The window is made of these parts:
 - **Editor tabs**: each open level or asset has its own tab. An **asset** is one piece of game content, such as a model or a material.
 - **Level toolbar**: the tool mode, then the Edit, Create, Tools, View, Go and Project menus, and the **Save** button on the right.
 - **Viewport** (centre): the 3D view. It has its own toolbar for the transform tools (move, rotate and scale), snap values, **Overlays**, the view mode (**Lit**) and camera speed.
-- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object.
+- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object. If you select several objects and duplicate them together, the copies belong together: a copied door hangs on the copied frame, not on the original one.
 - **Properties** (right): the name, transform and components of the selected object. The **transform** is its position, rotation and scale, and a **component** is a part that gives an object a feature. The **World** tab next to it holds settings for the whole level.
 - **Files** (bottom left): the files of your project.
 
@@ -82,6 +82,13 @@ To show or hide the files of your project, click **Files** at the bottom left or
 
 You can rename and move files here while they are open in the code editor, and its tabs follow. A file that is open in another editor keeps its name. If you try to rename or move it, or a folder that contains it, a message names the file to close first.
 
+Levels, classes, assets, settings and scripts can name a file by its path. When you rename or move the file, or a folder it is in, the editor writes the new path into all of them. A message then says how many files it updated. Two cases need something from you:
+
+- **A document that uses the file is open.** A level with unsaved changes has to be saved first. In any other editor, close the tab first. Otherwise the next save would bring the old path back. A message names the document.
+- **A file could not be updated.** A message lists such files, and you change the path in them yourself.
+
+Only paths written in full are found. A path that a script puts together while the game runs keeps its old name.
+
 ### Find where a file is used
 
 Before you change or delete a file, you can check what depends on it. Right-click the file or folder and choose **Show References**. **Used by** lists the files of your project that name it, and **Uses** lists the files it names. Click a file in either list to see it in the drawer.
@@ -89,6 +96,32 @@ Before you change or delete a file, you can check what depends on it. Right-clic
 If you delete something that other files still use, the editor lists those files first. Choose **Delete Anyway** to continue, or cancel. A deleted file goes to the project's trash, and **Ctrl+Z** brings it back.
 
 The editor reads the files of your project to build these lists. A file name that a script puts together while the game runs is not found. Changes that you have not saved yet are not seen either.
+
+## Getting unsaved work back
+
+If the editor or a game that runs inside it crashes, open the project again and then the level you were working on. When the level had changes that were not saved, Pulsar asks **Restore unsaved changes?** and says how old its copy is.
+
+- **Restore** opens the level with the changes. They are still not saved, so look at the level and then save it.
+- **Cancel** opens the level as it was last saved.
+
+Pulsar asks once for each copy. If you cancelled by mistake, the copy is still in `.pulsar/recovery/`, in a folder named after the level and ending in `.kept`. It stays there until Pulsar offers a newer copy of that level.
+
+While a level has unsaved changes, Pulsar writes a copy of it every two minutes, and once more when you click Play. The level file itself changes only when you save. To choose another interval, or to turn the copies off, open **Editor Settings** and go to **Autosave**.
+
+Keep these limits in mind:
+
+- **Only levels are copied.** Unsaved changes in the code editor and other editors are not.
+- **The undo history is not kept.**
+- **Changes made while the game runs are not kept.** They also go away when you click Stop.
+- **A copy older than the level file is not offered**, for example after you restored the file from version control.
+
+## Opening a project with another version of Pulsar
+
+Pulsar notes in the project which version last opened it, in `.pulsar/engine.toml`. Commit that file with the project.
+
+When you open the project with a different version, Pulsar asks before it does anything. **Back up and open** copies the project to `.pulsar/backups/` and then opens it. **Don't open** leaves the project as it is. A project that has no note yet is copied without asking.
+
+To go back to a backup, close Pulsar and copy the files from the backup folder over your project. Files that the newer version added stay until you delete them. A project with a linked folder cannot be backed up: Pulsar says so and lets you open it without a backup. The three newest backups are kept. A large project needs that much free disk space for each one.
 
 ## Viewport overlays
 
@@ -129,3 +162,17 @@ The table lists the main shortcuts for selecting and transforming objects.
 | Ctrl+A | Select everything |
 
 Shortcuts apply to the viewport. Before you type in a search box, click in the box. Otherwise the letters may switch tools instead.
+
+You can change any of these in the Keyboard Shortcuts window (`Help > Shortcuts`), where the level editor's keys are listed. Delete removes the selection, Ctrl+D duplicates it and Ctrl+S saves the level. On macOS, use Cmd instead of Ctrl.
+
+## Placing objects precisely
+
+Three tools put an object exactly where it belongs without typing numbers.
+
+- **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely.
+- **Vertex snapping** works while you hold V during a move. Grab the object near one of its corners and move the pointer to a corner of another object, and the two corners meet. It works with static meshes.
+- **Drop to floor** (the End key, or `Edit > Drop to floor`) lowers each selected object until it stands on what is below it. One undo puts them back.
+
+## Camera bookmarks
+
+A bookmark remembers a view of the level. Press Ctrl and a number from 1 to 9 to store the current view, then press the number alone to fly back to it. Each level has its own nine bookmarks, kept for you alone, and the level must have been saved once. When a shape is selected, the keys 1 to 3 still enter its edit mode.

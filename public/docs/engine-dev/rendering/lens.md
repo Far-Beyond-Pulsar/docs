@@ -2,7 +2,7 @@
 title: "Camera lens"
 description: "How the physically based camera lens works in Pulsar, from its components and render pass to field of view and overscan."
 order: 5
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Pulsar has a physically based camera lens that works in screen space. It simulates the things a real lens does to an image: the focus field and thin-lens defocus, the shape of the pupil, a ray map (projection, distortion and lateral colour), transmission effects such as vignetting and filters, aberrations in the in-focus image, diffusion filters and contaminants on the glass, and real lens designs (prescriptions) that are baked in advance.
@@ -114,7 +114,7 @@ Every host builds its frame through `SceneRenderer::prepare_frame`. It takes the
 
 - When a view looks through a camera in the level, a `CameraLensComponent` or `CameraPostProcessComponent` on that camera's object is the view's, whatever its `view_id` says. The selected camera's identity travels with the frame (`RenderCamera::identity`, `FrameView::identity`), and switching the view target switches both.
 - Where the camera's object has none, or the view's camera is not a level object (the editor camera, the free camera), the component with the view's `view_id` applies wherever it is attached: the lowest enabled row of view 0, for example on a level settings object.
-- A change of camera is a camera cut. `helio::Renderer` raises the view's cut count, which every temporal pass reads from the camera (autofocus, auto exposure, flare and cloud history, TSR and the denoisers), so none of them blends the previous camera's frames into the new one. The host calls `Renderer::cut()` for a jump of the same camera.
+- A change of camera is a camera cut. `helio::Renderer` raises the view's cut count, which every temporal pass reads from the camera (autofocus, auto exposure, flare and cloud history, TSR and the denoisers), so none of them blends the previous camera's frames into the new one. A jump of the same camera is told: a host calls `Renderer::cut()`, and game code calls `cx.cut_camera()` or `game::camera_cut`. A view that blends from one camera to the next is not cut (`FrameView::blend`; see "The view target" on the [gameplay page](/docs/engine-dev/gameplay/gameplay)). Its field of view is mixed from what the optics of each camera set, and the lens and the post-process baseline are those of the nearer camera, so they change halfway.
 - The host picks on the CPU and hands the pass the chosen row (`SELECTED_LENS`, and `SELECTED_CAMERA_POSTPROCESS` for the post-process baseline, published by each plugin's `ViewSelectionRegistration`), so the field of view, the overscan and the drawn lens are one component's.
 
 `CameraComponent` (projection, clip planes and priority, from `helio-component`) is the authored viewpoint of the game's frame; see "Camera and view target" in [Traits](/docs/engine-dev/gameplay/traits). It has no GPU row and none of the lens fields.

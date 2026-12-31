@@ -3,7 +3,7 @@ title: "Fluids: water, gas and fire as one world"
 description: "How the fluids plugin keeps exact amounts of every liquid and gas, runs beside the game and hands its picture to other plugins."
 order: 11
 icon: "Droplets"
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-30"
 ---
 
 A game that lets a player dig a canal, fill a bucket, flood a mine and smoke out a room needs all of these to agree on how much water and smoke there is. Pulsar keeps every liquid and gas of a level in one **fluid world**, in which a litre is never made or lost by accident. This page explains how that world is built, how it runs beside the game, how it meets the rest of the engine and what it costs. To use fluids in a game, read the [fluids guide](/docs/guides/game-dev/fluids).
@@ -44,6 +44,20 @@ Nothing in a step may walk over every body or tile that exists.
 
 Liquids follow the shallow-water equations. Each column has one depth and each side between two columns has one speed. A column with a cave or a bridge has several floors, and each holds fluid of its own. Gases move through the open parts of a grid of 1 m cells, driven by their warmth, their weight and the wind.
 
+## Which caves hold the sea
+
+A sea is a level and an area, and it knows nothing of the ground below it. A planet's sea therefore reaches caves far inland. Filling every space below its level would drown caves that no water can get into.
+
+A cave below the level is part of the sea only if water could have run into it. There must be a way through open space, all of it below the level, that leads to ground on which the sea lies under the open sky. Every other cave is dry. A cave whose only mouth is on land above the level is dry too, and so is the part of a cave behind a sill that rises above the level.
+
+The fluid world finds this out in `sim/src/world/hollow.rs`, and nothing else decides it. Swimming, floating, the drawn surface, the fog under water and the methods of a water volume all get their answer from there.
+
+- **It is found when it is needed.** A search starts when moving water, a floating body or the camera comes near a cave, or when something asks about a place in it. It goes along the cave from one square of 32 × 32 columns to the next, and ends where it meets the sea or where the cave ends. Solid ground and the size of the planet cost nothing.
+- **It is found once.** The answer is kept for every square on the way. Until it is known, the place counts as sea for everyone.
+- **A step does not wait for it.** To read the ground of one square of a deep cave can take 40 ms. The fluid thread therefore reads ground for caves between steps, while others can use the fluid world. It stops after 8 ms and goes on before the next step.
+- **Digging does not change the answer, it lets water in.** The fluid world keeps what each dug square was before. A cave that is opened is therefore still dry behind the opening, and the sea runs in through it as any water flows. When the cave is full it costs nothing more. A flooded cave that is walled off keeps its water.
+- **Only edits are saved and sent.** Each machine finds the caves that nobody changed from the same ground.
+
 ## Beside the game
 
 One thread for each play session steps the fluid world, 30 times a second unless the rules of the level say otherwise. The game thread hands over what changed and does not wait for a step. A script that moves fluid is the exception. It waits for the step under way, because the method must return how much really moved. The physics thread waits in the same way for a body that is in fluid or right over it.
@@ -83,6 +97,12 @@ This is the wind between its gusts. `pulsar_air::wind_at(world, place)` gives th
 The answer of `wind` is `None` in a level without a wind, so decide what your object does then. `pulsar_air::watch` returns a cursor over the changes that can alter the answer, so that you do not have to compare it each frame.
 
 Clouds are an account of water, as a pond is. `pulsar_air::clouds::over` tells how much water they hold over a place and how much more they can take. `take` and `give` move cubic metres and return what really moved. `rain` tells how much falls on a place. The clouds thin or grow where they are changed, and drift on with the wind.
+
+## The level editor's tools
+
+`fluids_editor` adds the Fluid tool mode (`mode.rs`) and the Create entries (`level_editor.rs`). The handles are the level editor's shared drag handles, `ui_level_editor::extend::handles`.
+
+No fluid world runs while a level is edited, so the preview of where a liquid comes to rest does not step one. `settle.rs` works on one height per column, which `mode.rs` reads from `pulsar_solids`. A body is wet where the ground in its box is under its surface and no deeper than the box. A spring follows the ground downhill and then fills the hollow up to its lowest rim. The preview is made again when the selection changes, and once a second for ground that changed.
 
 ## Fluids of a game
 
@@ -136,6 +156,10 @@ The rules of the plugin are held by tests that check behaviour or an exact solut
 
 ## Known limits
 
+- A cave of more than 4096 squares, which is about one square kilometre, counts as open to the sea without proof.
+- The first question about a cave that nothing came near is answered as if it were sea. The next steps search it, and later answers are right.
+- No fluid world runs while a level is edited and not played, so caves below the level of a sea look flooded in the editor's viewport.
+- Where a wet and a dry cave lie above each other in one column, the picture shows water in both.
 - Waves on water deeper than 5.7 m move as if it were that deep, at the default column width and step rate. Its level and amount stay right.
 - Flow is limited to 7.5 m/s at the defaults.
 - Liquids mix evenly. A lighter one does not rise to the top.

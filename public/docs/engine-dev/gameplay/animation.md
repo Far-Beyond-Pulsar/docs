@@ -2,7 +2,7 @@
 title: "Animation"
 description: "This page explains how animation assets are stored and checked, how they run, and how the animation editors work."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 This page describes the engine's skeletal animation system. It explains how animation assets are stored, linked and checked; how they run (compiled graphs, state machines, Montages, inverse kinematics, retargeting and Pose Search); how notifies, events, root motion and physics ownership behave; and what the animation editors offer. Read it before you work on anything that poses a character.
@@ -54,7 +54,7 @@ All files are JSON, except `.skmesh`, which is binary (the magic bytes `PSKM`, a
 | File | Kind (`AssetKind::KIND`) | Rust type | Version |
 |---|---|---|---|
 | `.skeleton` | `skeleton` | `assets::SkeletonAsset` | 1 |
-| `.skmesh` | `skmesh` | `skmesh::SkeletalMeshAsset` | 1 |
+| `.skmesh` | `skmesh` | `skmesh::SkeletalMeshAsset` | 1, or 2 with morph targets |
 | `.animseq` | `animseq` | `assets::AnimSeqAsset` | 1 to 6, written lazily |
 | `.blendspace` | `blendspace` | `blend_space::BlendSpaceAsset` | 2 |
 | `.montage` | `anim_montage` | `montage::AnimationMontageAsset` | 2 |
@@ -114,9 +114,33 @@ A **model without a skin** (a door or a landing gear, made of plain nodes with k
 
 The Sequence timeline already shows compact tangent guides. Inserting a key splits a cubic using its value and derivative, editing a pose keeps the derivatives and keeps quaternion values in step with the Euler controls, and moving keys keeps derivatives in per-second units. A full component curve inspector with draggable tangents is not yet built; the dope sheet is not a curve editor. Regression coverage includes a small glTF fixture with an embedded buffer (`asset_import/tests/fixtures/cubic_spline.gltf`), checked against reference values computed independently in `f64` with de Casteljau's algorithm, through import, save and reopen, pose and skinning.
 
+### Morph targets
+
+A **morph target** (also called a blend shape or shape key) is a second shape of a mesh, stored as how far each vertex moves from the first one. Its **weight** says how much of it shows: 0 is the mesh as modelled, 1 is the whole shape. Faces are the usual reason to have them, because a smile is hard to make with bones.
+
+The mesh asset names its targets once (`SkeletalMeshAsset::morph_targets`), and every level of detail lists, for each target, only the vertices that it moves (`MeshLod::morphs`, a list of `morph::MorphDelta`). A file with targets is written as version 2, which an older editor refuses instead of dropping the face. A file without them stays at version 1.
+
+**An animation curve with the name of a morph target is its weight.** There is no second kind of track. Curves already blend, layer, retarget and bake with the pose, so a face does all of that too. A target that no curve names is at 0, which is also what blending assumes for a curve that one side lacks.
+
+The importer reads morph targets from glTF and FBX (in `helio_asset_compat`'s `rig_morphs.rs`):
+
+- Meshes of one skin that have a target of the same name, such as a head and its lashes, share that target.
+- Displacements under 0.01 mm are left out, because exporters write noise for every vertex. When the source has no normals for a target, the importer works them out from the moved triangles.
+- The animated weights of a clip become float curves of its `.animseq`. Keys that lie on a straight line between their neighbours are left out, and a cubic curve is read 30 times a second.
+- A mesh without a skin becomes a skeletal mesh when a clip animates its weights and the import option "Node animations" is on.
+- The simplifier that makes the lower levels of detail counts how far the targets move a vertex, so that lips that part do not collapse into one surface.
+
+`SkeletalMeshComponent::set_morph_target` holds a weight from code, and wins over the curve until it is set to `None`. Scripts have the same through **Hold Morph Target**, **Release Morph Target** and **Morph Target Weight**. A held weight belongs to the running object and is not saved.
+
 ### Notify payload schemas and states
 
 A **notify** is a marker on a timeline that raises an event when playback passes it, and a **notify state** covers a range of time. Both can carry data. In `notify_schema.rs`, a `NotifyPayloadSchema` (a stable id and typed fields of bool, int, float or string, with defaults and required flags) is referenced by notifies and notify states through `schema`. `check` enforces names, types (an int widens to a float) and required fields, and `resolve` fills in defaults to give the payload that an event carries. A notify without a schema keeps free-form fields. Within one asset, notifies and states share a single id space, because the Blueprint descriptor `animseq::<sequence>.<id>` must name exactly one of them.
+
+## Sockets while the game runs
+
+`SocketAttachmentComponent` (`component/src/sockets.rs`) sits on the object that is held. It names the holder, a socket or bone, and an offset. `follow_sockets` runs in the tick phase `skeletal_animation_sockets`, after the scripts. At that point physics and scripts have moved the holder and the animation phase has posed it, so the held object is never a tick behind. The bone comes from the pose on the mesh, including the bones that physics drives, or from the shared pose when the character shows one with others.
+
+The script methods `anim_attach_to_socket` and `anim_detach_from_socket` on `AnimationComponent` add and remove that component on the held object.
 
 ## The animation graph model
 
@@ -216,6 +240,8 @@ Pose Search picks the recorded pose that best matches what the character is doin
 
 The query's path is the character's own path (`runtime/trajectory.rs`): where it was in the last two seconds and, ahead of it, the way that whoever moves it says it will take (`pulsar_scene_model::motion::Course`). The path goes around corners, never speeds up or brakes faster than it can, and ends with a stop. The animation places a `Course` on its object and on the objects above it, and an NPC's agent and the character component fill it in every frame. When nothing does, the character is assumed to carry on as it is. A speed or direction given to the node replaces all of this with a steady one.
 
+A Bool parameter can fill itself too. **Filled by** offers **Whether it crouches**, **Whether it swims** and **Whether it is in the air**. The values come from `pulsar_scene_model::motion::Posture`, which the character component places on its object every frame. The animation reads the `Posture` of its object or of an object above it. The example humanoid's `humanoid_locomotion.animgraph` uses these for its crouch, swim and falling states.
+
 Clips move along +z of the object that shows the mesh, while objects look along -z. A mesh that faces +z therefore goes on a child object turned by 180 degrees. Mirrored sources use a left and right table derived from bone **names** (`Left`/`Right`, `_L`/`_R`, `.L`/`.R`, `L_`/`R_`), and sided bones without a partner are reported by `MirrorTable::unpaired`.
 
 Nobody who was recorded walks at exactly the character's speed, and the feet would slide by the difference. The found motion therefore plays up to 1.3 times faster or 0.75 times slower, chosen at each search (`rate_in_step`). With *Root Motion From Everything*, the clip moves the character and plays as recorded.
@@ -262,6 +288,8 @@ Parameters and Montage commands written by scripts or Blueprints therefore take 
 Animation drives the skeleton. A physics rig owns only the bones that its dynamic bodies drive (`apply_physics_bones`), and the animation keeps running (see "Physics authority" below). Taking ownership of the whole pose with `apply_physics_pose` never stops the animation clock. The animation keeps advancing and the drawn pose blends toward the physics pose by `set_physics_blend_weight` (1 by default; `physics_blend_weight()` reads it). `clear_physics_pose` returns ownership, and the animation is already where it should be.
 
 The skinned mesh component (`meshes_component::SkeletalMeshComponent`) is the only writer of its bone palette (`bone_palette`, set through `set_palette`, with the previous one kept in `previous_palette`). It is written under the scene write lock and never directly on the GPU: the skin cache uploads all the palettes of a frame's poses in one write. The skin cache (`meshes_component::skin_cache`) blends the two palettes into the instance's posed vertices once a frame, and only when the palette changed and the instance is in view, traced, or casting into a live shadow face. The shadow cull answers the last question, with `SKIN_SHADOW_REACH`, and the answer is read back a few frames late. When the cache is full, it keeps what is in view and lets shadow-only casters draw their rest pose. Previous positions for motion vectors come from the previous palette and never from reading the cache. A pose that has stopped only marks its row as settled. Every drawer and the ray-traced scene read this cache.
+
+Morph targets are added in the same pass, before the bones move the vertex (`skin_cache.wgsl`). The previous position uses the previous weights, so a face that moves on a still head has motion vectors, and its shadow and its ray-traced surface follow without any code of their own. The pool `skeletal_morphs` holds, for each vertex, the targets that move it. Each vertex therefore adds up its own targets and the result does not depend on the order of the work, which scattering each target into a shared buffer with atomics would not give. An instance whose weights are all 0 skips the lookup.
 
 ### Crowds
 
@@ -381,9 +409,15 @@ Precedence is decided per Montage: `montage` replaces the graph's motion by blen
 
 ### Networked root motion
 
-The inspector property `root_motion_authority` (`RootMotionAuthoritySetting`) states who owns root motion. The default, `Standalone`, is the behavior described above. `Authority` (the server) and `AutonomousProxy` (the owning client) apply the movement and log each advance as a `RootMotionMove` (with `sequence`, `delta_seconds`, the `delta` after the policy, the `montage_delta`, and the id and position of the playing Montage), which `drain_root_motion_moves()` returns. The same input gives identical logs on both sides, so the server can replay or verify, and the client can reconcile by sequence number. `SimulatedProxy` never moves its owner by animation (the transform arrives through replication), although the pose still animates. Root motion owned by a Montage works the same way: its part is separated, and the Montage playback it came from is named so the server can start the same Montage at the same position.
+In a multiplayer game the server decides what plays and where things are.
 
-This is **not connected** yet. A networked game replicates transforms, values and calls (see [the multiplayer game page](/docs/engine-dev/multiplayer/multiplayer-game)), but nothing sends these moves or starts a Montage on another machine. The moves described here are the data that such a connection would carry.
+**Montages.** What the server asks of a Montage (play, stop, rate, pause, jump and next section) is written to `AnimationComponent::net_montages`, a replicated property, and every player's machine does the same (`component/src/montage_net.rs`). Each machine runs its own clock, so positions are not sent every frame; they are said again twice a second for a player who joins while something plays. A player's machine that started a Montage itself, before the server answered, takes the server's word for that one and does not start it again. A Montage the server never plays keeps playing on that machine only. Graph parameters are not sent this way; replicate the variables that drive them.
+
+**Root motion.** An object the server moves (`motion::Mirrored`, on players' machines) is not moved by its animation too. A character that a player controls ([control of characters](/docs/engine-dev/multiplayer/multiplayer-game#control-of-characters)) is turned by its root motion at once, but how far it goes is left in `motion::Drawn` on the character. The character plugin shares that out among its next movement steps (`piloted::Step::drawn`), and the physics plugin walks it with the rest of the step. So the movement collides like walking, the player's own character does not wait for the server, and a correction plays it again. Both machines play the Montage on their own clocks, so during it the two can differ by a few frames of movement, which the usual soft correction evens out. They agree once it ends.
+
+A Montage that only the server starts (a hit reaction) begins on the player's machine one trip later, so their character is pulled along until it catches up. To have it start at once, play it on the player's machine as well as on the server.
+
+`root_motion_authority` (`RootMotionAuthoritySetting`) is not needed for any of this and stays `Standalone`. Its other values make the component log each advance as a `RootMotionMove` (`drain_root_motion_moves()`), or, for `SimulatedProxy`, never move its owner. Nothing in the engine reads the log.
 
 ### Physics authority
 
@@ -427,13 +461,17 @@ The mesh holds whatever it showed when a rig first drove it: the skeleton's rest
 
 ### Bounds that follow the pose
 
-`SkeletalMeshComponent::bounds_local` is a sphere around the posed mesh, not the stored one. The loader finds, once per mesh, a sphere around the vertices that each joint influences (`skeletal_mesh_component/bounds.rs`). A skinned vertex is a weighted average of its joints' matrices applied to it, so those spheres carried by the palette contain every vertex, and the sphere around them all is the bound. It is computed only when the palette changes, at a cost proportional to the number of joints. Every consumer reads this one field: the object rows used by camera, occlusion and shadow culling, the skin cache, the ray-traced scene (`RayScene::rebound`), and picking and focusing, where a ray that reaches the bounds is tested against the posed triangles.
+`SkeletalMeshComponent::bounds_local` is a sphere around the posed mesh, not the stored one. The loader finds, once per mesh, a sphere around the vertices that each joint influences (`skeletal_mesh_component/bounds.rs`). A skinned vertex is a weighted average of its joints' matrices applied to it, so those spheres carried by the palette contain every vertex, and the sphere around them all is the bound. Each sphere grows by the most that the morph targets at work move one of its vertices. The bound is computed only when the palette or a weight changes, at a cost proportional to the number of joints. Every consumer reads this one field: the object rows used by camera, occlusion and shadow culling, the skin cache, the ray-traced scene (`RayScene::rebound`), and picking and focusing, where a ray that reaches the bounds is tested against the posed triangles.
 
 ## Limits
 
+- A mesh with morph targets is drawn as an ordinary mesh with levels of detail, and never as virtual geometry.
+- The default weights that a source file gives its morph targets are not kept. The import logs a warning when it has any that are not 0.
+- An FBX in-between shape is not kept: only the last shape of its channel is. Morph targets are not read from USD.
+- Characters that share a pose in a crowd are told apart by their clips and by the weights held on them, but not by a curve that only a **Modify Curve** node sets.
 - Notify state ticks happen once per update, not once per `tick_interval` sub-step inside an update, so a large step gives one tick with the whole `delta`.
 - In a looping Montage segment, a notify state that covers the whole trimmed range keeps running across each loop seam as one activation (ticks continue), while states that do not span the seam begin and end each cycle as authored. A segment can opt out (`restart_states_on_loop`, the inspector toggle *Notify states on loop*) to end and begin every state each cycle. An instant notify exactly at the cycle start is still not fired again at the restart.
-- Root motion between processes is not connected (see "Networked root motion").
+- A Montage that a player's machine plays and the server refuses is not taken back there (see "Networked root motion").
 
 ## The animation editors
 
@@ -471,7 +509,7 @@ All ten animation editors are in `plugins/vendor/skm_editor/editor/src/` and are
 - **Retargeter** (`.animretarget`, `.ikretarget`): source and target side by side or overlaid, one row per limb or bone, pose matching, and baking a clip for the target.
 - **Pose Database** (`.posedb`): you ask a question (a clip, a moment and a wanted speed) and see the best matches, what each costs channel by channel, and the cost of every pose over time.
 - **Skeleton** (`.skeleton`): bones, sockets and masks.
-- **Skeletal Mesh** (`.skmesh`): materials, statistics, the skin that a bone holds, detail levels and the colliders of its physics rig.
+- **Skeletal Mesh** (`.skmesh`): materials, statistics, the skin that a bone holds, detail levels and the colliders of its physics rig. A mesh with morph targets has a slider for each, to try it on its own or on top of a clip. Nothing of that is saved.
 - **Component details** (in the level editor and Blueprint component details, shared and not Blueprint code): `SkeletalMeshComponent` exposes `mesh`, and `AnimationComponent` exposes `animation_graph`, `playing`, `playback_rate`, `root_motion_mode`, `root_motion_rotation` and `root_motion_vertical` with `#[property]`. `ui_common::asset_ref_editor` registers the pickers for `Option<AssetRef<SkeletalMesh>>` and `Option<AssetRef<AnimationGraph>>`. The mesh row also shows the skeleton resolved from the mesh header, read-only, because the mesh is the only authority for it. The JSON codecs for the optional references are registered in `pulsar_reflection::asset_refs`.
 
 ### Previews use the real runtime
