@@ -75,6 +75,10 @@ The hero is one object with several components. **Character2DComponent** walks a
 
 To try a change, make the hero jump higher. Select it in the level and raise **Jump Speed** on its **Character2DComponent**.
 
+## Outpost
+
+Outpost puts many parts of the engine in one small level: voxel ground, a guard that walks about on it, a crate that falls onto it, sounds and scripts. Walk to the three beacons to light them. Walk with **W**, **A**, **S** and **D** and look with the mouse. **F1** looks around as a spectator, and **F1** again goes back. This sample does not come with the editor. It is in the `assets/examples/outpost` folder of the [engine's repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native).
+
 ## Portal Walk
 
 A **portal** is a rectangular opening that shows what is on the other side of its partner. This sample does not come with the editor. It is in the `assets/examples` folder of the [engine's repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native). In its `portal_walk` folder, you walk into the portal in the first room, arrive in a second room a hundred metres away and reach the green pad. Walk with **W**, **A**, **S** and **D** and look with the mouse.
