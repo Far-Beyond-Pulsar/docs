@@ -2,7 +2,7 @@
 title: "Editor crash reports"
 description: "This page explains what the editor saves on your computer when it crashes, how you find it and how engine code adds a report of its own."
 order: 12
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 When the editor crashes, the developers need the log and, if possible, a dump of the crash to fix it. The editor saves both in a **report**, a folder on your computer, and tells you about it at the next start. Nothing is sent anywhere. This page explains what a report holds, how the editor notices a crash and what it cannot capture.
@@ -24,11 +24,11 @@ Each report is one folder with the files below.
 
 | File | Holds |
 |---|---|
-| `report.txt` | What happened, the engine version, the system and the last panic in the log. |
+| `report.txt` | What happened, the engine version and the ID of the exact build, the system and the last panic in the log. |
 | `engine.log` | The last 512 KiB of that run's log, which includes panic backtraces. |
 | `editor.dmp` | A Windows minidump, only after a native crash such as an access violation. |
 
-To read function names in a dump, you need the debug symbols of the same build. [Continuous integration](/docs/engine-dev/building/ci) uploads them for each package.
+To read function names in a dump, you need the debug symbols of the same build. [Continuous integration](/docs/engine-dev/building/ci) uploads them for each package. The file `builds.txt` beside them lists the ID of each symbol file, as `report.txt` writes it, and the commit that they were built from.
 
 ## How the editor notices a crash
 
