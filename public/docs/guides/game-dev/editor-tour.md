@@ -158,7 +158,9 @@ The table lists how to move the viewport camera with the mouse and keyboard.
 | Drag with the middle button | Pan |
 | Mouse wheel in an orthographic view | Zoom |
 
-An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging opens the context menu of the viewport.
+An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging or flying opens the context menu of the viewport.
+
+The **Viewport** page of **Editor Settings** has **Look Sensitivity**, and **Near Clip** and **Far Clip** for how close and how far the camera draws. A change shows at once. Over a planet's terrain the clip planes follow the ground instead.
 
 ## Keyboard shortcuts
 
