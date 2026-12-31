@@ -3,7 +3,7 @@ title: Getting Started with Pulsar
 description: Install Pulsar Hub, create or open a project, and find your way around your project files.
 order: 1
 icon: Home
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar is a game engine written in Rust. You can open a project in the editor, work with its assets and scenes, and extend the project with plugins and your own game code. These pages are the place to start if you are new to the engine.
@@ -22,7 +22,7 @@ The engine is still in development, so the editor and its tools are changing. Th
 
 To keep track of everything in one place, read [Managing Projects](./managing-projects).
 
-Before you report a problem, check the [known issues](./known-issues).
+Before you report a problem, check the [known issues](./known-issues). To see which parts of the engine you can rely on, read [Feature status](./feature-status).
 
 When a project is open in the editor, continue with the guides. The [editor tour](../guides/game-dev/editor-tour) shows what is where, and [your first level](../guides/game-dev/first-level) builds something in a few minutes. If words such as component or asset are new to you, [Engine Reference](../core-concepts/index) explains them with one example.
 
