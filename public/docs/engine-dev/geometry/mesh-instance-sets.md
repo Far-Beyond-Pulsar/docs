@@ -168,6 +168,10 @@ The set of casters can change as the camera moves, but only in limited ways. A f
 
 A finding in the Problems panel and the statistics `meshes.set_casters_left_out` and `meshes.set_caster_texels` report how many casters were left out. The statistics `meshes.set_instances_drawn`, `meshes.set_clusters_drawn` and `meshes.set_triangles_drawn` report what the view drew.
 
+Where the sun is read from shadow maps, the sets are also culled and drawn into the sun's shadow pages, next to the ordinary static meshes. The mesh shadow drawer publishes the frame's page views (`MESH_SUN_PAGE_VIEWS`, `helio-mesh-api`), the sets' shadow drawer draws into them, and `mesh_sun_page_resolve` copies the pages out. A page view picks detail by its own texel size and has a quarter of `mesh_instances.shadow_triangles`, and what it leaves out is reported like a face's. A page is kept once drawn, so the pages are drawn again when a casting set changes, and, for a set with a draw distance, when the eye has moved an eighth of the smallest one.
+
+A source that lists its own casters (`ShadowCasterSource`) cannot draw into a page yet, so a scene with one reads the sun from the cascades alone.
+
 ### Classic path, motion and ray tracing
 
 When virtual geometry is not used, the same list of instances serves as a `ClassicInstanceSource` for the ordinary G-buffer drawer. For motion vectors, a set has a current and a previous object matrix; its records themselves do not move.
