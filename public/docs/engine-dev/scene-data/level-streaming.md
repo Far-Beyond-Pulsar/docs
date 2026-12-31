@@ -193,7 +193,7 @@ A source that moves also wants what it will be near in the next two seconds, or 
 The sources are the renderer's asset focus, the camera the player looks through and what [code asks for](#asking-for-a-place). After the frame's scripts, each tick does the following:
 
 1. It says where the sources, the bodies and the [moving spaces](#cells-that-move) are, under the world's read lock. When nothing has moved more than a sixteenth of a smallest cell since everything was in place, the tick is finished, so the write lock the renderer would wait for is not taken.
-2. Otherwise it carries out the orders of SceneDB's streaming grid (`pulsar_scenedb::stream::StreamGrid`), which decides what comes and goes and in which order.
+2. Otherwise it carries out the orders of SceneDB's streaming grid (`pulsar_scenedb::stream::StreamGrid`), which decides what comes and goes and in which order. The nearest cell comes first. For a source that moves, every cell on its way ahead counts as equally near, and among those the one that is nearest to it now comes first.
 3. It hydrates or removes objects within `STREAMING_BUDGET` (2 ms). One cell may span several ticks.
 
 Cells that a body needs come before those a source is near. Between several sources the time is shared, so a player far away gets a part of every step. When a level starts, the cells around the sources, the saved editor camera and every body are hydrated before the level counts as loaded.
