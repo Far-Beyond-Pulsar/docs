@@ -80,6 +80,8 @@ A model can have **vertex colours**, which are colours painted on its corners in
 
 To tint a surface, multiply its texture colour by **vertex_color** and connect the result to `base_color`. To blend two textures, use one channel of the node as the mask, for example red for moss.
 
+Two things do not show painted colours yet: a rigged model, and the simpler mesh that stands in for a far square of a large level.
+
 ## When a material does not compile
 
 A graph can be drawn and still not be a shader that the graphics card can run. After **Compile**, the **Compiler Output** panel says **Build Failed** and lists the message. The editor checks the finished shader as well as the graph, so read the first line that starts with `error`.
