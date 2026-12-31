@@ -4,7 +4,7 @@ description: "Make a class, add events, nodes and variables, compile it and put 
 category: "game-dev"
 position: 20
 icon: "Workflow"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 # Blueprint basics
@@ -119,6 +119,14 @@ A class does nothing on its own. It runs through its instances, so place an inst
 ![The class instance in the Hierarchy](/docs/assets/blueprint-basics/14-class-in-level.png)
 
 The usual way is to drag the class file from Files into the viewport. That drag was not verified for this page. The instance in the picture was placed through the editor's Model Context Protocol (MCP) server, which lets outside tools control the editor.
+
+### Catch up with on_return
+
+An object can leave the world for a while and come back with its variables as they were. Its graph does not run while it is away, so something such as a growing plant would fall behind. The event **on_return** lets it catch up. It runs when the object is back, in place of **On BeginPlay**, which does not run again. Its **away_seconds** pin says how many seconds of game time the object was away.
+
+The event is optional, so add it only to a class that has something to catch up with. Events that are sent while an object is away do not reach it. **On EndPlay** does not run when the object leaves.
+
+This happens only in a level that streams, and only to objects of a class that has a **Level Streaming** component on its root with **leaves_when_far** turned on. All other scripted objects stay in the world.
 
 ## 10. Play
 

@@ -41,6 +41,8 @@ This is why the rules below leave so little freedom. The list is useful only if 
 5. **Framework paths are enforced.** Building an editor tab and Helio's first-frame initialisation always run as tasks. Plugins cannot opt in or out of this, and you should not add a second way to build an editor or a renderer.
 6. **The UI thread never blocks.** Its job is to build and update views. Disk access, the file index, running a process, the network, a lock held by another thread and heavy parsing each run in a task, which sends its result back with `cx.in_task(desc, work, apply)` (`ui_common::in_task::InTask`). This rule is checked automatically, as described under [The UI thread never blocks](#the-ui-thread-never-blocks).
 
+At most 4096 submitted tasks wait for a worker at once. A task submitted past that is recorded as failed and never runs, and whoever awaits its result is told. Saves go through `editor_task_queue::writes`, which has no such limit, so a save is never refused.
+
 ## Entry points
 
 There are four ways to start a task. A *future* here is Rust's representation of asynchronous work, and an *executor* is the machinery that drives it.
