@@ -729,6 +729,7 @@ The zones are cut across x, 200 m apart, so the script is for trying a deploymen
 
 - A level object that players can carry away needs a `ReplicationComponent` or a script. Without one it is scenery, and each server has its own.
 - An object that a save rule leaves out of saves does not move to another zone and has no copies.
+- A level can place a loose object, such as a crate, in a ship that belongs to another zone. The servers do not wait for one another when they start. If the server of the crate runs first, it has no ship yet, so the crate falls through the place where the deck will be. Place such an object in the ship's zone, or create it in play once the ship is there.
 - A plain function called on a copy acts only on the copy, and is overwritten by the next update. Use an event that runs on the server instead.
 - A trade between players in two zones is not a single step. Move one player first, or make it two trades that can each be undone.
 - When a zone's server comes back without a player's character, the player is told so. They control nothing until they have another one.
