@@ -48,6 +48,19 @@ The **surface** is `Blocks` or `Smooth`. Both are the same ground with the same 
 
 The built-in generator, `helio.terrain`, reads a second component on the same object, `VoxelTerrainLayersComponent`. It holds an ordered list of layers, such as continents, mountains, erosion, craters, rivers and dunes. It also holds caves, cliffs, a climate and a style of materials. An Earth, a moon and a desert differ only in this list. A change makes the world again, and its edits stay.
 
+### Biomes
+
+A rule that picks a material from moisture and temperature can colour a rainforest and a desert differently, but both get the same hills. A **biome** is a place in the climate with its own ground and its own shape. The layers component holds an optional table of up to 32 biomes, which you edit under **Biomes** in the terrain stack.
+
+Each biome has a moisture, from 0 for dry to 1 for wet, and a temperature at sea level. The nearest biome to the climate of a place leads there. A biome also has:
+
+- At most 4 material rules, with the same conditions as the rules of the terrain. If none of them holds, the terrain's own materials apply, so cliffs and shores need no rule in every biome.
+- A strength from 0 to 4 for any layer of the stack, named by its place from 0. A layer that you do not name stays as you made it. Give the Dunes layer a strength of 0 in every biome but the sand desert, and only that desert has dunes. **Warp**, **Continents** and **Rivers** shape the whole world and ignore the strength.
+
+**Material blend** and **Shape blend** set how wide a border is, and **Border noise** moves it. Their unit is the whole range of moisture, and 50 °C of temperature counts as much. Where materials blend, each cell takes one of the two biomes.
+
+The preset `biomes` is a sample planet with 20 biomes. A terrain without a table is made as before. The table cannot be painted by hand.
+
 ### Dunes
 
 The **Dunes** layer heaps sand or snow into **dunes**: hills with a long gentle side that faces the wind and a steep side behind a sharp crest. They are part of the ground, so they can be climbed, dug and seen from far away. They lie on gentle and dry ground, in regions whose size and share of the land you set. The layer also sets how high they are, how far apart they stand and which way the wind blows over them. The ready-made desert, ice and Earth worlds have dunes. A world that was made before this layer existed keeps its own list of layers, so add the layer to it if you want dunes there.
@@ -112,6 +125,7 @@ The terrain's methods take positions in world metres. The table shows the most u
 | `set_block_shape(...)` | Places a slab, stairs, corner stairs, a panel or a post, turned as you say |
 | `raycast_distance(...)` | Distance to the first solid block, or -1. It runs at once, so use it for short rays |
 | `cast_ray(...)`, `ray_distance(ticket)` | The same without holding up the game. The answer comes about a frame later: -1 means nothing was hit, -2 that it is not ready |
+| `biome_at(x, y, z)` | The name of the biome at a place, or an empty text without a biome table |
 | `is_world_ready()` | Whether the world has been built as described |
 
 The terrain raises the events `block_broken`, `block_placed` and `block_material_changed` ([component events](/docs/engine-dev/scene-data/component-events)). A small edit raises one event for each block. A large one reports regions, each with a `count` of blocks.
