@@ -66,6 +66,21 @@ There are two ways to find out that data has changed.
 
 The [Observers](/docs/engine-dev/scene-data/scene-data#observers) section of the Scene data page says more.
 
+## Statistics
+
+`world.stats()` returns a `WorldStats`, which says what the world holds and how much it is used. Reading it takes time for each archetype, not for each entity, so you can read it often.
+
+| Field | What it counts |
+|---|---|
+| `entities`, `entity_slots` | the entities that are alive, and the most that were ever alive at once |
+| `archetypes`, `archetypes_in_use` | the archetypes that were ever needed, and those that hold an entity now |
+| `components` | the component values of every type |
+| `used_bytes`, `reserved_bytes` | the bytes of the columns that are filled, and those they have memory for |
+| `queries` | the queries started since `world.count_queries(true)`, or `None` while the count is off |
+| `changes` | the changes recorded by the change tracker, or `None` in a world without one |
+
+The bytes do not include what a value holds outside its column, such as the text of a `String`. Memory stays reserved when entities are removed, so `reserved_bytes` can be much larger than `used_bytes` after a large level is unloaded. Counting queries is off by default, because threads that query at the same time would all write the same counter. The [SceneDB Inspector](/docs/engine-dev/editor/scene-inspector) turns it on for the scene it shows.
+
 ## The schedule
 
 A `Schedule` is an ordered list of systems.
