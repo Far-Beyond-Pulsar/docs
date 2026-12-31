@@ -38,6 +38,8 @@ This is why the rules below leave so little freedom. The list is useful only if 
 2. **Log with `tracing`, inside the task.** Do not invent your own log destination. Anything emitted while the task's future is being polled lands in that task's log.
 3. **Name your phases.** Call `ctx.set_phase("Reading level file")`, or the equivalent, before each stage. A stall report says which phase the task stopped in, and without phases it can only say "none set".
 4. **Wait with `.await`, never by blocking inside async code.** A task that holds its worker thread inside one poll is reported as blocked.
+
+At most 4096 submitted tasks wait for a worker at once. A task submitted past that is recorded as failed and never runs, and whoever awaits its result is told. Saves go through `editor_task_queue::writes`, which has no such limit, so a save is never refused.
 5. **Framework paths are enforced.** Building an editor tab and Helio's first-frame initialisation always run as tasks. Plugins cannot opt in or out of this, and you should not add a second way to build an editor or a renderer.
 6. **The UI thread never blocks.** Its job is to build and update views. Disk access, the file index, running a process, the network, a lock held by another thread and heavy parsing each run in a task, which sends its result back with `cx.in_task(desc, work, apply)` (`ui_common::in_task::InTask`). This rule is checked automatically, as described under [The UI thread never blocks](#the-ui-thread-never-blocks).
 
