@@ -39,7 +39,7 @@ These can each go only when the old data can no longer occur. None has a removal
 | `engine_fs` virtual filesystem mounts | `plugins/<plugin id>/` accepted as an alias of `plugins/Pulsar/` |
 | `engine_fs/src/file_index/schema.rs` | A one-off SQL upgrade that renames the old `asset_ids` table |
 | `pulsar_game/src/camera_selection.rs` | A `Camera` object with no `CameraComponent` still selects the camera, at lower priority |
-| `pulsar_std` `emit_event` | A retired no-op Blueprint node, listed in `RETIRED_EVENT_NODES` so old graphs still load |
+| `pulsar_std` `emit_event` | A retired no-op Blueprint node, listed in `RETIRED_NODES` of the Blueprint compiler, with the other nodes that are gone, so that an old graph opens and says what to use instead |
 | `friends_engine/src/types.rs` | Legacy string entries in the friends file |
 | `pulsar_studio_client` | Falls back to the legacy lobby endpoint when there is no environment id |
 

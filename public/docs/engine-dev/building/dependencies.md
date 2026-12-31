@@ -2,7 +2,7 @@
 title: "Dependencies and how to reduce them"
 description: "What makes the dependency tree large, which removals are safe, which cost a feature, and how to keep the count down."
 order: 52
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 The workspace depends on a large number of crates, which affects build time, disk use and supply-chain risk. This page records what an analysis of the tree found, so that a future cleanup does not have to repeat it. The numbers were measured on one commit in late 2026 on Windows (`x86_64-pc-windows-msvc`), and the lockfile has grown since (it now holds about 1,950 packages). Re-measure before acting on any figure.
@@ -82,11 +82,14 @@ Duplicate versions come mostly from third-party crates that nobody here can chan
 
 ## Guards that would keep the count down
 
-None of these exists yet:
+Continuous integration (CI) checks two things on every pull request into `staging` and every push to it (`.github/workflows/ci.yml`):
+
+- `cargo shear` fails on an unused dependency. The crates of submodules are left to their own repositories.
+- `cargo deny check bans sources` fails on a new duplicate version. `deny.toml` lists the duplicates that are already there.
+
+Two more guards do not exist yet:
 
 - A shrink-only lockfile budget in CI, in the style of `architecture/kind-names.txt`.
-- A CI job that runs the unused-dependency lint in its own target directory.
-- `cargo deny` with `multiple-versions = "deny"`, explicit skips for the third-party duplicates and an allow list of git sources.
 - A `just deps` command that prints the lock count, duplicates and per-root tree counts.
 
 ## Order of work, because shared libraries are involved

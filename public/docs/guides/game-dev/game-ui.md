@@ -4,7 +4,7 @@ description: "Design a widget, show it on screen and make menus with buttons, sl
 category: "game-dev"
 position: 22
 icon: "LayoutDashboard"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Game UI and HUD widgets
@@ -68,13 +68,19 @@ Go back to the level, select any object and add a **WidgetComponent** with the *
 
 ![WidgetComponent](/docs/assets/game-ui/10-widget-component.png)
 
-Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin.
+Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin, among them a pause menu (`PauseMenu`) and an inventory (`Inventory`). Both work with a keyboard and a gamepad.
 
 ![Choosing the widget](/docs/assets/game-ui/11-choose-widget.png)
 
 Tick **Enabled**, which is off on a new component. The label appears in the viewport. Save the level.
 
 ![The label in the viewport](/docs/assets/game-ui/12-hud-in-viewport.png)
+
+## Sticks and buttons for touch screens
+
+A phone has no keys, so a widget can draw them. Select a widget node and set **Touch key** to an input key such as `Touch.ButtonA` or `Touch.LeftStick`. A button holds the key down while a finger is on it. Any other widget, such as a round border, is a stick. Then bind the same key in your [input mapping](./input-actions).
+
+On the **WidgetComponent**, tick **Touch Only** to show the widget on Android and iOS only. The default player character already comes with a stick and three buttons. These controls have not been tried on a device yet.
 
 ## Changing it from a game
 
@@ -85,6 +91,8 @@ The widget does not look at your game by itself. Your Blueprint tells it when a 
 3. Connect it to the node **Set Text** of the WidgetComponent. Its **name** is the parameter, here `score`, and its **value** is the new text.
 
 **Set Number** does the same for a number, such as how full a health bar is. The [racing tutorial](./racing-tutorial) builds a lap counter this way and shows the finished graph.
+
+Every parameter has a **Set** and a **Get** node in the palette of a Blueprint, under **Parameters** and the parameter's name. A two-number parameter, such as a position or a size, reads as a **Vec2**. A margins parameter holds four numbers, such as the padding of a panel. **Set** takes them as **left**, **top**, **right** and **bottom**, and **Get** returns a **Vec4** in the same order. For corner radii and the offsets of a canvas slot, the four numbers are in the order that **Details** lists them.
 
 The texts of a widget can be shown in several languages without changing the widget. See [Translate your game](./translate-your-game).
 
@@ -203,15 +211,45 @@ While the list of a combo box is open, up and down move through its options, Ent
 
 A scroll box scrolls by itself to show the button or control that gets the focus. From outside the box, the directions lead only to what it shows at that moment. From inside it, they go through all of its content first. Page Up, Page Down and the right stick work in `UI` mode. They scroll the box that holds the focus, or the first scroll box of the topmost widget when the focus is not in one.
 
-A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it.
+A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it. While it has the focus, no action bound to a keyboard key fires, so typing a name does not move the player.
 
-**On Back** is where you close a menu or return to the one before it.
+**On Back** is where you close a menu or return to the one before it. When a sub-menu closes, the focus goes back to the button that opened it. This works for a sub-menu drawn over the menu, one that replaces it and a panel inside the same widget. A sub-menu that you open again starts at its own **Focused first** button. The engine forgets the way back when you call **Set Input Mode** with `Game` or when no menu is left on screen.
 
 The engine picks the nearest button or control for each direction. To choose yourself, set **Up**, **Down**, **Left** or **Right** under **Details > Navigation** to the name of a button or control. The value `stop` keeps the focus where it is, and `wrap` goes round to the far side. To change how the focus looks, set **Style > Focused** and the **Focus ring** colour and width. Choose **Focused** in the designer toolbar to preview them.
 
 A script can also move the focus. **Set Focus** takes the name of a button or control, and an empty name means the first one. **Clear Focus** removes the focus, and **Get Focus** returns the name of what has it. Outside `UI` mode nothing takes the focus unless a script sets it or the player clicks a text input.
 
 Gamepads are read by the input plugin. A project without that plugin has keyboard navigation only.
+
+## Let players change the text size
+
+Some players cannot read small text. Give them two numbers in your options menu, one for the interface and one for subtitles.
+
+| Setting | Range | What it changes |
+|---|---|---|
+| `accessibility.interface_scale` | 0.75 to 1.5 | Every widget on screen, with its text and controls |
+| `accessibility.subtitle_scale` | 0.75 to 2 | The subtitle |
+
+Call **Set Graphics Number** with the name of the setting and the value, where 1 is the normal size. Call **Save Graphics Options** to keep the choice for the next run. **Reset Graphics Options** puts it back. The values that your game starts with are under **Project Settings > Accessibility**.
+
+The change shows in a standalone game. Play in the editor remembers the value but does not apply it. Widgets in the world keep their size. A large interface leaves less room, so check your menus at 1.5.
+
+## Draw lines and curves
+
+Panels, images and text cover most of a menu, but not an underline that draws itself, a route on a map or a gauge of an unusual shape. For these, the Palette has **Path**: a line that you draw point by point.
+
+1. Drag **Path** from the Palette onto the Designer. It starts as a small wave.
+2. Drag one of its points to move it. The points are the small squares, and they stop at the grid and in line with each other as widgets do.
+3. Double-click the line to add a point. To take one out, hold Alt and click it, or press Delete after clicking it.
+4. Hold Ctrl and drag a point to bend the line there. Two round **control points** appear, and the curve leaves the point towards them. Drag one to change the bend. Hold Alt while you drag it to move it without the other.
+
+In **Details**, under **Style**, you choose the colour, the **Width** and whether the ends are round. **Gradient to** fades the colour into another one along the path. Under **Trim**, **Start** and **End** set which part of the line is drawn, from `0` to `1`. When you [animate](#animate-a-widget) **End** from `0` to `1`, the line draws itself. A line can also mark progress: link **End** to a number parameter.
+
+If you have the shape already, paste it into **Content > Path**. It takes SVG path data, the text in the `d` attribute of an SVG file, which drawing programs export. The drawing keeps the size it was made at. To scale it to the box of the widget instead, set **Size** to **Fit**, or to **Stretch** when it should fill the box exactly.
+
+### Move a widget along a path
+
+Any widget can follow a path, such as a marker on a route. In its **Details**, set **Follow path > Path** to the name that the path has in the Hierarchy. The middle of the widget is then on the line, wherever the layout has the widget, and **Position** says how far along it is, from `0` to `1`. Animate **Position** to make the widget travel, and tick **Turn along** to make it point where the line goes. If the line itself should not be seen, set its **Width** to `0`.
 
 ## Animate a widget
 
@@ -257,6 +295,25 @@ With the same speed all the way, a movement looks mechanical. Select a key and c
 - **Draw back, then go** and **Overshoot, then settle** go a little past the key and return.
 - **Hold** keeps the value until the next key. Text, images, choices and check marks always do this.
 
+### Bring in letters and rows one after another
+
+A title is livelier when its letters fly in one by one, and a list is easier to read when its rows arrive in turn. Keys for every letter would be a lot of work, and they would be wrong again after a translation. One track can move all of them instead, each a little later than the one before.
+
+1. Give the text two keys for what should happen to one letter. For letters that rise into place, key **Translation** under **Render transform** with a value below the text at the start, and with `0, 0` a moment later.
+2. Click the name of the track in the Timeline. The bar now has a button that says **As a whole**.
+3. Click it and choose **Letters**, **Words** or **Lines**.
+4. Set **Delay**, the seconds between one letter and the next.
+
+The same button chooses which part goes first: the first, the last, the middle, both ends, or a mixed order that is the same each time. **Share the delay among all** makes **Delay** the time between the first part and the last. The effect then takes as long for a long word as for a short one, which suits text that is translated.
+
+You can do this with the translation, scale, angle, opacity and colour of a text. For a widget that holds others, such as a vertical box, choose **Children**: each widget inside it then goes through the keys in turn.
+
+The animation must be long enough for the last part to finish. If it is not, **Issues** says so, and its button makes the animation longer.
+
+### Count a number up
+
+A score that counts up says more than one that jumps. Tick **Content > Number** on a text and animate the number. It replaces the text, or stands where the text says `{number}`, as in `Score: {number}`. **Decimals** and **Number format** set how it is written, for example `1,234`.
+
 ### Choose how it runs
 
 The right end of the Timeline's bar sets how the animation runs:
@@ -282,10 +339,58 @@ To close the menu with the same animation, set its speed to `-1` and then play i
 
 The event **On Show Finished** runs when the animation comes to its end. To react to a moment on the way, for example to play a sound when the panel lands, move the playhead there and click **Marker**. Every **marker** is an event of its own in the same group.
 
-From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`.
+From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`. `pause_animation`, `stop_animation`, `seek_animation` and `set_animation_speed` work in the same way.
+
+### Export an animation as a picture or a video
+
+A trailer, a store page or a web site often needs a menu or a logo that you have already animated in the engine. Recording the screen loses the sharp edges and shows what is behind the widget. The Timeline can instead write each frame at the exact size and time you ask for.
+
+1. Open the animation in the Timeline and click **Export** at the right end of the bar.
+2. Choose the **Format**:
+
+| Format | Use it for |
+|---|---|
+| **Picture (PNG)** | One moment. Move the playhead to it first. |
+| **Pictures, one per frame (PNG)** | A video editor. The frames go into a folder of their own. |
+| **Video (WebM)** | A web page, or a video over something else. It can be transparent. |
+| **Video (MP4)** | Everywhere else. It cannot be transparent, so choose a **Background**. |
+
+3. Set the size, the frames per second and the part to show. They start as the design size of the widget and the whole animation. An animation that runs back and forth is exported there and back once.
+4. Leave **Transparent background** on to see through where the widget draws nothing. Turn it off to choose a colour.
+5. Click **Export** and say where the file goes. An export reads the saved widget, so with unsaved changes the button reads **Save and export**.
+
+The game renderer draws the frames, so they look as they do in the game. You can close the window and go on working: the button in the Timeline shows how far the export is. If you cancel it, no files are left behind.
+
+A video needs [FFmpeg](https://ffmpeg.org), a free program that Pulsar does not include. Install it and add it to the `PATH` of your computer. Without it, only the picture formats can be chosen.
+
+## Make your own loading screen
+
+While a level loads, the game shows a dark picture with a progress bar. You do not have to do anything for it. To show your own picture instead, put a widget on the **game instance**, the object that stays while levels change. Its widgets are drawn over the built-in loading screen, and all other widgets are hidden.
+
+1. Make a Blueprint class, implement the **Game Instance** trait in it, and choose the class under **Project Settings > Game > Game Instance**.
+2. Make a widget that fills the screen, with a number parameter named `progress` that drives your progress bar.
+3. Add a **WidgetComponent** with that widget to the class. Leave **Enabled** off.
+4. In the class's Blueprint, add the event **On Loading Progress**. The engine raises it while a level loads, with the level and a **progress** from 0 to 1.
+5. From the event, turn **Enabled** on when **progress** is less than 1 and off when it is 1. Then set the parameter `progress` with **Set Number**.
+
+The last call always has a progress of 1, also when the level could not be loaded, so your screen never stays by mistake. Nothing else in the game runs while the level comes in: **On Tick**, timers and buttons wait. Change your loading screen only in **On Loading Progress**.
+
+Other Blueprints can read the same number with **Get Load Progress**, and **Is Loading Level** says whether a level is loading.
+
+To turn the built-in loading screen off, open **Project Settings > Game** and turn off **Loading Screen**. The game then shows the level while it fills up, and no longer waits for its meshes and textures.
+## Pause the game
+
+A pause menu is a menu that stops the world behind it. To make one:
+
+1. When the player presses the pause key, call **Set Game Paused** with the box ticked.
+2. Call **Set Input Mode** with `UI`, and show the menu.
+3. When the player resumes, untick **Set Game Paused**, call **Set Input Mode** with `Game` and hide the menu.
+
+To read the pause key, use a raw key event such as **On KeyDown**. Input actions do not fire in `UI` mode. In `Game` mode, only those with **Works when paused** turned on fire while the game is paused (see [Input actions](./input-actions)). Sounds go on playing while the game is paused. Only the server can pause a multiplayer game.
 
 ## Known limits
 
+- Your own loading screen appears after the game has prepared its renderer. Before that, a packaged game shows the built-in dark picture with a bar, and a game you run from the project shows a message about the renderer.
 - **Enabled** is off on a new WidgetComponent, so nothing shows until you tick it.
 - A scroll box cannot be scrolled by dragging its content, only by its scrollbar.
 - The mouse wheel also reaches the game when the input mode is `Game`.
@@ -297,7 +402,13 @@ From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`.
 - Copy and paste work on Windows, macOS and Linux only.
 - The **Set** node of a slider does not limit the value to **Minimum** and **Maximum**. The handle stops at the end, but **Get** returns the number that you set.
 - A widget cannot play the animations of a widget that is placed inside it. Animate the parameters of the inner widget instead.
+- An exported video has no sound, and a Blueprint does not run while it is made. The widget has the values of its parameters that are set in the widget editor.
 - When two animations change the same property, the one that started last is seen.
 - **Get** returns the value that was set, not the one an animation shows.
-- Moving, turning, scaling and fading a widget costs little. Animating its size or its text lays the widget out again on every frame.
+- A path is a line. It cannot be filled, and it has no dashes.
+- A key on the shape of a path changes it at once, without a movement in between. The trim, colours and width of a path move as other values do.
+- The Designer does not turn single letters, and it stretches them evenly. The game draws both as they are.
+- A widget follows only a path of the same `.widget` file.
+- Moving, turning, scaling and fading a widget costs little. Animating its size, its text or its number lays the widget out again on every frame.
+- A widget in the world cannot be pressed through a collider or the ground of the physics plugin. The collider of the widget's own object, triggers and a collider around the camera do not count. Something without a collider hides the widget but does not stop the press.
 - World-space widgets and screen anchoring of the component are not covered here.
