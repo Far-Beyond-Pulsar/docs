@@ -114,7 +114,7 @@ A fix may need a change in a plugin or another submodule. Its `main` has moved o
 
 ### Documentation versions
 
-The website shows the documentation of the newest release at `/docs`, of `main` at `/docs/next` and of older releases under their number, such as `/docs/0.4.0`. The pages of a release are the commit of the docs repository that the release pins. A merge into the `main` of the docs repository therefore shows under `/docs/next`, and reaches `/docs` with the next release. Until 0.4.0 is released there is only one set of pages, built from `main`.
+The website shows the documentation of the newest release at `/docs`, of `main` at `/docs/next` and of older releases under their number, such as `/docs/0.4.0`. The pages of a release are the commit of the docs repository that the release pins. A merge into the `main` of the docs repository therefore shows under `/docs/next`, and reaches `/docs` with the next release. Until 0.4.0 is released there is only one set of pages, built from `main`, and the version menu calls it `indev`.
 
 To correct a page of a version that is already released, fix it in the `main` of the docs repository first. Then copy the fix to a branch `release/<version>` there, made from the pinned commit. The website uses that branch in place of the pin, and looks for changes every hour. It keeps the newest four versions, because a site on GitHub Pages can hold 1 GB. Older versions are linked on GitHub. The script `scripts/build-versions.mjs` in the docs repository builds all of this.
 

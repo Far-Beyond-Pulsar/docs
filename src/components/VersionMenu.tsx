@@ -28,7 +28,7 @@ export default function VersionMenu() {
       .catch(() => { /* the page works without the menu */ });
   }, []);
 
-  if (versions.length < 2) return null;
+  if (!versions.length) return null;
 
   const open = async (name: string) => {
     const version = versions.find(entry => entry.name === name);
