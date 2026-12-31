@@ -58,6 +58,10 @@ There are four ways to start a task. A *future* here is Rust's representation of
 
 Short work shares an on-demand pool of workers, while long work uses a dedicated pool, so that a build cannot starve a short interaction. Starring a queued task raises its priority.
 
+## Tasks that start tasks
+
+A task submitted from another task is independent of it. Submit it with `TaskQueue::submit_child` instead, and cancelling the parent cancels it too, and its own children with it. This holds also when the parent has already finished. A child submitted by a cancelled task never runs.
+
 ## How logs belong to tasks
 
 Each task owns a log buffer limited to 5,000 lines. Lines reach it in two ways.
@@ -89,6 +93,10 @@ A watchdog thread checks every second. When a stall begins, it writes a `stalled
 
 A future that is dropped before it finishes ends in the `Cancelled` state with the message "dropped before it completed". This is what a `cx.spawn` cancelled by being dropped looks like.
 
+## Why a task started late
+
+`editor_task_queue::timeline` lays the recorded tasks out in the order they were submitted. For each it gives the task that submitted it, how long it waited to start, how long it ran and which tasks ran while it waited. The MCP tool `tasks_timeline` returns the same, and can list only the tasks that waited longer than a time. It covers the tasks still on record. It does not know what a running task is awaiting.
+
 ## The UI thread never blocks
 
 If the UI thread blocks, the whole editor freezes, so three separate checks watch for it. All three report a **failed** task in the category `ui`, which puts them in the Tasks window's Failed tab together with the place to fix.
@@ -117,7 +125,7 @@ The fix for any of these reports is the same: move the work into `cx.in_task`. A
 
 ### Writes, copies and documents
 
-A write that leaves the UI thread still has to happen in order, so it does not go to the task pool. `editor_task_queue::writes` has two threads for it. `write` and `write_to` put a save on the first, `copy` puts long work, such as copying a folder, on the second, so that a save does not wait behind a copy. Order is kept where it matters: a copy starts after every save asked for before it, and `write_to` names the paths it writes, so that a save of a file that is being copied runs after that copy. `wait` blocks until both threads are done, which quitting uses; `wait_for(path)` blocks until what a reader of that path must see is written.
+A write that leaves the UI thread still has to happen in order, so it does not go to the task pool. `editor_task_queue::writes` has two threads for it. `write` and `write_to` put a save on the first, `copy` puts long work, such as copying a folder, on the second, so that a save does not wait behind a copy. Order is kept where it matters: a copy starts after every save asked for before it, and `write_to` names the paths it writes, so that a save of a file that is being copied runs after that copy. `wait` blocks until both threads are done. Quitting uses `wait_timeout`, which gives up after two minutes and logs it, so that a write that never ends cannot keep the editor from closing. `wait_for(path)` blocks until what a reader of that path must see is written.
 
 An editor that holds a file uses `ui_common::document_io`. `read` and `read_in` read off the UI thread, and the editor shows a loading view until the result is there, so nothing can be typed that the read would replace, and nothing half read can be saved. Dropping the returned task, as replacing it with a newer one does, discards the older result. `write` and `write_in` hand the outcome back to the editor, which marks the document saved only if the file holds what the document holds now.
 
