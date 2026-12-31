@@ -389,6 +389,16 @@ The fog pass usually drops its history when a fog changes, so that an edit shows
 
 From high above, the weather of one place says nothing about the rest of the planet. The weather's part of the fog therefore fades out between 6 km and 25 km over the ground, and from there on the clouds alone show the storm.
 
+## Changing the climate during play
+
+A planet can warm or cool while its weather runs, for seasons, an oval orbit or a machine that warms a world. Change `warmest_c`, `upper_air_warmer_by_c` or `air_km` on the `ClimateComponent`, and the weather goes there at the pace at which its air warms (`warming_days`): after that many days of weather it has gone about two thirds of the way. Winds, clouds and storms stay. `sun_latitude_deg` and the other numbers of the climate take effect at once.
+
+`warmest_c` moves the temperature, and with it where rain falls as snow. It does not change how much vapour the air can hold, which each substance says for itself.
+
+These values make another weather, which begins anew: the radius, `day_hours`, `gravity_m_s2`, `air_density_kg_m3`, `air_heat_j_kg`, `cloud_pole`, `cloud_seed`, and the number of substances, which also changes when you turn the clouds off or on. In the editor, where the weather does not advance, every change begins it anew.
+
+A saved game and a player who joins late get the value that the planet has reached, and go on from there.
+
 ## In the editor, in saved games and with several players
 
 - **In the editor**, the weather does not advance. The clouds are those that a game begins with, and they change when you change a setting. The first weather of a planet appears some seconds after its ground is there, because it settles for 20 days in large cells first. Until then you see the clouds of the formula. When you press Play, the game starts under the clouds that the editor showed, and goes on from there once its own weather is ready.
