@@ -45,12 +45,13 @@ At most 4096 submitted tasks wait for a worker at once. A task submitted past th
 
 ## Entry points
 
-There are four ways to start a task. A *future* here is Rust's representation of asynchronous work, and an *executor* is the machinery that drives it.
+There are five ways to start a task. A *future* here is Rust's representation of asynchronous work, and an *executor* is the machinery that drives it.
 
 | Call | Use it for | Where it runs |
 |---|---|---|
 | `global().submit_async(desc, \|ctx\| async move { .. })` | Input/output and waiting. This is the default. | A pool worker, as a future (which need not be `Send`) |
 | `global().submit(desc, \|ctx\| { .. })` | Blocking work such as builds, imports and thumbnails | A pool worker, which it blocks by design |
+| `global().submit_in_series(series, desc, \|ctx\| { .. })` | Many blocking jobs of one kind, such as a bulk import. The tasks of one series run one at a time, and a waiting one holds no worker | A pool worker |
 | `editor_task_queue::tracked(desc, future)` | A future that an executor already owns, for example inside `cx.spawn` | That executor |
 | `editor_task_queue::scope(desc, \|ctx\| { .. })` | Work that must stay on the calling thread, such as building a GPUI entity or first-frame GPU setup | Inline |
 
