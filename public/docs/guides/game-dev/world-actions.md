@@ -15,6 +15,8 @@ A point is always a place in the world. Actions that take a number of seconds ru
 
 ## Water volume
 
+**Liquid Density** says what a cubic metre of the water weighs, in kilograms. It is 1000 for fresh water, about 1025 for the sea and about 1200 for a salt lake, and a floating body sits higher in heavier water. It does not change how the water looks. Where the Fluids plugin moves the water in a playing game, the density of its fluid applies instead.
+
 The questions do not include the waves. While the game plays, they follow water that flows: a dry cave below the sea has no water, and one that has filled up does. A water surface given as a mesh, such as a river, has no depth to ask about.
 
 | Node | What it does |
@@ -40,6 +42,10 @@ surface to raise or lower the water.
 To place a decal in the editor, choose the **Decals** tool in the mode picker and click a surface. The decal is put
 there, projecting into it, with the settings of the decal you had selected. Drag the handles on the faces of its box
 to size it. A selected decal shows the box it projects through and an arrow along the way it projects.
+
+**Max Angle** keeps a decal off surfaces that turn away from it. A decal on a floor would otherwise smear down the walls
+inside its box. A surface that is turned further than this many degrees shows nothing of the decal, and the decal fades
+out over the 15 degrees before. A decal that you place in the editor has 80 degrees, and 90 is no limit.
 
 | Node | What it does |
 |---|---|

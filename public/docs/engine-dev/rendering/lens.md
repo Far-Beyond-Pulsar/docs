@@ -55,6 +55,56 @@ A lens is made of a stack of elements. `LensElementProps` is a flat struct, beca
 
 Every element also has a region that limits where it applies: `FullFrame`, `HalfPlane`, `Ellipse`, `Polygon`, `RadialBand` or `Mask`. Regions are measured in image-height units about the centre of the frame, and unless a feather is set they are feathered by the aperture.
 
+## Focus modes
+
+`focus_mode` says how the lens finds the distance it is sharp at.
+
+| Mode | What is sharp | While nothing is there |
+|---|---|---|
+| `Manual` | `focus_distance_m` | Always applies |
+| `AutoPoint` | The surface at the point `af_u`, `af_v` of the picture | On the sky, the lens keeps its last focus |
+| `Object` | The object named in `focus_target`, by id or name | When the object is gone or behind the camera, the lens keeps its last focus |
+
+For example, a cutscene that follows a runner sets `Object` and the runner's name, and the runner stays sharp even when a post passes in front. The distance is measured along the view, to the object's origin, so everything at that depth is sharp.
+
+`af_speed` applies to both automatic modes. It says how fast the focus moves, in dioptres, and 0 moves it at once. A camera cut always sets the focus at once.
+
+The engine finds the object on the CPU (`camera_lens_focus_target`) and gives the pass its distance (`FOCUS_TARGET`). A name that is not found is looked for again after half a second of frames, so an object may be spawned after the lens. Only the view that the lens was chosen for follows the object.
+
+## Blending between two cameras
+
+Suppose the view moves in one second from a wide camera, in focus from near to far, to a close-up with a soft background. The background gets softer during that whole second.
+
+While a view blends, the lens plugin mixes the lenses of its cameras by their share of the view (`camera_lens_blend`) and gives the pass the result (`LENS_BLEND`):
+
+- The aperture is mixed as its opening, which is one divided by the f-number, and the focus in dioptres. Both then change the blur evenly.
+- The focal length follows the mixed field of view, so the blur fits the picture that is drawn.
+- Autofocus and object focus take part by their share, each with its own distance.
+- A camera without a lens counts as a closed aperture, so the blur fades out towards it.
+
+Elements, the flare, the number of blades and the quality have no value in between. They are those of the nearer camera and change halfway.
+
+## Behind glass
+
+Glass has no depth in the depth buffer. A pixel seen through a pane is therefore blurred by the distance of what stands behind it, exactly like the pixel beside the pane, and a pane that is itself out of focus stays sharp. Motion blur works the same way: it follows what moves behind the glass, and glass that moves smears nothing.
+
+## Units and exposure
+
+| Value | Unit | What it changes |
+|---|---|---|
+| `focal_length_mm` | Millimetres | The field of view and the blur |
+| `sensor_width_mm` | Millimetres | The field of view and the blur |
+| `f_number` | Focal length divided by the width of the aperture | The blur and the shape of highlights, not the brightness |
+| `t_stop` | As `f_number`, for the light that arrives | The brightness, and only through a `TStopLoss` element |
+| `focus_distance_m` | Metres along the view | What is sharp |
+| `max_coc_px` | Pixels of the output (0 means 32, at most 128) | The widest blur, which is a limit on cost |
+
+A photographer who opens the aperture gets a brighter picture and corrects it with the shutter or the film. The engine leaves that step out: **the aperture never changes the brightness.** Brightness is set in the post-process settings, in stops. `exposure_compensation` of +1 doubles the light, and `exposure_mode` set to `Auto` meters the picture within `exposure_min` and `exposure_max`. The lens has no shutter time and no film sensitivity, and motion blur is switched on in the post-process settings, with a limit in pixels (`motion_blur_max`).
+
+The blur is a share of the width of the picture, so a scene looks the same in a small panel and a large window. The limit `max_coc_px` is in pixels. A very strong blur that fits the limit at 1080p can therefore reach it at 4K and look weaker there. Raise the limit for such a shot.
+
+An orthographic camera keeps its own framing, because a focal length has no meaning for it. Focus, blur and a tilted focal plane work in it with the same distances.
+
 ## Presets
 
 `LENS_PRESETS` is data over the same fields as a custom lens (`LensPreset`; the `Custom` preset uses the fields themselves). Choosing any other preset replaces the optics, tilt, curvature, iris and element stack when the lens is resolved. The `bake_preset` method copies a preset into the fields so that you can edit it. New presets are appended to `LensPreset`.
@@ -114,7 +164,7 @@ Every host builds its frame through `SceneRenderer::prepare_frame`. It takes the
 
 - When a view looks through a camera in the level, a `CameraLensComponent` or `CameraPostProcessComponent` on that camera's object is the view's, whatever its `view_id` says. The selected camera's identity travels with the frame (`RenderCamera::identity`, `FrameView::identity`), and switching the view target switches both.
 - Where the camera's object has none, or the view's camera is not a level object (the editor camera, the free camera), the component with the view's `view_id` applies wherever it is attached: the lowest enabled row of view 0, for example on a level settings object.
-- A change of camera is a camera cut. `helio::Renderer` raises the view's cut count, which every temporal pass reads from the camera (autofocus, auto exposure, flare and cloud history, TSR and the denoisers), so none of them blends the previous camera's frames into the new one. A jump of the same camera is told: a host calls `Renderer::cut()`, and game code calls `cx.cut_camera()` or `game::camera_cut`. A view that blends from one camera to the next is not cut (`FrameView::blend`; see "The view target" on the [gameplay page](/docs/engine-dev/gameplay/gameplay)). Its field of view is mixed from what the optics of each camera set, and the lens and the post-process baseline are those of the nearer camera, so they change halfway.
+- A change of camera is a camera cut. `helio::Renderer` raises the view's cut count, which every temporal pass reads from the camera (autofocus, auto exposure, flare and cloud history, TSR and the denoisers), so none of them blends the previous camera's frames into the new one. A jump of the same camera is told: a host calls `Renderer::cut()`, and game code calls `cx.cut_camera()` or `game::camera_cut`. A view that blends from one camera to the next is not cut (`FrameView::blend`; see "The view target" on the [gameplay page](/docs/engine-dev/gameplay/gameplay)). Its field of view is mixed from what the optics of each camera set, and so is the lens (see "Blending between two cameras"). The post-process baseline is that of the nearer camera, so it changes halfway.
 - The host picks on the CPU and hands the pass the chosen row (`SELECTED_LENS`, and `SELECTED_CAMERA_POSTPROCESS` for the post-process baseline, published by each plugin's `ViewSelectionRegistration`), so the field of view, the overscan and the drawn lens are one component's.
 
 `CameraComponent` (projection, clip planes and priority, from `helio-component`) is the authored viewpoint of the game's frame; see "Camera and view target" in [Traits](/docs/engine-dev/gameplay/traits). It has no GPU row and none of the lens fields.
@@ -148,11 +198,24 @@ A lens whose ray map looks beyond the edge of the frame, such as a fisheye or ba
 
 The render keeps the same number of pixels, so the centre of the image loses `1 / R` of its sharpness, where `R` is the overscan factor. Scaling the render target by `R` instead would cost `R^2` and would reallocate on every lens edit.
 
+### Clicks and handles through a lens
+
+A lens that bends the picture shows a thing away from where a straight camera would. If the editor ignored that, a click on an object near the edge of a fisheye picture would miss it. `camera_lens_view_ray_map` in `lens_component` therefore gives the engine the lens's ray map, through the plugin's `ViewRayMapRegistration`. `SceneRenderer::prepare_frame` returns it with the overscan as `PreparedFrame::lens`, and the editor viewport keeps it for the frame it drew (`DrawnLens`).
+
+- **Picking**: `DrawnLens::seen_at` turns a place in the picture into the place of the straight picture that is shown there. Every pointer ray goes through it: selection, dropping an object, tools and the gizmo.
+- **Projecting**: `DrawnLens::shown_at` is the inverse. `HelioRenderer::project_world_point`, box selection and tool labels use it.
+- **Drawing over the picture**: the gizmo and a tool's lines on top are drawn after the lens. The renderer moves their vertices to where the lens shows the scene under them, so a handle sits on its object. Only the ends of a line move, so a long line stays straight while the picture under it curves.
+
+The map has these limits:
+
+- It is for the middle of the spectrum and ignores prisms, which show several copies of one thing.
+- The map of a `User` element, the breathing of a lens that focuses by itself and a project's own `PrescriptionBank` exist only on the GPU, so clicks do not follow them.
+- `DrawnView`, which game code uses to place a marker over a thing in the world, still projects straight. So do the editor tools that project with `CameraFrame::fov`, such as the spline tool.
+
 The known limits of overscan are these:
 
 - The reach of a `User` ray map is not included in the CPU value.
 - Two renderers that share a world and a view id but not an aspect ratio (the editor viewport and play-in-editor) take turns rewriting the row. This is correct only when each calls the function right before its own frame.
-- Screen-space overlays drawn after the lens, such as gizmos and flare sources, use the widened camera, while mouse picking uses the unwidened projection.
 
 ## User WGSL hook
 

@@ -250,6 +250,7 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 | Load Level | `game::load_level` | `level` (a string; the pin editor is the `.level` picker, `pin_type.level = LevelPath`). A level the player left is as they left it, and loading the current one restarts it |
 | Set Input Mode | `game::set_input_mode` | `mode` (`Game` or `UI`; a dropdown, `pin_type.mode = InputModeName`) |
 | Set Cursor Free | `game::set_cursor_free` | `free` (a boolean) |
+| Set Spectating | `game::set_spectating` | `spectating` (a boolean): the free camera takes over from the player's view and the character hears no input, until it is set off or a level loads. A headset view keeps following the player |
 | Set Cursor Held | `game::set_cursor_held` | `held` (a boolean) |
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
 | Quit Game | `game::quit` | None |
@@ -398,7 +399,7 @@ The renderer drops what it keeps from frame to frame when the view changes to an
 ### Helper nodes
 
 A graph often needs a direction, such as where to fire or which way to push. `CharacterComponent` has the nodes `get_control_rotation`, `get_view_vector` (where the player aims, pitch included), `get_forward_vector` and `get_right_vector` (the walking directions, from the yaw only). A Transform has `forward_vector`, `right_vector` and `up_vector` for the object itself. `CharacterControllerComponent` has `launch` and `teleport`. `launch` throws the character at a velocity in metres per second, and `teleport` puts it at a place. A character that a multiplayer peer pilots is not launched, and a grounded character needs an upward speed to leave the ground.
-A camera that jumps without changing is not seen as another camera: its object is teleported, or gameplay pushes a camera of its own to another place. The code that moves it says so with `cx.cut_camera()` in a Rust class, or `game::camera_cut` (**Camera Cut**) in a Blueprint or script. Both count on the world (`pulsar_scene_model::camera_cuts`). Choosing the frame's camera copies the count into `RenderCamera::cuts`, so it reaches the renderer with the position it belongs to, and `Shots` starts a new shot when it changes. The call is made on the machine whose view jumped, so a server's call does not cut a client's view. The engine does not guess a cut from the distance moved.
+A camera that jumps without changing is not seen as another camera: its object is teleported, or gameplay pushes a camera of its own to another place. The code that moves it says so with `cx.cut_camera()` in a Rust class, or `game::camera_cut` (**Camera Cut**) in a Blueprint or script. Both count on the world (`pulsar_scene_model::camera_cuts`). Choosing the frame's camera copies the count into `RenderCamera::cuts`, so it reaches the renderer with the position it belongs to, and `Shots` starts a new shot when it changes. The call is made on the machine whose view jumped, so a server's call does not cut a client's view. A level that begins cuts by itself, because it shows another place even where gameplay keeps the same camera. The engine does not guess a cut from the distance moved.
 
 ## Collision with a level's geometry
 
@@ -550,7 +551,7 @@ These problems have been found and not fixed.
 - **The game's file watcher floods the game log** with "Applying file changes" for the asset cache folder (thousands of lines per second at startup, `editor_task_queue::shared`), pushing real lines out of the 20000-line live log buffer. For now, filter with `exclude_text`.
 - **Compiling a class takes 10 seconds or more per Blueprint** in the pack step (the project's world generation class), which blocks the first minute of the build.
 - **Only one local player has a view target** (`pulsar_game::view_target`, `camera_selection`). The state is keyed by player, but the hosts read only `LOCAL_PLAYER`, so there is no split screen. There is also no node that gives the camera shown now.
-- **A view that blends takes its lens effects and camera post-process from the nearer camera**, so those change at once halfway through the blend (see "The view target").
+- **A view that blends takes its camera post-process and the elements and flare of its lens from the nearer camera**, so those change at once halfway through the blend (see "The view target"). The rest of the lens moves smoothly.
 - **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (see the [MCP page](/docs/engine-dev/building/mcp)).
 
 The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.

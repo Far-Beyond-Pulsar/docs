@@ -37,7 +37,7 @@ The call returns a `RuntimeHandle`, which is cheap to clone and is how the owner
 
 | Call | Effect |
 |---|---|
-| `set_output(target)` | Draws into `target` from now on, for example a new surface or the replacement for a lost device |
+| `set_output(target)` | Draws into `target` from now on, for example a new surface or the replacement for a lost device. It is drawn even when nothing in the scene changed |
 | `pause()` | Stops drawing; the renderer and its GPU resources stay |
 | `stop()` | Stops drawing and frees the renderer's GPU resources; the description stays |
 | `resume()` | Draws again (after a stop, the renderer is built again as a task) |
