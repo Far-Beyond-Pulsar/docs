@@ -153,6 +153,8 @@ For each frame, the plugin does the following:
 3. The boxes of the chunks are drawn. Inside each box, a ray for each pixel steps through the voxels to the first solid one.
 4. The hits go into the G-buffer. From there on, the renderer lights the ground like any mesh.
 
+A large cell shows what is at its middle. A wall, a floor or a shaft that is thinner than a cell can therefore vanish at a distance, because no middle lies in it. A cell covers about one pixel, so only things that are thinner than a pixel are lost. They are lost sooner when **Detail (pixels a cell)** is above 1, or when the chunk memory is full. Physics and rays from scripts always use the real voxels, so a wall that you cannot see from far away still stops a body.
+
 When the camera and the world stand still, the view draws a few more frames until every chunk and every sun shadow is at its final detail. After that the terrain asks for no more frames, and the editor can rest.
 
 The graphics card and the processor work out the same ground from the same recipe, so they agree exactly on which cells are solid. What you see is therefore what physics and scripts find. On smooth ground the rounded surface differs a little: rays from scripts agree with the picture to a sixteenth of a cell, and the surface for physics to about 2 cm with voxels of 10 cm. Code that changes the generator has to keep this true, so it uses whole numbers only.
@@ -210,6 +212,8 @@ The design is written down beside the code. Start with [the renderer's README](h
 - In a world split into zones, block shapes are not shared between the servers. Two servers can give the same number to different shapes. A falling piece can also jump back to its start when another server found it earlier.
 - After a dig wider than 512 cells, the terrain does not look for loose pieces.
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
+- A wall, floor or shaft that is thinner than about a pixel can vanish at a distance. [How it is drawn](#how-it-is-drawn) explains why.
+- The terrain refuses an edit that is too far up or down, because it could not number the voxels there. On a flat world the limit is about 5,300 km from the middle with voxels of 1 cm, and about 26,500 km for spheres with larger voxels. Over a planet, a sphere can be placed up to about two radii above the ground.
 - A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
 - A wood in the distance shows its grown trees only, so it has slightly more leaves up close, where the young trees are drawn too.
 - All dunes of a world move together and lie across one wind direction. Objects and plants that you placed on a dune stay where they are when it moves on, and a hole that was dug stays a hole.

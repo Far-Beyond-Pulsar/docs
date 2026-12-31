@@ -147,8 +147,11 @@ Coverage says which lines the tests run. CI does not measure it. These are one m
 | `level_files` | the crate's own | 93% |
 | `pulsar_content` | the crate's own | 84% |
 | Save games (`pulsar_game`, the `save` modules) | the `save::` unit tests | 93% |
+| Network transport (`pulsar_net`) | the crate's own | 91% |
+| Game networking (`pulsar_game`, the `net` modules) | the `net::` unit tests | 79% |
+| Asset import (`asset_import`) | the crate's own | 81% |
 
-The least covered parts are `asset_ids.rs`, `packer.rs` and `path_files.rs` of `pulsar_content`, which no test of that crate runs, and the native script values in `save/natives.rs`. Damaged pak, save and level files are also fuzzed from a seed (see above).
+The least covered parts are `asset_ids.rs`, `packer.rs` and `path_files.rs` of `pulsar_content`, which no test of that crate runs, and the native script values in `save/natives.rs`. Damaged pak, save and level files and damaged network messages are also fuzzed from a seed (see above). The model file parsers (glTF, OBJ, FBX, USD) live in the Solid3D repository and are not measured here.
 
 Differential fuzzing compares two implementations of one format. Each of these formats has one reader and one writer, so it would compare them only with each other, which the round-trip tests already do. It is not worth adding until a second implementation exists.
 

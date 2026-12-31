@@ -57,9 +57,17 @@ A repeat is information and not an error, because an endless corridor is made in
 
 ## Clicking through a portal
 
-A click on an opening selects what the opening shows, not the object that happens to stand behind it. The pointer ray goes in at the near portal, comes out of the far one and carries on, through up to eight openings (`interaction/legs.rs` in `engine_backend`). Icons of lights and sounds are drawn over the picture and not through an opening, so they cannot be clicked there.
+A click on an opening selects what the opening shows, not the object that happens to stand behind it. The pointer ray goes in at the near portal, comes out of the far one and carries on, through up to eight openings (`pulsar_solids::legs`). Icons of lights and sounds are drawn over the picture and not through an opening, so they cannot be clicked there.
 
-Three things still take the ray as straight: dropping an asset or a placement, selecting with a box, and ray casts of game code. The gizmo of an object that was clicked through a portal stands at the object's own place, on the far side.
+Two things still take the ray as straight: dropping an asset or a placement, and selecting with a box. The gizmo of an object that was clicked through a portal stands at the object's own place, on the far side.
+
+## Ray casts of a game
+
+Suppose a player aims at a target that they see through a portal. The **Raycast** node follows a straight line, so it hits the wall behind the portal. The **Raycast Through Openings** node (`physics::raycast_through_openings`) goes in at the opening and comes out of the other one, just like the picture does.
+
+It has the same inputs and outputs as Raycast. The line is as long as from `start` to `end`, counted along its whole way. `point` and `normal` are those of the hit object where it stands, on the far side. The node looks for the portals of the level on every call, so use Raycast where portals do not matter.
+
+In Rust, `pulsar_solids::legs` cuts a ray into its straight pieces, and each piece is an ordinary ray for `Physics::raycast`.
 
 ## Camera traversal
 
