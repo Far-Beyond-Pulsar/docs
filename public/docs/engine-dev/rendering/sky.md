@@ -2,7 +2,7 @@
 title: "Sky texture layer"
 description: "How the atmosphere component draws the sky, including picture backgrounds, night clouds, stars, shooting stars and multiple planets."
 order: 4
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 The sky in Pulsar is drawn by the `AtmosphereComponent`, which lives in `plugins/vendor/sky`. It draws the atmosphere, clouds, procedural stars, shooting stars and the disks of directional lights that have them, such as the moon. The **sky texture** is one more layer in this stack: an equirectangular panorama (a picture that wraps all the way around the viewer) drawn *behind* all of the other layers.
@@ -70,6 +70,12 @@ The composite does not work out the light of the air for every pixel. The atmosp
 On the ground, the light changes fastest at the horizon. From high up, nearly all of it fades between the horizon and the level of the camera, which is a band of only 6 degrees at 40 km. The rows therefore follow the height of the camera (`sky_zenith_v` in `frame_sky.wgsl`): the higher it is, the more of them lie in that band. `deep_air_gpu` compares the table with the exact light in every direction near the horizon. The largest difference is 0.1% on the ground, 0.25% at 40 km and 0.8% at the top of the air, 99 km up. Above the air there is no table, and each pixel works out its own light.
 
 Rays that meet nothing, such as those of reflections, read the sky from a second table with maps for 16 heights (`SKY_RADIANCE`). Its rows follow the height of each map in the same way, and a point between two of them reads both where they look at the same part of the sky.
+
+## The sky from below the ground
+
+The air stands on a perfect sphere, but land does not. On flat ground, the sphere touches the world at height 0, so a camera in a valley at -300 m or in a cave is under the sphere. A ray from there never meets the ground from outside. Without a rule for this case, the lower half of the sky would show the stars and the setting sun through the planet.
+
+The rule is that a camera under the sphere sees the sky as from the ground straight above it (`sky_eye` in `sky_layers.wgsl`). Every direction below level then ends at the ground (`sky_meets_ground`), for the sky, the sun, the stars and the clouds. A test in `night_sky_gpu.rs` compares the sky from 20 m, 400 m, 4 km and 11 km below with the sky on the ground.
 
 ## Clouds from the ground to orbit
 
@@ -243,7 +249,7 @@ When the setting is off, it costs one branch. When it is on, every visible night
 
 ## Several planets
 
-A level has one sky over its ground (`AtmospherePlacement::GroundAtOrigin`, enforced by the level rule `ONE_GROUND_SKY`) and any number of planets with air (`PlanetAtOwner`). Each frame, `resolve` chooses the frame's sky: the atmosphere the camera is inside, or, from space, the one that looks largest. The tables, clouds and aerial volume, and everything that fog, global illumination, water and materials read, come from that sky.
+A level has one sky over its ground (`AtmospherePlacement::GroundAtOrigin`, enforced by the level rule `ONE_GROUND_SKY`) and any number of planets with air (`PlanetAtOwner`). Each frame, `resolve` chooses the frame's sky: the atmosphere the camera is inside, or, from space, the one that looks largest. The tables, clouds and aerial volume, and everything that fog, global illumination, water and materials read, come from that sky. A camera that is in a coordinate space sees only the atmospheres whose owners are in the same space (see [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals)). If there is none, that camera has no sky.
 
 The next four largest atmospheres are drawn as shells (`SkyAir` in `sky_layers.wgsl`). The composite marches each one over the pixels it covers (`vs_shell`, `fs_shell`), farthest first, with its own transmittance and multiple scattering tables, behind or in front of the frame's sky as the ray meets them. From space, the frame's sky is marched the same way, so nothing visibly changes when two of them swap places. The clouds of the frame's sky fade out as another atmosphere comes to look as large, because a shell has no clouds. A level with a single atmosphere draws no extra pixels. The stars and panorama belong to the level, and the first row that has either one brings them. Tables are rebuilt when a medium changes, not when its planet moves. Clouds turn with the world's axes and not with a spinning planet.
 
@@ -274,6 +280,7 @@ The file index lists these as texture assets, so you can pick one in the Sky Tex
 
 ## Known limits
 
+- Seen from space, water takes its air from the coarse aerial volume, and the land beside it takes it from a march for each pixel. The two differ: by up to 21% of the light at a height of 200 km, 32% at 400 km and 45% at 2000 km (measured on Earth's air). Inside the air they agree within 0.2% (`one_air_gpu`).
 - The installer needs the network and a local project. Its menu, notifications and picker have not yet been exercised in a real editor session; the flow beneath them is covered headlessly by `plugins/vendor/sky/tests/starter_content.rs`.
 - The sky pass keeps its own single resident panorama. It is not part of the SceneDB texture asset and streaming system.
 - The panorama does not rotate with the sun, so you must orient it by hand.

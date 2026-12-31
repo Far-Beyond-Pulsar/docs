@@ -44,7 +44,7 @@ The sections below take these parts one by one: roles, what replicates, the serv
 
 ## Roles
 
-Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks only two questions of it: `has_authority()` (true on a server or in a standalone game) and `has_local_player()`.
+Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks one question of it: `has_authority()`, which is true on a server and in a standalone game.
 
 Objects with a special role in a session exist in different places:
 
@@ -126,7 +126,7 @@ A crate that lies on a flying planet therefore sends nothing. Two players on two
 
 - **Everyone is told where the frames are.** A frame that is replicated sends its pose, velocity and spin to every player, and each machine works out its way from there. A new pose is sent only when that way is wrong by more than 1 mm or a billionth of a radian.
 - **The server sends its game time** while a frame moves. A player's machine shows the frames, and what is on them, at the same moment of that time.
-- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship.
+- **When something changes what it is on**, the positions it came from are converted too. It is seen to walk on evenly when it steps off a ship. An object that rests goes with what it is on until the moment it is put under something else, and stays there from then on.
 - **A player's own character** is said to stand on its planet or in its ship. The server's machine and the player's show the planet at different places, and agree about the spot on it. The player is not set back for how the planet flies.
 - **A shot** is judged where the shooter saw the target relative to the ground of the shooter.
 
@@ -153,7 +153,8 @@ A main menu made in Blueprints uses the nodes of the **Multiplayer** category. S
 | **Join Game** (address, password) | Asks the server at `host:port` to take you. Instead of an address you can give what a [session service](#session-services) uses, such as the host's join code. |
 | **Get Join Code** | On a host, what players give to **Join Game** when they do not know its address. It is empty without a session service, and until the service has answered. |
 | **Find Games** | Asks the session service for games to join. The event **GamesFound** answers. |
-| **Get Found Games**, and **Get Found Game** Name, Level, Players, Max Players, Ping, and **Does Found Game Have Password** | What the last search found. The first gives a list of addresses for **Join Game**. The others take one of them. |
+| **Ask Server** (address) | Asks the server at `host:port` what it is, without joining it. The event **ServerAnswered** answers. |
+| **Get Found Games**, and **Get Found Game** Name, Level, Version, Players, Max Players, Ping, and **Does Found Game Have Password** | What the last search found. The first gives a list of addresses for **Join Game**. The others take one of them. |
 | **Invite Friends** | Opens the session service's own window for inviting friends, if it has one. |
 | **Leave Game** (level) | Leaves the session, or stops hosting it, and goes on alone in the level. Name your main menu here. |
 | **Get Session State** | `offline`, `hosting`, `joining`, `joined` or `lost`. |
@@ -165,11 +166,36 @@ These events report what happened. Handle them in the game instance, because the
 
 | Event | When |
 |---|---|
-| **SessionStarted** (hosting, error) | A session you asked for began, or could not. The error is empty when it worked. |
+| **SessionStarted** (hosting, error, kind) | A session you asked for began, or could not. The error is empty when it worked. |
 | **JoinCodeChanged** (code, error) | The game you host has a join code now. If the code is empty, there is none, and the error says why. Players who know your address can still join. |
 | **GamesFound** (count, error) | A search was answered. The error says why the service could not search, and is empty when it did. |
 | **InvitationAccepted** (address) | The player accepted a friend's invitation outside the game, or the invitation started the game. Ask the player if you need to, then call **Join Game** with the address. Nothing joins by itself. |
-| **SessionEnded** (reason) | The session is over. The reason is empty when you left yourself. |
+| **ServerAnswered** (address, game, version, compatible, players, max players, password, ping, error) | The server asked with **Ask Server** answered, or did not. |
+| **SessionEnded** (reason, kind) | The session is over. The reason is empty when you left yourself. |
+
+The error and the reason are sentences for a player. The **kind** says the same to the game, so that it can offer the right thing: it is empty when nothing went wrong, and otherwise one of these.
+
+| Kind | What happened |
+|---|---|
+| `busy` | There already is a session, or one on its way. |
+| `address` | The address is none, or its port is taken. |
+| `setup` | The game could not set the session up, such as a level that did not load. |
+| `no_answer` | Nobody answered. A wrong password looks like this too. |
+| `lost` | A session that was up went quiet. |
+| `closed` | The server ended the session, or left. |
+| `version` | The server runs another version of the game. |
+| `full` | The server has no room. |
+| `turned_away` | The server or its moderator turned the player away, in their own words. |
+| `identity` | The player could not be told apart or did not prove who they are. |
+| `service` | The session service could not do its part. |
+
+No password is in an event or in the log.
+
+### What a server says before a join
+
+**Ask Server** shows a player a server before they join it, as **Find Games** does for a service's games. The answer has the project's name, the version of the server's build, how many players are on other machines and how many may be, whether joining takes a password, and the time there and back. **compatible** is true when the project's name and the network protocol are those of the asking game. **version** is what the game set as its version, and is empty in a game run from the editor. A server that does not answer within three seconds is reported as not heard from. A gateway of a world in zones counts only its own players.
+
+The question is for an address. A join code or another address of a session service cannot be asked. The answer is not sealed or signed, and anyone who can reach the port can ask, so take it as a hint of what a join would find.
 
 When the server goes away, the client's state is `lost` and its world stops changing. Call **Leave Game** to return to your menu.
 
@@ -475,7 +501,7 @@ To show a vehicle, another player's machine makes its body kinematic, so that on
 
 ### Measurements
 
-The test `plugins/installed/tests/multiplayer.rs` runs a dedicated server and four clients playing a Blueprint game over a link with 100 ms of delay each way and 5% packet loss. The players walk and sprint in four directions, jump and crouch.
+The test `plugins/installed/tests/integration/multiplayer.rs` runs a dedicated server and four clients playing a Blueprint game over a link with 100 ms of delay each way and 5% packet loss. The players walk and sprint in four directions, jump and crouch.
 
 | What was measured | Result |
 |---|---|
@@ -522,6 +548,8 @@ The transport is the layer that moves bytes. `pulsar_net::game` uses one UDP soc
 ### Joining
 
 A client says hello and receives a **cookie**: a message authentication code of its address and hello, computed with a secret of the host. Only a hello that comes back with its cookie is given a key exchange and memory, which nobody can trigger from an address that is not theirs. The reply is shorter than the hello, so a host is of no use for flooding somebody else. After that, one address (for IPv6, a /64 block) may begin 5 handshakes a second, 20 at once, and all addresses together 2,000 a second. Players on the server's own machine have no limit of their own. The cookie always costs one extra round trip, because a server that only asked for it while under attack would have a second way to join that was hardly ever tested.
+
+The question of **Ask Server** is apart from the handshake. It is one datagram of 512 bytes of content, and the answer holds at most 256 bytes of status, so it too cannot flood anybody. Questions have the same limits as handshakes, counted separately. A server from before this was added does not answer, and can still be joined.
 
 ### Datagrams and loss
 
@@ -647,6 +675,8 @@ Not built: a transaction that includes something outside the world (such as a pa
 
 ## The dedicated server
 
+Before strangers can reach a server, read [Before you run a public server](/docs/guides/game-dev/public-server).
+
 The command `pulsar package --project DIR --out DIR --server` produces `<project>-server`, the libraries it loads and its content.
 
 ```text
@@ -671,6 +701,20 @@ The test `crates/core/pulsar_project/tests/integration/server_build.rs` guards t
 
 Not built: a server build in the editor's build configurations (the play panel's dedicated server is the game without a player), building a server for a different platform from the one doing the build, meshes reduced to what collision needs and a slower tick when nobody is connected.
 
+### In a container
+
+`deploy/containers/` in Pulsar-Native has a `compose.yaml` and Dockerfiles that run the server, the join-code relay and a UDP proxy on your own machine or host. None of them calls a service of anybody else.
+
+```text
+cd deploy/containers
+SERVER_DIR=/path/to/out SERVER=mygame-server docker compose up -d
+```
+
+`SERVER_DIR` is the folder that `pulsar package --server` made, and `SERVER` is the name of the program in it. Players connect to UDP port 7777, or the port in `PORT`. The world is kept in the volume `world`, and `docker compose stop` ends the server cleanly. The image is Ubuntu 24.04, so the package must be built on a machine whose C library is no newer than that.
+
+- **The relay** (`--profile relay`) takes the folder in `RELAY_DIR`, which holds `join_relay` and the Rust standard library it links. `relay.Dockerfile` says how to make it. It runs on the host's network, because it must see players' own addresses. A server or a game reaches it through `PULSAR_JOIN_RELAY`.
+- **The proxy** (`--profile proxy`) is nginx passing datagrams on from port 7778. The game's traffic is sealed between player and server, so a proxy has nothing to decrypt and cannot read it. Every player then comes from the proxy's address, so they share the limit of handshakes from one address, 5 a second and 20 at once. Use a proxy only where you need one.
+
 ## One world on several servers
 
 A large world can be split across several servers. It is cut into **zones**, each with its own server. Players connect to a **gateway**, which presents all zones to them as one world. A player who walks from one zone to the next keeps their connection, their character and everything they see. The code is in `pulsar_game::zones` (the map, moves and connections), `tick/zones.rs` (what leaves and what arrives) and `net/{gateway,merge,feed,post,across}.rs`.
@@ -682,6 +726,19 @@ A large world can be split across several servers. It is cut into **zones**, eac
 ```
 
 All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A cut can be across x, y or z. A cut across y divides the world by height, so a tower or the space above a town can have a server of its own. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
+
+### Trying it on one machine
+
+To see a world on several servers without writing the files by hand, run `scripts/local-zones.sh`. It builds a server, writes a zones file and a secret, and starts a gateway and two zone servers. Players connect to port 7777. It prints the folder that has the logs and the worlds, and Ctrl+C stops every server.
+
+```
+scripts/local-zones.sh                                   two zones with the engine's own content
+scripts/local-zones.sh --zones 4 --port 9000
+scripts/local-zones.sh --server out/mygame-server --content out/Content --level levels/town.level
+scripts/local-zones.sh --seconds 60                      stop after a minute; fails if a server ended
+```
+
+The zones are cut across x, 200 m apart, so the script is for trying a deployment, not for a level with its own zones file.
 
 ### How zones work
 
@@ -708,6 +765,8 @@ All three processes also need the same secret of at least 16 characters, given w
 |---|---|---|
 | `zones/moves.rs`, the rules alone | 1,000,000 moves with random crashes and lost messages. | 0 lost, 0 doubled. |
 | `save/tests/zones.rs`, `PULSAR_ZONE_MOVES` | Three game worlds with players, trades, objects and crashes. | 1,000,041 moves and 4,639 crashes: 0 lost, 0 doubled. |
+| `save/tests/zones_by_height.rs` | Two server processes cut across y, with a crate that moves up and down between them. | One owner at a time, and it keeps what is in it. |
+| `save/tests/zones_nested.rs` | Objects deep in folders or under other things. | The place in the world decides under folders, and the parent decides under another thing. |
 | `save/tests/killed_zones.rs`, `PULSAR_ZONE_KILLS` | Three server processes killed at random moments. | 1,000 kills and 151,963 moves: 0 lost, 0 doubled. |
 | `net_bots --zones 4 --check` | Many players through a gateway, with objects walking across zones. | See [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). |
 
@@ -715,6 +774,7 @@ All three processes also need the same secret of at least 16 characters, given w
 
 - A level object that players can carry away needs a `ReplicationComponent` or a script. Without one it is scenery, and each server has its own.
 - An object that a save rule leaves out of saves does not move to another zone and has no copies.
+- A level can place a loose object, such as a crate, in a ship that belongs to another zone. The servers do not wait for one another when they start. If the server of the crate runs first, it has no ship yet, so the crate falls through the place where the deck will be. Place such an object in the ship's zone, or create it in play once the ship is there.
 - A plain function called on a copy acts only on the copy, and is overwritten by the next update. Use an event that runs on the server instead.
 - A trade between players in two zones is not a single step. Move one player first, or make it two trades that can each be undone.
 - When a zone's server comes back without a player's character, the player is told so. They control nothing until they have another one.
@@ -786,12 +846,12 @@ The `--host` option is the address at which the other servers reach this one. In
 
 - **The director is not what keeps the world safe.** A split or join only changes who has which ground. What stands on it then moves as it does when walking across, in parcels that no crash can lose or duplicate. Servers may briefly disagree about borders, and no zone is ever written by two servers, because its store has a single writer.
 - **A split** takes a waiting server, gives it an empty zone and only then half the ground, cut so that both halves have about the same amount of work. A zone is never cut narrower than twice `border`. The director always keeps `spares` servers waiting to take over for a server that stops. With none left there is no split, so start as many servers as the busiest hour needs, plus one.
-- **A join** gives a zone's ground to the zones on the other side of its edge. Its server keeps running until everything has left and nothing is on the way to it, then closes the store and waits again.
+- **A join** gives a zone's ground to the zones on the other side of its edge. Its server keeps running until everything has left and nothing is on the way to it, then closes the store and waits again. It also waits until the store of the first zone has everything that is in its [logs](#between-the-servers-of-a-world-in-zones), such as the ground that was dug there, because nobody reads the store of a closed zone.
 - **A border rests** for 15 seconds after changing, so that zones do not swing back and forth.
 - **A server that stops unexpectedly** is replaced as soon as its connection breaks. One that is told to stop (Ctrl+C, a terminate signal, or `stop` with `--stdin`) asks to be replaced first and exits when another server has its zone, which is how to take a machine out of service.
 - **If the director stops**, the world continues with the current borders and servers. Only a server that stops in the meantime is not replaced until the director restarts. The director remembers its decisions, waits 7 seconds for the existing servers and continues.
 - **The first zone**, `zone-0`, begins with the level, receives new players and never gives its ground away.
-- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
+- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_zone_logs_wait` is 1 for a zone that would close, but whose logs the first zone has not stored yet. If it stays at 1, look at the server and the store of `zone-0`. `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
 
 The code is `zones/directory.rs` (the borders and how they may change), `zones/director.rs` (the decisions, with no knowledge of clock, network or disk), `zones/{office,desk}.rs` (the director's and servers' ends of their connections) and `server/{host,direct}.rs` (the two programs).
 
@@ -812,7 +872,7 @@ Not built: starting and stopping machines automatically (the numbers are availab
 
 **Copies of level objects.** An object that the server creates during play is either an instance of a class, which clients also have, or a bare object. One that is a copy of a level object carries `CopyOf` with that object's id, and `Spawn` sends it. The client builds the copy from the level file, not from the object in its own world, because play may have changed that object or destroyed it (`net::copies`, `LevelPart`). The file is read once more, on a worker thread, when the first copy arrives, and a level shown inside the level is read the same way. The contents of a copy get the id `copied_child_id(copy, child)` on every machine. A saved game keeps `CopyOf`.
 
-**NPCs across zones.** In a world on several servers, an NPC thinks on the server where it is. A neighbouring server's copy of it walks as it is told, and other NPCs there see it and step around it. The starting point of its patrol moves with it, so its route does not shift. What it was doing and what it remembered starts again on the next server (`plugins/installed/tests/npcs_zones.rs`).
+**NPCs across zones.** In a world on several servers, an NPC thinks on the server where it is. A neighbouring server's copy of it walks as it is told, and other NPCs there see it and step around it. The starting point of its patrol moves with it, so its route does not shift. What it was doing and what it remembered starts again on the next server (`plugins/installed/tests/integration/npcs_zones.rs`).
 
 Not built: changes that the server made to a level object before copying it are not in the copy that a client builds, except for what is replicated.
 
@@ -881,7 +941,7 @@ Opus is the audio codec that compresses the speech.
 
 With zones, the gateway passes voices on according to what the speaker's zone says. With several gateways, the speaker's gateway checks what the speaker may send, passes it to its own listeners and hands it on with who may hear it and from where (`orders::Speech`). Gateways do not know about each other, so the speaker's zone relays the message (`net/post.rs`, on its network thread, never through the game); while that zone is down, another zone does. Each gateway then finds the listeners among its own players, and the limit of eight voices is applied there, whichever gateway the speakers use. Everything said within one step of a gateway goes as one message. A zone tells the gateways whether there are others, so with a single gateway nothing extra is sent. A dedicated server opens no audio device and links no codec.
 
-The tests are `net/voices.rs` (distance, channels, crowds, floods, and cells compared with checking everyone), `net/voice_tests.rs` (server, clients and hosting player), the gateway merging tests (`who_hears_a_player_is_said_by_the_zone_they_are_in` and `what_a_player_says_goes_to_the_other_gateways_through_a_zone`), `save/tests/gateway.rs` (`players_hear_who_came_through_another_gateway`: two gateways and three zones, across a border, over a channel and with the speaker's zone gone) and `plugins/installed/tests/multiplayer.rs`, in which a packaged game with a dedicated server and four players over a link with 100 ms delay and 5% loss hear exactly whom they should.
+The tests are `net/voices.rs` (distance, channels, crowds, floods, and cells compared with checking everyone), `net/voice_tests.rs` (server, clients and hosting player), the gateway merging tests (`who_hears_a_player_is_said_by_the_zone_they_are_in` and `what_a_player_says_goes_to_the_other_gateways_through_a_zone`), `save/tests/gateway.rs` (`players_hear_who_came_through_another_gateway`: two gateways and three zones, across a border, over a channel and with the speaker's zone gone) and `plugins/installed/tests/integration/multiplayer.rs`, in which a packaged game with a dedicated server and four players over a link with 100 ms delay and 5% loss hear exactly whom they should.
 
 Not built: every other gateway receives every packet that is spoken, even one with no listener for it. Speech is about 4 KB/s for each player who is talking.
 
@@ -920,11 +980,19 @@ A gateway keeps a copy of each log as well, and tells its players from that copy
 
 A server can crash after it told a gateway of an entry and before the entry reached the store or another server. Players have seen that entry, and only the gateway still has it. A gateway therefore keeps the entries that no store is known to have, and gives them back to the servers when none of them has them.
 
+A server that comes back after a while does not yet have what was dug in the meantime. If an object moved to it at once, the object could stand inside ground that was dug away long ago. What arrives from other zones therefore waits until the server has every entry that the servers it met had (`tick/zones/arrivals.rs`). It waits for at most 5 seconds in total, so a server that cannot catch up does not hold anyone up for longer. Parcels that wait are not confirmed. If the server stops in the meantime, the sender still has them and sends them again.
+
+With zones that [split and join with the load](#zones-that-split-and-join-with-the-load), the store of a closed zone is not read again. A server closes its zone only when the store of the first zone, which never closes, has all entries of its logs. For this reason, each server also tells the others which entries its store has.
+
 ### The log of a voxel terrain
 
 The edits of a voxel terrain are a log (`journal/entries.rs` in `helio_voxel_data`). Each edit has a name made of an order number and its author, and a new edit gets a higher order number than all edits that its server knows of. All copies sort the edits by name. An edit that arrives late is put in its place among the others, so every copy ends with the same ground. Edits in the level's own edit file are not sent, because players already have it.
 
-Not built: logs of asteroid fields in a world in zones, prediction of a player's own edit and keeping only what is near a player.
+The edits of an asteroid field are a log in the same way. A late edit of a rock rebuilds only the rocks that it changes.
+
+A kept world and a saved game store the edits of both apart from the rest of the component. How this works is described in [Saved games](/docs/engine-dev/gameplay/save-games#logs-are-saved-in-blocks).
+
+Not built: prediction of a player's own edit and keeping only what is near a player.
 
 ## States: what a plugin simulates for the whole level
 
@@ -938,9 +1006,13 @@ Other data changes constantly, such as a simulated fluid, which belongs to no co
 
 The engine tells the match this way too, as the state `game.match` (`pulsar_game/src/scripting/driver/match_state.rs`), for which clients have no game mode to mirror.
 
+What play changes in the [scenery of a level that streams](/docs/engine-dev/scene-data/level-streaming#scenery-that-play-changes-on-the-server) is told this way as well, as the state `pulsar.scenery` (`net/scenery.rs`). It goes only to the players who are near. `Row` remembers for each player which parts they were too far from, and looks at those again when the player has moved 16 m.
+
 Use a log for what must be received in full and in order, and a state for what only matters as it is now.
 
-The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. States are not built for zones, and telling a player only about what is near is not built either.
+The tests are `net/states.rs`, the fluid system's `online.rs` and `plugins/installed/tests/integration/fluids_online.rs`, in which a dam breaks on a server with two players, one of whom joins during the flood. A plugin cannot say that a part is only for the players who are near.
+
+In a world with [several servers](#how-zones-work), each server simulates its own states, and players are told of none of them. The exception is a state that is the same everywhere: one that is also registered as a [shared state](#shared-states-what-is-the-same-in-every-zone) under the same name. Every zone's server sends such a state to the gateways. The gateway keeps the newest value of each key and sends it to its players, also to those who join late.
 
 ## Shared states: what is the same in every zone
 
@@ -950,7 +1022,19 @@ Some things belong to no zone of a world with [several servers](#how-zones-work)
 - **`hear`** takes in what another server has. The state itself defines which of two is newer, by an order that is the same on every server. All servers then agree in the end, in whatever order they hear of one another. The number of times a state was set makes a good order, with a second value for two that were set equally often.
 - **`class`** names the component that holds the state, if there is one. An object made during play for such a component stays on its server, since every server has its own.
 
-The code is in `tick/zones/shared.rs`. The level's layers and the NPC plugin's day clock are the two shared states so far. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/npcs_zones.rs`. Without zones, a shared state is never asked.
+The code is in `tick/zones/shared.rs`. The level's layers, the NPC plugin's day clock and the age of the rocks in asteroid fields are the shared states so far. The age of the rocks is also a state for players, because every player has to see a rock turned the same way. Layers are a special case, because only the first server decides about them and the others ask it. While it is away they stay as they are ([layers in a world of several servers](/docs/engine-dev/scene-data/level-streaming#layers-in-a-world-of-several-servers)). The tests of both states are in that file and in `plugins/installed/tests/integration/npcs_zones.rs`. Without zones, a shared state is never asked.
+
+## The protocol number
+
+Two builds can play together only if they read each other's bytes the same way. The number `PROTOCOL` in `pulsar_game/src/net/protocol.rs` says which way that is, and a server refuses a player with another one.
+
+The test `wire_bytes_are_those_of_this_protocol` keeps the bytes of one sample of every message in `net/protocol/golden.txt`. It also keeps the fingerprint of the layout of an object's state. If you change what goes on the wire, the test fails. Raise `PROTOCOL` and write the file again:
+
+```
+PULSAR_WRITE_WIRE=1 cargo test -p pulsar_game --lib wire_bytes
+```
+
+The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`.
 
 ## Project settings
 

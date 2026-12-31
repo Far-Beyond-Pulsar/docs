@@ -2,7 +2,7 @@
 title: "Disk usage"
 description: "Everything the engine writes to disk has a declared limit, and this page explains how to give a new cache, log or database one."
 order: 6
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar follows one firm rule about the disk: **everything the engine generates has a declared limit.** This page explains how that rule is applied, how it is checked, and what the limits are for the main kinds of files. Read it before you add a cache, a log, a database or anything else that writes to disk.
@@ -47,7 +47,7 @@ The sweep is the pass that enforces these budgets. `sweep_user` runs when the ed
 
 ### The one undeclared file
 
-The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its log is capped at 64 MB. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
+The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its write-ahead log is capped at 64 MB. The exception is what players dig and build in a voxel terrain or an asteroid field. The ground is kept as [the list of all edits](/docs/engine-dev/gameplay/save-games#logs-are-saved-in-blocks), so the file grows with every edit and nothing removes old ones. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
 
 ## The Disk Usage page
 
@@ -61,7 +61,7 @@ A location that is both rebuildable and `Capped` also takes a size limit of the 
 
 ## The gate
 
-A gate is a test that fails the build when a project rule is broken. The disk gate is `crates/core/engine_fs/tests/disk_budget_gate.rs`, part of the workspace tests that continuous integration (CI) runs. It fails on three things:
+A gate is a test that fails the build when a project rule is broken. The disk gate is `crates/core/engine_fs/tests/integration/disk_budget_gate.rs`, part of the workspace tests that continuous integration (CI) runs. It fails on three things:
 
 - A folder named under `.pulsar/` or `appdata_dir()` that `locations.rs` does not declare.
 - A WAL database without `journal_size_limit`.
@@ -97,6 +97,8 @@ A released game writes to the player's data folder, which the gate does not read
 ## The derived-data cache
 
 The folder `<project>/.pulsar/cache/derived` holds derived data: cooked textures, converted mesh geometry and fallback cuts. Its limit is set by `streaming.derived_cache_mb`, which defaults to 32768.
+
+The stand-ins for far places of streaming levels, in `derived/squares/`, have a limit of their own: 8 GiB. Those that no package used for longest are removed first, and packaging makes them again. See [Far places](/docs/engine-dev/scene-data/level-streaming#far-places).
 
 The limit is applied when a project opens and also while it is open. When a write would pass the limit, the thread doing the writing removes the least recently used files until the folder is one sixteenth below the limit. Files that are currently memory-mapped stay until they are released, so the folder can be over its limit in the meantime. A write that would leave less than 2 GiB free on the disk is not made at all; the data stays in memory, and the log reports this once. Temporary files (`.*.tmp`) left behind by an interrupted write are removed at the next pruning that happens at least an hour after they were written.
 

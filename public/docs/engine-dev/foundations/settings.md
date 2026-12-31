@@ -2,7 +2,7 @@
 title: "Settings"
 description: "This page explains how settings are declared, stored, shown in the settings windows and read by code, and lists the engine's texture and plant settings."
 order: 8
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A setting is a value that a person can change to alter how the editor or a game behaves. Pulsar keeps all settings in one database and builds its settings windows from their declarations, so that adding a setting does not require writing any interface code. This page explains who may declare settings and where they are saved, how to declare and read them, how the two settings windows work, and what the larger groups of settings do.
@@ -92,7 +92,7 @@ This has consequences for code that reads or writes settings:
 - Write with `rendering::set` (in `engine_state::settings::renderer_settings`). It turns the drivers above the setting to Custom and keeps every other follower at the value it had.
 - To make a temporary change, such as a preview, use `rendering::Held`, which puts the value back.
 
-A follower's default must equal what its driver's default gives, except under a driver whose default is `custom`, such as the quality preset. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/foliage_settings.rs`.
+A follower's default must equal what its driver's default gives, except under a driver whose default is `custom`, such as the quality preset. This is checked by `HostValues::faults`, tested over every plugin in `plugins/installed/tests/projects/foliage_settings.rs`.
 
 ### The quality preset
 
@@ -262,6 +262,16 @@ The first page of the Project Settings window, **Game**, is different from the o
 - **Always Include** (`always_include`, a list of paths and patterns). Files that the game ships although nothing the packager can read names them. [What a build includes](/docs/engine-dev/building/cook-reference-graph) has the rules.
 
 Default Level, Game Instance and Included Levels use asset pickers (`ui_common::AssetPicker` in a popover, with a None button). The game instance picker offers only class folders that implement the Game Instance trait (`utils::game::game_instance_classes`, taken from the project's trait index). Edits are staged like other settings, with a changed dot, reset and the Save bar. Save reads the file again and writes only the edited keys, keeping every other key (`utils::game::GameSettings` and `pulsar_content::edit_project_file`). The meaning of these keys is explained under "The game instance and level switching" on the [gameplay page](/docs/engine-dev/gameplay/gameplay).
+
+## Discord status
+
+While the editor runs, it can set the status on your Discord profile. The setting `editor.discord.status` (**Discord Status**, on the Discord page of Editor Settings) says how much the status tells. The default shows no names, because anyone who can see your profile can read the status. A change applies at once.
+
+| Choice | Value | What Discord shows |
+|---|---|---|
+| **Off** | `off` | Nothing. The editor closes its connection to Discord. |
+| **Only "Pulsar"** | `pulsar` (default) | The word "Pulsar" and the logo. |
+| **Project and Tab Names** | `names` | The project name, the open tab and its icon, and the time since the editor started. |
 
 ## Viewport settings
 

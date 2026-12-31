@@ -37,7 +37,7 @@ The call returns a `RuntimeHandle`, which is cheap to clone and is how the owner
 
 | Call | Effect |
 |---|---|
-| `set_output(target)` | Draws into `target` from now on, for example a new surface or the replacement for a lost device |
+| `set_output(target)` | Draws into `target` from now on, for example a new surface or the replacement for a lost device. It is drawn even when nothing in the scene changed |
 | `pause()` | Stops drawing; the renderer and its GPU resources stay |
 | `stop()` | Stops drawing and frees the renderer's GPU resources; the description stays |
 | `resume()` | Draws again (after a stop, the renderer is built again as a task) |
@@ -156,7 +156,7 @@ While a headset is drawing (`claim_for_headset`, `render_runtimes/headset.rs`), 
 
 ### Panics
 
-A panic while drawing or building one runtime does not stop the others. The scheduler catches it, clears the renderer's poisoned lock, frees its GPU resources and leaves the runtime in the failed state until it receives a new output. This matters because a single "Out of Memory" error from a failing GPU would otherwise end every viewport for good.
+A panic while drawing or building one runtime does not stop the others. The scheduler catches it, clears the renderer's poisoned lock, frees its GPU resources and leaves the runtime in the failed state until it receives a new output. This matters because a single "Out of Memory" error from a failing GPU would otherwise end every viewport for good. For that error, the reason of the failed state and the runtime's task say that the graphics card ran out of memory and what helps (`device_loss::OUT_OF_GPU_MEMORY`).
 
 ## The engine's device
 
