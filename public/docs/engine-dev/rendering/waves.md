@@ -40,7 +40,7 @@ A wave moves the water under it to a depth of about two thirds of its own length
 
 The table shows how much of their height the waves keep over each depth, before the limit of six tenths:
 
-| Water Depth | Swell, a wave every 12 s | Wind sea, a wave every 4 s |
+| Depth | Swell, a wave every 12 s | Wind sea, a wave every 4 s |
 |---|---|---|
 | 100 m | 97 % | 100 % |
 | 20 m | 53 % | 100 % |
@@ -113,7 +113,7 @@ The view menu of the viewport has four views of the water. Each draws the surfac
 
 | View | What it shows |
 |---|---|
-| Depth | How deep the water is under each pixel |
+| Water Depth | How deep the water is under each pixel |
 | Water Flow | How fast a river or another mesh surface runs. A sea and a lake have no flow |
 | Water Waves | How far the surface stands over or under its height at rest |
 | Water Bounds | The edge of the volume's box, where the ground calms the waves, and where a game changed the water |

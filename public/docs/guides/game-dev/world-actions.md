@@ -4,7 +4,7 @@ description: "Drive water, decals, portals, 2D lights, sprites, fluid volumes, t
 category: "game-dev"
 position: 32
 icon: "Wand"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # World component actions
@@ -15,7 +15,7 @@ A point is always a place in the world. Actions that take a number of seconds ru
 
 ## Water volume
 
-The questions are about the water at rest and do not include its waves. A water surface given as a mesh, such as a river, has no depth to ask about.
+The questions do not include the waves. While the game plays, they follow water that flows: a dry cave below the sea has no water, and one that has filled up does. A water surface given as a mesh, such as a river, has no depth to ask about.
 
 | Node | What it does |
 |---|---|
@@ -70,6 +70,8 @@ out over the 15 degrees before. A decal that you place in the editor has 80 degr
 A character or a rigid body that moves into the front of a linked portal comes out of the front of its partner, with its speed turned the same way. A character stays upright and its view turns with it. This needs no script.
 
 The body's centre is what goes through, and until it does the body still collides with what is behind the portal. Stand a portal in an open doorway, or at least the character's radius in front of a wall. Openings of different sizes do not change the size of what goes through. A body held by a joint, and anything inside a physics grid, does not go through.
+
+The portal overlay in the viewport warns you when the two openings of a pair differ in size, or when an opening has no size or an invalid transform. The pair still works.
 
 A script on the portal, or on what went through, hears `portals::PortalComponent.entered` for the portal it went in at and `portals::PortalComponent.exited` for the one it came out of. Each event gives the portal's object, the portal component and what went through.
 

@@ -694,7 +694,7 @@ Built-in editors implement `BuiltinEditorProvider` and are registered at startup
 
 Given a file path, the engine finds an editor in four steps:
 
-1. It takes the extension and calls `FileTypeRegistry::get_file_type_for_extension()`.
+1. It calls `FileTypeRegistry::get_file_type_for_path()`, which looks at the extension of the file or folder.
 2. It maps the `FileTypeId` to an editor with `EditorRegistry::get_editor_for_file_type()`.
 3. It asks `PluginManager` which plugin owns that `EditorId`.
 4. It calls `plugin.create_editor(editor_id, path, window, cx)`, which returns an `Arc<dyn PanelView>`.
@@ -711,7 +711,7 @@ When restoring a layout, each tab is resolved as a live singleton by `panel_name
 
 ### Status bar buttons
 
-Plugins return `Vec<StatusbarButtonDefinition>` from `EditorPluginStatusbar`. Each button has a position (`Left` or `Right`), an icon, a tooltip, a priority and an action (`OpenEditor`, `ToggleDrawer` or a `Custom` callback). The bar is drawn by `ui_core::render::render_statusbar()`.
+Plugins return `Vec<StatusbarButtonDefinition>` from `EditorPluginStatusbar`. Each button has a position (`Left` or `Right`), an icon, a tooltip, a priority and an action (`OpenEditor`, `ToggleDrawer` or a `Custom` callback). The footer of the editor draws them (`crates/editor/ui_core/src/app/footer.rs`).
 
 ### AI tool bridge
 

@@ -2,7 +2,7 @@
 title: "Project editing sessions"
 description: "How several people work in one project in the editor: joining, file sync, trust, settings and what each editor shares."
 order: 50
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 An editing session lets several people work in one project at once, in the editor. It is not the multiplayer of a running game, which is described in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game). Joining a session is all a person has to do: there is no "share this level" step and no sharing panel. Every participant can open any file of the project in any editor, sees who is working on what, and receives missing or different files automatically. The live editing inside documents is described in [Live shared editing](/docs/engine-dev/multiplayer/shared-editing).
@@ -177,6 +177,21 @@ Reproduce with `cargo test -p engine_fs --release --test integration sync_sessio
 
 A setting appears only once what it controls exists.
 
+## Run your own relay
+
+A relay is the server through which people who cannot reach each other directly share a session. To run one, start it from the engine's repository:
+
+```bash
+cargo run --release -p pulsar-relay
+```
+
+It listens on port 8080 for HTTP and on port 8443 (UDP) for QUIC, so both must be open. Everything can be set by a flag, an environment variable or a file. Two settings matter for a relay that others use:
+
+- **`PULSAR_JWT_SECRET`** signs the sign-in for notifications. Without it, the relay makes a new secret at each start, and people have to sign in for notifications again. Put the output of `openssl rand -base64 32` in it.
+- **`PULSAR_TLS_CERT`** and **`PULSAR_TLS_KEY`** name the certificate. Without them the relay makes its own, which is for development only. Set both or neither. The relay does not check client certificates, and it refuses to start when `mtls_enabled` or `client_ca_path` is set.
+
+Anybody can create a session on a relay. One address can therefore create 10 sessions at once and then 10 a minute, and a relay holds at most 10,000. The [README of the relay](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/crates/core/pulsar-relay/README.md) lists every setting and route.
+
 ## Where the code is
 
 One session exists per process. It lives in `crates/editor/project_session`: `Session::host` and `Session::join` run a network thread and, as the "Project file sync" service, the file-sync replica from `engine_fs::sync`. The transport is `pulsar_net`, either directly over TCP or inside the relay's `CollabFrame`s. Both are encrypted and the host checks the join password. There are channels for control (people and levels), file sync, shared fields and levels. Direct connections reconnect by themselves, and the relay window rejoins its relay session with backoff, after which both ends repeat the handshake.
@@ -192,7 +207,7 @@ The editor shell (`ui_core::app::session`) starts the shared-field system, annou
 - A shared value is last-writer-wins, and a list without ids is one value.
 - Two concurrent additions with the same id can merge.
 - A physics layer rename or widget reparent is a removal followed by an addition.
-- A skeletal key drag can overwrite others' keys, and a remote change may interrupt an animation graph node drag.
+- A remote change may interrupt an animation graph node drag.
 - On Windows, a database held open in a table editor tab may refuse to be replaced by another participant's version until the tab is closed (not verified).
 - A multi-cursor edit or Replace All in the script editor is sent as one change.
 - A change made by another program to a text file merges only if its earlier version was already kept; otherwise it is a conflict.

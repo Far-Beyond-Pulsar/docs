@@ -73,3 +73,15 @@ Click the disk button in the toolbar. The mark next to the material's name disap
 ![The saved material](/docs/assets/materials/08-saved.png)
 
 Whether a crate already placed in an open level updates immediately was not verified.
+
+## When a material does not compile
+
+A graph can be drawn and still not be a shader that the graphics card can run. After **Compile**, the **Compiler Output** panel says **Build Failed** and lists the message. The editor checks the finished shader as well as the graph, so read the first line that starts with `error`.
+
+These are three common mistakes and their messages.
+
+| Mistake | Message | What to do |
+|---|---|---|
+| A texture node has no texture. | `Texture read '<node>' has no texture asset selected for` followed by the name of the pin | Select the node and choose a texture. |
+| Two nodes feed each other, so neither has a value to start from. | `shader graph compile failed: Cyclic dependency detected in pure-node data flow` and the names of the nodes | Remove one of the connections between them. |
+| The graph holds a node that the compiler does not know. | `no definition in scope for identifier: node_<node>_result` | Delete the node and add one from the Palette instead. |
