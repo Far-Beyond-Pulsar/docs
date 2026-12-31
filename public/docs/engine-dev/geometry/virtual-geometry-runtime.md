@@ -95,7 +95,7 @@ Alpha testing happens at raster time, before a pixel can compete for depth, with
 
 A compute pass recomputes perspective-correct barycentrics from the three vertices of each visible triangle and writes the same G-buffer and depth as classic meshes, so lighting and everything after it are unchanged. Materials are shaded by kernels binned by material program, at most 256 programs with visible pixels in a frame. A program that has no bin yet is shaded through the material table until the GPU's request has been read back.
 
-While virtual geometry is drawing an instance, the classic main view skips it (`classic_suppressed`). Shadow maps decide for themselves, as the next section describes.
+While virtual geometry is drawing an instance, the classic main view skips it (`classic_suppressed`). The editor's [selection outline](/docs/engine-dev/rendering/render-graph#the-selection-outline) still draws the fallback copy into its mask. Shadow maps decide for themselves, as the next section describes.
 
 ### Characters
 

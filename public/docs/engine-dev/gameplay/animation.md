@@ -136,6 +136,12 @@ The importer reads morph targets from glTF and FBX (in `helio_asset_compat`'s `r
 
 A **notify** is a marker on a timeline that raises an event when playback passes it, and a **notify state** covers a range of time. Both can carry data. In `notify_schema.rs`, a `NotifyPayloadSchema` (a stable id and typed fields of bool, int, float or string, with defaults and required flags) is referenced by notifies and notify states through `schema`. `check` enforces names, types (an int widens to a float) and required fields, and `resolve` fills in defaults to give the payload that an event carries. A notify without a schema keeps free-form fields. Within one asset, notifies and states share a single id space, because the Blueprint descriptor `animseq::<sequence>.<id>` must name exactly one of them.
 
+## Sockets while the game runs
+
+`SocketAttachmentComponent` (`component/src/sockets.rs`) sits on the object that is held. It names the holder, a socket or bone, and an offset. `follow_sockets` runs in the tick phase `skeletal_animation_sockets`, after the scripts. At that point physics and scripts have moved the holder and the animation phase has posed it, so the held object is never a tick behind. The bone comes from the pose on the mesh, including the bones that physics drives, or from the shared pose when the character shows one with others.
+
+The script methods `anim_attach_to_socket` and `anim_detach_from_socket` on `AnimationComponent` add and remove that component on the held object.
+
 ## The animation graph model
 
 The file `anim_graph/catalogue.rs` lists the nodes and pins that the editor profile draws and the compiler lowers. It has 48 node types, each with pins, typed properties (`PropKind`), the kinds of graph it may appear in, and an `EvalContract` (an evaluation summary, how root motion and curves flow, the source of notifies, whether it keeps state, and whether it needs a skeleton).
@@ -233,6 +239,8 @@ Each update runs in two passes, with a step between them for synchronized nodes.
 Pose Search picks the recorded pose that best matches what the character is doing. It gives the same answer as measuring every entry in the database while measuring only a few of them. It reports `candidate_count` entries, and ties break to the lower entry. Characters that spawn together search in different frames after their first search.
 
 The query's path is the character's own path (`runtime/trajectory.rs`): where it was in the last two seconds and, ahead of it, the way that whoever moves it says it will take (`pulsar_scene_model::motion::Course`). The path goes around corners, never speeds up or brakes faster than it can, and ends with a stop. The animation places a `Course` on its object and on the objects above it, and an NPC's agent and the character component fill it in every frame. When nothing does, the character is assumed to carry on as it is. A speed or direction given to the node replaces all of this with a steady one.
+
+A Bool parameter can fill itself too. **Filled by** offers **Whether it crouches**, **Whether it swims** and **Whether it is in the air**. The values come from `pulsar_scene_model::motion::Posture`, which the character component places on its object every frame. The animation reads the `Posture` of its object or of an object above it. The example humanoid's `humanoid_locomotion.animgraph` uses these for its crouch, swim and falling states.
 
 Clips move along +z of the object that shows the mesh, while objects look along -z. A mesh that faces +z therefore goes on a child object turned by 180 degrees. Mirrored sources use a left and right table derived from bone **names** (`Left`/`Right`, `_L`/`_R`, `.L`/`.R`, `L_`/`R_`), and sided bones without a partner are reported by `MirrorTable::unpaired`.
 
@@ -401,9 +409,15 @@ Precedence is decided per Montage: `montage` replaces the graph's motion by blen
 
 ### Networked root motion
 
-The inspector property `root_motion_authority` (`RootMotionAuthoritySetting`) states who owns root motion. The default, `Standalone`, is the behavior described above. `Authority` (the server) and `AutonomousProxy` (the owning client) apply the movement and log each advance as a `RootMotionMove` (with `sequence`, `delta_seconds`, the `delta` after the policy, the `montage_delta`, and the id and position of the playing Montage), which `drain_root_motion_moves()` returns. The same input gives identical logs on both sides, so the server can replay or verify, and the client can reconcile by sequence number. `SimulatedProxy` never moves its owner by animation (the transform arrives through replication), although the pose still animates. Root motion owned by a Montage works the same way: its part is separated, and the Montage playback it came from is named so the server can start the same Montage at the same position.
+In a multiplayer game the server decides what plays and where things are.
 
-This is **not connected** yet. A networked game replicates transforms, values and calls (see [the multiplayer game page](/docs/engine-dev/multiplayer/multiplayer-game)), but nothing sends these moves or starts a Montage on another machine. The moves described here are the data that such a connection would carry.
+**Montages.** What the server asks of a Montage (play, stop, rate, pause, jump and next section) is written to `AnimationComponent::net_montages`, a replicated property, and every player's machine does the same (`component/src/montage_net.rs`). Each machine runs its own clock, so positions are not sent every frame; they are said again twice a second for a player who joins while something plays. A player's machine that started a Montage itself, before the server answered, takes the server's word for that one and does not start it again. A Montage the server never plays keeps playing on that machine only. Graph parameters are not sent this way; replicate the variables that drive them.
+
+**Root motion.** An object the server moves (`motion::Mirrored`, on players' machines) is not moved by its animation too. A character that a player controls ([control of characters](/docs/engine-dev/multiplayer/multiplayer-game#control-of-characters)) is turned by its root motion at once, but how far it goes is left in `motion::Drawn` on the character. The character plugin shares that out among its next movement steps (`piloted::Step::drawn`), and the physics plugin walks it with the rest of the step. So the movement collides like walking, the player's own character does not wait for the server, and a correction plays it again. Both machines play the Montage on their own clocks, so during it the two can differ by a few frames of movement, which the usual soft correction evens out. They agree once it ends.
+
+A Montage that only the server starts (a hit reaction) begins on the player's machine one trip later, so their character is pulled along until it catches up. To have it start at once, play it on the player's machine as well as on the server.
+
+`root_motion_authority` (`RootMotionAuthoritySetting`) is not needed for any of this and stays `Standalone`. Its other values make the component log each advance as a `RootMotionMove` (`drain_root_motion_moves()`), or, for `SimulatedProxy`, never move its owner. Nothing in the engine reads the log.
 
 ### Physics authority
 
@@ -457,7 +471,7 @@ The mesh holds whatever it showed when a rig first drove it: the skeleton's rest
 - Characters that share a pose in a crowd are told apart by their clips and by the weights held on them, but not by a curve that only a **Modify Curve** node sets.
 - Notify state ticks happen once per update, not once per `tick_interval` sub-step inside an update, so a large step gives one tick with the whole `delta`.
 - In a looping Montage segment, a notify state that covers the whole trimmed range keeps running across each loop seam as one activation (ticks continue), while states that do not span the seam begin and end each cycle as authored. A segment can opt out (`restart_states_on_loop`, the inspector toggle *Notify states on loop*) to end and begin every state each cycle. An instant notify exactly at the cycle start is still not fired again at the restart.
-- Root motion between processes is not connected (see "Networked root motion").
+- A Montage that a player's machine plays and the server refuses is not taken back there (see "Networked root motion").
 
 ## The animation editors
 

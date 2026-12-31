@@ -98,6 +98,12 @@ The answer of `wind` is `None` in a level without a wind, so decide what your ob
 
 Clouds are an account of water, as a pond is. `pulsar_air::clouds::over` tells how much water they hold over a place and how much more they can take. `take` and `give` move cubic metres and return what really moved. `rain` tells how much falls on a place. The clouds thin or grow where they are changed, and drift on with the wind.
 
+## The level editor's tools
+
+`fluids_editor` adds the Fluid tool mode (`mode.rs`) and the Create entries (`level_editor.rs`). The handles are the level editor's shared drag handles, `ui_level_editor::extend::handles`.
+
+No fluid world runs while a level is edited, so the preview of where a liquid comes to rest does not step one. `settle.rs` works on one height per column, which `mode.rs` reads from `pulsar_solids`. A body is wet where the ground in its box is under its surface and no deeper than the box. A spring follows the ground downhill and then fills the hollow up to its lowest rim. The preview is made again when the selection changes, and once a second for ground that changed.
+
 ## Fluids of a game
 
 A `.fluid` file describes one fluid, and `fluids_component::fluids` holds all of them: the built-in ones and the files of the project. Components, scripts, saved games and servers name a fluid by its built-in name or its file, never by a number. A saved game therefore still means the same fluid after the game has added others.
