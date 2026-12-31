@@ -359,7 +359,7 @@ In a release build on four cores (`npcs_voxel.rs`), an NPC has another way 84 ms
 
 ## Saved tiles come and go by distance
 
-A large level has more navmesh than a game needs at one time. A game that plays a level therefore loads the saved tiles that are near somebody, and drops them when nobody is near any more. This happens in every level, whether or not it uses [level streaming](/docs/engine-dev/scene-data/level-streaming). The editor keeps every tile, because it writes them back. The code is `component/src/saved.rs`.
+A large level has more navmesh than a game needs at one time. A game that plays a level therefore loads the saved tiles that are near somebody, and drops them when nobody is near any more. This happens in every level with a large navmesh, whether or not it uses [level streaming](/docs/engine-dev/scene-data/level-streaming). The editor keeps every tile, because it writes them back. The code is `component/src/saved.rs`.
 
 At the start, the game reads only the header and the tile table of each `.navmesh` file, and it keeps the table. It then reads tiles one by one on a background thread, the nearest first. A source of the file layer that cannot read parts of a file keeps the packed bytes of the whole file in memory instead. SceneDB's `StreamGrid` decides which tiles are in memory. A tile is wanted:
 
@@ -374,7 +374,7 @@ The straight way of an NPC can end at a wall whose door is far to one side. When
 
 The tiles take at most 256 MiB, a limit fixed in the code. When it is reached, the furthest tiles are left out, and the log says so. A way that needs them then fails. The last step above also needs the whole file to fit: it is skipped when eight times the packed size of the file is over the limit. A teleport can wait for the tiles where it goes, because the plugin registers an `AreaReadyRegistration`.
 
-Only walking NPCs make tiles stay along a way. A script or a spot search that asks for a path to a place far from every source and NPC finds no tiles there.
+A level whose navmesh is small has all of it in memory, wherever its viewers are: that is when eight times the packed size of its files is at most 32 MiB. In a larger level, only walking NPCs make tiles stay along a way. A script or a spot search that asks there for a path to a place far from every source and NPC finds no tiles.
 
 ## Planets
 
