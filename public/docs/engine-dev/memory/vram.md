@@ -82,6 +82,15 @@ The limit does not cover skinned meshes and meshes that change shape, whose BLAS
 
 If meshes are left out for more than five seconds, the Problems panel says so and gives the memory that is missing. The frame statistics are `rays.blas_bytes`, `meshes.ray_structures_left_out`, `meshes.ray_structures_left_out_bytes` and `meshes.ray_structures_limit_bytes`. The last three are the same for every view of the device.
 
+What the limit costs depends on the level. Two levels were measured on an RTX 4090 at 2560x1440 on Vulkan:
+
+| Level | BLASes without a limit | Half of that | A quarter of that |
+|---|---|---|---|
+| Jungle Ruins (83 meshes) | 175.7 MiB | No visible change | The pyramid loses the shadows under its ledges |
+| Sponza with ivy (114 meshes) | 197.4 MiB | No visible change | Small light leaks along stone joints |
+
+A compacted BLAS took about 19.5 bytes for each triangle on this card. While a level loads without a limit, its BLASes take more than twice their final size, because they are not yet compacted.
+
 ## The VRAM Map
 
 The VRAM Map (`crates/editor/ui_vram_map`) is a window of its own, opened from the Tools menu or the status bar under "VRAM Map". It draws the snapshot as a *treemap*, a picture in which each allocation is a box whose area is proportional to its size (using the squarified method of Bruls, Huizing and van Wijk), and refreshes every second.
