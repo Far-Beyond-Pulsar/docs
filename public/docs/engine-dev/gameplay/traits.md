@@ -108,7 +108,7 @@ A trait method's **return type** has no counterpart in the event system. It is s
 
 `pulsar_traits::conformance::check(db, declared_ids, provided, severity)` is the single rule, and each source builds the `ProvidedMethod`s from its own format. For Blueprints, `check_blueprint(db, blueprint_json)` (in the Blueprint plugin's `features/traits/source.rs`) checks every declared trait. A method is provided by a custom event (`local_events`), a macro (`subgraphs`) or a placed trait event node, matched by snake-cased name. Missing methods without a default body, wrong parameter counts and incompatible types are errors.
 
-The check is deliberately conservative: parameter names are not compared, all numeric types form one class, and anything that cannot be compared (generics, tuples or unrecorded macro pin types) counts as a match. A **legacy** path-only Blueprint gets the same findings as *warnings* until it is saved with ids, so an old project does not stop building. The compiler (`compile_to_rust`) and preflight (`validate_project_classes`) enforce the rule.
+The check is deliberately conservative: parameter names are not compared, all numeric types form one class, and anything that cannot be compared (generics, tuples or unrecorded macro pin types) counts as a match. A **legacy** path-only Blueprint gets the same findings as *warnings* until it is saved with ids, so an old project does not stop building. The Blueprint compiler (`features/compilation/compiler.rs` in the Blueprint plugin) and preflight (`validate_project_classes`) enforce the rule.
 
 ## Plugins
 

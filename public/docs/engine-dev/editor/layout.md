@@ -2,7 +2,7 @@
 title: "Layout persistence"
 description: "How the editor remembers your panels, tabs and windows from one session to the next."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 When you arrange the editor, you expect it to look the same the next time you open the project. The layout system remembers the dock tree (the arrangement of panels docked to the sides and centre), the tabs, the zoom state, the drawers, the window's size and position, pop-out windows, and every window of the project.
@@ -181,4 +181,4 @@ The restore (`Resolver::sleeping`) restores every eligible tab asleep, so all ta
 
 A tab goes back to sleep after 10 minutes without being displayed (`SLEEP_AFTER`), checked once a minute (`start_tab_sleep_sweeper`). It stays awake if it is one of the last 3 used (`KEEP_AWAKE_RECENT`), has unsaved changes, cannot be rebuilt from its saved state, or owns panels that sit in another tab group.
 
-Tabs opened with a separate editor project root (used for browsing the engine source as a developer) and pop-out tabs are still built immediately. The older queue that built one deferred tab per frame (`DeferredTab` and `build_deferred_tabs`) is no longer used by the resolver.
+Tabs opened with a separate editor project root (used for browsing the engine source as a developer) and pop-out tabs are still built immediately.
