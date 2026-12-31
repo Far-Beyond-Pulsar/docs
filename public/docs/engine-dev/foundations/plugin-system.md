@@ -427,7 +427,7 @@ A plugin library built against a different SceneDB `runtime::ABI_VERSION` from t
 
 ## A project's own plugins
 
-A project can add to the engine without changing it, by placing a plugin folder in the project at `<project>/extensions/<folder>/`, containing `pulsar-plugin.toml` and the root crate's `Cargo.toml`. It is written like an engine plugin (see [The root crate](#the-root-crate)). The module `pulsar_project::local_plugins` handles discovery and consent. The folder is deliberately not named `plugins/`, which in every project is the virtual folder of files provided by plugins.
+A project can add to the engine without changing it, by placing a plugin folder in the project at `<project>/extensions/<folder>/`, containing `pulsar-plugin.toml` and the root crate's `Cargo.toml`. It is written like an engine plugin (see [The root crate](#the-root-crate)), and `plugins/examples/tint/README.md` says how to start from a copy of the example plugin. The module `pulsar_project::local_plugins` handles discovery and consent. The folder is deliberately not named `plugins/`, which in every project is the virtual folder of files provided by plugins.
 
 ### Consent
 
