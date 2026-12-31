@@ -2,7 +2,7 @@
 title: "Portals as coordinate spaces"
 description: "How portals draw their destination into the main frame, how the camera crosses them and what they cost."
 order: 51
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 A portal is a **rigid map between two coordinate spaces**. It is never a second camera view. Whatever a chain of portals shows is drawn into the main frame's G-buffer at its true depth. Portals share the coordinate-space table with rigid frames and sublevels; see [Object groups, rigid frames and sublevels](/docs/engine-dev/scene-data/frames).
@@ -61,6 +61,10 @@ There are no per-portal passes. The cost is one cull and one draw per drawer, wh
 ## Lighting, materials and effects through a portal
 
 A pixel drawn through a chain carries its remap in the surface tag. Mesh materials evaluate world-space inputs in content space, the G-buffer stores normals in drawn space, and lighting, transmission and decals use the view remaps to recover content-space positions and normals. Deferred lighting matches each light's authored space to the chain destination. Billboards draw matching occurrences through the same aperture and hole tests.
+
+## Water and portals
+
+Water is not drawn through a portal. The water surface reads the portal mask and is cut behind an opening, so a sea or pool behind a portal wall does not cover what the portal shows. Water in front of the opening is drawn as usual. Spray particles do not read the mask.
 
 ## Water reflections are not portals
 
