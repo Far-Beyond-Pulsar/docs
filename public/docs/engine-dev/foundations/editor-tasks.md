@@ -225,7 +225,7 @@ Helio and the plugins' feature and world crates (the voxel world, its residency 
 - `helio_tasks::spawn_service(ServiceSpec::new(title, thread).owner(..), |ctx| ..)` is for a loop. Wait for work inside `ctx.wait(|| inbox.recv())`, so that a host can tell an idle loop from a stalled one.
 - `helio_tasks::submit(JobSpec::new(title), |ctx| ..)` is for one piece of blocking work.
 
-At startup, `engine/src/runtime.rs` calls `editor_task_queue::helio::install()` next to setting up the rayon pool. From then on, each such service is a persistent task in the editor's queue (its thread registered with its role and owner, with a heartbeat, and idle while waiting), and each job is a blocking task on the dedicated pool. A process that installs nothing, such as Helio's own examples and tests or a game, runs them on named standard threads.
+At startup, `engine/src/runtime.rs` calls `editor_task_queue::helio::install()` next to setting up the rayon pool. From then on, each such service is a persistent task in the editor's queue (its thread registered with its role and owner, with a heartbeat, and idle while waiting), and each job is a blocking task on the dedicated pool. A process that installs nothing, such as Helio's own examples and tests, runs them on named standard threads. A game installs `editor_task_queue::helio::install_for_game()`: the same threads, but a job's thread lets all others go first, so that a compile or a mesh load does not take a core from the tick or the render thread.
 
 ### The raw-thread ratchet
 
