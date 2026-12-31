@@ -25,7 +25,7 @@ A level has one sky, sun and wind. A new world from step 1 therefore replaces th
 
 ### Sculpt it
 
-**Voxel Sculpt** has the tools **Dig**, **Build**, **Paint**, **Flatten** and **Smooth**. The brush is a sphere, a cube or a single block. Hold **Shift** to swap Dig and Build. One stroke is one undo step.
+**Voxel Sculpt** has the tools **Dig**, **Build**, **Paint**, **Flatten** and **Smooth**. The brush is a sphere, a cube or a single block. A cube used to dig, build or paint is **Level** with the world's cells, **On slope** (lying on the ground where it lands) or along the terrain's **Axes**. Hold **Shift** to swap Dig and Build. One stroke is one undo step.
 
 ## The terrain component
 
@@ -108,7 +108,7 @@ In a world of blocks, a block can also be a slab, stairs, a panel or a post. Eac
 
 ## How edits are saved
 
-Each edit is a brush: a sphere or a cube, with a place, a size, a material and what it does. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
+Each edit is a brush: a sphere, a cube or a turned cube (`VoxelBrushShape::Tilted`, which holds the direction its top faces), with a place, a size, a material and what it does. The turn is kept as two 16-bit numbers on an octahedron, and the grid tests a turned cube with integers, so the CPU and the GPU take the same cells. A turned cube reaches at most 8 192 cells. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
 
 Edits belong to the shape, size and voxel size of the world they were made in. If you resize a world, its edits are set aside, and they return when the old size does. The scale of the object multiplies these sizes, so a change of scale sets the edits aside as well. The seed, the layers and the features can change under them.
 
