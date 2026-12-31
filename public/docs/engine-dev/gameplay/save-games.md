@@ -126,6 +126,10 @@ A variable whose name starts with `__` is never saved. A compiler records the ot
 3. When the level's components are attached, a `Restoring` stage writes the saved values, a portion per tick within the level load's time budget.
 4. In the first script frame the variables are put back, `begin_play` runs, and then the variables and values are put back again. This is because `begin_play` sets up a new game and must not undo the saved one. Anything it asked to spawn that the save already has is dropped. Then `GameLoaded` is sent.
 
+### Animation
+
+An **animator** (`AnimationComponent`) keeps two parts of its running state in the component, so they are saved like any other field. The first is every parameter of its Animation Graph that a script or Rust code wrote. The second is the time of its single sequence, when it plays one without a graph. The time is copied into the component immediately before a capture. After a load, the animator applies both as soon as the assets that it plays have loaded. A door that a script opened with a parameter therefore stays open. The rest of the running state is not saved; see [What is not saved](#what-is-not-saved).
+
 ### State that is not in a component
 
 A plugin with a simulation of its own registers a `BeforeSaveRegistration` (in `engine_backend::scene::game_hooks`, next to `LevelEndRegistration`). It runs on the tick immediately before a capture: for a save, for a level being left and for each cut of a kept world. The plugin writes its state into components, on its own objects if necessary (with a StableId and not `Transient`), and reads it back from them when its components begin play. It should write only what changed since the last time, because a kept world asks every few seconds, and it should copy rather than encode, because the components are encoded on the worker. It is not called in a zone of several (see [the multiplayer game page](/docs/engine-dev/multiplayer/multiplayer-game), "One world on several servers"), because objects move from one server to another there, and what a simulation knows about its whole world is not such an object.
@@ -208,6 +212,8 @@ The following was measured on a 4-core cloud machine with a release build and no
 - An object of the level that is not replicated and that a returning player brings back exists on the server but not on the players' machines.
 - **Timers of global scripts** that were set with `timer::set`. Their waiting calls and `schedule` timers are saved.
 - **Variables that are left out** (see "Leave a variable out").
+- **Animation state machines and Montages.** A graph starts in its first state again, and a Montage that was playing does not go on. Saved parameters can move a state machine back to where it was, through its transitions.
+- **The animation time on a server with several zones**, because no capture hook runs there. Parameters are saved.
 - **What physics keeps for itself**: contacts, stored joint impulses and sleep state. A rigid body's velocity is a field of its component and is saved, so a falling body keeps falling.
 - Fields of a **Rust class** that are not `#[property]` and not serialized.
 - The position in the component tree of a component **added during play**. It comes back on its object.
