@@ -2,7 +2,7 @@
 title: "Project editing sessions"
 description: "How several people work in one project in the editor: joining, file sync, trust, settings and what each editor shares."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 An editing session lets several people work in one project at once, in the editor. It is not the multiplayer of a running game, which is described in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game). Joining a session is all a person has to do: there is no "share this level" step and no sharing panel. Every participant can open any file of the project in any editor, sees who is working on what, and receives missing or different files automatically. The live editing inside documents is described in [Live shared editing](/docs/engine-dev/multiplayer/shared-editing).
@@ -76,6 +76,8 @@ The join screen (`ui_session_sync`) lists conflicts first, each with a differenc
 ## Editing is locked until the copy is safe
 
 A participant cannot change anything until their copy is synced: the plan accepted, every needed download verified by hash, and everything it replaces kept in the trash. Until then they may look, but nothing they do is written or replicated. The rule is enforced below the UI in one place: the session filesystem and the replication session both refuse while `SyncStatusStore::may_edit()` is false. A failed or interrupted sync leaves them unable to edit, and a reconnect syncs again first. The authority can always edit. `ReadOnlyBanner` shows over the editor while editing is locked, and a project opened without its host offers "Edit without the host", confirmed in a dialog.
+
+The level editor holds its level in memory, so refusing to write files is not enough: an edit made while the connection is down would look right, reach nobody and vanish at the next sync. Its commands, undo and redo, its tools and the AI tools therefore do nothing while the copy is locked, and a message says why. The renderer moves an object while you drag it, so the editor puts the object back when that drag ends. Selecting, looking around and Play still work.
 
 ## Saving
 
@@ -178,6 +180,8 @@ A setting appears only once what it controls exists.
 ## Where the code is
 
 One session exists per process. It lives in `crates/editor/project_session`: `Session::host` and `Session::join` run a network thread and, as the "Project file sync" service, the file-sync replica from `engine_fs::sync`. The transport is `pulsar_net`, either directly over TCP or inside the relay's `CollabFrame`s. Both are encrypted and the host checks the join password. There are channels for control (people and levels), file sync, shared fields and levels. Direct connections reconnect by themselves, and the relay window rejoins its relay session with backoff, after which both ends repeat the handshake.
+
+A **join token** is the signed text that the relay gives to the host, and that everybody joins with. It is good for one hour, and after that for as long as the session it was made for goes on (`RendezvousCoordinator::admit`). A person who lost the connection can therefore return after several hours, and the host can invite somebody else with the same token. The relay forgets a session when nobody has been in it for an hour, or when the host closes it. An old token does not open a later session with the same id. The relay keeps its sessions and its signing key in memory, so a token does not outlive a restart of the relay.
 
 The Multiplayer window (`ui_multiplayer`) is the entry point. The same actions are available over MCP: `session_status`, `session_host`, `session_join`, `session_leave`, `session_sync_mode` and `session_resolve`.
 

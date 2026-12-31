@@ -2,7 +2,7 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [Rust game code](/docs/guides/rust-game-code) instead.
@@ -124,7 +124,7 @@ The root manifest carries over from the engine only what applies to the game's g
 
 A Rust class is the same kind of thing as a Blueprint or TypeScript class: it is listed, placed, overridden per instance, spawned and called in the same way. The attribute `#[pulsar::class]` (`pulsar_game::class`) makes a component with its lifecycle (`pulsar_game::Class`) and a class definition (`pulsar_class::code`). The attribute `#[pulsar::methods]` makes its methods callable from scripts. A class is made of components and traits, and there is no inheritance.
 
-- **Id.** The id comes from the name, or from `renamed_from`, which keeps the id across a rename.
+- **Id.** The id comes from the name, or from `renamed_from`, which keeps the id across a rename. Two classes must therefore not share a name, even in different modules, nor may a new class take the name that another one was renamed from. Objects placed as one class would run the other. `pulsar_class::code::check` finds this when the game starts and when the build lists the game's natives. Both stop with an error that names the two classes, their files and their lines.
 - **Components.** `requires(SomeComponent)` takes the type. The generated module `crate::plugins` re-exports the component crate of each enabled plugin (`plugins/vendor/<kind>/component`), which exports its components at its root. A plugin that is a single crate and provides classes (physics and input) is its own component crate.
 - **Discovery.** The editor learns the classes when the game first runs (Play or Run), not after a Build alone. A packaged game does not depend on this.
 - `end_play` is not called for an object that is despawned.
@@ -183,6 +183,22 @@ The format is defined in `pulsar_content::pak`. A set consists of `Content/game.
 - Shipping builds use no record.
 
 The effect was measured with `pulsar package --skip-build` on 2,423 files totalling 4.2 GB on Windows, with the files in the disk cache. An unchanged project packed in 4.2 seconds before and 2.0 seconds after. Peak memory was 8.9 GB before and 0.05 GB after (0.2 GB for a first pack, which takes as long as before).
+
+### Textures ready for the GPU
+
+A graphics card reads a texture fastest in a block-compressed format, with a chain of smaller copies (mips). Making that form from a PNG or JPEG file is slow, and a game that does it on the player's computer has a long first start. A shipping build therefore does it while it packs (`pulsar_package`, `content/textures.rs`), and the game reads the result.
+
+- **When.** Textures are prepared when the build's profile is shipping, or when `pulsar package` runs with `--optimization optimized`, which is its default. A development build from the editor leaves the work to the game. So does a build for a phone or the web, because those devices may not be able to sample the BC formats, and a server build, which draws nothing.
+- **What.** Each shipped image is cooked for every size that the project's texture quality can ask for, including the small first version. With the `auto` preset, that covers all three device tiers. A size that is a mip of a larger one needs no file. An image whose sides are not multiples of 4 is stored uncompressed, as the game would hold it.
+- **For which use.** A normal map is cooked differently from a colour. A plugin whose assets sample textures says which is which through a `TextureUseReader`, as the materials plugin does for material graphs. An image that no reader mentions is cooked as a colour.
+- **Where.** The files are in `assets/.textures/` in the package. A name is a hash of the image's path and length, the size, the format, the use and the version of the cook, so there is no index. `helio_component::shipped_textures` owns both the names and the lookup.
+- **When a file is missing.** The game cooks the texture from the image, as a game run from the project does. This also happens for a file that is damaged, and for a use that packaging did not foresee, such as a decal's roughness texture. The images therefore still ship, and a shipping package is larger than one without prepared textures.
+
+The packer reads what the editor already cooked from the project's derived-data cache (`.pulsar/cache/derived`), so only textures that nobody has opened are cooked during the build.
+
+The effect was measured on a forest level packaged as loose files, on a 16-core Ryzen 9 9950X3D with an RTX 4090. Both packages were the same, except that one had its prepared textures removed (88 files, 259 MB). These are medians of three first starts, each with an empty game cache. The level loaded after 5.0 seconds with prepared textures and after 5.8 seconds without them. Without them, the game went on making textures until 8.9 seconds. The processor time of the first 13 seconds was 36.5 seconds with prepared textures and 81.3 seconds without them, added up over all cores. A processor with fewer cores has not been measured.
+
+The project's settings for single textures (`.pulsar/texture_groups.json`) ship too, and the prepared sizes follow them. The packager writes a file for the game, because an image has another path there: `textures/ui/a.png` in the project is `assets/textures/ui/a.png` in the game, and a rule for `textures/ui/**` would match nothing. The game's file therefore has one entry for each shipped texture that an entry or a rule of the project applies to, and no rules. The build gives a warning when the project's file cannot be read, or when the game's file is over the limit in **Streaming > Texture Overrides File Limit**.
 
 ## What is not built
 

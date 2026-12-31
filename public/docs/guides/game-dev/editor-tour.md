@@ -4,7 +4,7 @@ description: "Find your way around the level editor: panels, menus, tools and ca
 category: "game-dev"
 position: 1
 icon: "Map"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Editor tour and navigation
@@ -24,7 +24,7 @@ The window is made of these parts:
 - **Editor tabs**: each open level or asset has its own tab. An **asset** is one piece of game content, such as a model or a material.
 - **Level toolbar**: the tool mode, then the Edit, Create, Tools, View, Go and Project menus, and the **Save** button on the right.
 - **Viewport** (centre): the 3D view. It has its own toolbar for the transform tools (move, rotate and scale), snap values, **Overlays**, the view mode (**Lit**) and camera speed.
-- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object.
+- **Hierarchy** (top right): every object in the level. Each row has buttons to show or hide, duplicate and delete the object. If you select several objects and duplicate them together, the copies belong together: a copied door hangs on the copied frame, not on the original one.
 - **Properties** (right): the name, transform and components of the selected object. The **transform** is its position, rotation and scale, and a **component** is a part that gives an object a feature. The **World** tab next to it holds settings for the whole level.
 - **Files** (bottom left): the files of your project.
 
@@ -96,6 +96,24 @@ Before you change or delete a file, you can check what depends on it. Right-clic
 If you delete something that other files still use, the editor lists those files first. Choose **Delete Anyway** to continue, or cancel. A deleted file goes to the project's trash, and **Ctrl+Z** brings it back.
 
 The editor reads the files of your project to build these lists. A file name that a script puts together while the game runs is not found. Changes that you have not saved yet are not seen either.
+
+## Getting unsaved work back
+
+If the editor or a game that runs inside it crashes, open the project again and then the level you were working on. When the level had changes that were not saved, Pulsar asks **Restore unsaved changes?** and says how old its copy is.
+
+- **Restore** opens the level with the changes. They are still not saved, so look at the level and then save it.
+- **Cancel** opens the level as it was last saved.
+
+Pulsar asks once for each copy. If you cancelled by mistake, the copy is still in `.pulsar/recovery/`, in a folder named after the level and ending in `.kept`. It stays there until Pulsar offers a newer copy of that level.
+
+While a level has unsaved changes, Pulsar writes a copy of it every two minutes, and once more when you click Play. The level file itself changes only when you save. To choose another interval, or to turn the copies off, open **Editor Settings** and go to **Autosave**.
+
+Keep these limits in mind:
+
+- **Only levels are copied.** Unsaved changes in the code editor and other editors are not.
+- **The undo history is not kept.**
+- **Changes made while the game runs are not kept.** They also go away when you click Stop.
+- **A copy older than the level file is not offered**, for example after you restored the file from version control.
 
 ## Opening a project with another version of Pulsar
 
