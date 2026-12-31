@@ -19,11 +19,12 @@ If you are new, read the first two guides under "Building levels", then [Physics
 4. [Materials](./materials): change how a surface looks
 5. [Lighting and sky](./lighting-and-sky): a sun, a sky and changing weather
 6. [Bake lighting](./baked-lighting): light that bounces, computed in advance
-7. [Foliage](./foliage): grow grass over a level
-8. [Voxel worlds](./voxel-worlds): ground and planets that players can dig into
-9. [Fluids](./fluids): ponds, pumps, buckets and fire
-10. [Paths and splines](./splines): lifts, patrol routes and other movement along a path
-11. [Tilemaps](./tilemaps): paint a 2D level from small pictures
+7. [Colour tables](./colour-tables): give the picture a finished look
+8. [Foliage](./foliage): grow grass over a level
+9. [Voxel worlds](./voxel-worlds): ground and planets that players can dig into
+10. [Fluids](./fluids): ponds, pumps, buckets and fire
+11. [Paths and splines](./splines): lifts, patrol routes and other movement along a path
+12. [Tilemaps](./tilemaps): paint a 2D level from small pictures
 
 ## Scripting and game systems
 

@@ -4,7 +4,7 @@ description: "Design a widget, show it on screen and make menus with buttons, sl
 category: "game-dev"
 position: 22
 icon: "LayoutDashboard"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Game UI and HUD widgets
@@ -68,7 +68,7 @@ Go back to the level, select any object and add a **WidgetComponent** with the *
 
 ![WidgetComponent](/docs/assets/game-ui/10-widget-component.png)
 
-Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin.
+Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin, among them a pause menu (`PauseMenu`) and an inventory (`Inventory`). Both work with a keyboard and a gamepad.
 
 ![Choosing the widget](/docs/assets/game-ui/11-choose-widget.png)
 
@@ -211,7 +211,7 @@ While the list of a combo box is open, up and down move through its options, Ent
 
 A scroll box scrolls by itself to show the button or control that gets the focus. From outside the box, the directions lead only to what it shows at that moment. From inside it, they go through all of its content first. Page Up, Page Down and the right stick work in `UI` mode. They scroll the box that holds the focus, or the first scroll box of the topmost widget when the focus is not in one.
 
-A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it.
+A vertical slider uses up and down instead of left and right. While a text input has the focus, the keyboard types into it. The left and right arrow keys then move inside the text, Space types a space, and Enter commits the text. Use Tab or the up and down arrow keys to leave it. While it has the focus, no action bound to a keyboard key fires, so typing a name does not move the player.
 
 **On Back** is where you close a menu or return to the one before it.
 
@@ -326,7 +326,29 @@ To close the menu with the same animation, set its speed to `-1` and then play i
 
 The event **On Show Finished** runs when the animation comes to its end. To react to a moment on the way, for example to play a sound when the panel lands, move the playhead there and click **Marker**. Every **marker** is an event of its own in the same group.
 
-From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`.
+From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`. `pause_animation`, `stop_animation`, `seek_animation` and `set_animation_speed` work in the same way.
+
+### Export an animation as a picture or a video
+
+A trailer, a store page or a web site often needs a menu or a logo that you have already animated in the engine. Recording the screen loses the sharp edges and shows what is behind the widget. The Timeline can instead write each frame at the exact size and time you ask for.
+
+1. Open the animation in the Timeline and click **Export** at the right end of the bar.
+2. Choose the **Format**:
+
+| Format | Use it for |
+|---|---|
+| **Picture (PNG)** | One moment. Move the playhead to it first. |
+| **Pictures, one per frame (PNG)** | A video editor. The frames go into a folder of their own. |
+| **Video (WebM)** | A web page, or a video over something else. It can be transparent. |
+| **Video (MP4)** | Everywhere else. It cannot be transparent, so choose a **Background**. |
+
+3. Set the size, the frames per second and the part to show. They start as the design size of the widget and the whole animation. An animation that runs back and forth is exported there and back once.
+4. Leave **Transparent background** on to see through where the widget draws nothing. Turn it off to choose a colour.
+5. Click **Export** and say where the file goes. An export reads the saved widget, so with unsaved changes the button reads **Save and export**.
+
+The game renderer draws the frames, so they look as they do in the game. You can close the window and go on working: the button in the Timeline shows how far the export is. If you cancel it, no files are left behind.
+
+A video needs [FFmpeg](https://ffmpeg.org), a free program that Pulsar does not include. Install it and add it to the `PATH` of your computer. Without it, only the picture formats can be chosen.
 
 ## Make your own loading screen
 
@@ -351,7 +373,7 @@ A pause menu is a menu that stops the world behind it. To make one:
 2. Call **Set Input Mode** with `UI`, and show the menu.
 3. When the player resumes, untick **Set Game Paused**, call **Set Input Mode** with `Game` and hide the menu.
 
-To read the pause key, use a raw key event such as **On KeyDown**. Input actions do not fire in `UI` mode. Sounds go on playing while the game is paused. Only the server can pause a multiplayer game.
+To read the pause key, use a raw key event such as **On KeyDown**. Input actions do not fire in `UI` mode. In `Game` mode, only those with **Works when paused** turned on fire while the game is paused (see [Input actions](./input-actions)). Sounds go on playing while the game is paused. Only the server can pause a multiplayer game.
 
 ## Known limits
 
@@ -367,6 +389,7 @@ To read the pause key, use a raw key event such as **On KeyDown**. Input actions
 - Copy and paste work on Windows, macOS and Linux only.
 - The **Set** node of a slider does not limit the value to **Minimum** and **Maximum**. The handle stops at the end, but **Get** returns the number that you set.
 - A widget cannot play the animations of a widget that is placed inside it. Animate the parameters of the inner widget instead.
+- An exported video has no sound, and a Blueprint does not run while it is made. The widget has the values of its parameters that are set in the widget editor.
 - When two animations change the same property, the one that started last is seen.
 - **Get** returns the value that was set, not the one an animation shows.
 - A path is a line. It cannot be filled, and it has no dashes.

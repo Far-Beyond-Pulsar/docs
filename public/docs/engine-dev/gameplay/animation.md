@@ -2,7 +2,7 @@
 title: "Animation"
 description: "This page explains how animation assets are stored and checked, how they run, and how the animation editors work."
 order: 7
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This page describes the engine's skeletal animation system. It explains how animation assets are stored, linked and checked; how they run (compiled graphs, state machines, Montages, inverse kinematics, retargeting and Pose Search); how notifies, events, root motion and physics ownership behave; and what the animation editors offer. Read it before you work on anything that poses a character.
@@ -135,6 +135,12 @@ The importer reads morph targets from glTF and FBX (in `helio_asset_compat`'s `r
 ### Notify payload schemas and states
 
 A **notify** is a marker on a timeline that raises an event when playback passes it, and a **notify state** covers a range of time. Both can carry data. In `notify_schema.rs`, a `NotifyPayloadSchema` (a stable id and typed fields of bool, int, float or string, with defaults and required flags) is referenced by notifies and notify states through `schema`. `check` enforces names, types (an int widens to a float) and required fields, and `resolve` fills in defaults to give the payload that an event carries. A notify without a schema keeps free-form fields. Within one asset, notifies and states share a single id space, because the Blueprint descriptor `animseq::<sequence>.<id>` must name exactly one of them.
+
+## Sockets while the game runs
+
+`SocketAttachmentComponent` (`component/src/sockets.rs`) sits on the object that is held. It names the holder, a socket or bone, and an offset. `follow_sockets` runs in the tick phase `skeletal_animation_sockets`, after the scripts. At that point physics and scripts have moved the holder and the animation phase has posed it, so the held object is never a tick behind. The bone comes from the pose on the mesh, including the bones that physics drives, or from the shared pose when the character shows one with others.
+
+The script methods `anim_attach_to_socket` and `anim_detach_from_socket` on `AnimationComponent` add and remove that component on the held object.
 
 ## The animation graph model
 
@@ -319,7 +325,7 @@ Pausing is `playing = false` (or a zero time step), and `playback_rate` scales t
 
 ### The gameplay API
 
-The component offers `set_animation_float`, `bool`, `int` and `vector` (which validate the name, type and finiteness), `play_montage` (which compiles and caches per skeleton) and `play_compiled_montage`, `stop_montage` and `stop_montage_group`, `pause_montage`, `set_montage_rate`, `jump_to_montage_section`, `set_montage_next_section`, `take_montage_events`, `animation_trace` and `animation_root_motion`.
+The component offers `set_animation_float`, `bool`, `int` and `vector` (which validate the name, type and finiteness), `play_montage` (which compiles and caches per skeleton) and `play_compiled_montage`, `stop_montage` and `stop_montage_group`, `pause_montage`, `set_montage_rate`, `jump_to_montage_section`, `set_montage_next_section`, `take_montage_events` and `animation_root_motion`.
 
 Notifies from every playback that the instance reports (graph players, blend space samples, Pose Search, Montage segment clips and Montage timelines) go through the component's `NotifyTracker`, and are published with the canonical descriptor of the owning asset. Blueprint discovery (`component_animation_notify_events`) resolves the component's graph and everything it can reach through the asset index, without walking the whole project: Sequence Players, blend space samples, pose database sources, linked graphs, and the sequences of Montages that have a track on one of the graph's slots.
 
@@ -519,7 +525,7 @@ A preview of a Montage, blend space or graph is a temporary `AnimInstance` that 
 - `cargo test -p skeletal_assets` covers codecs, migration, validators, the dependency closure and the whole runtime, including formats and pose search. Setting `REGEN_FIXTURES=1` rewrites the generated `v2/` fixtures.
 - The plugin's `component` crate tests component links, notifies, Montages through the component, teardown and hot reload from disk.
 - `cargo test -p engine_fs --lib asset_dep` and `cargo test -p pulsar_reflection --lib animation_kind` cover the dependency index and the reference kinds.
-- `plugins/installed/tests/node_animations.rs` runs the component in a world with every plugin.
+- `plugins/installed/tests/integration/node_animations.rs` runs the component in a world with every plugin.
 - `cargo test --release -p skeletal_animation_editor` (with the implementation DLLs; see [build lessons](/docs/engine-dev/building/build-lessons)) covers every editor model, canvas layout and hit tests, the runtime previews and the renderer. GPU tests are skipped when there is no adapter.
 - `editor/examples/studio.rs` opens one asset in its own window and plays a script (`STUDIO_SCRIPT`: click, drag, type and take a picture), which lets you look at a change without starting the editor.
 - `cargo test -p installed_plugins --test plugin_contracts skeletal_component_property_editors` checks the component's property editors and optional references.

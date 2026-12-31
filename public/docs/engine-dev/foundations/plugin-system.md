@@ -2,7 +2,7 @@
 title: "Plugin system"
 description: "This page explains how plugins are identified, written, connected to one another and to the engine, built into libraries, and loaded."
 order: 4
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Almost everything that makes Pulsar useful is a plugin: every kind of object in a scene, physics, animation, input, and the editor tools. This page explains how the plugin system works. It starts with how a plugin is described and written, goes on to how plugins use one another and meet the core of the engine, and ends with how plugins are built into libraries and loaded at run time. To follow a concrete recipe for creating one, see [add a plugin](/docs/engine-dev/how-to/add-plugin).
@@ -73,6 +73,8 @@ requires = [                      # contracts it uses: never another plugin's id
 ```
 
 A project lists what it turns on or off in its `Pulsar.toml`, for example `[plugins] "pulsar.fog" = false`. The function `pulsar_plugins::resolve` combines that list with the descriptors to produce the set of enabled plugins (see [Contracts](#contracts)), and `activate_project` makes it the set used by the running process.
+
+A mistake in `Pulsar.toml` makes the whole file unreadable, and with it the list. Without the list, a plugin that the project turned off would come on, and could change the level or the project's files. The editor therefore reads what it still can, line by line (`pulsar_plugins::UnreadableList`). A plugin follows its own line if that line is still clear. It stays off if the file names it in any other way, and follows its default if the file does not name it. If the file cannot be read at all, every plugin stays off. The Problems panel shows the line with the mistake, and a build stops with the same message.
 
 Every registration names the plugin it came from, which is called its **origin**, using `pulsar_plugins::origin!()` (the submitting package). Registries are read with `pulsar_plugins::registered::<T>()`, which skips any registration whose origin is the root crate of a disabled plugin. A disabled plugin is therefore absent: its classes, features, settings and editors are not registered.
 
@@ -149,11 +151,21 @@ The `requires` list declares what a plugin uses, as `{ id, optional, version }` 
 
 `pulsar_plugins::resolve` enables a provider of each required contract that the project does not turn off. If a requirement cannot be met, it disables the plugin and reports a problem naming the consumer, the contract and the provider (`pulsar_plugins::Problem`). A typical message reads: `plugin pulsar.asset_viewer needs contract pulsar.meshes.api, provided by pulsar.meshes, which the project disables; pulsar.asset_viewer is disabled`.
 
+When the provider is itself disabled for a requirement of its own, that direct link does not say what to change. `Resolution::explain` follows the chain down to its cause, as in `plugin a needs contract b.api, provided by b, which needs contract c.api, which no installed plugin provides; a is disabled`. The log, the Problems panel and the Extensions window all show this text.
+
+A game is not built when a plugin it needs is absent or does not fit. Play, Build & Run and packaging stop with the whole chain in the error (`SyncReport::ready_to_build`) in these cases:
+
+- The project turns on a plugin that is not installed.
+- A plugin needs a contract that no installed plugin provides, or a version that no provider has.
+- The project turns on a plugin and also turns off what it needs.
+
+Turning off a provider also turns off the plugins that are on by default and need it. That is the project's choice, so it is reported and the game is built. An editor tool stops no game. Neither does a project or package plugin that is [left out](#in-a-game). Generating the project files succeeds in every case, so the project can still be opened and repaired.
+
 An optional contract that no enabled plugin provides is recorded in `Resolution::absent_optional`, and the plugin runs without it, using the frame's stand-ins. A `version` pins one exact contract version (there are no version ranges), and a mismatch is reported as `Incompatible`. Two enabled providers of the same contract are a `Conflict`. To replace a plugin, a replacement provides the same contract IDs and the project disables the original; there is no `replaces =` setting.
 
 #### What keeps descriptors accurate
 
-The test `plugins/installed/tests/contracts.rs` checks that descriptors match the code:
+The test `plugins/installed/tests/projects/contracts.rs` checks that descriptors match the code:
 
 - The providers of a plugin's linked (`buffer` and `api`) requirements are exactly the plugins that its crates depend on through normal Cargo dependencies.
 - An `api` contract names its provider's packages.
@@ -222,7 +234,7 @@ A *component class* is a type of data that can be attached to an object in a sce
 
 **`presentation`** controls how the class appears in the editor. `Facade` shows one card in the inspector and one entry in the component tree for the class and its nested members, with each member's properties forming a section of the card. The members remain real components of their own plugins, and the script interface consists of the facade's properties and methods. `Internal` is for a class that the plugin creates itself on objects of its own, which the editor does not offer (such as the saved state of `pulsar.fluids`).
 
-The classes of a disabled plugin load as `UnresolvedComponent`s. Their data is kept, and they are saved back unchanged. A working example of these features is `plugins/vendor/character` (`pulsar.character`), a facade over a skeletal mesh, an animator, a character controller and the player's input, whose system `pulsar.character.move` drives the controller after input and before physics. It is tested in `plugins/installed/tests/character.rs`.
+The classes of a disabled plugin load as `UnresolvedComponent`s. Their data is kept, and they are saved back unchanged. A working example of these features is `plugins/vendor/character` (`pulsar.character`), a facade over a skeletal mesh, an animator, a character controller and the player's input, whose system `pulsar.character.move` drives the controller after input and before physics. It is tested in `plugins/installed/tests/integration/character.rs`.
 
 ## Where a plugin meets the kernel
 
@@ -244,8 +256,8 @@ The core and editor crates, together called the *kernel*, know nothing about any
 - **`SceneRowsRegistration { derivation: None }`** (`engine_backend::scene`) declares source rows that another kind's join reads, such as physics' water hitboxes.
 - **`FileProvider`** (`engine_fs`) lets the plugin provide files to every project at `plugins/<display name>/` (the engine's own are at `plugins/Pulsar/`, and the plugin ID still resolves as a legacy alias). The files can come from any source, and the plugin changes them at run time through the `PluginFolder` capability it is given. Nothing else writes there. See "Plugin folders" on the [filesystem page](/docs/engine-dev/foundations/filesystem).
 - **`AssetChangeKind`** (`engine_fs::watchers`) says which files changed on disk count as an asset update of which kind, such as the animation plugin's files or the materials' images.
-- **`RecordMigrationRegistration::retired_fields`** (`pulsar_class::records`) lists fields that a plugin's classes no longer use, which are removed from saved data.
-- **`WorldSettingField`** (`ui_level_editor::extend`) is a setting that the plugin keeps in each level's `world_settings`, edited by kind in World Settings (the input mapping and gravity are examples). The kinds are `Toggle`, `Switch`, `Number`, `Choice`, `Presets`, `Vector3`, `Text` and `AssetPath`. `Choice` shows a button for each of a few numbers. `Presets` shows buttons that each set several other fields at once. A preset stores nothing itself, and its button is lit only while those fields have its values.
+- **`RecordMigrationRegistration::retired_fields`** (`pulsar_class::records`) lists fields that a plugin's classes no longer use, which are removed from saved data. For your own component, mark the change on the class instead. See [component versions](/docs/engine-dev/scene-data/component-versions).
+- **`WorldSettingField`** (`plugin_editor_api::world_settings`) is a setting that the plugin keeps in each level's `world_settings`, edited by kind in World Settings (the input mapping and gravity are examples). The kinds are `Toggle`, `Switch`, `Number`, `Choice`, `Presets`, `Vector3`, `Text` and `AssetPath`. `Choice` shows a button for each of a few numbers. `Presets` shows buttons that each set several other fields at once. A preset stores nothing itself, and its button is lit only while those fields have its values.
 
 ### Traits, roles and scripts
 
@@ -415,7 +427,7 @@ A plugin library built against a different SceneDB `runtime::ABI_VERSION` from t
 
 ## A project's own plugins
 
-A project can add to the engine without changing it, by placing a plugin folder in the project at `<project>/extensions/<folder>/`, containing `pulsar-plugin.toml` and the root crate's `Cargo.toml`. It is written like an engine plugin (see [The root crate](#the-root-crate)). The module `pulsar_project::local_plugins` handles discovery and consent. The folder is deliberately not named `plugins/`, which in every project is the virtual folder of files provided by plugins.
+A project can add to the engine without changing it, by placing a plugin folder in the project at `<project>/extensions/<folder>/`, containing `pulsar-plugin.toml` and the root crate's `Cargo.toml`. It is written like an engine plugin (see [The root crate](#the-root-crate)), and `plugins/examples/tint/README.md` says how to start from a copy of the example plugin. The module `pulsar_project::local_plugins` handles discovery and consent. The folder is deliberately not named `plugins/`, which in every project is the virtual folder of files provided by plugins.
 
 ### Consent
 
@@ -682,7 +694,7 @@ Built-in editors implement `BuiltinEditorProvider` and are registered at startup
 
 Given a file path, the engine finds an editor in four steps:
 
-1. It takes the extension and calls `FileTypeRegistry::get_file_type_for_extension()`.
+1. It calls `FileTypeRegistry::get_file_type_for_path()`, which looks at the extension of the file or folder.
 2. It maps the `FileTypeId` to an editor with `EditorRegistry::get_editor_for_file_type()`.
 3. It asks `PluginManager` which plugin owns that `EditorId`.
 4. It calls `plugin.create_editor(editor_id, path, window, cx)`, which returns an `Arc<dyn PanelView>`.
@@ -699,7 +711,7 @@ When restoring a layout, each tab is resolved as a live singleton by `panel_name
 
 ### Status bar buttons
 
-Plugins return `Vec<StatusbarButtonDefinition>` from `EditorPluginStatusbar`. Each button has a position (`Left` or `Right`), an icon, a tooltip, a priority and an action (`OpenEditor`, `ToggleDrawer` or a `Custom` callback). The bar is drawn by `ui_core::render::render_statusbar()`.
+Plugins return `Vec<StatusbarButtonDefinition>` from `EditorPluginStatusbar`. Each button has a position (`Left` or `Right`), an icon, a tooltip, a priority and an action (`OpenEditor`, `ToggleDrawer` or a `Custom` callback). The footer of the editor draws them (`crates/editor/ui_core/src/app/footer.rs`).
 
 ### AI tool bridge
 

@@ -146,10 +146,12 @@ The world is divided into **chunks** of 64 by 64 by 64 cells. Near the camera, a
 
 For each frame, the plugin does the following:
 
-1. A planner on its own thread decides which chunks are needed. A chunk is split into finer ones while its cells would cover more than one pixel. What fills most of the view and is most too coarse comes first, and ground hidden behind hills comes later. The planner also looks ahead to where the camera is going to be in half a second.
+1. A planner on its own thread decides which chunks are needed. A chunk is split into finer ones while its cells would cover more than one pixel. What fills most of the view and is most too coarse comes first, and ground hidden behind hills comes later. In a new world, the coarse ground in view comes before the far side of the planet. The planner also looks ahead to where the camera is going to be in half a second.
 2. The graphics card makes the missing chunks from the recipe and the edits, within a time budget. Until a finer chunk is ready, the coarser one stays, so there is never a hole.
 3. The boxes of the chunks are drawn. Inside each box, a ray for each pixel steps through the voxels to the first solid one.
 4. The hits go into the G-buffer. From there on, the renderer lights the ground like any mesh.
+
+A large cell shows what is at its middle. A wall, a floor or a shaft that is thinner than a cell can therefore vanish at a distance, because no middle lies in it. A cell covers about one pixel, so only things that are thinner than a pixel are lost. They are lost sooner when **Detail (pixels a cell)** is above 1, or when the chunk memory is full. Physics and rays from scripts always use the real voxels, so a wall that you cannot see from far away still stops a body.
 
 When the camera and the world stand still, the view draws a few more frames until every chunk and every sun shadow is at its final detail. After that the terrain asks for no more frames, and the editor can rest.
 
@@ -203,11 +205,13 @@ The design is written down beside the code. Start with [the renderer's README](h
 
 ## Known limits
 
-- The first start after an install, an engine update or a driver update can take up to a couple of minutes, because the shaders of the generator have to be compiled. The ground appears when they are ready. Later starts take some seconds.
+- The first start after an install, an engine update or a driver update can take up to a couple of minutes, because the shaders of the generator have to be compiled. The ground appears when they are ready. Later starts take some seconds. A planet's sea and lakes wait for the ground in view, so you don't see a ball of water first.
 - A player's own dig shows only after the server has answered. In a world split into [zones](/docs/engine-dev/multiplayer/multiplayer-game), digging in asteroid fields is not shared between the servers and is not sent to the players.
 - In a world split into zones, block shapes are not shared between the servers. Two servers can give the same number to different shapes. A falling piece can also jump back to its start when another server found it earlier.
 - After a dig wider than 512 cells, the terrain does not look for loose pieces.
 - Fallen pieces do not break or do damage when they land. In a multiplayer game, the server decides what falls, but each machine lets the piece fall by itself, so it can come to rest in different places. A dig into a fallen piece is not shared between players. Asteroids that physics has pushed can differ between machines as well.
+- A wall, floor or shaft that is thinner than about a pixel can vanish at a distance. [How it is drawn](#how-it-is-drawn) explains why.
+- The terrain refuses an edit that is too far up or down, because it could not number the voxels there. On a flat world the limit is about 5,300 km from the middle with voxels of 1 cm, and about 26,500 km for spheres with larger voxels. Over a planet, a sphere can be placed up to about two radii above the ground.
 - A slab or a stair looks like a whole block from a distance, and also inside an asteroid or a fallen piece.
 - A wood in the distance shows its grown trees only, so it has slightly more leaves up close, where the young trees are drawn too.
 - All dunes of a world move together and lie across one wind direction. Objects and plants that you placed on a dune stay where they are when it moves on, and a hole that was dug stays a hole.
