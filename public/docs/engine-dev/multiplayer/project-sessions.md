@@ -2,7 +2,7 @@
 title: "Project editing sessions"
 description: "How several people work in one project in the editor: joining, file sync, trust, settings and what each editor shares."
 order: 50
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 An editing session lets several people work in one project at once, in the editor. It is not the multiplayer of a running game, which is described in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game). Joining a session is all a person has to do: there is no "share this level" step and no sharing panel. Every participant can open any file of the project in any editor, sees who is working on what, and receives missing or different files automatically. The live editing inside documents is described in [Live shared editing](/docs/engine-dev/multiplayer/shared-editing).
@@ -176,6 +176,21 @@ Reproduce with `cargo test -p engine_fs --release --test integration sync_sessio
 | Editor Settings, Multi user | Personal settings such as the display name | With the editor |
 
 A setting appears only once what it controls exists.
+
+## Run your own relay
+
+A relay is the server through which people who cannot reach each other directly share a session. To run one, start it from the engine's repository:
+
+```bash
+cargo run --release -p pulsar-relay
+```
+
+It listens on port 8080 for HTTP and on port 8443 (UDP) for QUIC, so both must be open. Everything can be set by a flag, an environment variable or a file. Two settings matter for a relay that others use:
+
+- **`PULSAR_JWT_SECRET`** signs the sign-in for notifications. Without it, the relay makes a new secret at each start, and people have to sign in for notifications again. Put the output of `openssl rand -base64 32` in it.
+- **`PULSAR_TLS_CERT`** and **`PULSAR_TLS_KEY`** name the certificate. Without them the relay makes its own, which is for development only.
+
+Anybody can create a session on a relay. One address can therefore create 10 sessions at once and then 10 a minute, and a relay holds at most 10,000. The [README of the relay](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/crates/core/pulsar-relay/README.md) lists every setting and route.
 
 ## Where the code is
 

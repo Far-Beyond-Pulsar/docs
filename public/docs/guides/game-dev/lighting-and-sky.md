@@ -4,7 +4,7 @@ description: "Light a level with a directional light and add a sky"
 category: "game-dev"
 position: 5
 icon: "Sun"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Lighting and sky
@@ -128,7 +128,7 @@ If your world is not Earth, tell the weather which planet it is:
 
 The clouds keep the height and the colour that you set in **Clouds**, so choose those to match.
 
-It also rains where the simulation says. The sky does not draw raindrops, but the water is real: a container can collect it. See [Fluids](./fluids).
+It also rains and snows where the simulation says. Drops and flakes fall around the camera by themselves. The project setting **Rain and Snow** says how many are drawn at most, and can turn them off. The water is real too: a container can collect it. See [Fluids](./fluids).
 
 If the level has a wind (**Create > Wind**), it follows the weather too, so a storm also moves the plants.
 

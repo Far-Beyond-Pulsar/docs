@@ -4,7 +4,7 @@ description: "Build your game, run it and find the files to share"
 category: "game-dev"
 position: 24
 icon: "Package"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Build and package
@@ -79,7 +79,7 @@ If the build fails, the status says **Failed** and the log says why.
 
 ## 3. Run
 
-The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a message about it. Then it loads the first level behind a progress bar.
+The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a dark picture with a bar. Then it loads the first level behind a progress bar.
 
 ![The game loading](/docs/assets/build-and-package/07-game-loading.png)
 
