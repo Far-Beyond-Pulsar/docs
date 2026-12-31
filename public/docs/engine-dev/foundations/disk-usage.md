@@ -47,7 +47,7 @@ The sweep is the pass that enforces these budgets. `sweep_user` runs when the ed
 
 ### The one undeclared file
 
-The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its log is capped at 64 MB. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
+The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its write-ahead log is capped at 64 MB. The exception is what players dig and build in a voxel terrain or an asteroid field. The ground is kept as [the list of all edits](/docs/engine-dev/gameplay/save-games#logs-are-saved-in-blocks), so the file grows with every edit and nothing removes old ones. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
 
 ## The Disk Usage page
 
