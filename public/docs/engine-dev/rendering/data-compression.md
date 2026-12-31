@@ -2,7 +2,7 @@
 title: "Texture and buffer compression"
 description: "The rules for compressing textures and packing GPU buffers, what exists today and why neural texture compression is not built."
 order: 53
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 Video memory is the first thing that a large level runs out of. A single texture of 2048 by 2048 texels takes 16 MiB when each texel is stored as four plain bytes. A material often has three such textures, and a level has hundreds of materials. Stored in the block format **BC7**, the same texture takes 4 MiB, and the graphics card reads it just as fast, because it decodes the format in hardware.
@@ -35,7 +35,7 @@ For **textures**: shader declarations, bindings and sample calls stay as they ar
 | Mesh vertices (`PackedVertex`, 40 bytes) | f32 position and UVs; normal and tangent packed by the meshes plugin. |
 | Virtual-geometry pages | Quantised on the GPU and [coded without loss on disk](/docs/engine-dev/geometry/virtual-geometry). |
 | Component rows and pools | Uploaded as handed in. |
-| Packaged content | zstd blocks, then encrypted. Source images are shipped; there is no cooked texture in a package yet. |
+| Packaged content | zstd blocks, then encrypted. A shipping package for a computer holds the source images and the [cooked textures](/docs/engine-dev/building/game-build#textures-ready-for-the-gpu). |
 
 Normal mips keep the length of the mean normal in alpha, for specular anti-aliasing. This is why a normal map cannot use a 4-bit format and why BC5 loses information.
 
@@ -56,7 +56,6 @@ Because textures are already BC7, only textures that qualify for a 4-bit format 
 - **Compression declared on a component field**, for example `#[gpu(texture(content = Color, quality = Standard))]`. The field's GPU side would stay a `u32` slot in the place readers already look, with SceneDB choosing the format, encoding on a worker through an installed encoder and releasing on removal. Whether alpha is used would be measured, never declared.
 - **Reporting compressed against uncompressed size** for textures in the VRAM Map.
 - **A shared storage codec** (`Raw`, `Zstd`) between SceneDB's derived cache and the package format.
-- **Cooked textures in packages.**
 - **A packed mesh vertex**, owned by the meshes plugin with the contract in `helio-mesh-api`. Keeping f32 positions first avoids changing either acceleration-structure build; half-float UVs would give 28 bytes against 40. Its readers are the vertex layouts of six raster passes, two acceleration-structure builds, the ray shaders, the skinning shader (which has its own copy of the decode that must first move into a shared snippet), picking, thumbnails and the mesh file format.
 
 Note that the `#[gpu]` derive in SceneDB silently ignores a field attribute it cannot parse, so a mistyped option compiles and does nothing. Making that an error should come before adding any new option.
@@ -65,7 +64,7 @@ Note that the `#[gpu]` derive in SceneDB silently ignores a field attribute it c
 
 Neural compression stores a material's textures as small latent textures plus a small network. Every mode that saves video memory needs a decoder or a page lookup in the shader, which the texture rule forbids. The one allowed mode decodes at load time into ordinary block textures, which saves only stored and shipped bytes, at the price of a second lossy step, load time and a fast block encoder that does not exist here.
 
-The recommendation is to ship cooked textures first and measure. If package size is still a problem, compare it with rate-distortion-aware block compression plus zstd. If neural compression wins clearly, it should be an optional plugin that reads its own asset and hands the existing texture path an ordinary block texture, with no change to shaders, Helio or SceneDB.
+Cooked textures ship in packages, beside the source images. The recommendation is to measure the size of packages with them. If it is a problem, compare it with rate-distortion-aware block compression plus zstd. If neural compression wins clearly, it should be an optional plugin that reads its own asset and hands the existing texture path an ordinary block texture, with no change to shaders, Helio or SceneDB.
 
 ## Compression that faults on access is impossible
 

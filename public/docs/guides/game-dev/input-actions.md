@@ -4,7 +4,7 @@ description: "Bind keyboard, gamepad and steering wheel controls to actions your
 category: "game-dev"
 position: 31
 icon: "Keyboard"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Input actions and mappings
@@ -30,6 +30,8 @@ Set **Script name** to `horn`. Leave **Reports** on **Bool**, which is the choic
 A **trigger** is the rule for when the action fires. With no trigger, the action fires every frame that the key is held. A horn should fire once per press, so press **Add trigger** and choose **Pressed**. The **Preview** shows what will happen.
 
 ![The trigger list](/docs/assets/input/03-add-trigger.png)
+
+An action is silent while a script has paused the game. For an action that a pause menu needs, turn on **Works when paused**. The horn does not need it.
 
 Press **Save**.
 
