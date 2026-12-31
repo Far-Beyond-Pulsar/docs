@@ -100,6 +100,7 @@ Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every r
 - Content that a portal shows gets no indirect light from global illumination at its pixels, except content in the unpartitioned world, which is lit from the place where it stands. Light that bounces between the two sides of an opening is not computed.
 - Fog and media are integrated only up to the portal's plane. Destination fog and scattering beyond the plane would need a separate ray segment.
 - Portal chain composition and rigid frame composition are two separate code paths.
+- What goes through an opening keeps its speed, turned to the way out. The speed of the openings themselves is not counted. Send bodies and characters only through openings that rest: one that comes out on a flying ship does not get the speed of the ship.
 
 ## Testing portals
 
