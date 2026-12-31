@@ -91,6 +91,15 @@ Sounds that share one reading of a file keep their pitch, because the engine can
 
 The **Audio Mixer** window shows the number of channels, the sample rate and the sample type of the output. It also counts **Gaps**, the times when the sound was not ready in time and you may have heard a click. A count that keeps rising means that the computer cannot keep up.
 
+## Sounds in a large level
+
+A level that streams takes objects out of the world when they are far away. A sound leaves only if it can come back without anyone noticing:
+
+- An Audio Source leaves when it loops, plays on start and has no **Noise Reach**. It leaves beyond its largest distance, and it starts from the beginning when it returns.
+- An ambient zone leaves when it plays on start and has a radius.
+
+Every other sound stays, such as one that plays once or one that a script starts.
+
 ## Known limits
 
 - Nothing was listened to while writing this page, so what you should hear is not verified, including the editor's preview button.

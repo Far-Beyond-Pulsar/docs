@@ -44,7 +44,7 @@ The sections below take these parts one by one: roles, what replicates, the serv
 
 ## Roles
 
-Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks only two questions of it: `has_authority()` (true on a server or in a standalone game) and `has_local_player()`.
+Each running game has a role, held in a session resource called `NetRole` next to `SessionKind`. The roles are `Standalone` (no network), `ListenServer`, `DedicatedServer` and `Client`. Code asks one question of it: `has_authority()`, which is true on a server and in a standalone game.
 
 Objects with a special role in a session exist in different places:
 

@@ -387,18 +387,17 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 
 ### Asset thumbnails
 
-`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_mesh_thumbnail_renderer` installs Helio's model renderer, along with every `ThumbnailRendererRegistration` linked into the binary. A crate that knows a format that `ui_common` cannot depend on contributes its renderer at link time:
+`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_thumbnail_renderers` installs the renderer of every enabled plugin. `ui_common` cannot depend on the crates that know the formats, so a plugin contributes its renderer from its root crate, in `build`, where `p` is the `PluginBuilder`:
 
 ```rust
-pulsar_reflection::inventory::submit! {
-    ui_common::asset_thumbnails::ThumbnailRendererRegistration {
-        extension: "mesh", // lower-case, no dot
-        render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
-    }
-}
+p.add(ui_common::asset_thumbnails::ThumbnailRendererRegistration {
+    origin: p.origin(),
+    extension: "mesh", // lower-case, no dot
+    render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
+});
 ```
 
-The reference implementation is `helio_component::mesh_thumbnail`, which handles `.mesh` files.
+A disabled plugin's renderers are left out. The reference implementation is the meshes plugin, which registers `render_mesh_thumbnail` for `.mesh` files in `plugins/vendor/meshes/src/editor.rs`.
 
 ## Subsystem, agent and vendored crates
 

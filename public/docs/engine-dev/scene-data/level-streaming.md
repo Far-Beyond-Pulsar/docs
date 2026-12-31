@@ -86,7 +86,7 @@ A class whose reach does not follow its object's scale declares `streams_metres`
 
 | Component | Streams when |
 |---|---|
-| `AudioSourceComponent` | It loops and plays on start. Its reach is `max_distance` or `noise_reach`, whichever is larger. |
+| `AudioSourceComponent` | It loops, plays on start and has no `noise_reach`. Its reach is `max_distance`. |
 | `AmbientSoundComponent` | It plays on start and has a radius. Its reach is the radius with the fade. |
 | `ImpactSoundComponent`, `FootstepComponent` | Always: they matter where their object does. |
 
@@ -260,6 +260,8 @@ if sources::area_state(world, there) == AreaState::Ready {
 ```
 
 `area_state` is `Loading` until a tick has looked at the source, `Ready` when every object the source wants is in the world, and `Failed` when all is there but cells that could not be read. `Ready` does not mean that textures have arrived. In a level that does not stream every place is ready. Sources end with the level.
+
+Scripts have the same as nodes in the category **Level Streaming**: **Add Streaming Source**, **Move Streaming Source**, **Remove Streaming Source**, **Is Area Ready** and **Has Area Failed**. Check **Has Area Failed** as well while you wait, because a place with a part that cannot be read never becomes ready.
 
 Scripts have the same as `streaming::add_source`, `move_source`, `remove_source`, `is_ready` and `has_failed`.
 
