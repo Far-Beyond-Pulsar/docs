@@ -682,6 +682,19 @@ A large world can be split across several servers. It is cut into **zones**, eac
 
 All three processes also need the same secret of at least 16 characters, given with `--zone-secret-file FILE` or `PULSAR_ZONE_SECRET`. The zones file says which server has which ground and is the same for all; its format is described in `zones/map.rs`. A cut can be across x, y or z. A cut across y divides the world by height, so a tower or the space above a town can have a server of its own. A zone needs `--world`, a store of its own (see [A server that keeps its world](#a-server-that-keeps-its-world)). `--zone-listen` is for a machine whose own address is not the one the others call.
 
+### Trying it on one machine
+
+To see a world on several servers without writing the files by hand, run `scripts/local-zones.sh`. It builds a server, writes a zones file and a secret, and starts a gateway and two zone servers. Players connect to port 7777. It prints the folder that has the logs and the worlds, and Ctrl+C stops every server.
+
+```
+scripts/local-zones.sh                                   two zones with the engine's own content
+scripts/local-zones.sh --zones 4 --port 9000
+scripts/local-zones.sh --server out/mygame-server --content out/Content --level levels/town.level
+scripts/local-zones.sh --seconds 60                      stop after a minute; fails if a server ended
+```
+
+The zones are cut across x, 200 m apart, so the script is for trying a deployment, not for a level with its own zones file.
+
 ### How zones work
 
 - **What belongs to a zone** is everything that a single server has to decide: objects with a script, a `ReplicationComponent` or a component whose class acts by itself (`ClassSpec::one_server`, such as NPCs and their groups), and objects made during play. The rest of a level is scenery and is present on every server, as it is on every client. The level is loaded whole everywhere, so splitting a world saves simulation work and not the memory used by scenery.
@@ -707,6 +720,8 @@ All three processes also need the same secret of at least 16 characters, given w
 |---|---|---|
 | `zones/moves.rs`, the rules alone | 1,000,000 moves with random crashes and lost messages. | 0 lost, 0 doubled. |
 | `save/tests/zones.rs`, `PULSAR_ZONE_MOVES` | Three game worlds with players, trades, objects and crashes. | 1,000,041 moves and 4,639 crashes: 0 lost, 0 doubled. |
+| `save/tests/zones_by_height.rs` | Two server processes cut across y, with a crate that moves up and down between them. | One owner at a time, and it keeps what is in it. |
+| `save/tests/zones_nested.rs` | Objects deep in folders or under other things. | The place in the world decides under folders, and the parent decides under another thing. |
 | `save/tests/killed_zones.rs`, `PULSAR_ZONE_KILLS` | Three server processes killed at random moments. | 1,000 kills and 151,963 moves: 0 lost, 0 doubled. |
 | `net_bots --zones 4 --check` | Many players through a gateway, with objects walking across zones. | See [Load-testing a multiplayer server](/docs/engine-dev/multiplayer/load-testing). |
 

@@ -19,6 +19,7 @@ just net-bots --bots 1000 --objects 10000 --player-threads 3   a full server
 just net-bots --link-kb 10                       players on slow links, 10 kB/s each
 just net-bots --flood 50000                      50,000 fake joins a second meanwhile
 just net-bots --zones 4                          the world on four servers behind a gateway
+just net-bots --zones 2 --hotspot 80             a crowd across a border, 80% on one side
 just net-bots --servers 6 --kill-every 20 --day 240   zones that split and join, a server killed every 20 s
 just net-bots --bots 8 --seconds 5 --check       exit 1 if a player was lost or ended with a wrong object
 just net-bots --npcs --bots 250 --objects 10000 --in-sight 700   the objects are NPCs that think
@@ -76,7 +77,7 @@ Congestion control was measured with 100 players behind links too narrow for the
 
 ### Several servers
 
-With 10,000 moving objects on four zones and a gateway, 1,000 players received as many bytes and objects as fresh as from one server, and every object ended in exactly one zone. The gateway's send cost is that of a single server, so more players need more gateways. The zones tick at the same moments by the wall clock (`net/slots.rs`); otherwise the gateway sent 58 times a second instead of 30 with half as many bytes again. Machines whose clocks differ by more than about 8 ms see that effect and nothing worse.
+With 10,000 moving objects on four zones and a gateway, 1,000 players received as many bytes and objects as fresh as from one server, and every object ended in exactly one zone. The gateway's send cost is that of a single server, so more players need more gateways. The zones tick at the same moments by the wall clock (`net/slots.rs`); otherwise the gateway sent 58 times a second instead of 30 with half as many bytes again. Machines whose clocks differ by more than about 8 ms see that effect. It costs bandwidth and, for each send, up to half a send interval of delay. It does not affect which moment a shot is judged at, because the gateway tells each zone the moment in that zone's own send numbers.
 
 A 15-minute run with 10,000 players, 10,000 objects, 7 servers and 3 gateways, killing a server every 15 seconds, had 18 splits and 16 joins, lost no connections and lost or duplicated no objects. Half of the times a zone had no server lasted at most 1.0 s, and the longest (with the director killed too) 8.1 s. Because everything shared 4 cores, the world was sent only twice a second with about 10 objects in sight.
 
