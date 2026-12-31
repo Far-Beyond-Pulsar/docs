@@ -2,7 +2,7 @@
 title: "Problems panel and findings"
 description: "This page explains what the Problems panel shows and how code in the engine or a plugin can report a finding to it."
 order: 9
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 The Problems panel is the place where the editor tells its user what needs attention. It lists two kinds of items: code diagnostics, such as compiler errors, and **findings**, which are actionable facts about performance, the project and the editor itself. If you write code that can detect a problem its user should know about, publishing a finding is the way to surface it.
@@ -110,6 +110,7 @@ Three sources in `helio_component` concern textures. Each is a `FindingSource`.
 - **Build and Game** (`ui_build/src/findings.rs`) report, under Project, a build that failed and a game that did not start or that crashed.
 - **Level streaming** (`ui_level_editor/src/ui/streaming_findings.rs`) reports, under Performance, why objects of a streaming level stay loaded, with one finding per cause and an action that selects the objects. There is one source per open level, updated when the level is opened or saved. See [level streaming](/docs/engine-dev/scene-data/level-streaming).
 - **Missing files** (`ui_level_editor/src/ui/missing_files.rs`) reports, under Project, a mesh, material, texture or other asset that objects of the open level use and that cannot be loaded. The finding names the file, the reason and the objects, and an action selects them. It goes away when the file is back or no object uses it. An object that is not in the world, because its part of a streaming level or its region is out, is not known until it is in. The list does not change while the game plays. See [the asset system](/docs/engine-dev/scene-data/asset-system#assets-that-cannot-be-loaded).
+- **Property limits** (`ui_level_editor/src/ui/limit_findings.rs`) report, under Project, numbers in the open level that are outside the limits their component declares. There is one finding for each property, with the objects, their values and an action that selects them. It is updated when the level is opened or saved. See [property limits](/docs/engine-dev/scene-data/reflection#property-limits).
 - **Live edits** (`ui_live_edit/src/button.rs`) report what `just live` could not patch into the running editor.
 - **Plugins** (`ui_core/src/app/findings/project.rs`) report problems resolving the project's plugins and problems in the plugin catalog. A mistake that makes `Pulsar.toml` unreadable is an error here, with its line and an action that opens the file.
 - **Project settings** (`ui_core/src/app/findings/project.rs`) report a settings file of the project that cannot be read: `Pulsar/project.json`, or a file under `.pulsar/project/`. The finding names the file and the line, and opens it. See [Settings](/docs/engine-dev/foundations/settings#a-settings-file-that-cannot-be-read).
