@@ -207,14 +207,14 @@ The project's settings for single textures (`.pulsar/texture_groups.json`) ship 
 
 ## A Linux game packaged on Windows
 
-Linux starts a program only when the file is marked as executable. Windows file systems have no such mark, so the folder that Windows makes for a Linux game does not carry it. The build output says so after packaging. On the Linux machine, open a terminal in the game's folder and run the command once, with your game's name:
+Linux starts a program only when the file is marked as executable. Windows file systems have no such mark, so a folder made on Windows does not carry it. When the editor packages a Linux game on Windows, it therefore also writes `<name>.tar.gz` beside the folder, with the program and its shared libraries marked (`pulsar_platforms::folder`). The build's log names the archive. Copy the archive to the Linux machine and run, with your game's name:
 
 ```bash
-chmod +x "My Game"
-./"My Game"
+tar -xzf "My Game.tar.gz"
+./"My Game/My Game"
 ```
 
-The shared libraries beside the program need no mark. If you send the folder on as a `tar` archive, run `chmod` first, so that the archive records the mark.
+If you copy the folder itself instead, mark the program first with `chmod +x "My Game"`.
 
 ## Folders of the maker's machine
 
