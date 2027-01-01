@@ -2,7 +2,7 @@
 title: "Crate layout"
 description: "This page is a map of the engine's crates and plugins, the layering rules between them, and how submodule versions are pinned."
 order: 2
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 Pulsar is written in Rust and is split into many *crates*, which are Rust's unit of compilation and packaging. This page explains how those crates are organised, which of them may depend on which, and what each one does. Use it as a map when you need to find where something lives, or decide where new code belongs.
@@ -553,7 +553,7 @@ The code editor hosts Mockaco (`WgpuiEditorView`), and `text_editor/lsp.rs` answ
 
 The package `typescript/compiler` is `pulsar_script_ts`, which compiles a subset of TypeScript to script modules. It uses the oxc parser, checks types against the native function registry and lowers code through `pulsar_script_vm::module_builder`. It is tested byte for byte against reference output, generates `.d.ts` files and handles field identity. It was moved there from `crates/core`.
 
-**Rust** ([`rust`](https://github.com/Far-Beyond-Pulsar/Plugin_Rust), `pulsar.rust`, root crate `rust_plugin`) is enabled by default and is editor only. It provides the Rust `Language` (`.rs`, `Cargo.toml`, `rust-project.json`) and rust-analyzer's `LanguageServerSpec`: discovery and installation, initialization options, readiness from `serverStatus`, progress wording, quick fixes and the commands Go to Parent Module, Open Cargo.toml, Expand Macro and Reload Workspace. Its server settings were moved here from `engine.pulsar_lsp` (`SettingsMove`). Rust is not a script language here, so it has no compiler and no class markers.
+**Rust** ([`rust`](https://github.com/Far-Beyond-Pulsar/Plugin_Rust), `pulsar.rust`, root crate `rust_plugin`) is enabled by default and is editor only. It provides the Rust `Language` (`.rs`, `Cargo.toml`, `rust-project.json`) and rust-analyzer's `LanguageServerSpec`: discovery and installation, initialization options, readiness from `serverStatus`, progress wording, quick fixes and the commands Go to Parent Module, Open Cargo.toml, Expand Macro and Reload Workspace. Its server settings were moved here from `engine.pulsar_lsp` (`SettingsMove`). Rust is not a script language here, so it has no compiler and no class markers. The servers start with `RUSTUP_AUTO_INSTALL=0`, so opening a project never makes rustup download a toolchain. A pinned toolchain that is missing makes the server or its cargo report an error, and Build offers to install it.
 
 ### Platform and publishing plugins
 
