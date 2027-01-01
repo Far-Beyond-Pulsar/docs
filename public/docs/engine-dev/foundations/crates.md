@@ -72,6 +72,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `editor_task_queue` | The editor's [task system](/docs/engine-dev/foundations/editor-tasks) |
 | `pulsar_findings` | What the [Problems panel](/docs/engine-dev/foundations/problems) lists besides code errors |
 | `pulsar_mcp` | The [MCP server](/docs/engine-dev/building/mcp): the registration of tools and the transport |
+| `pulsar_nebula` | The one way to [Nebula](/docs/engine-dev/foundations/nebula), the build system: jobs in CPU and GPU lanes, their events and their recordings |
 | `pulsar_crash` | Catching a native crash and naming the code it happened in, without a memory dump (see [crash reports](/docs/engine-dev/building/crash-reports)) |
 | `pulsar_secrets` | A user's secrets, kept in the operating system's own store |
 | `pulsar_dialog_embed` | The dialog helper program that the engine carries inside itself |
@@ -456,7 +457,7 @@ Helio knows nothing about any kind (see Helio's `docs/architecture/plugin-migrat
 
 ### Repositories and the workspace
 
-Every plugin except two editor tools is its own repository, embedded as a git submodule at the same path. The plugins' crates are still members of this workspace, using `workspace = true` dependencies. The root `Cargo.toml` names each one by path and never by a glob pattern, so they can only be built inside a Pulsar-Native checkout. This includes crates that a plugin vendors under its own directory, such as Nebula's in `bake/vendor/nebula`: Cargo's `exclude` cannot override a member path above them, so they are named too. Clone with `--recursive`, or run `just submodule-init`, because Cargo cannot load the workspace without the submodules.
+Every plugin except two editor tools is its own repository, embedded as a git submodule at the same path. The plugins' crates are still members of this workspace, using `workspace = true` dependencies. The root `Cargo.toml` names each one by path and never by a glob pattern, so they can only be built inside a Pulsar-Native checkout. The crates of [Nebula](/docs/engine-dev/foundations/nebula), in `crates/external/nebula`, are members as well, so that its bakers build with the engine's `wgpu`. Clone with `--recursive`, or run `just submodule-init`, because Cargo cannot load the workspace without the submodules.
 
 ### Rendering and world plugins
 
@@ -467,7 +468,7 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows and lighting models ([Shadows](/docs/engine-dev/rendering/shadows)) |
 | [`sky`](https://github.com/Far-Beyond-Pulsar/Plugin_Sky) | `pulsar.sky` | The atmosphere, clouds and the sky's lighting inputs (see [sky](/docs/engine-dev/rendering/sky)) |
 | [`gi`](https://github.com/Far-Beyond-Pulsar/Plugin_GI) | `pulsar.gi` | Global illumination: the probe clipmap and the frame's radiance cache (publishing Helio's `rays::radiance_cache`), traced through the frame's ray streams ([Bounced light](/docs/engine-dev/rendering/bounced-light)) |
-| [`bake`](https://github.com/Far-Beyond-Pulsar/Plugin_Bake) | `pulsar.bake` | Baked lighting (indirect lightmaps, reflection probes, potentially visible sets) through the frame's contracts; vendors the Nebula baker |
+| [`bake`](https://github.com/Far-Beyond-Pulsar/Plugin_Bake) | `pulsar.bake` | Baked lighting (indirect lightmaps, reflection probes, potentially visible sets) through the frame's contracts; bakes with [Nebula](/docs/engine-dev/foundations/nebula) |
 | [`fog`](https://github.com/Far-Beyond-Pulsar/Plugin_Fog) | `pulsar.fog` | Global and local fog, volumetric fog, and the smoke and flames that other plugins simulate (`helio-fog-api`) |
 | [`water`](https://github.com/Far-Beyond-Pulsar/Plugin_Water) | `pulsar.water` | Water volumes, their simulation and caustics |
 | [`fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_Fluids) | `pulsar.fluids` | Water, lava, smoke and fire in one fluid world with exact amounts, its components and the `.fluid` editor (`fluids_editor`) (see [fluids](/docs/engine-dev/gameplay/fluids)) |
