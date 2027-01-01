@@ -25,7 +25,7 @@ The window has four tabs, one for each kind of problem. **Code** is about the co
 
 ![The Editor tab](/docs/assets/profiling-and-problems/03-problems-editor-tab.png)
 
-To read a problem in full, click its row. For a failed build, you see the errors from the compiler.
+To read a problem in full, click its row. For a failed build, you see the errors from the compiler, and a button for each of the first five places they point at. The button opens that file at that line.
 
 ![A problem's details](/docs/assets/profiling-and-problems/04-problem-details.png)
 
