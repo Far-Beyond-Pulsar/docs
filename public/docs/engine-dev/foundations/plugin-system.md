@@ -832,6 +832,23 @@ repository = "https://github.com/Far-Beyond-Pulsar/Plugin_Fog"
 
 A project plugin that is not built yet is not compiled, so the editor reads its `Cargo.toml` as text. A value that the crate inherits from a workspace is then not shown until the plugin is built.
 
+### Plugin README
+
+The page of a plugin in the Extensions window shows the plugin's README, so that a person can learn what the plugin is for without leaving the editor. By default it is the file that Cargo finds for the root crate, such as `README.md` beside `Cargo.toml`. To show another file, name it in `pulsar-plugin.toml`, relative to that file:
+
+```toml
+readme = "docs/page.md"
+```
+
+`pulsar_plugins::installed!` compiles the text in, because a packaged editor has no plugin source folders. The file can be at most 64 KB, and a larger one fails the build.
+
+Opening a page must not contact another server, so the page changes a few things:
+
+- An image is replaced by its description.
+- HTML is left out, together with the text inside an HTML block.
+- A relative link, such as `docs/setup.md`, goes to that file in the plugin's repository on GitHub. Without a GitHub repository it is plain text.
+- A link to a heading of the same page is plain text.
+
 ### Plugin settings
 
 A plugin (or an engine crate standing in for one) lets people configure it by adding a `pulsar_settings::plugin::PluginSettings { origin, id, schema }` from its root `build` with `p.add(..)`. The `id` is `""` for the plugin's main group, or otherwise a key such as `"rust-analyzer"`, and `schema` is a `fn() -> NamespaceSchema`. The [settings page](/docs/engine-dev/foundations/settings) explains the settings system as a whole.
