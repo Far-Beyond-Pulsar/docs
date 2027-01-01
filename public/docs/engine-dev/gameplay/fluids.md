@@ -112,6 +112,8 @@ A saved file takes effect in a level that is playing. The one change that needs 
 
 The rules of a level are fields of World Settings, read by `fluids_component::rules`. A new column width makes the fluid world again: containers keep what they hold, and fluid that had flowed goes back to where the level places it.
 
+Each component states the range of each of its numbers in `InFluid::limits`. A component outside its ranges does not enter the fluid world, and `findings.rs` names it in the [Problems panel](/docs/engine-dev/foundations/problems). If you add a number to a component, add its range there too.
+
 ## Saving and multiplayer
 
 Before a save, the session writes what is not as the level made it into objects named "Fluid state". Each has a `FluidStateComponent` for a group of squares and the air over them. Only groups that changed are written again. A pond that nobody touched is not in a save.
@@ -146,7 +148,7 @@ The rules of the plugin are held by tests that check behaviour or an exact solut
 
 | Command | What it checks |
 |---|---|
-| `cargo test --release -p fluids_sim` | The fluid world alone |
+| `cargo test --release -p fluids_sim` | The fluid world alone, with exact solutions such as a wave thrown back by a wall and a stream over a sill (`sim/tests/obstacles.rs`) |
 | `cargo test -p installed_plugins --test fluids` | Fluids with physics and a Blueprint |
 | `cargo test -p installed_plugins --test fluids_gas` | Smoke in a building with a door and a window |
 | `cargo test -p installed_plugins --test fluids_saved` | Saved games and levels that a player leaves |
@@ -156,6 +158,7 @@ The rules of the plugin are held by tests that check behaviour or an exact solut
 
 ## Known limits
 
+- At most 2048 squares move at once (`Settings::most_tiles`), so that a flood cannot take all memory. At that number the fluid stands at the edge, the log says so once, and it spreads on when some squares come to rest or dry up. No fluid is lost.
 - A cave of more than 4096 squares, which is about one square kilometre, counts as open to the sea without proof.
 - The first question about a cave that nothing came near is answered as if it were sea. The next steps search it, and later answers are right.
 - No fluid world runs while a level is edited and not played, so caves below the level of a sea look flooded in the editor's viewport.

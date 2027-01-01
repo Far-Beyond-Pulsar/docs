@@ -194,6 +194,8 @@ Two cases are not reported, just as for the collider events: two shapes that nev
 
 The collider component events (`On Trigger Enter (ColliderComponent)` and the others) still exist. They say which component was involved, and in 3D `trigger_enter` is heard only by the trigger.
 
+To act on everything that is inside a trigger, you do not have to record the enter and exit events yourself. The **In Trigger** node (`physics::in_trigger`, in Rust `Physics::inside`) returns the objects that are in a trigger collider of an object now, each object once. A trigger is filtered by its collision layer as a solid collider is, so an object whose layer does not collide with the layer of the trigger is never in the list. There is no event that repeats while an object stays inside.
+
 ## The game instance and level switching
 
 ### What a project declares
@@ -250,8 +252,11 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 | Load Level | `game::load_level` | `level` (a string; the pin editor is the `.level` picker, `pin_type.level = LevelPath`). A level the player left is as they left it, and loading the current one restarts it |
 | Set Input Mode | `game::set_input_mode` | `mode` (`Game` or `UI`; a dropdown, `pin_type.mode = InputModeName`) |
 | Set Cursor Free | `game::set_cursor_free` | `free` (a boolean) |
+| Set Spectating | `game::set_spectating` | `spectating` (a boolean): the free camera takes over from the player's view and the character hears no input, until it is set off or a level loads. A headset view keeps following the player |
 | Set Cursor Held | `game::set_cursor_held` | `held` (a boolean) |
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
+| Set Time Scale | `game::set_time_scale` | `scale` (a number; 1 is normal speed). See [Change the speed of game time](/docs/engine-dev/gameplay/gameplay-framework#change-the-speed-of-game-time-from-a-script) |
+| Get Time Scale | `game::time_scale` | Result: the factor that Set Time Scale set, 1 until then |
 | Quit Game | `game::quit` | None |
 | Get Game Instance | `game::instance` | Result: the game instance's entity (null without one) |
 | Get Load Progress | `game::load_progress` | Result: how much of the level on its way is loaded, from 0 to 1. It is 1 while no level is on its way |
@@ -307,6 +312,8 @@ The choices are saved in `player_keys.json` in the player's folder, beside the f
 
 Scripts use the `input::` functions (`input::binding_slots`, `bound_key`, `key_label`, `pressed_key`, `bind_key`, `reset_binding` and `reset_all_bindings`). `pressed_key` reads the devices beside the game's own key state, because that state reads nothing in `UI` mode. When no active mapping binds the action, as in a main menu, the slots are those of the project's mappings. The event `input::RebindAction` binds the slot on the key's device. It is refused with a warning for an action whose keys there give different directions, because it names no slot.
 
+A rebind binds the key even where another action uses it, and reports the conflict. `rebind_action` and `Driver::bind` return the names of the other actions on that key, and `input::bind_key` and `input::RebindAction` log a warning. The rule is the one the mapping editor warns by (`model::validate`): two actions of one mapping on one key conflict unless an entry is off or has its own trigger or chord. To ask at any time, use `input::key_users` (the actions on a key) and `input::binding_conflicts` (the actions that conflict with an action). `key_users` answers from the active mappings, or from those of the project when none is active. In Rust, `key_users` in `input_plugin::runtime` does the same.
+
 #### Pointing with the mouse
 
 A standalone window captures the cursor on a left click in `Game` mode, and on Windows a hidden, captured cursor sits in the middle of the window. A game whose player points at things turns **Set Cursor Free** on (`GameControl::set_cursor_free`): gameplay input stays on, a click leaves the cursor alone, and `MouseMoved` carries its position. For the length of a camera drag, **Set Cursor Held** (`GameControl::set_cursor_held`) hides the cursor and holds it where it is (`CursorGrabMode::Locked`, or `Confined` and put back afterwards where a platform has no lock), while `MouseMoved` goes on with `dx` and `dy`. The window drops a hold when its focus changes, on Escape, on a switch to `UI` and when a level loads. The cursor then reappears where the drag began, unless the window has lost focus, in which case it is left where it is so that it does not move under another application. Play-in-Editor never grabs the cursor, so neither node changes anything there.
@@ -316,6 +323,8 @@ While the cursor is captured or held on Windows, a mouse that reports absolute p
 #### Flying in Play-in-Editor
 
 A level with no player is shown through the free camera (`game_control::GameControl::is_ejected`, `embed.rs`), which takes the panel's keys (WASD, Space and Shift, and dragging with a mouse button to look). When there is a player, the F8 key (`freecam::EJECT_KEY`) ejects from the character's view to the free camera. The character stays where it is and receives no input (`GameplayInputSuppressed`). Pressing F8 again puts the character down where the camera is (`GameControl::land`, applied to its `Transform` by the next tick), which lets you visit distant places of one level (another planet, for example) in one run. The camera flies faster the higher it is above the ground, and loading a level ends the flight. Packaged games do not have this key.
+
+What depends on the place of the player follows the free camera while it shows the game. Sounds are heard from there, and the sky makes its storms, lightning and thunder round it. Component systems read that place as `ViewPose` from the session's resources. The host publishes the free camera through `TickLoop::free_view`, in Play in Editor and in a game's own window. A host of your own that draws through a free camera has to do the same in every frame. Otherwise a level without a camera has rain, but no storm clouds, no lightning and no thunder.
 
 #### Quitting
 
@@ -428,6 +437,8 @@ Rapier has no ellipsoid and no slanted box, so each shape stays the kind it is. 
 - A negative scale mirrors the shape, which turns a cone over.
 
 The scale is that of the object in the world, so the scales of its parents count too.
+
+A parent with a scale of 0 on any axis leaves no way back from the world to the objects under it. The 3D physics plugin therefore ignores an object under such a parent. It also ignores an object whose `Transform`, or that of a parent, has a value that is not finite, and a collider whose sizes are not finite. The log names the object, and physics takes it once you correct the value.
 
 A new scale makes the Rapier collider again, so scaling an object every frame costs more than moving it. For the graphics card, a [collision source row](/docs/engine-dev/scene-data/collision-sources) says that it follows the scale, and the placement applies it.
 
@@ -552,7 +563,7 @@ These problems have been found and not fixed.
 - **Only one local player has a view target** (`pulsar_game::view_target`, `camera_selection`). The state is keyed by player, but the hosts read only `LOCAL_PLAYER`, so there is no split screen. There is also no node that gives the camera shown now.
 - **A view that blends takes its camera post-process and the elements and flare of its lens from the nearer camera**, so those change at once halfway through the blend (see "The view target"). The rest of the lens moves smoothly.
 - **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (see the [MCP page](/docs/engine-dev/building/mcp)).
-- **Over MCP you cannot create a Blueprint class, add a variable to one or define a custom event in one.** You also cannot compile a single class or send input to the game. A TypeScript class is a text file, so the `code_editor_*` tools can propose changes to it, which you accept or reject in the editor. In a Blueprint, you can add an event node that the open Blueprint offers, such as an event of the class, a component, an input action or a trait. Find its id with `blueprint_search_node_definitions`, giving at least one word to search for, and then pass the id to `blueprint_add_node`.
+- **Over MCP you cannot add a variable to a Blueprint class or define a custom event in one.** You also cannot compile a single class or send input to the game. A TypeScript class is a text file, so the `code_editor_*` tools can propose changes to it, which you accept or reject in the editor. In a Blueprint, you can add an event node that the open Blueprint offers, such as an event of the class, a component, an input action or a trait. Find its id with `blueprint_search_node_definitions`, giving at least one word to search for, and then pass the id to `blueprint_add_node`.
 
 The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.
 
