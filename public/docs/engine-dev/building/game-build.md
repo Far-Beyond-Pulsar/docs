@@ -2,7 +2,7 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [Rust game code](/docs/guides/rust-game-code) instead.
@@ -161,6 +161,12 @@ Play has its own, simpler check. It reuses its library when the engine's stamp m
 The editor never unloads a game library it has loaded (`pie_host/loaded.rs`). The library is a second copy of the engine, and after it has run, threads, thread-local destructors, `inventory` registrations and component data point into it, so freeing it crashes the editor. Pressing Play again on an unchanged build uses the loaded copy, which means the game's `static` variables keep their values between those Plays. A rebuilt library is loaded as another copy, as is the library of a Play that follows the loss of the GPU device, and every copy stays in memory until the editor is closed. Restart the editor to release them.
 
 **A generated project must not build into the engine's target directory.** It compiles the engine from the copy, and the shared libraries have the same names, so each build would overwrite the other's libraries. Play and the tests set their own target directories. Build & Run and `pulsar package` honour `CARGO_TARGET_DIR`, so an editor started with that variable pointing at the engine's target would damage the engine's build.
+
+## Ask what the game can do
+
+Game code asks with `pulsar_game::capabilities::report()`, and a tool runs the game with `--capabilities`, which prints the same report as JSON and exits. The report names the operating system and processor, how many threads run at once, whether the build draws, whether it takes hot reloads, and the graphics card.
+
+The card's part says its name, backend, kind and driver, whether shaders can trace rays, whether the card's time can be measured, and the longest side of a texture. Inside a game it describes the device that the game draws with, so it is empty until there is one. With `--capabilities` no game starts, so it describes the card that the system offers by itself.
 
 ## Content: cook and pack
 
