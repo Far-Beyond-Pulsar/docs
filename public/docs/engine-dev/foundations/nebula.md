@@ -122,7 +122,9 @@ A builder reads only its input and the outputs of the jobs that it needs. A text
 
 ### Compiles
 
-For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. A release has it beside the editor. A build of the engine from source does not make it, so run `cargo build --release -p nebula-rustc` in `crates/external/nebula` and set `NEBULA_RUSTC` to the program. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+
+A compile runs only on an agent with the operating system, processor and compiler version of your machine. A Windows editor therefore needs an agent on Windows, and with Linux agents alone its Rust code compiles on your machine. The **Alerts** tab of the cluster view says so. A cluster of cells does not, because the window is not told every agent.
 
 ### When the cluster cannot run a build
 
@@ -140,6 +142,34 @@ The command writes the host and the libraries into `<folder>`. It writes one man
 
 The **host version** in a manifest names the compiler, the builder ABI (the layout that a plugin and the host share) and the versions of the dependencies. A cluster does not give a plugin to a host of another version. Add the plugins again after you update the engine.
 
+### A cluster in Docker on one machine
+
+`tools/pulsar_builder_host/cluster` holds a cluster for one machine with Docker, such as Docker Desktop on Windows. It is a way to try the cluster path and to test it. It does not make builds faster, because every container shares the processors of the machine.
+
+From the engine checkout, with its submodules, run one of these:
+
+```text
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\up.ps1
+tools/pulsar_builder_host/cluster/up.sh
+```
+
+The script builds one image that holds Nebula's programs, the builder host and every plugin. The first build is long and needs about 40 GB of disk. It then makes keys in `cluster.env` and `sign.env` beside itself, starts three coordinators and two agents, publishes the plugin set and prints the state of the cluster. Keep both files private. Run the script again after an engine update.
+
+In **Editor Settings > Build Cluster**, set **Coordinators** to `127.0.0.1:7440,127.0.0.1:7441,127.0.0.1:7442` and **Submit Key** to the `NEBULA_SUBMIT_KEY` line of `cluster.env`. The ports are published on `127.0.0.1` only, so other machines cannot reach the cluster.
+
+Set these variables before you run the script to change its limits:
+
+| Variable | Default | What it limits |
+|---|---|---|
+| `PULSAR_BUILD_JOBS` | 4 | Compiles at once while the image builds |
+| `PULSAR_AGENT_MEMORY` | `4g` | Memory of each agent |
+| `PULSAR_AGENT_CPUS` | 4 | Processors of each agent |
+| `PULSAR_AGENT_LANES` | 4 | Jobs at once on the CPU agent |
+
+Graphics jobs run on a software Vulkan device, because a Linux container gets no Vulkan graphics card from Docker Desktop. They are slow. The agents are Linux machines, so a Windows editor compiles its Rust code on your machine.
+
+To stop the cluster, run `docker compose -f tools/pulsar_builder_host/cluster/compose.yaml down`. Add `--volumes` to remove its data too.
+
 ### Known limits
 
 - The outputs of a cluster build are held in memory until the build ends.
@@ -151,7 +181,7 @@ The **host version** in a manifest names the compiler, the builder ABI (the layo
 - Level cooking and the render graph rewrite in `pulsar_package` are not jobs.
 - A package cooks its assets one job at a time, so a cluster does not make many small cooks faster.
 - The NPC behaviour builder compiles graphs with the Blueprint plugin, so its agent needs that plugin too.
-- The cook builders, the Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
+- The texture and pack builders are tested on a cluster with a builder host. The Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
 - The builder host is tried on Linux only. On Windows it does not yet keep the printed text of a plugin out of its replies.
 - `just nebula-plugins` makes a manifest for the platform of the machine that runs it.
 
@@ -176,7 +206,7 @@ The window opens on the recording of the current session if it has built somethi
 | Tab | What it shows |
 |---|---|
 | **Overview** | Every build with its progress, the jobs that are running now and each machine that ran jobs |
-| **Build lanes** | Each lane of each machine on a timeline, with how busy the lane is in the visible time |
+| **Build lanes** | Each lane of each machine on a timeline, with how busy the lane is in the visible time. Each bar says the unit that the job built. The timeline opens on the last 30 minutes of the recording, and **Fit** shows all of it |
 | **Statistics** | The scheduling efficiency, how busy the CPU and GPU lanes were, the time for each kind of job and the slowest jobs |
 | **Alerts** | Jobs that failed, and jobs that were skipped because a job they need failed |
 | **Log** | The lines that jobs wrote |
@@ -196,7 +226,7 @@ The window asks the cluster for news in the background, so a slow coordinator do
 | Tab | What it shows |
 |---|---|
 | **Overview** | The coordinators and which one leads, the builds, and each agent with its lanes, memory and graphics cards. With cells, the agents are grouped by cell |
-| **Build lanes** | The running jobs by cell, machine and lane. A closed group shows one load bar |
+| **Build lanes** | The jobs of the last 30 minutes and the running jobs, by cell, machine and lane. A closed group shows one load bar |
 | **Statistics** | Counts of agents, lanes, jobs and builds, and the lanes and memory in use for each platform |
 | **Plugins** | The cluster's plugin set, how many agents have each plugin, why an agent refused one, whether signatures are required and the build check |
 | **Alerts** | Coordinators, cells and agents that are gone, lost quorum, agents that cannot take the plugin set, refused plugins, plugins still being fetched and failed builds |
@@ -206,11 +236,15 @@ An agent that cannot fetch a plugin tries again, and jobs that need the plugin w
 
 The **build check** asks the cluster whether it can run the builders of this editor. The answer says that the builders run, run slowly or do not run, and names what is missing.
 
-The window asks for job details only for the groups that you open. A large cluster therefore costs little while its groups are closed.
+In **Build lanes** of the cluster view, each job is a bar that says the unit it builds, such as the crate name. A name that does not fit is cut short, and pointing at a bar shows the full title, how long the job took and whether it failed. The lanes span the last 30 minutes, with now at the right. To see short jobs, choose the **1 min** or **5 min** span: in 30 minutes, a job of a few seconds is too thin to hold a name.
+
+The window asks for job details only for the machines that are open. It opens the first 16 machines by itself, and you can close any of them. A large cluster therefore costs little beyond those.
 
 The cluster view has these limits:
 
-- It shows the present state only. It has no timeline and no history.
+- A coordinator remembers only its last 128 finished builds, and each compiled crate is one build. A window that you open after a large compile cannot show the jobs that were forgotten before then. The window keeps the jobs that it has seen for 30 minutes.
+- A job that the cache answered runs in no lane, so it has no bar.
+- Only the lanes have a history. The other tabs show the present state.
 - A cell can borrow jobs from another cell. The window is not told which lane runs a borrowed job until the job ends.
 - A coordinator stops listing an agent that it loses. The window reports the agent as lost only if it saw the agent while it was open.
 
