@@ -7,7 +7,7 @@ lastUpdated: "2026-12-31"
 
 The editor hosts a server for the **Model Context Protocol** (MCP), a standard way for AI applications to call tools in another program. An external AI client, such as Claude Code or an IDE, connects to the running editor and calls its tools. It can build and run the game, read the engine's log, list tasks, threads, problems and plugins, and drive the open level through the same tools that the editor's chat panel uses. This page explains the protocol and its security, how to connect a client, how tools are registered, and what the available tools do.
 
-The code is split in three. `crates/core/pulsar_mcp` is the mechanism and contains no tool. `crates/editor/ui_mcp` is the editor's host: it manages the server's lifecycle and offers the existing AI tools and tools that describe the editor. The other tools live in the crates that own the systems they touch (`ui_build`, `ui_log_viewer` and `ui_core`).
+The code is split in three. `crates/core/pulsar_mcp` is the mechanism and contains no tool. `crates/editor/ui_mcp` is the editor's host: it manages the server's lifecycle and offers the existing AI tools and tools that describe the editor. The other tools live in the crates that own the systems they touch, for example `ui_build`, `ui_log_viewer`, `ui_core` and the plugins.
 
 ## Ask the editor a question
 
@@ -68,7 +68,7 @@ A tool result carries text, `structuredContent` (the JSON) and images (`type: "i
 - The server binds only to `127.0.0.1`, never to all network interfaces.
 - It requires a **bearer token** of 256 random bits, generated each time the server starts. The token is written, together with the URL, the process id and the path of the open project, to the editor's endpoint file `<app data>/mcp/endpoint-<pid>.json` (on Windows, `%APPDATA%\Pulsar\Pulsar_Engine\data\mcp\endpoint-<pid>.json`). It is not written into the project, because projects are under version control. There is one file per editor process, so a second editor started with MCP on does not hide the first; `pulsar_mcp::list_endpoints()` reads them all and a client picks the project it wants. The file also contains a ready-made `.mcp.json` entry. It is deleted when its server stops, or, after a crash, when the next server starts. If the configured port is taken, the server binds a free one and the file records the port it got. The token is compared in constant time, and a wrong one gets status `401`.
 - As a defence against DNS rebinding, the `Host` header must be `127.0.0.1`, `localhost` or `[::1]` with the server's own port, and an `Origin` header, when sent, must be a loopback origin. Otherwise the server answers `403`.
-- Tools carry **annotations** (`readOnlyHint`, `destructiveHint` and `idempotentHint`; `openWorldHint` is always false). `build_stop`, deleting objects, saving and the Blueprint `remove_*` tools are destructive. The AI tools that were written without annotations get them from the verb in their name (`ui_mcp/src/ai_tools.rs`): list, get, query and describe read; delete, remove, and save write destructively; and anything else writes.
+- Tools carry **annotations** (`readOnlyHint`, `destructiveHint` and `idempotentHint`; `openWorldHint` is always false). `build_stop`, deleting objects, saving and the Blueprint `remove_*` tools are destructive. The AI tools that were written without annotations get them from the verb in their name (`ui_mcp/src/ai_tools.rs`). A name with delete, remove, destroy, overwrite, save or clear writes destructively. Otherwise, a name with list, get, query, describe, find, read, search or inspect only reads. Any other name writes.
 - The server is **off by default**. In Editor Settings under MCP Server, set `Enable MCP Server` and `Port` (default 47832). A change of the setting (`editor / mcp`, `pulsar_settings::editor::mcp`) takes effect at once. The environment variable `PULSAR_MCP=1` turns the server on for one editor session and `PULSAR_MCP_PORT` chooses the port, which is useful for headless runs and CI.
 - The server runs as editor services with heartbeats (`MCP server` and four `MCP worker N` entries in the Tasks window and Threads view), with no raw threads.
 
@@ -78,11 +78,13 @@ Each tool is described by one registration, `pulsar_mcp::McpToolRegistration` (c
 
 - **The engine's crates** submit a tool with `pulsar_plugins::inventory::submit!` and `origin: pulsar_plugins::engine_origin!()`.
 - **A plugin** adds a tool from its root crate's `build` function with `p.add(McpToolRegistration { origin: pulsar_plugins::origin!(), .. })`. The tool then crosses the library boundary like every other contribution (through the `pulsar_plugins` attach step and the layout fingerprint), is available only when the plugin is enabled, and appears in `tools/list` with no code in the server. Name it with its kind as a prefix, such as `voxel_bake`.
-- **Tools that exist only while something is running**, such as the editor's existing AI tools, come from a `pulsar_mcp::ToolProvider`. `ui_mcp` adds one that lists `PluginManager::build_tool_bridge()` (the `ai_tools()` of every loaded plugin and of every built-in provider, including the level editor's `level_editor_*`, the Blueprint editor's `blueprint_*` and the code editor's `code_editor_*`) and runs a call through the bridge, so that the chat panel and an external client share one set of tools. Each of these gets an optional `file_path` argument saying which open editor the call is for, as a full path or one relative to the project (a path that leaves the project is refused); if it is omitted, the open editor is used.
+- **Tools that exist only while something is running**, such as the editor's existing AI tools, come from a `pulsar_mcp::ToolProvider`. `ui_mcp` adds one that lists `PluginManager::build_tool_bridge()` (the `ai_tools()` of every loaded plugin and of every built-in provider, including the level editor's `level_editor_*`, the Blueprint editor's `blueprint_*`, the material editor's `material_graph_*` and the code editor's `code_editor_*`) and runs a call through the bridge, so that the chat panel and an external client share one set of tools. Each of these gets an optional `file_path` argument saying which open editor the call is for, as a full path or one relative to the project (a path that leaves the project is refused); if it is omitted, the open editor is used.
 - A tool runs on a server worker thread, never on the user interface thread. A tool that needs the user interface thread (for example to start a build with its window and notifications, or to open an editor tab) moves there with `ui_common::ui_call::call(timeout, |cx: &mut App| ..)`.
 - The layer gate holds: `pulsar_mcp` and `ui_mcp` are kernel crates and name no plugin or kind. The log tools sit in `ui_log_viewer`, a tool-layer crate, because the log store is there.
 
 ## Tool catalogue
+
+This catalogue names every tool that the engine and the plugins in `plugins/vendor` offer, grouped by what the tool works on. A tool that a plugin contributes is in the list only while that plugin is enabled, so ask `tools/list` for what a running editor offers. The **Source** column says which file defines the tools.
 
 ### Building, logs and inspection
 
@@ -90,8 +92,9 @@ Each tool is described by one registration, `pulsar_mcp::McpToolRegistration` (c
 |---|---|---|
 | `build_configurations`, `build_set_mode`, `build_start`, `build_stop`, `build_status`, `build_output` | `ui_build/src/mcp.rs` | The toolbar's Build menu. Selects a configuration or sets its profile (debug, release, shipping); starts a build (`run` true builds and launches the game, false only builds); cancels it and stops the game; reports status (outcome, step, percent, task id and failures from the Problems panel); and reads the build task's or game's output with a cursor. |
 | `logs_query`, `logs_wait` | `ui_log_viewer/src/mcp.rs` | Reads the live log (the last 20,000 lines, the Mission Control buffer). Filters by minimum level, target, text, excluded text, editor task id or title, `since` and `until`, and `since_seconds_ago`; supports `tail`, `after_cursor` and `next_cursor`. `logs_wait` returns when a matching line arrives after the cursor, or after `timeout_seconds`. |
-| `memory_heap` | `ui_log_viewer/src/mcp.rs` | Shows where the process's memory is. `start` tracks the Rust allocator's live blocks of at least `min_kib` (default 64; `all_sizes` also counts call sites of every size, which slows loading a lot). `report` lists the `top` groups by call stack and the GPU allocator's report by resource name, and `stop` ends tracking. Memory from other allocators (shared engine libraries built separately and the graphics driver) is not included. |
+| `memory_heap` | `ui_log_viewer/src/mcp.rs` | Shows where the process's memory is. `start` tracks the Rust allocator's live blocks of at least `min_kib` (default 1024, at least 64; `all_sizes` also counts call sites of every size, which slows loading a lot). `report` lists the `top` groups by call stack and the GPU allocator's report by resource name, and `stop` ends tracking. Memory from other allocators (shared engine libraries built separately and the graphics driver) is not included. |
 | `memory_process` | `ui_log_viewer/src/mcp.rs` | The whole process's memory by what backs it and how much is in RAM (heap; GPU memory the driver put in system RAM, by allocation size; VRAM windows, which cost no RAM; mapped files; executables), DXGI local and non-local usage and budget, and each engine device's wgpu counters (command encoders, buffers, textures and allocator totals). Read-only and takes a few hundred milliseconds; see [Where the process's memory goes](/docs/engine-dev/memory/process-memory). |
+| `tasks_timeline` | `ui_mcp/src/inspect.rs` | The editor's tasks in the order in which they were submitted. For each it gives the task that submitted it, how long it waited to start, how long it ran and which tasks ran while it waited. Use it to find out why work was slow to start (see [Editor tasks](/docs/engine-dev/foundations/editor-tasks)). |
 | `tasks_list`, `threads_list`, `problems_list`, `plugins_list` | `ui_mcp/src/inspect.rs` | The tasks and threads of the Tasks window, the findings of the Problems panel, and every installed plugin: whether its library loaded, whether the project enables it, what it contributes, the plugin directory in use, and for each library file what loading did (loaded, or failed with the exact reason, and which needed its imports renamed for a shared library of another build). |
 | `show_performance` | `ui_mcp/src/performance.rs` | Frame rate, frame time, CPU time per frame, GPU time, the renderer's named frame statistics (draw calls, vertices, instances and pass statistics), and the internal and output resolution with the upscaling preset in effect, for every render runtime (`engine_backend::services::render_runtimes::RenderRuntimes::performance`, which reads the feeds that the runtimes and renderers publish and counts nothing new). Rates are measured over `window_ms` (default 500) of real frames. A value the renderer does not report is null or `n/a`, never zero. |
 
@@ -104,20 +107,107 @@ The rows returned by `tasks_list` carry `details`, which are key and value pairs
 | Tool | Source | What it does |
 |---|---|---|
 | `editor_open_file` | `ui_core/src/app/mcp_tools.rs` | Opens a file or class folder in its editor tab, as double-clicking in the Content browser does. A file that already has a tab gets that tab activated instead of a second editor. |
+| `query_open_editors`, `activate_open_editor` | `ui_core/src/app/mcp_tools.rs` | Lists the editor tabs in the centre of the main window, each with its index and file path, and shows the tab with a given index. An index is a position, so list the tabs just before you switch. |
+| `query_available_file_types`, `create_file_of_type` | `ui_core/src/app/mcp_tools.rs` | Lists the file types that the editor and its plugins registered, and makes a new file of one in the open project, as the **New** menu of the Content browser does. It never replaces a file: if the name is taken, a number is added. To make a Blueprint class, give the file type id `class`, and then open the result with `editor_open_file`. |
 | `editor_hand_over` | `ui_core/src/app/hand_over.rs` | Ends the editor and leaves the open levels, including unsaved changes, in a folder for the next one, which finds it in `PULSAR_CONTINUE_FROM`. Refused while another tab has unsaved changes. `tools/live_edit` calls it (see [Live edits](/docs/engine-dev/building/live-edit)). |
 | `editor_redraw` | `ui_core/src/app/mcp_tools.rs` | Redraws every editor window. `tools/live_edit` calls it after it has changed the editor's code. |
-| `session_status`, `session_host`, `session_join`, `session_leave`, `session_sync_mode`, `session_resolve` | `project_session/src/tools.rs` | The project-wide editing session: host (port and token), join (address, token and sync mode), leave, status (link, people, sync progress and join preview), choose the sync mode, settle conflicts and accept a join plan. See section 7.3 of [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions). |
+| `plugins_set_enabled` | `ui_mcp/src/plugin_switch.rs` | Turns an installed plugin on or off for the open project, in the `[plugins]` list of its `Pulsar.toml`. The running editor keeps the plugins it has until the project is opened again. With `check_only`, it writes nothing and says which other plugins would go on or off. It does not allow a project's own plugins to run. |
+| `session_status`, `session_host`, `session_join`, `session_leave`, `session_sync_mode`, `session_resolve` | `project_session/src/tools.rs` | The project-wide editing session: host (port and token), join (address, token and sync mode), leave, status (link, people, sync progress and join preview), choose the sync mode, settle conflicts and accept a join plan. See [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions). |
 | `viewport_screenshot` | `ui_level_editor/src/ai/screenshot_tool.rs` | Saves a still of the level viewport, or of the running game, as a PNG or JPEG file. See "Screenshots" below. |
 | `viewport_flight` | `ui_level_editor/src/ai/camera_flight.rs` | Flies the level viewport's camera along a path and measures what a user would see: the times and GPU passes of every frame, and pictures taken in motion beside the same views at rest. See "Camera flights" below. |
 | `asset_import_options`, `asset_import_source` | `ui_file_manager/src/mcp.rs` | The import window without the window: reports a source file's importer, option fields (with ranges or choices) and companions, and imports it (linking or converting in place) as an editor task. |
-| `level_editor_*`, `blueprint_*`, `code_editor_*` | The existing AI tools, through the provider | Objects, components, hierarchy, selection, transforms, spawning and deleting, undo and redo, saving, play control, Blueprint graph editing and code editing. |
-| `level_editor_set_camera`, `level_editor_get_camera` | `ui_level_editor/src/ai/tools/inspect.rs` | The viewport camera's pose: eye position in metres, and yaw and pitch in radians. The viewport applies a set and answers a get on its next frame (`BuildDomain::pending_camera`, `pending_camera_query` and `apply_tool_requests`), so a script can place the camera and then call `viewport_screenshot`. |
+
+### Level editor tools
+
+These tools act on the level that is open in the level editor, as you see it, and not on the level file. An edit goes into the editor's undo history, and a call that moves, hides, deletes or creates several objects adds one step for each object. The copies from one `level_editor_duplicate_object` call are one step. The level file does not change until the level is saved, by `level_editor_save_scene` or by hand. While the game plays inside the editor, the tools that change or save the level are refused, because stopping the game restores the level as it was. A game that plays in a window of its own does not block them. They reach the server through the provider for the existing AI tools. Their source files are in `ui_level_editor/src/ai/tools/`, except for the spline and geometry tools, which their plugins contribute.
+
+To begin, call `level_editor_query_scene`. Before you set a property of a component, call `level_editor_describe_component_class`, because its answer contains the exact field paths that the other component tools take.
+
+| Tool | Source | What it does |
+|---|---|---|
+| `level_editor_query_scene` | `scene.rs` | Gives an overview of the open level: the number of objects of each kind, the selection, unsaved changes, undo and redo, and the state of Play. |
+| `level_editor_save_scene`, `level_editor_undo`, `level_editor_redo` | `scene.rs` | Saves the level to its file, and undoes or redoes a number of edits, including those made by hand. |
+| `level_editor_play_control` | `scene.rs` | Starts, stops, pauses, resumes or steps the game in the editor. Starting takes time, so call `level_editor_query_scene` to follow it. |
+| `level_editor_list_objects`, `level_editor_get_object`, `level_editor_get_hierarchy` | `objects.rs` | Lists the objects that match a filter, reads everything about one object, and reads the hierarchy as a tree. |
+| `level_editor_spawn_object`, `level_editor_spawn_objects`, `level_editor_duplicate_object`, `level_editor_delete_objects` | `objects.rs` | Creates one object with its components, creates many in one call, copies an object with an offset between copies, and deletes objects with everything under them. |
+| `level_editor_set_transform`, `level_editor_move_objects` | `objects.rs` | Sets the position, rotation and scale of one object, or moves, rotates and scales several objects relative to where they are. |
+| `level_editor_select_object`, `level_editor_rename_object`, `level_editor_set_object_flags` | `objects.rs` | Selects an object or clears the selection, renames an object, and shows, hides, locks or unlocks objects. |
+| `level_editor_reparent_object`, `level_editor_reorder_object` | `objects.rs` | Moves an object under another parent, or changes its order among its siblings. |
+| `level_editor_list_component_classes`, `level_editor_describe_component_class`, `level_editor_get_components` | `components.rs` | Lists the component classes, lists the fields of one class with their defaults, and reads the components of an object. |
+| `level_editor_add_component`, `level_editor_remove_component`, `level_editor_duplicate_component`, `level_editor_move_component` | `components.rs` | Adds, removes and copies a component, and moves it in the list or under another component. |
+| `level_editor_set_component_properties`, `level_editor_revert_component_property`, `level_editor_set_component_enabled` | `components.rs` | Changes the fields you name, resets one field to its default, and turns a component on or off. |
+| `level_editor_list_classes`, `level_editor_place_class`, `level_editor_get_class_instance` | `classes.rs` | Lists the project's classes that can be placed, places an instance of one, and reads the variables, component slots and conflicts of an instance. |
+| `level_editor_set_class_variable`, `level_editor_revert_class_slot`, `level_editor_move_class_override` | `classes.rs` | Sets or reverts a variable of an instance, reverts a component slot to the class, and gives an override that no longer fits the class to another variable or component. |
+| `level_editor_set_camera`, `level_editor_get_camera` | `inspect.rs` | The viewport camera's pose: eye position in metres, and yaw and pitch in radians. The viewport applies a set and answers a get on its next frame (`BuildDomain::pending_camera`, `pending_camera_query` and `apply_tool_requests`), so a script can place the camera and then call `viewport_screenshot`. |
+| `level_editor_set_view_options` | `view.rs` | Sets the transform tool, the camera mode, the grid and the speed of the camera. Its answer contains every setting, including those you did not change. |
+| `level_editor_set_debug_view` | `inspect.rs` | Switches the viewport to one of the render graph's debug views, given by its debug mode number. The number 0 is the lit view. |
+| `level_editor_set_keep_rendering` | `inspect.rs` | Keeps the viewport drawing every frame, or lets it rest again. A resting viewport shows one frame, so a measurement of noise needs this. |
+| `level_editor_set_session_setting` | `inspect.rs` | Changes one project setting in memory for this editor session, without writing to the project's files. Renderer settings apply at once. If another setting decides the result, the answer has `in_effect: false` and a `note` that names it. |
+| `level_editor_collab_status` | `collab.rs` | Says whether a shared session is open, whether it has caught up, who is in it, and whether undo and redo are available. |
+| `level_editor_list_splines`, `level_editor_create_spline`, `level_editor_edit_spline` | `plugins/vendor/splines/editor/src/level_editor/ai_tools.rs` | Lists the level's splines with their points and settings, creates one, and edits one: replaces or adds points, changes settings, or runs `auto_tangents`, `reverse`, `smooth` or `resample`. |
+| `level_editor_list_geometry`, `level_editor_get_geometry`, `level_editor_create_geometry`, `level_editor_edit_geometry` | `plugins/vendor/geometry/editor/src/ai_tools.rs` | Lists the level's geometry objects, and reads the corners, faces and materials of one. Adds a shape (block, stairs, ramp, cylinder, arch or prism), and changes one with an operation such as `MoveFaces`, `Hollow` or `Opening`. |
+
+### Blueprint and material graph tools
+
+These tools edit a graph that is open in its editor, and the change shows there at once. Open the class or the material first with `editor_open_file`. The exception is `blueprint_search_node_definitions`, which also works with no Blueprint open.
+
+| Tool | Source | What it does |
+|---|---|---|
+| `blueprint_search_node_definitions` | `plugins/vendor/blueprint_editor/src/ai_tools.rs` | Finds the ids of the nodes that `blueprint_add_node` can add. With a Blueprint open and at least one word in `query`, it also finds that Blueprint's own nodes, and lists them first: its event nodes and the getters of its components. |
+| `blueprint_query_graph`, `blueprint_list_nodes`, `blueprint_get_node`, `blueprint_list_connections`, `blueprint_get_subgraph` | The same file | Counts what is in the graph, lists nodes and connections, and reads one node or a chosen set of nodes. |
+| `blueprint_add_node`, `blueprint_update_node`, `blueprint_remove_node` | The same file | Adds a node by its definition id, changes its position and properties, and removes it with its connections. |
+| `blueprint_add_connection`, `blueprint_remove_connection` | The same file | Connects two pins, and removes a connection. |
+| `blueprint_list_comments`, `blueprint_nodes_in_comment`, `blueprint_add_comment`, `blueprint_remove_comment` | The same file | Lists the comment boxes, lists the nodes inside one, and adds or removes one. |
+| `blueprint_find_uses` | The same file | Finds where the project's classes use a node type, a variable or an asset. It searches what is saved on disk, and needs one Blueprint of the project to be open. |
+| `blueprint_save` | The same file | Saves the open Blueprint to its class folder, as the editor's Save button does. An editor task writes the files, so an answer means that the save has started. |
+| `material_graph_query_graph`, `material_graph_list_nodes`, `material_graph_get_node`, `material_graph_list_connections`, `material_graph_get_subgraph` | `plugins/vendor/materials/graph_editor/src/ai_tools.rs` | Reads a material's graph, as the Blueprint tools with the same endings do. |
+| `material_graph_add_node`, `material_graph_update_node`, `material_graph_remove_node`, `material_graph_add_connection`, `material_graph_remove_connection` | The same file | Changes the nodes and connections of a material's graph. |
+| `material_graph_list_comments`, `material_graph_nodes_in_comment`, `material_graph_add_comment`, `material_graph_remove_comment` | The same file | Reads and changes the comment boxes of a material's graph. |
+
+### Code editor tools
+
+These tools are in `plugins/vendor/code_editor/src/script_editor/ai/tools.rs`. They never change a file directly. An edit appears in the code editor as a proposal, and the person at the editor accepts or rejects it (see [AI in the code editor](/docs/engine-dev/editor/code-editor-ai)).
+
+| Tool | What it does |
+|---|---|
+| `code_editor_list_open_files` | Lists the files that are open in the code editor, and says which have unsaved edits. |
+| `code_editor_read` | Reads a file with numbered lines, including unsaved edits, and at most 2,000 lines at a time. It reads a file that is not open from disk. |
+| `code_editor_get_selection` | Reads the selected text, its lines and the position of the caret. |
+| `code_editor_get_diagnostics` | Lists the errors and warnings of an open file. |
+| `code_editor_propose_edit` | Proposes a replacement for a range of lines. A file can have one pending proposal at a time. |
+| `code_editor_replace_file` | Proposes new content for a whole file, or a new file. |
+| `code_editor_go_to` | Scrolls to a line and puts the caret there. |
+
+### Sequencer tools
+
+The sequencer plugin (`pulsar.sequencer`) contributes these tools from `plugins/vendor/sequencer/editor/src/panel/mcp.rs` and the `mcp/` folder beside it. Apart from `sequencer_list` and `sequencer_new`, they act on a sequence that is open in the sequencer. Their edits to the sequence go into its undo history, and a call that changes several things, such as the length and the settings, can add more than one step. The render queue is a file of its own, and its edits cannot be undone. When several sequences are open, name one with the `sequence` argument. All times are in seconds.
+
+To begin, call `sequencer_inspect`, because the other tools take the ids that it returns.
+
+| Tool | What it does |
+|---|---|
+| `sequencer_list`, `sequencer_new` | Lists the open sequences, and writes a new empty `.sequence` file. Open the file with `editor_open_file`. |
+| `sequencer_inspect` | Reads everything in a sequence: settings, folders, objects and roles with their tracks and keys, camera cuts, markers, sub-sequences and the selection. |
+| `sequencer_save` | Writes the sequence to its file. The write is queued, and `unsaved` in the answer of `sequencer_inspect` says whether edits are left. |
+| `sequencer_settings` | Sets the length, the level and how the game plays the sequence. The level can be set only while the sequence is empty. |
+| `sequencer_object`, `sequencer_track` | Adds, binds, renames and removes objects and roles, and adds, mutes, locks and removes their tracks. |
+| `sequencer_key`, `sequencer_curve` | Sets, moves, offsets and deletes keys, and reads and shapes the curves between them. |
+| `sequencer_cut` | Edits the camera cuts, including a dissolve from one camera to the next. |
+| `sequencer_clip`, `sequencer_subtitle` | Edits clips of sound, animation and effects, and edits subtitles. |
+| `sequencer_marker` | Edits markers, including those that jump, loop or offer a choice. |
+| `sequencer_world` | Edits the tracks that belong to no object: the fade and the speed of game time. |
+| `sequencer_subsequence` | Adds, moves and trims sub-sequences, and creates and switches their takes. |
+| `sequencer_folder`, `sequencer_select`, `sequencer_clipboard`, `sequencer_history` | Organises tracks in folders, sets the selection, copies, pastes and retimes what is selected, and undoes or redoes a step. |
+| `sequencer_transport`, `sequencer_view` | Plays, pauses and seeks the preview, and sets view options that are never saved. The preview advances only while the sequencer's tab is shown. |
+| `sequencer_record` | Sets keys automatically as objects are edited, and records takes of the objects you arm. |
+| `sequencer_screenshot` | Draws what the sequence's camera sees at a time, as a PNG. |
+| `sequencer_render` | Edits the render queue, and starts, follows or cancels a render to pictures, WAV and MP4. Save the sequence before you start one. |
 
 ### Plugin tools and profiling
 
 | Tool | Source | What it does |
 |---|---|---|
-| `npc_list`, `npc_why`, `nav_test_path`, `behavior_format`, `behavior_read`, `behavior_write` | `pulsar.npcs` (`plugins/vendor/npcs/editor/src/ai_tools.rs`), through the provider | Lists the level's NPCs and what each is doing, explains why one does it (its cards, memory and last decisions), finds the route between two places for a body, writes a behavior to the project and reports its problems, and says what the cards take. |
+| `npc_list`, `npc_why`, `npc_plan_try`, `nav_test_path`, `behavior_format`, `behavior_read`, `behavior_write` | `pulsar.npcs` (`plugins/vendor/npcs/editor/src/ai_tools.rs`), through the provider | Lists the level's NPCs and what each is doing, explains why one does it (its cards, memory and last decisions), plans from values you give without playing the level, finds the route between two places for a body, writes a behavior to the project and reports its problems, and says what the cards take. |
 | `clade_report`, `clade_why`, `clade_frame_report` | `pulsar.meshes` (`plugins/vendor/meshes/src/clade_tools.rs`) | Read-only. What a plant's Clade draws at given distances, why one piece takes its level, and what the last frame of each running renderer drew. |
 | `mesh_asset`, `mesh_asset_set` | `pulsar.meshes` (`plugins/vendor/meshes/src/mesh_tools.rs`) | Reads and changes a `.mesh`'s default material for each slot, virtual geometry, its fallback error and impostors. The geometry is not touched. |
 | `widget_inspect`, `widget_animation_edit`, `widget_animation_sample`, `widget_animation_export` | `pulsar.ui` (`plugins/vendor/ui_editor/src/editor/mcp.rs`) | The animations of the widget that is open in the widget editor. They read its nodes, parameters and animations; change an animation; read the values of its tracks at any time; and export it as a picture, frames or a video. See [Widget animations](#widget-animations). |
@@ -292,6 +382,8 @@ A tool result with structured content (or JSON text) is printed as aligned table
 ## Not built yet
 
 - Focusing on an object (framing it in the viewport). This is tracked in the issues section of [Gameplay](/docs/engine-dev/gameplay/gameplay).
+- No tool adds a variable to a Blueprint class, defines a custom event in one or compiles a single class of any language.
+- Searching for the material nodes that `material_graph_add_node` can add, and saving a material graph. There is no `material_graph_*` tool for either.
 - Injecting input into the game; use input at the operating system level for now.
 - `tools/list` pagination, resources and prompts, and notifications initiated by the server.
 
