@@ -95,6 +95,8 @@ The denoiser then smooths the result. A surface rougher than **Reflection Roughn
 
 By default a ray ends at the first surface it meets, so a mirror seen in a mirror shows the light of the probes, unless the last frame showed that mirror. **Reflection Bounces** lets the ray go on for up to three more surfaces, and each step costs up to one more ray per traced pixel.
 
+Where traced and screen-space reflections are both on, the traced ones are drawn over the screen-space ones. On a card without ray queries the order is the other way round. There the reflection rays do not meet meshes, so a ray that finds nothing may have passed through one. The screen-space reflection then shows wherever it found something, and the traced reflection fills the rest, with the sky where its ray found nothing.
+
 If screen-space reflections and planar reflections are both on, no place is left for traced reflections. They then turn off, and the log says so.
 
 ## Settings
