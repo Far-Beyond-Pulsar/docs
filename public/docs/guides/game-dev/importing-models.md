@@ -28,7 +28,8 @@ The import window holds the settings.
 
 | Setting | What it does |
 |---|---|
-| Scale | Multiplies the size. Use `0.01` for a file made in centimetres. |
+| File units | FBX and USD only. Whether the unit the file states (for example centimetres) applies. See [Units](#units). |
+| Scale | Multiplies the size, after the file unit. Use `0.01` for a glTF or OBJ made in centimetres. |
 | Up axis | Which way is up in the file. A model that arrives lying down is Z up. |
 | Combine meshes | One mesh asset for the whole file, instead of one per mesh. |
 | Normal maps | Which way green points. A normal map is a texture that fakes small bumps and dents. If dents look like bumps, choose the other. |
@@ -37,6 +38,18 @@ The import window holds the settings.
 | Generate materials | Creates a material for each surface and assigns it to the mesh. |
 | Create lights | Creates a light for each lamp in the file. See [Models with lamps](#models-with-lamps). |
 | Keep the source files / Convert once | Keep the originals so you can import again after changing them, or convert them one time. |
+
+### Units
+
+Pulsar measures in metres. An FBX or USD file usually says which unit it was made in, and **File units** decides what happens with that.
+
+| Choice | What it does |
+|---|---|
+| Automatic | A new import uses the unit in the file, so a model made in centimetres arrives at its real size. A model imported before keeps the size it had. |
+| As the file says | Uses the unit in the file. |
+| Ignore | Reads the numbers in the file as metres. |
+
+**Scale** applies on top of the unit. A file that states no unit is read as metres. If you had set **Scale** to `0.01` for a model imported earlier and you now choose **As the file says**, set **Scale** back to `1`, or the model shrinks twice.
 
 To check the settings before you import, click **Show what these settings make** below them. The window then shows how many mesh assets, triangles, vertices and materials the first checked file gives, and how large the model is in metres. Nothing is written. Change a setting and click the button again to compare.
 
@@ -59,6 +72,10 @@ The screenshot also shows a second copy of the model, `crate_small`, which was i
 A model can name a texture that is not there, or use a kind of surface that the engine does not have. The import then still finishes, and the result shows a warning sign with a list of what is missing. Rest the pointer on the line to read the whole list.
 
 Put the missing texture beside the model, or in a folder named `textures` there, and import the model again.
+
+A texture packed inside a `.usdz` file is written to a folder named after the model, such as `crate_images`, so that the materials can use it.
+
+A rigged character in a glTF, FBX or USD file comes in with its skeleton, skinned mesh and animations. In USD, blend shapes (shapes that move single points, often used for faces) are not read, and the list says so. Export a character that needs them as `.glb` or `.fbx`.
 
 ### If the import fails
 

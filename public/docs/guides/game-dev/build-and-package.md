@@ -61,7 +61,7 @@ The **build mode** trades the time it takes to compile against the speed of the 
 | Release | Testing real performance |
 | Shipping | Release with fat LTO, one codegen unit and no symbols in the program |
 
-Choose Shipping for a game that you give to players. A Shipping build for a computer also converts your textures to the form that the graphics card reads. In the other modes the game converts them itself, which makes its first start longer. The converted textures are stored beside the originals, so the package is larger.
+Choose Shipping for a game that you give to players. The command `pulsar package` builds Shipping unless you give `--profile`, with the same settings as the editor. A Shipping build for a computer also converts your textures to the form that the graphics card reads. In the other modes the game converts them itself, which makes its first start longer. The converted textures are stored beside the originals, so the package is larger.
 
 Fat link-time optimisation (LTO) and one codegen unit both let the compiler optimise across more of the program at once, which makes compiling slower. **Symbols** are the names used for debugging. On Windows they are in a separate `.pdb` file, which you need to read a crash report.
 
@@ -101,7 +101,7 @@ The folder holds the `.exe`, the DLLs that it needs and a `Content` folder with 
 
 The build packs only the default level and the levels under **Included Levels**. A level that is not listed is missing from the game. See [Project settings](./project-settings).
 
-If a picture, sound or other file works in the editor but not in the finished game, read the warnings of the build first. A file that a script finds by a name it puts together has no warning, because the build cannot see it. Add such files to **Always Include** in the project settings.
+If a picture, sound or other file works in the editor but not in the finished game, read the warnings of the build first. A script may play a Montage or an animation clip by its file name, and the build finds those. A script written in Rust is compiled, so the build cannot read the names in it. A file that a script finds by a name it puts together has no warning, because the build cannot see it. Add such files to **Always Include** in the project settings. A plugin's `examples` folder ships only the files that your game names, and what those name.
 
 ## 5. Prepare for crash reports
 

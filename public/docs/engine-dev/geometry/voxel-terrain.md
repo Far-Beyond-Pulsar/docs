@@ -151,6 +151,10 @@ The generator's ground and the stamps are computed with the same integer arithme
 
 Each edit is a brush: a sphere, a cube or a turned cube (`VoxelBrushShape::Tilted`, which holds the direction its top faces), with a place, a size, a material and what it does. The turn is kept as two 16-bit numbers on an octahedron, and the grid tests a turned cube with integers, so the CPU and the GPU take the same cells. A turned cube reaches at most 8 192 cells. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
 
+A file is never rewritten by a save, so it also keeps the edits that were undone and replaced. This is what lets an older copy of a level, or a saved game, still find the edits it had. The Terrain panel's **Compact Edit Files…** button drops them when someone asks for it. It says how much space that frees and asks before it writes anything. It then copies each file beside itself as `<name>.voxeledits.backup`, replacing an earlier backup, and writes the file again in the same format, so editors from before the button read it.
+
+Compaction (`voxel_component::edit_files::compaction`) keeps every list that a file of the project names, so another level in the project that uses the same edit file loses nothing. A file that mentions an edit file without saying which edits it means keeps that edit file as it is. Compaction cannot see inside saved games, which are compressed, or copies outside the project, and those lose any edit of theirs that was dropped. Putting a backup back means removing the `.backup` ending while the editor is closed; edits saved after the compaction are then lost.
+
 Edits belong to the shape, size and voxel size of the world they were made in. If you resize a world, its edits are set aside, and they return when the old size does. The scale of the object multiplies these sizes, so a change of scale sets the edits aside as well. The seed, the layers and the features can change under them.
 
 ## Use it from a script or a Blueprint

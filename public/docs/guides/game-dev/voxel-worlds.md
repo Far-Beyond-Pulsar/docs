@@ -69,6 +69,10 @@ The brush is a sphere or a cube with a radius that you set. A cube can sit **Lev
 
 Try it: dig a tunnel into a hillside, then choose **Planks** in the **Voxel Materials** tab and build a floor in it. When you save the level, the tunnel is saved with it. Each stroke is one step for **Ctrl+Z**.
 
+### Make the edit files smaller
+
+The edits of each terrain are kept in a file beside the level, which only grows: it also keeps what you undid. Press **Compact Edit Files…** in the Terrain panel to drop that. The editor says how much space it frees and asks first, and keeps each file as it was as a `.backup` file beside it. Do not do this if you need older copies of the level, from a backup or version control, or older saved games: they lose any edits they had that were dropped.
+
 ## 3. Watch something fall
 
 Blocks that nothing holds up fall. Press **Play in Editor** in a world with trees, choose **Voxel Sculpt** and dig through a trunk. The part above the cut becomes a body with the weight of its materials and drops. The example project `voxel_falling`, which comes with the engine's source code, is made for trying this.
