@@ -134,7 +134,8 @@ Give the object of the frame a `ReplicationComponent`, so that players hear of i
 
 - A frame that something steers, such as a ship under thrust, has a new pose in every send, about 140 bytes for each player.
 - Something on a frame that a player's machine does not have yet is shown once the frame is there.
-- In a world on several servers, players are still told positions in the level.
+
+All of this also holds in [a world on several servers](#planets-that-move).
 
 The tests are `net/frames_tests.rs` in `pulsar_game` and, with real physics and a bad network, `plugins/installed/tests/integration/planets_players.rs`.
 
@@ -159,7 +160,7 @@ A main menu made in Blueprints uses the nodes of the **Multiplayer** category. S
 | **Get Session State** | `offline`, `hosting`, `joining`, `joined` or `lost`. |
 | **Get Remote Player Count** | On a server, the number of players on other machines. |
 
-Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
+Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. The server also sends a number made from what its level file holds, and a player whose file holds something else leaves the session with the kind `version`. Carriage returns are not counted, so a checkout on Windows matches one on Linux. A level that is played from unsaved changes in the editor, or a sublevel, is not compared. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
 
 These events report what happened. Handle them in the game instance, because the level usually changes right after.
 
@@ -182,7 +183,7 @@ The error and the reason are sentences for a player. The **kind** says the same 
 | `no_answer` | Nobody answered. A wrong password looks like this too. |
 | `lost` | A session that was up went quiet. |
 | `closed` | The server ended the session, or left. |
-| `version` | The server runs another version of the game. |
+| `version` | The server runs another version of the game, or its level holds something else than the level of the player. |
 | `full` | The server has no room. |
 | `turned_away` | The server or its moderator turned the player away, in their own words. |
 | `identity` | The player could not be told apart or did not prove who they are. |
@@ -329,7 +330,7 @@ The test `pulsar_game/tests/integration/multiplayer.rs` covers this with 100 obj
 ### Limits
 
 - Scripts still run on clients, including `world::spawn`, which creates an object that exists only on that machine. Use `game::has_authority` (see [Replicated variables and properties](#replicated-variables-and-properties)).
-- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. In a world on several servers, one spawned at run time arrives without the parent, and interest measures its relative position.
+- A replicated child object sends its transform relative to its parent, and is under the same parent on the player's machine. This includes one that is spawned at run time, also in a world on several servers.
 - A plain object spawned from nothing has no mesh on the client. Only class instances and level objects look right.
 
 ## Replication for many players
@@ -424,7 +425,7 @@ It needs no work in a Blueprint or a TypeScript class. Make the shot an event th
 It works in three steps.
 
 1. Every call from a client carries the moment that the client was showing, as a fraction of a server tick.
-2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. An object that has not moved is not kept again.
+2. The server keeps where the objects it replicates stood, for as long as the setting `lag_compensation_ms` says. It keeps where each stood on its planet, ship or parent, so a target on a planet is found where the shooter saw it on the ground. An object that has not moved there is not kept again.
 3. While the server runs the call, physics queries made with `Filter::as_seen(world)` treat each object that has moved since as standing where it stood then. The `physics::` functions of scripts all do so. Rust code that decides what a player hit must call `as_seen` itself.
 
 No object is moved for this, so nothing else in the tick sees the past. The query is carried to each such object instead. The player's own character stays where the server has it, and so do whatever that character stands on and the vehicle the player drives, because a player sees these without delay. In [a world on several servers](#one-world-on-several-servers), the gateway translates the moment into the time of the server that runs the call.
@@ -453,6 +454,8 @@ A player's machine does not wait for the server before walking its character, an
 A correction is not seen as a jump: what is shown glides to the corrected position with a half life of 0.1 seconds, unless it is more than 3 m away. The server plays asks at no more than 1.05 times its own clock, with half a second to catch up, so sending asks more often does not make a player faster. Of the waiting asks it keeps the newest 32. After 0.25 seconds without one, the character stands still, and falls if there is nothing under it.
 
 Any nine bytes are asks that a player could make. An ask contains no speed or position and does not say which character it is for. Speeds are the server's: a client that changes `walk_speed` itself is corrected. For that reason, sprinting is expressed as `sprint` and a `sprint_speed` on the character.
+
+A character in the air keeps its momentum while up turns under it, as on a jump from one round body to another. What it keeps besides its walking speed is `drift` in `Stand`, the record of how it stood after a step, so that a correction starts from the same speed. It is gone when the character lands or swims. Saved games do not hold this record.
 
 An animation that moves its character (root motion) is part of the same steps: each machine puts what its own animation did into the step it makes, and a correction plays it again. The server's Montages play on every machine. See [networked root motion](/docs/engine-dev/gameplay/animation#networked-root-motion).
 
@@ -688,7 +691,7 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
                   [--zone-secret-file FILE] [--zone-listen ADDRESS] [--metrics ADDRESS]]
 ```
 
-**The program** is `pulsar_game::server`: the game's tick loop at a fixed rate (the `project.multiplayer` setting `tick_rate_hz`, 30 by default), with no window or renderer. It stops cleanly on Ctrl+C or a terminate signal. Windows has no signal that one program can send another for this, so a program that starts the server gives it `--stdin` and writes the line `stop` to its standard input; this works on every system. Told a second time, by either way, the server exits at once. When it falls more than 250 ms behind, it discards that time instead of running a burst of ticks, and says so in its status line once a minute. `--log` writes a log file that never grows beyond `server_log_limit_mb`.
+**The program** is `pulsar_game::server`: the game's tick loop at a fixed rate (the `project.multiplayer` setting `tick_rate_hz`, 30 by default), with no window or renderer. It stops cleanly on Ctrl+C or a terminate signal. Windows has no signal that one program can send another for this, so a program that starts the server gives it `--stdin` and writes the line `stop` to its standard input; this works on every system. Told a second time, by either way, the server exits at once. When it falls more than 250 ms behind, it discards that time instead of running a burst of ticks, and says so in its status line once a minute. That line also has `queued_bytes`, the reliable messages that have not arrived at the players, and `turned_away`, the players it did not let in. A gateway logs the same two. `--log` writes a log file that never grows beyond `server_log_limit_mb`.
 
 **Its role** is `NetRole::DedicatedServer`, started with `TickLoop::serve`. Nobody plays on the server itself: the game mode and game state run, but no player controller or character is spawned. A player who connects gets both, and the game mode receives `on_player_joined`.
 
@@ -738,6 +741,12 @@ scripts/local-zones.sh --seconds 60                      stop after a minute; fa
 ```
 
 The zones are cut across x, 200 m apart, so the script is for trying a deployment, not for a level with its own zones file.
+
+### Seeing the zones in the editor
+
+Put the zones file at the root of the project as `zones.json`, open a level and turn on **Server Zones** in the viewport's **Overlays** menu. The viewport draws the part that each zone has, in a colour of its own with its name over it, for the ground of the level and for every moving frame that the file cuts. The parts of a frame turn and stand with it.
+
+A zone's part has no end on some sides. The viewport cuts it off 64 m past the cuts and the objects of the level, and 256 m either side where neither gives it a size. The overlay reads the file when it is turned on and after each save. Press **Read again** after you edit the file.
 
 ### How zones work
 
@@ -805,21 +814,25 @@ A zone may have a part of several frames, and of the level's ground as well. The
 
 - **What belongs to a frame** is what is under its object in the hierarchy, and what its gravity pulls the most. A crate that lies on a planet is thus in one of the planet's zones wherever the planet is. Everything else goes by the level's ground.
 - **One server moves a frame.** It is the zone in which the frame's object begins, or the one named by `pose`. The other servers hear each new pose from it. If this server begins again from an older save, the others tell it the pose they know.
-- **All servers have the same game time.** Each asks the first zone for it and makes its own ticks up to 2% longer or shorter until the two agree. A server that is more than a second behind goes on at the right time at once.
+- **All servers have the same game time.** This holds in every world with a rigid frame, so also in one that has ships and no planets. Each server asks the first zone that is running for the time and makes its own ticks up to 2% longer or shorter until the two agree. A server that is more than a second behind goes on at the right time at once.
 - **What leaves a zone keeps its place on the frame.** Its parcel says where it is on the planet, and not where it is in the level. By the time the parcel arrives, the planet has flown on.
 - **A store also keeps the poses and the time**, so a planet flies on after a restart as if nothing had happened.
+- **Players see one planet.** Every server says where the frames are in its own world, and calls them by its own numbers. The gateway of a player joins them by the id of their object (`net/merge/grounds.rs`). It passes on the pose from the zone that moves the frame, and the time of one zone. If that zone is silent, another one takes its place. Where a player listens, speaks or looks from is worked out by the gateway too, from their place on the frame.
+- **Players notice nothing at a border.** They are told where things are [on the planet or the ship](#things-on-a-planet-or-a-ship), which stays the same when another server takes over.
 
 These limits remain:
 
 - Zones that change with the load cannot have frames.
 - A level without a frame that the zones file names is refused.
-- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose. With one, their machines are told where the frame is, but do not yet compute its way themselves, as they do [with one server](#things-on-a-planet-or-a-ship).
+- The object of the frame needs a `ReplicationComponent`. Without one, players do not hear of the pose.
 - Objects just outside the reach of a planet's gravity have no copies in the planet's zones, and the other way round.
 - A player who left the game on a planet comes back at the same place in the level. The planet may have flown on by then.
 - Physics takes along what lies on moving voxel ground. It does not do so for something loose on another kind of frame, apart from a [physics grid](/docs/engine-dev/scene-data/physics-grids).
 - A frame that gets a very different speed from one tick to the next does not take along what lies on it. Give a planet its speed when the level begins.
 
 The tests are `save/tests/planets.rs` and, with real physics on a voxel planet, `plugins/installed/tests/integration/planets_zones.rs`. In the second one, a crate and a player stay within 0.1 m of their place while they go from server to server, on a planet that flies at 29.8 km/s and on one at 900 m/s.
+
+`planets_walk_zones.rs` beside it has two servers, a gateway and two players. One of them walks over the border on a planet at 29.8 km/s and is never set back, and the other sees them walk. `ships_zones.rs` checks that cargo lies still on a player's screen while the ship changes zones. The joining is tested in `net/merge_tests.rs`.
 
 ## Zones that split and join with the load
 
@@ -846,7 +859,7 @@ The `--host` option is the address at which the other servers reach this one. In
 - **A server that stops unexpectedly** is replaced as soon as its connection breaks. One that is told to stop (Ctrl+C, a terminate signal, or `stop` with `--stdin`) asks to be replaced first and exits when another server has its zone, which is how to take a machine out of service.
 - **If the director stops**, the world continues with the current borders and servers. Only a server that stops in the meantime is not replaced until the director restarts. The director remembers its decisions, waits 7 seconds for the existing servers and continues.
 - **The first zone**, `zone-0`, begins with the level, receives new players and never gives its ground away.
-- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_zone_logs_wait` is 1 for a zone that would close, but whose logs the first zone has not stored yet. If it stays at 1, look at the server and the store of `zone-0`. `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
+- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_zone_lost_parcels_total` counts the parcels for a zone that never came, for example because another zone went on from an older copy of its store. `pulsar_zone_refused_connections_total` counts the connections that a zone's server refused. Both start again at zero when another server takes the zone. For each gateway, `pulsar_gateway_queued_bytes` is the replication queue, the bytes of reliable messages that have not arrived at its players, `pulsar_gateway_most_queued_bytes` is the same for the player with the most, and `pulsar_gateway_turned_away_players_total` counts the players it did not let in. A queue that keeps growing means that connections cannot take what is sent to them. `pulsar_zone_logs_wait` is 1 for a zone that would close, but whose logs the first zone has not stored yet. If it stays at 1, look at the server and the store of `zone-0`. `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
 
 The code is `zones/directory.rs` (the borders and how they may change), `zones/director.rs` (the decisions, with no knowledge of clock, network or disk), `zones/{office,desk}.rs` (the director's and servers' ends of their connections) and `server/{host,direct}.rs` (the two programs).
 
@@ -1029,7 +1042,7 @@ The test `wire_bytes_are_those_of_this_protocol` keeps the bytes of one sample o
 PULSAR_WRITE_WIRE=1 cargo test -p pulsar_game --lib wire_bytes
 ```
 
-The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`.
+The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`. Raise that one too when what a server hands to another changes. A server with another number is refused with the reason "it runs another version of the game".
 
 ## Project settings
 

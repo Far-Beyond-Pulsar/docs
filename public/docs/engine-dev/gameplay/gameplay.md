@@ -194,6 +194,8 @@ Two cases are not reported, just as for the collider events: two shapes that nev
 
 The collider component events (`On Trigger Enter (ColliderComponent)` and the others) still exist. They say which component was involved, and in 3D `trigger_enter` is heard only by the trigger.
 
+To act on everything that is inside a trigger, you do not have to record the enter and exit events yourself. The **In Trigger** node (`physics::in_trigger`, in Rust `Physics::inside`) returns the objects that are in a trigger collider of an object now, each object once. A trigger is filtered by its collision layer as a solid collider is, so an object whose layer does not collide with the layer of the trigger is never in the list. There is no event that repeats while an object stays inside.
+
 ## The game instance and level switching
 
 ### What a project declares
@@ -253,6 +255,8 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 | Set Spectating | `game::set_spectating` | `spectating` (a boolean): the free camera takes over from the player's view and the character hears no input, until it is set off or a level loads. A headset view keeps following the player |
 | Set Cursor Held | `game::set_cursor_held` | `held` (a boolean) |
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
+| Set Time Scale | `game::set_time_scale` | `scale` (a number; 1 is normal speed). See [Change the speed of game time](/docs/engine-dev/gameplay/gameplay-framework#change-the-speed-of-game-time-from-a-script) |
+| Get Time Scale | `game::time_scale` | Result: the factor that Set Time Scale set, 1 until then |
 | Quit Game | `game::quit` | None |
 | Get Game Instance | `game::instance` | Result: the game instance's entity (null without one) |
 | Get Load Progress | `game::load_progress` | Result: how much of the level on its way is loaded, from 0 to 1. It is 1 while no level is on its way |
@@ -307,6 +311,8 @@ The input plugin keeps the keys that a player chose over those of the mappings (
 The choices are saved in `player_keys.json` in the player's folder, beside the folder of the saves: the player's data folder for a packaged game, and `.pulsar/` for a game run from its project, Play-in-Editor included. The host tells component systems where that folder is through the session resource `PlayerFolder`. A server that keeps its world publishes none, so nothing is saved there. The file is read and written off the tick, and each change is saved at once. A choice made before the file has been read wins over the one in the file.
 
 Scripts use the `input::` functions (`input::binding_slots`, `bound_key`, `key_label`, `pressed_key`, `bind_key`, `reset_binding` and `reset_all_bindings`). `pressed_key` reads the devices beside the game's own key state, because that state reads nothing in `UI` mode. When no active mapping binds the action, as in a main menu, the slots are those of the project's mappings. The event `input::RebindAction` binds the slot on the key's device. It is refused with a warning for an action whose keys there give different directions, because it names no slot.
+
+A rebind binds the key even where another action uses it, and reports the conflict. `rebind_action` and `Driver::bind` return the names of the other actions on that key, and `input::bind_key` and `input::RebindAction` log a warning. The rule is the one the mapping editor warns by (`model::validate`): two actions of one mapping on one key conflict unless an entry is off or has its own trigger or chord. To ask at any time, use `input::key_users` (the actions on a key) and `input::binding_conflicts` (the actions that conflict with an action). `key_users` answers from the active mappings, or from those of the project when none is active. In Rust, `key_users` in `input_plugin::runtime` does the same.
 
 #### Pointing with the mouse
 
@@ -431,6 +437,8 @@ Rapier has no ellipsoid and no slanted box, so each shape stays the kind it is. 
 - A negative scale mirrors the shape, which turns a cone over.
 
 The scale is that of the object in the world, so the scales of its parents count too.
+
+A parent with a scale of 0 on any axis leaves no way back from the world to the objects under it. The 3D physics plugin therefore ignores an object under such a parent. It also ignores an object whose `Transform`, or that of a parent, has a value that is not finite, and a collider whose sizes are not finite. The log names the object, and physics takes it once you correct the value.
 
 A new scale makes the Rapier collider again, so scaling an object every frame costs more than moving it. For the graphics card, a [collision source row](/docs/engine-dev/scene-data/collision-sources) says that it follows the scale, and the placement applies it.
 

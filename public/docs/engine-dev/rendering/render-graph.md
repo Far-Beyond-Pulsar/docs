@@ -101,18 +101,32 @@ The tests are in `plugins/vendor/default_pipelines/tests/` (the files for a regi
 
 It shows the graph as a table. Passes are listed down the side in run order and grouped into collapsible groups (sections). There is one column for each `(name, type)` that passes are wired to, and a mark shows where a pass writes, reads, does both, reads the previous frame, or reads something that nothing writes. A cell for which the pass has no port is hatched and inert, and an empty plain cell connects when clicked. Pins and parameters come from each node's declaration (`NodeDescriptor::ports`), and the wiring shown is what Helio's `from_records`, `bind_defaults`, `check` and `run_set` give. Edits write column bindings and the flow chain (format 2). Wiring that was left to its default is written with the first edit, so that a later edit cannot rewire it. A format 1 file is migrated on open and rewritten when it is writable, with the original kept under `.pulsar/trash/rendergraph-v1/`. Graphs in plugin folders are never written.
 
+The editor is split into these files:
+
 | File | What it contains |
 |---|---|
 | `model.rs` | The order, groups, resolved table and edits, as pure logic over `GraphAsset` |
 | `layout.rs` | Row and column geometry, line spans and marks, computed once per edit |
 | `table.rs` | The virtualized table: only the rows and columns in view are built; cells, lines and pegs are one canvas, hit testing is arithmetic and there is one hatch quad |
-| `panels.rs`, `dialogs.rs` | Toolbar, docks and status bar; menus, search, Add pass, column picker and Reorder (lists are `uniform_list`) |
+| `panels.rs`, `dialogs.rs` | Toolbar, right panel and status bar; menus, search, Find a buffer, Add pass, column picker and Reorder (lists are `uniform_list`) |
 | `editor.rs`, `editor/sharing.rs` | State, undo (keyed JSON diffs), save, compile and GPU times; the multi-user model |
 | `document.rs` | Load, migrate, save and copy |
 | `seam.rs` | The Helio API that is still being converted to typed bindings, in one place |
 | `preview.rs` | The pipeline preview |
 
-The **preview** in the right dock is a Helio renderer on the editor's shared device that draws a private test scene through the graph. Compile and Save apply the graph; a graph with errors is reported and not applied. The measured GPU times fill the table's GPU column and are matched to a node by pass name (`helio.pass.<name>`). Helio has no mapping from a node to its pass, so a node whose pass has a different name shows no time.
+The **preview** in the right panel is a Helio renderer on the editor's shared device that draws a private test scene through the graph. Compile and Save apply the graph; a graph with errors is reported and not applied. The measured GPU times fill the table's GPU column and are matched to a node by pass name (`helio.pass.<name>`). Helio has no mapping from a node to its pass, so a node whose pass has a different name shows no time.
+
+### Finding a buffer in the table
+
+A full pipeline has far more columns than fit on a screen. The table therefore keeps related columns together and hides the ones that you do not need, so that you rarely scroll sideways.
+
+- **Order of the columns.** A column stands where the pass that first writes it runs, and columns that nothing writes come first. Columns of one family stay together. A **family** is two or more columns whose names share their first part, up to `_` or `.`. The editor works families out from the names (`model::arrange`), so no list of them exists in the code. Each family has a coloured band above its headers.
+- **Headers.** A header is one line and as wide as its name, between 44 and 200 pixels. Its tooltip gives the full name and the type. The line of a column runs only from its first use to its last use in the rows shown.
+- **Find a buffer.** To see who uses a column, choose it in **Find a buffer** in the toolbar, or click its header. The table then shows only the passes that use the column, with their columns. A chip above the table clears the choice.
+- **Folded groups.** A folded group hides the columns that only its own passes use, unless a selected pass uses them too (`model::internal_to_folded`). The status bar counts the hidden columns.
+- **Toolbar switches.** **Order by first write** changes to an order by name when it is off. **Family bands** and **Hide group-internal** turn the two behaviours above on or off.
+
+The panel on the right shows the preview and, below it, the selected pass. You wire a pass there: each input lists the columns of its type that an earlier pass or the host provides, last frame's value where only a later pass writes the column, and the choice of no connection. Each output says how many passes read it. With no pass selected, the panel gives an overview that includes the values changed from their defaults.
 
 ## The layers of the system
 
@@ -301,7 +315,9 @@ The tables below are a map of the frame and not the registry. The render graph e
 | Helio | `media_composite` | Media: Composite | `Media` 100. Every medium over the scene, in depth order (`helio_frame_api::media`). |
 | water | `water_transmission` | Water: Caustics | `LightingInputs` 20 (nothing when lighting runs first) |
 | water | `water_sim` | Water: Simulate + Draw | `Overlay` drawer 30 |
+| water | `wet_shore` | Water: Wet Shore | `GBuffer` drawer 110. Wets the ground that waves run up, after every other drawer. |
 | water | `water_reactivity` | Water: TSR Reactivity | `Transparent` drawer 50 (nothing without a reactive mask) |
+| water | `water_spray` | Water: Spray | `Transparent` drawer 55. After the media, so that droplets are seen through them. |
 | foliage | `foliage_place` | Foliage: Place Blades | Before `GBuffer`, 0 |
 | foliage | `foliage_boxes` | Foliage: Expand Boxes | Before `GBuffer`, 5. Takes what placement made. |
 | foliage | `foliage_gbuffer` | Foliage: Draw to GBuffer | `GBuffer` drawer 20. Takes what placement made. |

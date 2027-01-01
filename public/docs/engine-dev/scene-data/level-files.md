@@ -50,7 +50,7 @@ scene/city.objects/a0/a0...07.object
 
 The header has format version `3.0`, the world settings, the plugins' editor data and the level's metadata. It has no objects and no time of the last save, which would make every two saves conflict. An engine that does not know version `3.0` refuses the file, where it would otherwise see an empty level.
 
-In the editor a split level is one file, the `.level` file, as a Blueprint is. The files drawer, its folder tree and the list of files to open leave the objects folder out (`level_files::is_objects_folder`); **Show Hidden Files** shows it. Moving, copying, renaming or deleting the level in the files drawer does the same to the folder. The Git panel lists the changed objects one by one, as version control sees them.
+In the editor a split level is one file, the `.level` file, as a Blueprint is. The files drawer, its folder tree and the list of files to open leave the objects folder out (`engine_fs::is_objects_folder`); **Show Hidden Files** shows it. Moving, copying, renaming or deleting the level in the files drawer does the same to the folder. The Git panel lists the changed objects one by one, as version control sees them.
 
 An object's file has three parts:
 
@@ -141,6 +141,19 @@ The editor camera is not in the files of a split level either, because everybody
 
 When a level opens, the files of its closed regions are not read, except for the descriptor at the start of each. The descriptors are kept in `.pulsar/cache/level_heads/`, so the next open reads only those that changed. A closed object whose file is damaged after its descriptor is therefore reported when its region opens, or by the check in the Problems panel. When something else is wrong with the files, the level is read as a whole.
 
+### Regions of a sublevel
+
+A level that [shows another level](/docs/engine-dev/scene-data/level-loading) opens and closes that sublevel's regions too, when the sublevel's own level is split. The **Regions** tab has a map for each object that shows one, under the object's name. The map is of the sublevel's own ground, so a region stays the same part of the sublevel when the object is moved or turned.
+
+- A sublevel's objects are never saved with the level that shows them, so nothing has to be saved before a region closes.
+- Opening a region reads only the files of that region's objects, and the descriptors of files that changed. What is closed when the level opens is not read either.
+- What is closed is for one object: two objects that show the same level can each have other regions open. A sublevel inside a sublevel is shown whole and has no map.
+- Which regions are closed is remembered for each user in `.pulsar/cache/sublevel_regions.json`, for up to 64 levels that show sublevels.
+- A game has every sublevel whole, and so does Play in Editor. Stop closes the regions again. A game does not stream a sublevel by its cells.
+- What is in a closed region of a sublevel is not there for anything in the editor. A navmesh tile that is built while the region is closed does not have its colliders.
+
+The displays are in `engine_backend::scene::sublevel_display`, where `ShownRegions` says what a display shows, and `level_files::read_only` reads the regions that open.
+
 ## In the file browser
 
 The folder of objects belongs to its level. Renaming, moving, copying or deleting the level in the editor's file browser does the same with the folder, and restoring a deleted level restores both. A tool outside the editor has to move the two together.
@@ -179,6 +192,6 @@ The whole level is still in the package. A saved game and a zone of a server cha
 | The open files of a level in the editor | `ui_level_editor::scene_edit::split_files`, and `scene_edit::one_file` for a level in one file |
 | The journal of a save, and the lock of a level | `level_files::journal` and `level_files::lock` |
 | Changes from outside | `ui_level_editor::scene_edit::outside`, `state::outside` and `ui::outside_changes` |
-| Regions | `level_files::regions`; in the editor `ui_level_editor::state::regions`, `ui::regions` and the `RegionsPanel` |
+| Regions | `level_files::regions`; in the editor `ui_level_editor::state::regions`, `ui::regions` and the `RegionsPanel`; of sublevels `engine_backend::scene::sublevel_display` |
 | What the head says for streaming | `engine_backend::scene::level_streaming::heads` works it out; `level_files::Heads` hands it to a save |
 | The split of a packaged level | `engine_backend::scene::level_streaming::cooked` |

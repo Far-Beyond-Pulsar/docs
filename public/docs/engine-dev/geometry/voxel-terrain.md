@@ -58,6 +58,27 @@ The built-in generator, `helio.terrain`, reads a second component on the same ob
 
 The ground is the same on every machine, because the players of one world each make it for themselves. The operating system's sines and powers differ in their last digits, so code that makes ground takes them from `exact.rs` in `helio-voxel-world`. The test `golden_ground.rs` holds several worlds to numbers that were written down once. If you change what a recipe makes, that test fails and prints the new numbers.
 
+### Biomes
+
+A rule that picks a material from moisture and temperature can colour a rainforest and a desert differently, but both get the same hills. A **biome** is a place in the climate with its own ground and its own shape. The layers component holds an optional table of up to 32 biomes, which you edit under **Biomes** in the terrain stack.
+
+Each biome has a moisture, from 0 for dry to 1 for wet, and a temperature at sea level. The nearest biome to the climate of a place leads there. A biome also has:
+
+- At most 4 material rules, with the same conditions as the rules of the terrain. If none of them holds, the terrain's own materials apply, so cliffs and shores need no rule in every biome. A biome's rules also come before the rules of a terrain rule graph.
+- A strength from 0 to 4 for any layer of the stack, named by its place from 0. A layer that you do not name stays as you made it. Give the Dunes layer a strength of 0 in every biome but the sand desert, and only that desert has dunes. **Warp**, **Continents** and **Rivers** shape the whole world and ignore the strength.
+
+**Material blend** and **Shape blend** set how wide a border is, and **Border noise** moves it. Their unit is the whole range of moisture, and 50 °C of temperature counts as much. Where materials blend, the ground of the two biomes mingles in patches with ragged edges, and **Patch size** sets how large the patches are.
+
+The preset `biomes` is a sample planet with 20 biomes. A terrain without a table is made as before. The table cannot be painted by hand.
+
+### Terrain rule graphs
+
+The layer stack can name a **terrain rule graph**, a `.terrainrules` file that says which material the ground gets. When it names one, the graph replaces the material style, the rules and the rock of the stack. [Voxel worlds](/docs/guides/game-dev/voxel-worlds) shows how to draw one.
+
+A graph costs a world no more than its rules do, because it is not run on its own. `component/src/rule_graph.rs` compiles it into the generator's material rules, which the processor and the graphics card already evaluate alike. The conditions become an ordered list in which the first rule that holds wins. A list is at most 16 rules long, and a graph that needs more is refused. The graph cannot blend materials or calculate with values, because the rules cannot.
+
+The plugin reads each file once. Saving in the editor publishes an asset update, the plugin drops what it read, and the terrains are made again.
+
 ### Dunes
 
 The **Dunes** layer heaps sand or snow into **dunes**: hills with a long gentle side that faces the wind and a steep side behind a sharp crest. They are part of the ground, so they can be climbed, dug and seen from far away. They lie on gentle and dry ground, in regions whose size and share of the land you set. The layer also sets how high they are, how far apart they stand and which way the wind blows over them. The ready-made desert, ice and Earth worlds have dunes. A world that was made before this layer existed keeps its own list of layers, so add the layer to it if you want dunes there.
@@ -130,6 +151,10 @@ The generator's ground and the stamps are computed with the same integer arithme
 
 Each edit is a brush: a sphere, a cube or a turned cube (`VoxelBrushShape::Tilted`, which holds the direction its top faces), with a place, a size, a material and what it does. The turn is kept as two 16-bit numbers on an octahedron, and the grid tests a turned cube with integers, so the CPU and the GPU take the same cells. A turned cube reaches at most 8 192 cells. The brushes are kept in order in a file beside the level, one file for each terrain and each size it has had. Saving adds only the new brushes, so a save costs what changed and not what exists.
 
+A file is never rewritten by a save, so it also keeps the edits that were undone and replaced. This is what lets an older copy of a level, or a saved game, still find the edits it had. The Terrain panel's **Compact Edit Files…** button drops them when someone asks for it. It says how much space that frees and asks before it writes anything. It then copies each file beside itself as `<name>.voxeledits.backup`, replacing an earlier backup, and writes the file again in the same format, so editors from before the button read it.
+
+Compaction (`voxel_component::edit_files::compaction`) keeps every list that a file of the project names, so another level in the project that uses the same edit file loses nothing. A file that mentions an edit file without saying which edits it means keeps that edit file as it is. Compaction cannot see inside saved games, which are compressed, or copies outside the project, and those lose any edit of theirs that was dropped. Putting a backup back means removing the `.backup` ending while the editor is closed; edits saved after the compaction are then lost.
+
 Edits belong to the shape, size and voxel size of the world they were made in. If you resize a world, its edits are set aside, and they return when the old size does. The scale of the object multiplies these sizes, so a change of scale sets the edits aside as well. The seed, the layers and the features can change under them.
 
 ## Use it from a script or a Blueprint
@@ -144,6 +169,7 @@ The terrain's methods take positions in world metres. The table shows the most u
 | `set_block_shape(...)` | Places a slab, stairs, corner stairs, a panel or a post, turned as you say |
 | `raycast_distance(...)` | Distance to the first solid block, or -1. It runs at once, so use it for short rays |
 | `cast_ray(...)`, `ray_distance(ticket)` | The same without holding up the game. The answer comes about a frame later: -1 means nothing was hit, -2 that it is not ready |
+| `biome_at(x, y, z)` | The name of the biome at a place, or an empty text without a biome table |
 | `is_world_ready()` | Whether the world has been built as described |
 
 The terrain raises the events `block_broken`, `block_placed` and `block_material_changed` ([component events](/docs/engine-dev/scene-data/component-events)). A small edit raises one event for each block. A large one reports regions, each with a `count` of blocks.

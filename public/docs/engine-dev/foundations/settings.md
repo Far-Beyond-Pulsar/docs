@@ -114,6 +114,14 @@ When Project Settings saves, only values that differ from their registered defau
 
 For a local project, the file index watcher reloads each registered `plugin` group's TOML file after it is saved by another program, including when it is replaced by a rename. The project's override wins over the default, and removing a key or deleting the file restores the defaults for the removed values. An unsaved edit in the editor takes precedence for that group. If the TOML is malformed, or fails validation (such as invalid JSON in a language server's `initialization_options`), the previous values are kept. The group's listeners are notified only when an effective value changes.
 
+### Secret settings
+
+A **secret setting** is an editor setting that must not be readable on disk, such as a key. `pulsar_settings::editor::is_secret` lists them. The only one today is the submit key of the [build cluster](/docs/engine-dev/foundations/nebula).
+
+The Editor Settings window masks a secret. `GlobalSettings` never writes a secret to a settings file. It keeps the value in the `SecretStore` that the program installs with `engine_state::set_secret_store`. The editor installs the credential store of the operating system (`pulsar_secrets`) before it loads the settings. A program that installs no store neither writes nor removes a secret.
+
+When `GlobalSettings` finds a secret in a settings file, it moves the value to the store and removes it from the file. The value stays in the file if the store cannot take it. Read a secret as you read any other setting, and never log its value.
+
 ## Reading a setting
 
 How you read a setting depends on what kind it is:
@@ -178,6 +186,8 @@ The editor state of a text, number or color control is kept per setting (namespa
 **Appearance** (`editor.appearance`) applies immediately through `ui_common::appearance`. Light mode and dark mode each keep their own theme choice from the shared theme library, and the pop-out light and dark shortcuts use the same preferences. Typography lists the font families available to GPUI on the current platform. Appearance also controls window materials, reduced motion, hover tooltips, dock tabs and the main window's chrome.
 
 **Code Editor → Typography** uses the same font catalogue and applies its own font family, size and extra line spacing to open source and diff panes, through the shared `CodeFont` application global. The source renderer uses fixed-width columns, so monospaced fonts give the most consistent alignment of the caret and selection.
+
+**Code Editor → Display** sets the tab width, what Tab indents with, whether long lines wrap, whether brackets and quotes are closed as you type, and whether the minimap is shown. An editor reads these settings when it is created, so an editor that is already open keeps the values it had. In an open editor, Alt+Z turns word wrap on or off without changing the setting.
 
 **Code Editor → Background** uses the engine's file picker to choose an image on the local machine. Blur and transparency apply to open source and diff panes when the slider is released, and resetting Background Image removes the image. Save keeps these settings for future sessions. The image is streamed with a limit on decoded memory, and its blur and transparency are prepared on a worker thread when the settings change. The editor then paints the result as an image behind the document, and decoding errors are shown beside the image button.
 
@@ -308,7 +318,7 @@ A camera lens that drives the field of view overrides this setting (see the [len
 
 ### One typed policy, one cached reader
 
-The values of the `project.streaming` owner are gathered into one typed structure, `pulsar_settings::project::StreamingPolicy` (in `project/streaming.rs`, with `keys`, `defaults`, `ranges` and `StreamingPolicy::from_config`). `helio_component::texture_policy::current()` holds an `Arc` of it and reads the database again only after the owner has changed; a `pulsar_settings::project::Watch` listener sets one atomic flag.
+The values of the `project.streaming` owner are gathered into one typed structure, `pulsar_settings::project::StreamingPolicy` (in `project/streaming.rs`, with `keys`, `defaults`, `ranges` and `StreamingPolicy::from_config`). `helio_textures::texture_policy::current()` holds an `Arc` of it and reads the database again only after the owner has changed; a `pulsar_settings::project::Watch` listener sets one atomic flag.
 
 The idle check that `texture_assets::reconcile_detail` makes every frame calls `texture_policy::changed()`, which is one atomic load. When a read finds different values, it advances the detail generation, so that every store looks at its bound textures again. A setting therefore applies within a frame to textures that are already bound. `texture_policy::database_reads()` counts the reads, and a test asserts that 20,000 idle frames make none.
 
@@ -403,14 +413,14 @@ A kind of object that has not adopted `FeedbackLayout` draws at the default divi
 
 ### `project.texture_quality`
 
-This is the project settings page for texture groups and quality presets. It is registered by `helio_component::texture_groups` with the engine's origin, so it is a top-level page rather than a plugin's page. A *texture group* is a category of textures that share quality settings.
+This is the project settings page for texture groups and quality presets. It is registered by `helio_textures::texture_groups` with the engine's origin, so it is a top-level page rather than a plugin's page. A *texture group* is a category of textures that share quality settings.
 
 The key `preset` can be `auto` (chosen by the device's tier), `low`, `medium`, `high`, `ultra` or `custom`. A related key, `auto_tier` (`detect` by default, or `low`, `mid`, `high`), sets the tier that Auto uses in place of the detected one (`texture_groups::Quality::read`). It is shown as text unless the preset is Auto. A tier detected after the settings were read, which happens on the first device on which a scene binds a texture, also refreshes the cached `Quality`, so that `auto` follows the device rather than a mid tier assumed at startup.
 
 The registered groups are `color`, `normal`, `data` and any that a plugin adds with `TextureGroupRegistration`. Each group has these keys:
 
 - Four size keys: `<group>_max_size`, `<group>_min_resident_mip_size`, `<group>_mip_bias` and `<group>_coarse_size`.
-- `<group>_normal_format`, either `bc7` (default) or `bc5`: the compressed format that the group's normal maps are cooked in (`helio_component::cooked_texture::NormalFormat`).
+- `<group>_normal_format`, either `bc7` (default) or `bc5`: the compressed format that the group's normal maps are cooked in (`helio_textures::cooked_texture::NormalFormat`).
 - `<group>_residency` (see [Tiled residency](#tiled-residency)).
 - `<group>_anisotropy` (see [Texture anisotropy](#texture-anisotropy)).
 

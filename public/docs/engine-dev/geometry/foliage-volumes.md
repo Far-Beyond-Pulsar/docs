@@ -18,7 +18,7 @@ The goal the stored path was built towards is: full lighting as the project conf
 | Property | Meaning |
 |---|---|
 | `file` | The stored `.foliage` file, or empty |
-| `enabled` | Draw the volume |
+| `enabled` | Draw the volume. Off: its plants are unloaded, so they are not drawn, picked or collided with |
 | `virtual_geometry` | Draw near plants with Clade (virtual geometry) instead of classic meshes |
 | `receives_decals` | Decals apply to the plants |
 | `casts_shadows` | The stored plants cast shadows (on by default) |
