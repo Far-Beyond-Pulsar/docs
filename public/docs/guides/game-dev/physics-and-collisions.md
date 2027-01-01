@@ -159,6 +159,8 @@ The table lists the physics components.
 | ForceFieldComponent | Pushes bodies in a volume |
 | RagdollComponent | Turns a skeletal mesh's ragdoll on and off, and blends it back to its animation |
 
+The capsule of a CharacterControllerComponent is centred on its object's origin. A character model usually has its origin at its feet, so it would be drawn half the capsule's height above the floor. Turn on **Feet At Origin** for such a model: the capsule then stands on the origin. Raise the camera's **eye_offset** by the same half height (0.9 m for the default capsule).
+
 A **convex hull** is the smallest solid without hollows around a model, and a moving body can use it. A **triangle mesh** follows every face of the model and is meant for ground and walls that do not move under free physics. Both are made from what the object and the objects under it show. To use a simpler model instead, choose a `.mesh` file in **Mesh**.
 
 You can put colliders on objects that are under another object. Each collider stays where you see its object, and moves when the parent moves. If the parent has a **RigidBodyComponent**, all the colliders under it become one body with it. This is how you build a table from a board and four legs: add the RigidBodyComponent to the table only, and a collider to each part.
