@@ -534,7 +534,7 @@ Plugins built as native Rust `cdylib` libraries are loaded at startup and **neve
 ```mermaid
 flowchart LR
   subgraph sdk["plugin_editor_api (SDK)"]
-    s["EditorPlugin trait<br/>EditorHandle trait<br/>export_plugin! macro<br/>PluginMetadata<br/>FileTypeDefinition<br/>PluginError<br/>StatusbarButtonDef"]
+    s["EditorPlugin trait<br/>EditorHandle trait<br/>export_plugin! macro<br/>PluginMetadata<br/>FileTypeDefinition<br/>PluginError"]
   end
   subgraph host["plugin_manager (host)"]
     h["PermanentLibrary<br/>FileTypeRegistry<br/>EditorRegistry<br/>BuiltinEditorRegistry<br/>PluginToolBridge<br/>global() accessor"]
@@ -634,7 +634,6 @@ pub trait EditorHandle: Send + Sync + 'static {
 
 There are also extension traits, all of which have default implementations:
 
-- **`EditorPluginStatusbar`** provides `statusbar_buttons()` and `accepted_drop_kinds()`.
 - **`EditorPluginAi`** provides `ai_tools()`, `execute_ai_tool()` and `capabilities_for_file()`.
 - **`EditorPluginComponents`** provides custom `EngineClass` definitions and factories.
 
@@ -642,7 +641,7 @@ There are also extension traits, all of which have default implementations:
 
 ```rust
 pub trait EditorPluginFull: EditorPlugin + EditorPluginEditor
-    + EditorPluginStatusbar + EditorPluginAi
+    + EditorPluginAi
     + EditorPluginComponents {}
 ```
 
@@ -677,7 +676,7 @@ The loader proceeds in these steps.
    1. The version is checked once more, and the host's runtimes are shared with the library: `_plugin_attach_world_runtime(world_runtimes)`, where a refusal rejects the plugin, and `_plugin_attach_event_bus(bus)`.
    2. The plugins that the library carries are imported: their descriptors go to the installed set and what their `build` registers to the store. A plugin that is already linked into the executable is left out.
    3. `_plugin_create(theme_ptr)` is called and returns an `Option<&'static mut dyn EditorPluginFull>`.
-   4. `on_load()` is called, and file types, editors and status bar buttons are registered.
+   4. `on_load()` is called, and file types and editors are registered.
 5. `initialize_global(manager)` stores the manager in a `OnceCell`.
 
 `load_plugins_from_dir` does steps 3 and 4 in one call. How the editor's startup uses the loader is described on the [engine lifecycle page](/docs/engine-dev/foundations/engine-lifecycle).
@@ -709,9 +708,9 @@ This needs no new FFI symbol and no change to the `EditorPluginFull` vtable, bec
 
 When restoring a layout, each tab is resolved as a live singleton by `panel_name`, then a restorer by kind, then a file editor. A tab whose kind or file type has no registration is kept *dormant* and written back, so that it returns when the plugin does (`ui_core/src/app/layout/dormant.rs`). See `plugin_editor_api::panel_restore`.
 
-### Status bar buttons
+### Status bar
 
-Plugins return `Vec<StatusbarButtonDefinition>` from `EditorPluginStatusbar`. Each button has a position (`Left` or `Right`), an icon, a tooltip, a priority and an action (`OpenEditor`, `ToggleDrawer` or a `Custom` callback). The footer of the editor draws them (`crates/editor/ui_core/src/app/footer.rs`).
+Plugins add nothing to the status bar. Editor tools do, through `EditorToolRegistration` and `StatusBarItemRegistration`. `EditorPluginStatusbar` is an empty trait that plugin repositories still implement, until their `impl` blocks are gone. Removing the buttons changed the plugin interface, so a plugin library built before that change must be rebuilt.
 
 ### AI tool bridge
 

@@ -56,6 +56,8 @@ The Collaboration window says on each participant's row how their connection to 
 
 The host asks each participant once a second and times the answer. The question goes the way edits go, so the time includes waiting behind a large transfer. The figure is shown again only when it moved by 20 ms and by a quarter. Over MCP, `session_status` shows `lag_ms` and `stalled` for each person. Everyone in a session needs the same version of the editor.
 
+The status bar at the bottom of the editor shows the session too: whether it is connected, whether this editor hosts it or joined it, the number of members and, for a participant, the lag.
+
 ## File status
 
 `engine_fs::sync_status` is the one store the whole engine reads. A path has no entry outside a session.
