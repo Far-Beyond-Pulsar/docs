@@ -151,6 +151,8 @@ To begin, call `level_editor_query_scene`. Before you set a property of a compon
 
 These tools edit a graph that is open in its editor, and the change shows there at once. Open the class or the material first with `editor_open_file`. The exception is `blueprint_search_node_definitions`, which also works with no Blueprint open.
 
+A tool waits up to 10 seconds for the editor to take its request. If the editor is too busy, the tool takes the request back, so that it does not run later, and you can call it again. A request that has already begun cannot be taken back, and the error then says so.
+
 | Tool | Source | What it does |
 |---|---|---|
 | `blueprint_search_node_definitions` | `plugins/vendor/blueprint_editor/src/ai_tools.rs` | Finds the ids of the nodes that `blueprint_add_node` can add. With a Blueprint open and at least one word in `query`, it also finds that Blueprint's own nodes, and lists them first: its event nodes and the getters of its components. |
@@ -159,10 +161,11 @@ These tools edit a graph that is open in its editor, and the change shows there 
 | `blueprint_add_connection`, `blueprint_remove_connection` | The same file | Connects two pins, and removes a connection. |
 | `blueprint_list_comments`, `blueprint_nodes_in_comment`, `blueprint_add_comment`, `blueprint_remove_comment` | The same file | Lists the comment boxes, lists the nodes inside one, and adds or removes one. |
 | `blueprint_find_uses` | The same file | Finds where the project's classes use a node type, a variable or an asset. It searches what is saved on disk, and needs one Blueprint of the project to be open. |
-| `blueprint_save` | The same file | Saves the open Blueprint to its class folder, as the editor's Save button does. An editor task writes the files, so an answer means that the save has started. |
+| `blueprint_save` | The same file | Saves the open Blueprint to its class folder, as the editor's Save button does. An editor task writes the files, and the call waits up to 60 seconds for it. The answer says whether the files were written, and whether the graph was changed again while they were. |
 | `material_graph_query_graph`, `material_graph_list_nodes`, `material_graph_get_node`, `material_graph_list_connections`, `material_graph_get_subgraph` | `plugins/vendor/materials/graph_editor/src/ai_tools.rs` | Reads a material's graph, as the Blueprint tools with the same endings do. |
 | `material_graph_add_node`, `material_graph_update_node`, `material_graph_remove_node`, `material_graph_add_connection`, `material_graph_remove_connection` | The same file | Changes the nodes and connections of a material's graph. |
 | `material_graph_list_comments`, `material_graph_nodes_in_comment`, `material_graph_add_comment`, `material_graph_remove_comment` | The same file | Reads and changes the comment boxes of a material's graph. |
+| `material_graph_save` | The same file | Saves the open material, as the editor's Save button does. It waits and answers as `blueprint_save` does. |
 
 ### Code editor tools
 
@@ -383,7 +386,7 @@ A tool result with structured content (or JSON text) is printed as aligned table
 
 - Focusing on an object (framing it in the viewport). This is tracked in the issues section of [Gameplay](/docs/engine-dev/gameplay/gameplay).
 - No tool adds a variable to a Blueprint class, defines a custom event in one or compiles a single class of any language.
-- Searching for the material nodes that `material_graph_add_node` can add, and saving a material graph. There is no `material_graph_*` tool for either.
+- Searching for the material nodes that `material_graph_add_node` can add. There is no `material_graph_*` tool for it.
 - Injecting input into the game; use input at the operating system level for now.
 - `tools/list` pagination, resources and prompts, and notifications initiated by the server.
 

@@ -35,7 +35,7 @@ Some changes already stop for you to decide. The code editor proposal tools (`co
 
 ### Undoable scene edits are ReadOnly
 
-Level editor operations on objects, components, classes and splines are scoped to the editing session. Undo and redo cover them, and nothing is written to disk until you save explicitly, so they run without asking. The tools that persist (`level_editor_save_scene` and `blueprint_save`), delete (`level_editor_delete_objects` and `_remove_component`), or start a disruptive mode (`level_editor_play_control`) do ask. The graph editors offer no such undo guarantee here, so changes to Blueprint and material graphs ask, while queries about those graphs do not.
+Level editor operations on objects, components, classes and splines are scoped to the editing session. Undo and redo cover them, and nothing is written to disk until you save explicitly, so they run without asking. The tools that persist (`level_editor_save_scene`, `blueprint_save` and `material_graph_save`), delete (`level_editor_delete_objects` and `_remove_component`), or start a disruptive mode (`level_editor_play_control`) do ask. The graph editors offer no such undo guarantee here, so changes to Blueprint and material graphs ask, while queries about those graphs do not.
 
 ### Writing to the repository asks
 
