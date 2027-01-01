@@ -238,6 +238,10 @@ If you copy the folder itself instead, mark the program first with `chmod +x "My
 
 Build & Run and `pulsar package` both build Shipping as the release profile plus the variables of `BuildProfile::cargo_env_for` (`engine_state::build_config`): fat LTO, one codegen unit, and stripped symbols. A program built for an MSVC target is not stripped, because its symbols are in a `.pdb` file beside it, which a crash report needs, and it is built without LTO: a game links libraries that stay separate files, and with LTO the link fails there with unresolved external symbols (LNK2019). Change these settings there, so that the two builds stay the same.
 
+## Prefabs saved in an older form
+
+A packaged game cannot write its files. The packager saves a project's old prefabs in the current form before it cooks them, and writes a plugin's or package's old prefabs in the current form into the game. In the repository, `plugins/installed/tests/shipped_prefabs.rs` fails when a prefab that ships with a plugin or an example is old.
+
 ## Folders of the maker's machine
 
 A compiler writes source paths into a program, for example the place a panic happened. A path below your home folder contains your user name, and players receive it. A Shipping build (in the editor or with `pulsar package --profile shipping`) therefore does three things:
