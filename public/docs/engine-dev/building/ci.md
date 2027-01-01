@@ -128,6 +128,8 @@ The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It
 
 `scripts/run-tests.sh` writes two files to `target/nextest/ci/`. `junit.xml` holds the result of every test. `run-info.json` says what produced them: the commit, the target, the command with its cargo and `PULSAR_` settings, and the versions of nextest, cargo and rustc. `ci.yml` keeps both for 14 days as the artifact `test-results-<job>`, also when tests fail.
 
+When a job that runs the tests fails, `ci.yml` and `release.yml` also keep `failure-artifacts-<job>` for 14 days. `scripts/collect-failure-artifacts.sh` fills it with the two files above, the images of a frame that differed from a full render (`live.png`, `truth.png` and `diff.png` under a `target/layer-flicker` folder), and the images and logs that tests wrote in `target/tmp`. A test that wants something kept after a failure writes it in `env!("CARGO_TARGET_TMPDIR")`. When the check of a packaged editor fails (`scripts/smoke-release.sh`), the artifact `smoke-failure-<platform>` holds the editor's log and the logs and crash reports of its data folder. The crash dump of a native crash is written on Windows only.
+
 A test must not change a committed file, because the tests after it would read something else. The Linux job fails when the test run leaves one changed. The switches that rewrite reference data, such as `UPDATE_GOLDEN`, are for your own machine, and no workflow may set them.
 
 ### Flaky tests
