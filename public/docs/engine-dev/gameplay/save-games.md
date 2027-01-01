@@ -227,7 +227,7 @@ A plugin can copy the save files elsewhere through `SaveFilesRegistration` (see 
 
 The project's name is `name` in `Pulsar/project.json`, or else `name` under `[project]` in `Pulsar.toml`, or else the name of the project's folder. Choose it before you ship: a game that is packaged under another name looks in another folder and does not find the player's saves.
 
-There is one exception. The packager used to skip `Pulsar.toml`, so older packages of a project without a name in `Pulsar/project.json` kept their saves under the folder's name. The packager writes that name into the settings of such a game as `earlier_name`. On its first start, the game copies the player's saves, language, player key and graphics options from the old folder (`save/earlier.rs`). It does so only while its own folder has no `saves/`, and it deletes nothing.
+There is one exception. The packager used to skip `Pulsar.toml`, so older packages of a project without a name in `Pulsar/project.json` kept their saves under the folder's name. The packager writes that name into the settings of such a game as `earlier_name`. On its first start, the game copies the player's saves, language, player key, chosen key bindings and graphics options from the old folder (`save/earlier.rs`). It does so only while its own folder has no `saves/`, and it deletes nothing.
 
 Games made in folders with the same name shared that old folder, so the game leaves behind a save that belongs to another one. That is a save whose level the game does not have, or a save that names objects of the level when the game's own level has none of them. A save that names no object of the level is copied, because nothing tells whose it is. A damaged save is left behind.
 
