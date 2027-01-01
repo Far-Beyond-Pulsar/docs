@@ -234,6 +234,10 @@ tar -xzf "My Game.tar.gz"
 
 If you copy the folder itself instead, mark the program first with `chmod +x "My Game"`.
 
+## What makes a build a Shipping one
+
+Build & Run and `pulsar package` both build Shipping as the release profile plus the variables of `BuildProfile::cargo_env_for` (`engine_state::build_config`): fat LTO, one codegen unit, and stripped symbols. A program built for an MSVC target is not stripped, because its symbols are in a `.pdb` file beside it, which a crash report needs. Change these settings there, so that the two builds stay the same.
+
 ## Folders of the maker's machine
 
 A compiler writes source paths into a program, for example the place a panic happened. A path below your home folder contains your user name, and players receive it. A Shipping build (in the editor or with `pulsar package --profile shipping`) therefore does three things:
