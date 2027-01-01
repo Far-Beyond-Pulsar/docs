@@ -120,6 +120,8 @@ The networks are generated shader functions, `cloud_sun_network.wgsl`, `cloud_sk
 
 The clouds drift with the wind of the level, which is a `WindComponent` of the foliage plugin. They move at four times the speed that the wind has near the ground. To give the clouds a wind of their own, turn off `cloud_use_global_wind` and set `cloud_wind`. A level without a wind uses `cloud_wind` as well.
 
+The clouds of a planet that is an object of the level turn with that object, and so do their holes, their storms and `cloud_pole`. The level's wind keeps its direction in the world. `cloud_wind` is a direction over the planet, and turns with it.
+
 Clouds hold water that a game can take, add to and rain out. The settings below are in the Clouds category of the `AtmosphereComponent`.
 
 | Setting | Meaning |
@@ -251,7 +253,7 @@ When the setting is off, it costs one branch. When it is on, every visible night
 
 A level has one sky over its ground (`AtmospherePlacement::GroundAtOrigin`, enforced by the level rule `ONE_GROUND_SKY`) and any number of planets with air (`PlanetAtOwner`). Each frame, `resolve` chooses the frame's sky: the atmosphere the camera is inside, or, from space, the one that looks largest. The tables, clouds and aerial volume, and everything that fog, global illumination, water and materials read, come from that sky. A camera that is in a coordinate space sees only the atmospheres whose owners are in the same space (see [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals)). If there is none, that camera has no sky.
 
-The next four largest atmospheres are drawn as shells (`SkyAir` in `sky_layers.wgsl`). The composite marches each one over the pixels it covers (`vs_shell`, `fs_shell`), farthest first, with its own transmittance and multiple scattering tables, behind or in front of the frame's sky as the ray meets them. From space, the frame's sky is marched the same way, so nothing visibly changes when two of them swap places. The clouds of the frame's sky fade out as another atmosphere comes to look as large, because a shell has no clouds. A level with a single atmosphere draws no extra pixels. The stars and panorama belong to the level, and the first row that has either one brings them. Tables are rebuilt when a medium changes, not when its planet moves. Clouds turn with the world's axes and not with a spinning planet.
+The next four largest atmospheres are drawn as shells (`SkyAir` in `sky_layers.wgsl`). The composite marches each one over the pixels it covers (`vs_shell`, `fs_shell`), farthest first, with its own transmittance and multiple scattering tables, behind or in front of the frame's sky as the ray meets them. From space, the frame's sky is marched the same way, so nothing visibly changes when two of them swap places. The clouds of the frame's sky fade out as another atmosphere comes to look as large, because a shell has no clouds. A level with a single atmosphere draws no extra pixels. The stars and panorama belong to the level, and the first row that has either one brings them. Tables are rebuilt when a medium changes, not when its planet moves. The clouds of a planet turn with it: its turn is in its atmosphere row (`planet_turn`), and `cloud_planet_frame` in `clouds_common.wgsl` turns every place the clouds are asked about into the planet's axes.
 
 ## Data flow
 
