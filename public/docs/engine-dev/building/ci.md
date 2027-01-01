@@ -28,6 +28,7 @@ A fix for that version is a pull request into `staging`. When you mark it as rea
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
 | `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
 | `comment-guard.yml` | Each new or edited issue, comment, discussion or review, every 15 minutes, and manually | Hides comments from outsiders that contain a command which downloads and runs code, and warns the owners. It uses the organisation's own action, `Far-Beyond-Pulsar/comment-guard` |
+| `bench.yml` | Manually only | Counts the instructions that the script VM's and Graphy's benchmarks execute (see "Benchmarks") |
 | `welcome.yml` | A first issue or pull request | Greets a new contributor |
 
 Windows builds use the release profile in `ci.yml` and `release.yml`. A debug build of `wgpui_dylib` exceeds the linker's limit of 65535 exports (error LNK1189), and even `cargo check` links it, because some build scripts do.
@@ -172,6 +173,19 @@ Coverage says which lines the tests run. CI does not measure it. These are one m
 The least covered parts are `asset_ids.rs`, `packer.rs` and `path_files.rs` of `pulsar_content`, which no test of that crate runs, and the native script values in `save/natives.rs`. Damaged pak, save and level files and damaged network messages are also fuzzed from a seed (see above). The model file parsers (glTF, OBJ, FBX, USD) live in the Solid3D repository and are not measured here.
 
 Differential fuzzing compares two implementations of one format. Each of these formats has one reader and one writer, so it would compare them only with each other, which the round-trip tests already do. It is not worth adding until a second implementation exists.
+
+## Benchmarks
+
+Time measured on a shared runner varies too much to show that something became slower. `scripts/bench-count.py` therefore runs the benchmarks of the script VM and of Graphy under callgrind, a tool of valgrind that counts the instructions a program executes. Two runs of one build differ by less than 1%. The script needs Linux and valgrind. It does not run the GPU benchmarks or the other benchmarks of the repository.
+
+To compare two commits on your own machine, save the counts of the old one and compare them with the new one:
+
+```bash
+python3 scripts/bench-count.py --save before.json
+python3 scripts/bench-count.py --compare before.json
+```
+
+The second command fails when a count grows by more than 3%. `bench.yml` runs the script on GitHub when someone starts it. It puts the counts in the run's summary and in the artifact `bench-counts`. It has no schedule and does not compare runs by itself.
 
 ## Features
 
