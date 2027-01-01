@@ -73,6 +73,10 @@ A model can name a texture that is not there, or use a kind of surface that the 
 
 Put the missing texture beside the model, or in a folder named `textures` there, and import the model again.
 
+A texture packed inside a `.usdz` file is written to a folder named after the model, such as `crate_images`, so that the materials can use it.
+
+A USD file with a skeleton comes in as a still mesh, and the list says so: skeletons and their animations are read from glTF and FBX, not from USD. Export an animated character as `.glb` or `.fbx`.
+
 ### If the import fails
 
 The message of a failed import names the file, says what is wrong with it and says what you can do, for example to export the meshes of a model that holds only cameras and lights. Change what the message names and import the file again.
