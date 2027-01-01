@@ -65,7 +65,7 @@ Levels that are displayed by a packaged level or class (through `SubLevelDisplay
 
 ## Preparation and Nebula
 
-The expensive part of each preparation is a job of [Nebula](/docs/engine-dev/foundations/nebula), so the Nebula window shows it. A virtual geometry build is the builder `mesh.virtual_geometry`. It reads only the mesh that it is given, so on a configured cluster it runs on an agent. An impostor bake is a job in the GPU lane of your own machine, where it takes turns with lighting bakes. It is not a builder, because it reads the materials of the project and streams its textures while it runs. Plant data (Clade) is not run through Nebula.
+The expensive part of each preparation is a job of [Nebula](/docs/engine-dev/foundations/nebula), so the Nebula window shows it. A virtual geometry build is the builder `mesh.virtual_geometry`. It reads only the mesh that it is given, so on a configured cluster it runs on an agent. An impostor bake is the builder `mesh.impostor`, which carries the mesh, materials and textures that the bake reads, so it also runs on an agent with a graphics card. Plant data (Clade) is the builder `mesh.clade`.
 
 ## Cancelling
 

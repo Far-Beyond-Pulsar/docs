@@ -47,9 +47,29 @@ Raise `version` whenever the same input may give a different output. Add a job w
 
 `pulsar_nebula::installed()` lists the builders of this machine as a `PluginSet`, and `Build::check` reports what a set cannot run: a builder that is missing or has a different version. A cluster publishes its set of builders too, and `pulsar_nebula::cluster::check_build` asks it whether it can run a list of them.
 
-The lights plugin registers the builders of the lightmap and probe bakes. The meshes plugin registers those of the visibility bake (see [baked lighting](/docs/engine-dev/rendering/baked-lighting)) and `mesh.virtual_geometry`, which turns a mesh into [virtual geometry](/docs/engine-dev/geometry/virtual-geometry). A `NamedOutput` is a `ResultStore` that keeps one output under one name of a `ByteStore`, so that the store stays small when inputs change.
+The following table lists the builders. A **cook handler** is the function of a file type that turns a project file into the files that a package holds.
 
-`pulsar_nebula::run_here` runs one job on the calling thread, after it waits for a free lane. Use it for work that cannot move to another thread or machine, such as the [impostor](/docs/engine-dev/rendering/asset-preparation) bake, which reads the materials and textures of the project. A plugin library reaches the executor of its program this way too.
+| Builder | Registered by | What it makes |
+|---|---|---|
+| `cook.texture`, `pack.content` | The engine | Cooked textures and the final pack |
+| The lightmap and probe bakes | Lights plugin | [Baked lighting](/docs/engine-dev/rendering/baked-lighting) |
+| The visibility bake | Meshes plugin | Baked visibility |
+| `mesh.virtual_geometry` | Meshes plugin | [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry) of a mesh |
+| `mesh.clade` | Meshes plugin | A plant's `.clade`, its report and the composed plant |
+| `mesh.impostor` | Meshes plugin | An impostor atlas, on a graphics card |
+| `audio.cook_sound_graph`, `audio.cook_music` | Audio plugin | The packaged sound graph or music file |
+| `particles.cook` | Particles plugin | The packaged effect |
+| `sprites.cook_tile_set` | Sprites plugin | The packaged tile set |
+| `npcs.cook_behavior` | NPCs plugin | The packaged behaviour and its compiled task graphs |
+| `ui.cook_widget` | UI editor plugin | The packaged widget |
+
+A cook handler reads the project files on your machine, puts their bytes into the input of its job and waits for the output. It calls `pulsar_nebula::call`, or `pulsar_nebula::run_job` for a job that needs something of its host. A cook job keeps no result in a store, because the work is cheaper than a lookup would save.
+
+An asset preparer may lend a builder something that only exists in its own process, such as the task to report progress to. The builder then does the same work without it on an agent. The impostor bake works this way. Its input holds the component, the bake options and every project file that the bake reads: the `.mesh`, the material documents and graph folders, their textures and the project settings. On your machine the builder reads the project in place. On an agent it writes the files into a temporary project of its own. Both stage the mesh with the same code, and both check that the loaded materials match the fingerprint that the input names.
+
+A `NamedOutput` is a `ResultStore` that keeps one output under one name of a `ByteStore`, so that the store stays small when inputs change.
+
+`pulsar_nebula::run_here` runs one job on the calling thread, after it waits for a free lane. Use it for work that cannot move to another thread or machine. A plugin library reaches the executor of its program this way too.
 
 ## Splitting a bake across graphics cards
 
@@ -100,7 +120,7 @@ The following table shows what goes to the cluster.
 
 The engine uploads the input of each builder job, follows the events of the build and downloads the outputs. The events go to the same observers as local ones, so the Nebula window and recordings show the machine that ran each job.
 
-A builder reads only its input and the outputs of the jobs that it needs. A texture job therefore carries the image file, and the pack job carries every file of the game and the project's content key. Use a cluster only if you trust its machines with them.
+A builder reads only its input and the outputs of the jobs that it needs. A texture job therefore carries the image file, an impostor job carries the mesh, its materials and its textures, and the pack job carries every file of the game and the project's content key. Use a cluster only if you trust its machines with them.
 
 ### Compiles
 
@@ -126,9 +146,14 @@ The **host version** in a manifest names the compiler, the builder ABI (the layo
 
 - The outputs of a cluster build are held in memory until the build ends.
 - Each piece of a split bake uploads the whole scene.
-- Impostor bakes run on your machine only.
+- An agent cannot bake an impostor whose files are outside the project folder. The job fails and names the files.
+- An agent bakes an impostor with the default device settings and no user settings, and it keeps no checkpoint. The tasks window shows no progress bar for it.
 - A pack on a cluster writes the whole pak set. A pack on your machine keeps what did not change.
-- Only textures and the final pack are cooking jobs. The cook handlers of plugins run on your machine.
+- Some cook handlers stay on your machine because they only copy bytes or list dependencies. These are the handlers of navigation meshes, NPC types, skeletal meshes, sprites, material graphs and mesh assets. A job would send the bytes to an agent and receive the same bytes.
+- Level cooking and the render graph rewrite in `pulsar_package` are not jobs.
+- A package cooks its assets one job at a time, so a cluster does not make many small cooks faster.
+- The NPC behaviour builder compiles graphs with the Blueprint plugin, so its agent needs that plugin too.
+- The cook builders, the Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
 - The submit key is not hidden in the settings window.
 - The builder host is tried on Linux only. On Windows it does not yet keep the printed text of a plugin out of its replies.
 - `just nebula-plugins` makes a manifest for the platform of the machine that runs it.
