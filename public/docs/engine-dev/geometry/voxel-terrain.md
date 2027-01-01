@@ -64,12 +64,20 @@ A rule that picks a material from moisture and temperature can colour a rainfore
 
 Each biome has a moisture, from 0 for dry to 1 for wet, and a temperature at sea level. The nearest biome to the climate of a place leads there. A biome also has:
 
-- At most 4 material rules, with the same conditions as the rules of the terrain. If none of them holds, the terrain's own materials apply, so cliffs and shores need no rule in every biome.
+- At most 4 material rules, with the same conditions as the rules of the terrain. If none of them holds, the terrain's own materials apply, so cliffs and shores need no rule in every biome. A biome's rules also come before the rules of a terrain rule graph.
 - A strength from 0 to 4 for any layer of the stack, named by its place from 0. A layer that you do not name stays as you made it. Give the Dunes layer a strength of 0 in every biome but the sand desert, and only that desert has dunes. **Warp**, **Continents** and **Rivers** shape the whole world and ignore the strength.
 
 **Material blend** and **Shape blend** set how wide a border is, and **Border noise** moves it. Their unit is the whole range of moisture, and 50 °C of temperature counts as much. Where materials blend, the ground of the two biomes mingles in patches with ragged edges, and **Patch size** sets how large the patches are.
 
 The preset `biomes` is a sample planet with 20 biomes. A terrain without a table is made as before. The table cannot be painted by hand.
+
+### Terrain rule graphs
+
+The layer stack can name a **terrain rule graph**, a `.terrainrules` file that says which material the ground gets. When it names one, the graph replaces the material style, the rules and the rock of the stack. [Voxel worlds](/docs/guides/game-dev/voxel-worlds) shows how to draw one.
+
+A graph costs a world no more than its rules do, because it is not run on its own. `component/src/rule_graph.rs` compiles it into the generator's material rules, which the processor and the graphics card already evaluate alike. The conditions become an ordered list in which the first rule that holds wins. A list is at most 16 rules long, and a graph that needs more is refused. The graph cannot blend materials or calculate with values, because the rules cannot.
+
+The plugin reads each file once. Saving in the editor publishes an asset update, the plugin drops what it read, and the terrains are made again.
 
 ### Dunes
 
