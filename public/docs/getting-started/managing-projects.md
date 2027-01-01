@@ -38,7 +38,7 @@ The **Versions** page in the sidebar lists every engine installed on this machin
 
 A download can be cut short or damaged, so the Hub checks each engine before it installs it. For releases from 0.3.0, the Hub first checks the signature on the release's list of checksums, and then checks the download against that list. A **checksum** is a short value computed from a file, so a changed file has a different one. The signature shows that Pulsar's release workflow made the list. To check it, the Hub asks `rekor.sigstore.dev`, a public log of signatures. If your network blocks that address, the install fails and says so. For older releases and nightly builds, the Hub compares the download with the checksum that GitHub publishes, where there is one.
 
-A version appears in the list only after it is completely installed. If an install fails, an earlier install of the same version stays as it was. To continue an interrupted download, install the same version again within seven days.
+A version appears in the list only after it is completely installed. If an install fails, an earlier install of the same version stays as it was. To continue an interrupted download, install the same version again within seven days. The Hub does not remove or replace an engine while one of its files is in use, so close the engine first.
 
 A project names the engine it wants in `Pulsar.toml`. A plain version such as `0.3.0` is a minimum. The Hub launches the newest installed engine that satisfies it and offers to install one if none qualifies. The literal value `src` always uses your local source build.
 
