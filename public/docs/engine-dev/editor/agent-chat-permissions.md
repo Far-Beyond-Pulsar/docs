@@ -2,7 +2,7 @@
 title: "Agent chat tool permissions"
 description: "The rules that decide what the agent chat may do without asking you first."
 order: 14
-lastUpdated: "2026-12-29"
+lastUpdated: "2027-01-01"
 ---
 
 The agent chat is the AI assistant built into the editor. It has no general access to your filesystem and no shell. Everything it can do is a tool call, where a tool is one named operation such as listing files or committing to git. Changes to files always end in an inline review, which is described in [Code editor AI integration](/docs/engine-dev/editor/code-editor-ai).
@@ -35,7 +35,7 @@ Some changes already stop for you to decide. The code editor proposal tools (`co
 
 ### Undoable scene edits are ReadOnly
 
-Level editor operations on objects, components, classes and splines are scoped to the editing session. Undo and redo cover them, and nothing is written to disk until you save explicitly, so they run without asking. The tools that persist (`level_editor_save_scene` and `blueprint_save`), delete (`level_editor_delete_objects` and `_remove_component`), or start a disruptive mode (`level_editor_play_control`) do ask. The graph editors offer no such undo guarantee here, so changes to Blueprint and material graphs ask, while queries about those graphs do not.
+Level editor operations on objects, components, classes and splines are scoped to the editing session. Undo and redo cover them, and nothing is written to disk until you save explicitly, so they run without asking. The tools that persist (`level_editor_save_scene`, `blueprint_save` and `material_graph_save`), delete (`level_editor_delete_objects` and `_remove_component`), or start a disruptive mode (`level_editor_play_control`) do ask. The graph editors offer no such undo guarantee here, so changes to Blueprint and material graphs ask, while queries about those graphs do not.
 
 ### Writing to the repository asks
 
@@ -67,7 +67,7 @@ Besides its own tools, the chat offers the engine's MCP tool catalogue. MCP is t
 
 The catalogue changes while the editor runs, because plugins load and unload. The bridge therefore refreshes once per request. The agent chat worker in `ui_core` calls `refresh_catalog_tools` before it assembles the tool definitions. Tools that appeared after the chat panel was built become available without restarting the editor, and entries that the catalogue no longer lists are dropped. If a catalogue tool has the same name as a chat tool, the chat tool wins. The catalogue entry is skipped and this is logged once, but it is not an error.
 
-Catalogue tools are deliberately left out of `curated_risk`. Their class comes from their MCP annotations at the moment of the decision. A tool annotated `read_only == true` is ReadOnly, and every other tool is Mutating and asks. The function `risk_for` performs this catalogue lookup through `mcp_bridge::catalog_risk`, using the snapshot taken at the last refresh. A name found in neither place still asks. The classification test exempts catalogue tools on purpose, because every dynamic tool still runs under a declared risk.
+A tool declares its effect, and that effect becomes its MCP annotation. For a name that `curated_risk` lists, the table decides. For any other name in the catalogue, the annotation decides at the moment of the decision. A tool annotated `read_only == true` is ReadOnly and runs without asking, also when a plugin provides it. Every other tool is Mutating and asks. The function `risk_for` performs this lookup through `mcp_bridge::catalog_risk`, using the snapshot taken at the last refresh. A name found in neither place still asks. The classification test exempts catalogue tools on purpose, because every dynamic tool still runs under a declared risk.
 
 ## Subagents cannot bypass the permission layer
 
@@ -99,4 +99,4 @@ The read-only mark is positive, which means that anything nobody has marked is w
 
 ## What is not built
 
-A plugin cannot yet declare the risk of a tool on `DynamicTool` itself; that change would live in the toolbelt submodule. Today the curated table, router resolution and the catalogue annotations cover every shipped tool, and unknown tools ask. There is also no screen for browsing or editing permission rules outside the approval cards.
+There is no screen for browsing or editing permission rules outside the approval cards.

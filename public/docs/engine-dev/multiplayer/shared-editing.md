@@ -2,7 +2,7 @@
 title: "Live shared editing"
 description: "How several people change one document at once: the collab crate, scene replication, the net thread, undo and the transport."
 order: 51
-lastUpdated: "2026-12-29"
+lastUpdated: "2027-01-01"
 ---
 
 This page explains the mechanism that lets several people change one document at the same time in the editor. What a person sees when they join a session, and how files are synchronised, is described in [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions).
@@ -109,7 +109,7 @@ A scene is a set of node JSON values. Operations are edits by path (`name`, `tra
 
 **Object identity.** The level editor addresses objects by a stable string id, not by SceneDB entity bits. The creator mints an id namespaced by participant (`u<participant>-<counter>`, set through `pulsar_scene_model::set_id_namespace`), and the authority rejects a duplicate. Entity bits stay local to each peer. This avoids two participants allocating the same entity index at once.
 
-**Sibling order** is replicated by a relative operation, `Edit::MoveSibling { id, after }`, because sibling index values come from a process-wide counter and mean nothing on another machine. Creating or reparenting an object appends it last, and undo restores the previous place exactly. Outside a session, the local snapshot history does not restore sibling order.
+**Sibling order** is replicated by a relative operation, `Edit::MoveSibling { id, after }`, because sibling index values come from a process-wide counter and mean nothing on another machine. Creating or reparenting an object appends it last, and undo restores the previous place exactly. Outside a session, the local snapshot history puts an object that undo brings back in its old place among its siblings. It does not restore the order after a reparent or a swap.
 
 **Undo in a session** is the participant's own and field-level: it takes back what they did and leaves other people's edits to the same object. The editor's snapshot history is not used while a session is open and is cleared when it ends.
 
