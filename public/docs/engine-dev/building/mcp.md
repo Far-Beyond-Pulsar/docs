@@ -128,6 +128,7 @@ To begin, call `level_editor_query_scene`. Before you set a property of a compon
 | `level_editor_query_scene` | `scene.rs` | Gives an overview of the open level: the number of objects of each kind, the selection, unsaved changes, undo and redo, and the state of Play. |
 | `level_editor_save_scene`, `level_editor_undo`, `level_editor_redo` | `scene.rs` | Saves the level to its file, and undoes or redoes a number of edits, including those made by hand. |
 | `level_editor_play_control` | `scene.rs` | Starts, stops, pauses, resumes or steps the game in the editor. Starting takes time, so call `level_editor_query_scene` to follow it. |
+| `level_editor_play_input` | `play_input.rs` | Presses keys and mouse buttons, moves the mouse and types text in the game that runs in the level viewport. Give up to 256 `steps`, each with its time in seconds (30 at most). Every key and button that the steps hold is let go when the call ends. A game in its own window takes no input from it. |
 | `level_editor_list_objects`, `level_editor_get_object`, `level_editor_get_hierarchy` | `objects.rs` | Lists the objects that match a filter, reads everything about one object, and reads the hierarchy as a tree. |
 | `level_editor_spawn_object`, `level_editor_spawn_objects`, `level_editor_duplicate_object`, `level_editor_delete_objects` | `objects.rs` | Creates one object with its components, creates many in one call, copies an object with an offset between copies, and deletes objects with everything under them. |
 | `level_editor_set_transform`, `level_editor_move_objects` | `objects.rs` | Sets the position, rotation and scale of one object, or moves, rotates and scales several objects relative to where they are. |
@@ -387,7 +388,7 @@ A tool result with structured content (or JSON text) is printed as aligned table
 - Focusing on an object (framing it in the viewport). This is tracked in the issues section of [Gameplay](/docs/engine-dev/gameplay/gameplay).
 - No tool adds a variable to a Blueprint class, defines a custom event in one or compiles a single class of any language.
 - Searching for the material nodes that `material_graph_add_node` can add. There is no `material_graph_*` tool for it.
-- Injecting input into the game; use input at the operating system level for now.
+- Sending input to a game that runs in its own window, such as a packaged game or one started for several players. `level_editor_play_input` reaches only the game in the level viewport.
 - `tools/list` pagination, resources and prompts, and notifications initiated by the server.
 
 ## Tests
