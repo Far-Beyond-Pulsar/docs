@@ -246,7 +246,7 @@ A compiler writes source paths into a program, for example the place a panic hap
 2. It sets `PULSAR_NO_SOURCE_PATHS` while it compiles. The compiler does not remap `env!("CARGO_MANIFEST_DIR")`, so engine code that looks for its own sources uses `helio_core::source_dir!()`, which is empty when the variable is set. Use it, or `option_env!("PULSAR_NO_SOURCE_PATHS")`, in any new code of that kind.
 3. It reads the built program and its libraries for your folders, and warns about each file that still names one. The content has its own check.
 
-The first two steps are in `pulsar_platforms::keep_paths_out`, and the check is in `pulsar_platforms::maker_paths_in`. A native library that a plugin ships ready-built, and C code compiled during the build, are not remapped. The check names them too.
+The first two steps are in `pulsar_platforms::keep_paths_out`, and the check is in `pulsar_platforms::maker_paths_in`. C and C++ compiled during the build get the same treatment through `CFLAGS_<target>` and `CXXFLAGS_<target>`: `/d1trimfile` with MSVC, which cuts the folder off `__FILE__`, and `-ffile-prefix-map` with GCC and Clang. A native library that a plugin ships ready-built is not remapped. The check names it.
 
 ## What is not built
 
