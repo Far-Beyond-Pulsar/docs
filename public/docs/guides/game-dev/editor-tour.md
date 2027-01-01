@@ -57,14 +57,11 @@ The mouse has a different job in the viewport depending on what you are editing.
 | **Voxel Sculpt** | Digs into voxel ground and builds on it |
 | **Foliage** | Paints plants ([Foliage](./foliage)) |
 | **Navigation** | Shows and tests where [NPCs](./npcs) can walk |
-| **Decals** | Places decals on surfaces and sizes them |
-| **Water** | Makes rivers along splines and sizes water volumes |
 | **Fluid** | Outlines and sizes [fluids](./fluids), and shows where a liquid will rest |
-| **Colliders** | Resizes the colliders of [physics](./physics-and-collisions) objects |
-| **2D Colliders** | Resizes colliders in 2D levels |
-| **Tile Paint** | Paints the tiles of a [tilemap](./tilemaps) |
 
-The plugins of your project add most of them, so a mode is missing when its plugin is disabled. If the mouse does not do what you expect, look at this menu first.
+Some things need no mode. In **Level Edit**, a selected object shows handles for its colliders, its water volume or its decal box, and the level toolbar has the buttons for a river on a spline and for painting a [tilemap](./tilemaps).
+
+The plugins of your project add most of the modes, so a mode is missing when its plugin is disabled. If the mouse does not do what you expect, look at this menu first.
 
 ![The tool mode menu](/docs/assets/editor-tour/02-tool-modes.png)
 
@@ -142,7 +139,13 @@ To go back to a backup, close Pulsar and copy the files from the backup folder o
 
 ## The View menu of the level toolbar
 
-The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back. **Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
+The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back.
+
+**Toggle Bounds** draws a box around each selected object and the objects under it. The box turns and stretches with the object.
+
+**Isolate Selection** shows the selected objects, and the objects under them, without the rest of the level. Lights, the sky and other objects that draw no shape of their own stay, so that what you look at is still lit. The level itself does not change: nothing is marked as unsaved, and a game you play shows everything. Choose the item again, or press **Isolated view: show everything** at the top of the viewport, to come back.
+
+**Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
 
 ## Panel layouts
 
@@ -178,7 +181,7 @@ The table lists how to move the viewport camera with the mouse and keyboard.
 
 An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging or flying opens the context menu of the viewport.
 
-The **Viewport** page of **Editor Settings** has **Look Sensitivity**, and **Near Clip** and **Far Clip** for how close and how far the camera draws. A change shows at once. Over a planet's terrain the clip planes follow the ground instead.
+The **Viewport** page of **Editor Settings** has **Look Sensitivity**, **Camera Smoothing** (how much the fly camera eases into and out of moves and turns: 1 is the usual amount, 0 turns it off), and **Near Clip** and **Far Clip** for how close and how far the camera draws. A change shows at once. Over a planet's terrain the clip planes follow the ground instead.
 
 To look closely at one object, select it and press **F**. The camera keeps its direction and stops at a distance that fits the object and everything under it, so a small object is not a speck and you do not end up inside a large one. An object that is too large to draw whole is shown from 5 kilometres outside the box around it. An object that draws nothing, such as an empty, is shown from 8 metres. Some objects, such as a voxel world, choose their own view.
 

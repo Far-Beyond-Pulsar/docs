@@ -22,6 +22,21 @@ A **struct** is a type made of named **fields**, each with a type of its own. An
 3. Give each field a name, a type and, if you want one, a default value. The types are `bool`, `i64` (a whole number), `f64` (a number with decimals), `String`, `Entity`, `Vec3` and your other structs and enums.
 4. Press **Save**.
 
+A default must fit the field's type:
+
+| Type | Default |
+|---|---|
+| `bool` | `true` or `false` |
+| `i64` | A whole number, such as `12` or `-3` |
+| `f64` | A number, such as `2.5` |
+| `String` | Any text |
+| `Vec3` | Three numbers, such as `0, 1, 0` |
+| An enum | The name of a variant |
+| A struct | Its fields as a JSON object, such as `{"damage": 3}` |
+| `Entity` | None. Leave it empty. |
+
+The editor shows why a default does not fit under its field, and **Save** is not possible until you correct it. If a file already holds such a value, for example after you edit it by hand or remove a variant, the editor shows the reason when you open it. Until you correct it, classes cannot use that struct, and compiling them names the struct and the field.
+
 A field without a default starts at zero, `false` or empty text. An enum field starts at the first variant. To give a struct a default for one field, also give a default to every `Vec3` field in it.
 
 ## Use them in a class

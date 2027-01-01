@@ -192,7 +192,7 @@ A graphics card reads a texture fastest in a block-compressed format, with a cha
 - **When.** Textures are prepared when the build's profile is shipping, or when `pulsar package` runs with `--optimization optimized`, which is its default. A development build from the editor leaves the work to the game. So does a build for a phone or the web, because those devices may not be able to sample the BC formats, and a server build, which draws nothing.
 - **What.** Each shipped image is cooked for every size that the project's texture quality can ask for, including the small first version. With the `auto` preset, that covers all three device tiers. A size that is a mip of a larger one needs no file. An image whose sides are not multiples of 4 is stored uncompressed, as the game would hold it.
 - **For which use.** A normal map is cooked differently from a colour. A plugin whose assets sample textures says which is which through a `TextureUseReader`, as the materials plugin does for material graphs. An image that no reader mentions is cooked as a colour.
-- **Where.** The files are in `assets/.textures/` in the package. A name is a hash of the image's path and length, the size, the format, the use and the version of the cook, so there is no index. `helio_component::shipped_textures` owns both the names and the lookup.
+- **Where.** The files are in `assets/.textures/` in the package. A name is a hash of the image's path and length, the size, the format, the use and the version of the cook, so there is no index. `helio_textures::shipped_textures` owns both the names and the lookup.
 - **When a file is missing.** The game cooks the texture from the image, as a game run from the project does. This also happens for a file that is damaged, and for a use that packaging did not foresee, such as a decal's roughness texture. The images therefore still ship, and a shipping package is larger than one without prepared textures.
 
 The packer reads what the editor already cooked from the project's derived-data cache (`.pulsar/cache/derived`), so only textures that nobody has opened are cooked during the build.
@@ -204,6 +204,17 @@ The project's settings for single textures (`.pulsar/texture_groups.json`) ship 
 ### Secrets in what ships
 
 `pulsar_package` looks for private keys and access tokens (`secrets.rs`). `ShippedFile` records what each file seems to hold as its bytes are hashed, and `hashes.json` keeps that for files that are not read again. `cook_content` refuses a Shipping game that is not a server with `PackageError::Secrets`, and warns otherwise. After `package` builds the program, it also reads the output folder, apart from `Content/`, and only warns, since an engine library is not the project's to change. The editor's build runs the content check, not the output check.
+
+## A Linux game packaged on Windows
+
+Linux starts a program only when the file is marked as executable. Windows file systems have no such mark, so the folder that Windows makes for a Linux game does not carry it. The build output says so after packaging. On the Linux machine, open a terminal in the game's folder and run the command once, with your game's name:
+
+```bash
+chmod +x "My Game"
+./"My Game"
+```
+
+The shared libraries beside the program need no mark. If you send the folder on as a `tar` archive, run `chmod` first, so that the archive records the mark.
 
 ## Folders of the maker's machine
 

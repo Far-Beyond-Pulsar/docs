@@ -94,7 +94,7 @@ Such a reach does not count as size. What is large is seen from afar and comes i
 
 Every other sound stays. One that plays once would play again each time it returns, and one that a script starts would lose its place. A looping sound starts from the beginning when it returns. One that a script stopped stays silent when the player returns or a save is loaded, until it is played again. An Audio Source with a Noise Reach never leaves a streaming level, and neither does the rest of its object. Music, sound effects and voice chat stay too.
 
-Water stays in the world. Nothing is drawn in place of what is out, so a lake would vanish in plain sight, and what floats on it would fall.
+Water stays in the world. The makers of [stand-ins](#far-places) do not know water, so a lake would vanish in plain sight, and what floats on it would fall. Taking it out would also save little: from reading the code, the water renderer simulates at most 8 volumes, so what it holds on the GPU for them has a limit however much water the level has. The saving has not been measured.
 
 A class whose reach is read from assets, such as a mesh and its skeleton, should also declare `reach_assets`, beside `streams` or `streams_metres`. It returns the paths of all of them in the project, or an empty list when the component has none. The reach must be that of the files as they are when it is asked for, not one that the plugin remembered for a while. The files of a split level [repeat each object's reach](/docs/engine-dev/scene-data/level-files#what-the-head-says-for-streaming), and with `reach_assets` they also say which versions of the assets it came from. Without it, nothing shows that the reach in the file is old once an asset has changed. Static and skinned meshes declare it. It also tells the streaming that asking for this reach may read files, so [the game never asks for it during a tick](#what-play-changes).
 
@@ -442,7 +442,7 @@ A few limits follow from this:
 - It covers what streams. An object that [stays in the world](#which-objects-may-stream), such as a dynamic body, needs a `ReplicationComponent`, and so does everything in a level that does not stream.
 - Objects that a script makes during play are not scenery. Replicate them.
 - When a script changes the same scenery on the server and on a client, the server's change wins when it arrives.
-- A unit whose data is larger than about 63 KB after compression is not told. The log says so once.
+- A unit whose data is larger than about 63 KB after compression is not told. Players keep what they were last told of it, or what their own level has. The server's log says so once for each such unit.
 - A unit that got a parent or child from outside is not told while it has one.
 - In a world that several servers share, each zone still has its own scenery, and players are not told what changed.
 
