@@ -111,6 +111,10 @@ This sample is not a game. It is one furnished room for judging materials, light
 
 This sample checks virtual geometry, which draws very detailed meshes with only as many triangles as their size on screen needs. It is in the `dense_rocks` folder of `assets/examples` and does not come with the editor. A field of 480 rocks holds about 39 million source triangles. The rock meshes were generated for the sample, so you may ship them. The `README.md` file in the folder says what to check.
 
+## Planet Tour
+
+This sample is a fixed walk over a voxel planet, for comparing the picture and the frame time from one version to the next. It is in the `planet_tour` folder of `assets/examples` and does not come with the editor. The level saves its seed, its camera and 39 brush edits: a crater, a trench, a tower and a gate. The `flights/tour.json` file moves the camera along the same 160 m path on every run. The `README.md` file in the folder gives the commands.
+
 ## What was not tried
 
 The two new samples were written without running them in the editor. An automated test packages each one and plays part of it without a window. It does not check how the samples look, and it does not reach the flag or the gap of the 2D Platformer.
@@ -124,3 +128,5 @@ The Two Zones sample is tested with two servers, a gateway and a player in one p
 The Interior Room sample was made with pictures from a software renderer on Linux. Nobody has looked at it on a graphics card, and its temporal quality needs a moving camera to judge.
 
 The Dense Rocks sample was also made with a software renderer. Its frame rate and the way detail arrives while you move have not been checked on a graphics card.
+
+The Planet Tour sample was made with a software renderer. Its camera path has not been flown on a graphics card.
