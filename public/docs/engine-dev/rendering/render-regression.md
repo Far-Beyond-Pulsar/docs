@@ -40,7 +40,7 @@ If you changed the fog on purpose and the new picture is better, the old referen
 
 ## Where things are
 
-**Cases.** Each plugin keeps its cases in `regression/cases.toml`, beside its `pulsar-plugin.toml`. Today the plugins with cases are `plugins/vendor/fog`, `gi`, `lights`, `materials`, `meshes`, `particles`, `sky` and `voxel`. A case names:
+**Cases.** Each plugin keeps its cases in `regression/cases.toml`, beside its `pulsar-plugin.toml`. Today the plugins with cases are `plugins/vendor/fog`, `gi`, `lens`, `lights`, `materials`, `meshes`, `particles`, `portals`, `sky` and `voxel`. A case names:
 
 - an executable that the workspace builds (a binary or an example of a package);
 - its arguments and environment, where `{out}` is the run's folder, `{cache}` is a persistent working folder, and `{repo}` and `{plugin}` are also available;
@@ -70,7 +70,7 @@ Because the tool names the cases' executables, the recipe builds the tool first 
 
 ### Choosing cases
 
-A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing; see section 7 of `rendering.md`) and those marked `reference_only` (the path tracer's image).
+A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing, see section 7 of `rendering.md`; and `lens_reference` and `portal_showcase`, whose reference pictures are not stored yet) and those marked `reference_only` (the path tracer's image).
 
 When you name cases, the name is a prefix: `run voxel_craft` runs every case whose name starts with it. Pass `--exact` to match names exactly, so that sibling variants and `*_reference` or `*_path_traced` cases are not picked up.
 
@@ -155,6 +155,26 @@ This compares the pairs of pictures that the editor's `viewport_flight` tool wro
 | `tile_max` | The largest difference in the mean of a tile. It finds a late shadow or object that the mean of the whole picture hides. |
 
 A case takes the same values with a metric of `type = "moving"` (`frames = "moving_*.png"` and `settled = "settled_*.png"`).
+
+## The dense outdoor scene
+
+A case usually guards one system. Some faults show only when systems are drawn together, for example a decal that paints the wall in front of it because it was placed from a depth buffer without the wall. The test `plugins/installed/tests/dense_outdoor.rs` looks for such faults. It is a test and not a case, because it needs no stored pictures: it compares the frame only with other frames of the same run.
+
+The scene is voxel ground with grass, a wood of 153 trees, two decals, a cable, ground fog, sky, clouds and sun shadows. A second wood stands 600 metres away, and the level streams. The test checks the following:
+
+- **Streaming.** One game streams the level, and another has all of it in the world. Both go to the second wood and back, and both must show the same pictures.
+- **Presence and order.** Each system is turned off in the full scene, and the picture must change where that system is seen. Grass, decals and the cable must not show through a wall that stands in front of them.
+- **Nothing left behind.** Each system is turned on again, and the first picture must return.
+
+Pictures are compared by the mean colour of tiles of 20 by 20 pixels, because single pixels are never quite the same. The test also hides one tree and requires the comparison to notice it. Weather that falls, such as rain, and splines are not in the scene.
+
+To run it and keep its pictures, set `SCREEN_DUMP_DIR` to an existing folder:
+
+```
+SCREEN_DUMP_DIR=<folder> just test-crate installed_plugins --test dense_outdoor -- --nocapture
+```
+
+It needs a hardware GPU and is skipped without one. The ignored test `what_a_dense_outdoor_scene_costs` in the same file prints the GPU time of the whole frame and how much changes when each system is off. Run it in a release build, with nothing else on the graphics card.
 
 ## Adding a case
 

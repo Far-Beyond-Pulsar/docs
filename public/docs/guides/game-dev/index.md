@@ -52,6 +52,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Graphics options menu](./graphics-options): let players choose window and quality
 - [Build and package your game](./build-and-package): make something that others can run
 - [Steam](./steam): achievements, the overlay and cloud saves
+- [Before you run a public server](./public-server): what a server trusts and what to keep private
 - [Upgrading your project](./upgrading): move to another version of Pulsar safely
 
 ## Driving and physics
@@ -60,3 +61,7 @@ If you are new, read the first two guides under "Building levels", then [Physics
 - [Vehicles](./vehicles): build a car
 - [Force feedback from Blueprints](./force-feedback): shake a gamepad or push a steering wheel
 - [Racing game tutorial](./racing-tutorial): put all of these together
+
+## Sample projects
+
+The engine repository has sample projects in `assets/examples`, such as `coin_run`, a small complete game. No sample project is a multiplayer game, so none shows two players or a move between servers. No sample combines characters that the computer controls, voxel ground and sound either.

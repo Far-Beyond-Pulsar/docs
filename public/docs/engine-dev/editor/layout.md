@@ -69,6 +69,8 @@ In this example, `...` stands for structures serialised by the dock crate. Open 
 
 Each editor window of a project owns one slot. The slots are managed by `LayoutStore` in `store.rs`, of which there is one for the whole process. When a window is built it claims the lowest number that no live window of the project holds, so the primary window is slot `0`. Each window reads and writes only its own slot. Each write reads, changes and rewrites the file under a single in-process lock, followed by the atomic rename. If two engine **processes** open the same project, there is no lock between them, and the last write to a slot wins.
 
+The same is true of the project settings and of levels that are saved as one file, so the editor warns about a second process. An editor process holds an operating system lock on `.pulsar/editor.lock` while it has the project open (`engine_fs::editor_lock`). When another process holds the lock, the editor shows the warning **This project is open in another editor** and blocks nothing. The system releases the lock when a process ends, so a crash leaves no false warning. A folder that cannot hold the lock gives no warning.
+
 Closing a secondary window while others remain drops its slot. Closing the primary window, closing the last window, or closing anything while the application is quitting keeps all slots (`on_app_quit` records that the application is quitting before the windows are torn down). A slot is released when the window's entity is released, so a close that is refused loses nothing.
 
 At startup, the primary window reopens the other recorded slots, once per process, through `PulsarRoot::open_additional`. Each reopened window restores its own slot and geometry.
@@ -169,7 +171,7 @@ A save stores each live pop-out as `{ id, bounds, dock, zoomed }`: its geometry 
 
 ## Keeping the file out of git
 
-`layout.json` contains personal things such as window geometry and open tabs, so it should not be committed. Nothing prevents this today: the ignore list that a new project receives (`crates/core/pulsar_project/src/paths.rs`) does not name the file. Add `.pulsar/layout.json` and `.pulsar/layout.json.bak` to the project's `.gitignore`.
+`layout.json` contains personal things such as window geometry and open tabs, so it should not be committed. The ignore list that a project receives (`crates/core/pulsar_project/src/paths.rs`) therefore names `.pulsar/layout.json` and `.pulsar/layout.json.bak`.
 
 ## What has not been exercised at run time
 

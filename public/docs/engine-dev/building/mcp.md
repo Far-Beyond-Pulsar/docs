@@ -254,6 +254,19 @@ A **camera flight** moves the level viewport's camera along a path and measures 
 
 For each leg between two keys, the call returns the frame rate, the mean, median, 95th percentile and longest frame interval, the CPU and GPU time, and the GPU passes by cost. The file `flight.json` has every frame. After the timed flight, the camera goes to each captured pose again and waits until the picture is at rest. `moving_NN.png` and `settled_NN.png` therefore show the same view, and their difference is what motion does to it: noise, ghosting, and detail or shadows that arrive late. `render_regress flight <folder>` measures the pairs (see [Render regression](/docs/engine-dev/rendering/render-regression)).
 
+The result also records what decides whether two flights can be compared:
+
+| Field | Meaning |
+|---|---|
+| `resolution` | The internal size, output size and upscaling preset when the path began |
+| `render_scale` | For each frame, the share of the output's width and height the scene was drawn at, and for each leg its minimum and maximum. Under dynamic resolution it changes, and two runs with different scales drew different pixel counts. |
+| `present_mode` | How the editor's window presents (`fifo`, `mailbox`, `immediate` or `other`), or `uncapped` while a profiling recording lifts the frame-rate cap |
+| `fps_limit` | The `viewport.max_fps` setting when the path began, or `null` for no limit |
+| `compiling` | For each frame, whether shaders or pipelines were compiling in the process; each leg counts these frames in `compiling_frames` |
+| `suspect` | The reasons not to trust the times: a frame-rate limit is set, or something compiled during the flight. An empty list means neither happened. |
+
+An empty `suspect` list does not rule out other programs competing for the CPU or GPU, or a display that paces the frames. `editor_flight` prints a `WARNING` line for each reason.
+
 At the end, the camera, scene time and settings are as they were before. One flight runs at a time. The viewport must be shown, but its window does not have to be focused.
 
 `tools/editor_flight` (`just editor-flight --project <dir> --out <dir>`) runs flights from a script. It starts the editor on a project with its windows behind the others, flies the stored paths (`flights/walk.json` near the ground, and `flights/climb.json` up to 1500 m and back) and prints every number on its own line. To fly other levels than the default one, give `--level <path in the project>` once for each; each level gets an editor of its own. A level that needs its own path has it in a folder of `flights/`, named for its levels in `STORED` (`src/main.rs`).

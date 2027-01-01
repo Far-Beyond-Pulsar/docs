@@ -85,6 +85,18 @@ A **portal** is a rectangular opening that shows what is on the other side of it
 
 Each opening is an object with a **PortalComponent**. The two are a pair because they have the same **Link ID**. A portal is looked at from its local -Z side, so the sample turns the first one to face you.
 
+## Long Road
+
+Long Road joins three levels without a loading screen: a valley, a canyon and an ice field. It does not come with the editor. It is in the `assets/examples/long_road` folder of the [engine's repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native). Follow the road through the tunnels to the green pad. Walk with **W**, **A**, **S** and **D** and look with the mouse.
+
+Each level uses [level streaming](/docs/engine-dev/scene-data/level-streaming), so only what is near you is in the world: a tree or a rock from about 96 m, and the larger pieces of ground from further away. Three things hide the change from one level to the next:
+
+- `Pulsar/project.json` sets `loading_screen` to `false`. A level then plays on while the next one is read.
+- The tunnel at the end of a level looks the same as the tunnel at the start of the next one. Walls that stand across it hide what is outside.
+- A trigger in the middle of the first tunnel calls **Load Level**, and the player starts in the middle of the second one.
+
+You can still notice the change. The game stands still for a moment while the objects of the new level are made, and you are put back a few steps if you walked on past the trigger. To add a level of your own, copy `scene/canyon.level`, set `next` on its gate, and add its name to `levels` in `Pulsar/project.json`.
+
 ## Two Zones
 
 This sample is one multiplayer world that two servers share. It does not come with the editor. It is in the `two_zones` folder of `assets/examples` in the engine's repository, and it needs a source checkout, because you build a dedicated server for it.
@@ -96,5 +108,7 @@ The file `zones.json` cuts the level at the yellow line, and each side has its o
 The two new samples were written without running them in the editor. An automated test packages each one and plays part of it without a window. It does not check how the samples look, and it does not reach the flag or the gap of the 2D Platformer.
 
 The Portal Walk sample was also written without running it in the editor. Its test walks through the portal and reaches the pad without a window, so nobody has checked how the portal looks.
+
+The Long Road sample was written without running it in the editor too. Its test visits all three levels and reaches the pad without a window. At the gates it loads the levels as a game in a window does, and the game stood still for about 0.2 seconds in a build without optimisation. Nobody has checked how the tunnels look.
 
 The Two Zones sample is tested with two servers, a gateway and a player in one program. Nobody has played it on a screen.
