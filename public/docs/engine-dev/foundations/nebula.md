@@ -140,7 +140,33 @@ The window opens on the recording of the current session if it has built somethi
 
 The **scheduling efficiency** of a build is the shortest time the build could have taken, as a share of the time it took. The shortest time is the longest chain of jobs that need each other, or all the work shared between every lane, whichever is longer. Builds that run at the same time share the lanes, which lowers the number.
 
-The window shows only what a recording holds. It does not show the processor, memory or disk use of a machine, because nothing measures them yet.
+A recording view shows only what the recording holds. It does not show the processor, memory or disk use of a machine, because nothing records them.
+
+### Watch a cluster
+
+The window can also show a running cluster, so you can see why a build waits or fails on another machine. The view needs an editor built with the `cluster` feature and a [configured cluster](#connect-the-editor). The start screen then has a **Connect to Cluster** button. Without both, the window has no cluster controls.
+
+The window asks the cluster for news in the background, so a slow coordinator does not block the editor. The cluster view has these tabs:
+
+| Tab | What it shows |
+|---|---|
+| **Overview** | The coordinators and which one leads, the builds, and each agent with its lanes, memory and graphics cards. With cells, the agents are grouped by cell |
+| **Build lanes** | The running jobs by cell, machine and lane. A closed group shows one load bar |
+| **Statistics** | Counts of agents, lanes, jobs and builds, and the lanes and memory in use for each platform |
+| **Plugins** | The cluster's plugin set, how many agents have each plugin, why an agent refused one, whether signatures are required and the build check |
+| **Alerts** | Coordinators, cells and agents that are gone, lost quorum, agents that cannot take the plugin set, refused plugins and failed builds |
+| **Log** | The output of the build that you click in **Overview** |
+
+The **build check** asks the cluster whether it can run the builders of this editor. The answer says that the builders run, run slowly or do not run, and names what is missing.
+
+The window asks for job details only for the groups that you open. A large cluster therefore costs little while its groups are closed.
+
+The cluster view has these limits:
+
+- It shows the present state only. It has no timeline and no history.
+- A job has no title. The window shows the build's name and the job's number.
+- A cell can borrow jobs from another cell. The window is not told which lane runs a borrowed job until the job ends.
+- A coordinator stops listing an agent that it loses. The window reports the agent as lost only if it saw the agent while it was open.
 
 ### Long recordings
 
@@ -151,6 +177,12 @@ The example `nebula_history` writes a recording with as many jobs as you ask for
 ```text
 cargo run --release -p ui_nebula --example nebula_history -- history.pprec 1000000
 cargo run --release -p ui_nebula --example nebula_window -- history.pprec
+```
+
+To open the cluster view without the editor, build the example with the `cluster` feature. Set `NEBULA_COORDINATORS` and `NEBULA_SUBMIT_KEY` in the environment first:
+
+```text
+cargo run -p ui_nebula --features cluster --example nebula_window -- --cluster
 ```
 
 On a Linux virtual machine with four cores, a history of one million jobs was a file of about 700 MB. It opened in about half a second, and reading its builds took about one second more.
