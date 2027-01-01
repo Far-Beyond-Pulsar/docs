@@ -25,6 +25,26 @@ Create a `Build` with a `BuildId`, add each job with a `JobSpec` and a closure, 
 
 Among the jobs that are ready, the executor starts the one with the longest chain of work waiting behind it. It judges that from `JobSpec::expected_ms`. A job that fails skips the jobs that need it, and the other jobs still run. If you run a `BuildId` a second time, the work does not run again and you receive the first report.
 
+### Builds that grow
+
+Some work finds its parts only as it goes, such as a cook that follows what each file names. For such work, call `Local::open`, which returns a `Live` build, and call `Live::run` for each part. Each part is a job with its own state, time and log, and it runs on the calling thread. The build ends when you drop the `Live`.
+
+A job of a growing build may run a build of its own, as a cook handler does. On a machine with one lane of the job's kind, the job therefore takes no lane.
+
+## The jobs of a package
+
+When the engine cooks and packs a project, most parts of the work are jobs of one build. Each job's title is its kind, a colon and a name:
+
+| Title | Job |
+|---|---|
+| `Scripts: <project>` | Compiling the project's scripts |
+| `Class: <name>` | Cooking one class |
+| `Level: <path>` | Cooking one level |
+| `Asset: <id>` | Running the cook handler of one asset. An asset that did not change since the last cook has no job |
+| `Pack: content` | Writing the pak set on your machine |
+
+Textures are cooked in a build of their own, and so is the pack when it runs on a cluster. The `cargo` build and the platform's packaging are not jobs.
+
 ## Builders
 
 A builder is a kind of work that a plugin registers, and it turns input bytes into output bytes. Because a builder reads only its input and what its host lends it, such as a graphics device, the same job can run on any machine that has the same builder. Register one from your plugin's root crate:
@@ -176,7 +196,8 @@ To stop the cluster, run `docker compose -f tools/pulsar_builder_host/cluster/co
 - An agent bakes an impostor with the default device settings and no user settings, and it keeps no checkpoint. The tasks window shows no progress bar for it.
 - A pack on a cluster writes the whole pak set. A pack on your machine keeps what did not change.
 - Some cook handlers stay on your machine because they only copy bytes or list dependencies. These are the handlers of navigation meshes, NPC types, skeletal meshes, sprites, material graphs and mesh assets. A job would send the bytes to an agent and receive the same bytes.
-- Level cooking and the render graph rewrite in `pulsar_package` are not jobs.
+- The render graph rewrite in `pulsar_package` is not a job.
+- The jobs of a package build run on the machine that packages. Only the builds of their own that they start go to a cluster.
 - A package cooks its assets one job at a time, so a cluster does not make many small cooks faster.
 - The NPC behaviour builder compiles graphs with the Blueprint plugin, so its agent needs that plugin too.
 - The texture and pack builders are tested on a cluster with a builder host. The Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
