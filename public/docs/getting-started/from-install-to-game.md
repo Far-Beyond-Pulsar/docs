@@ -60,8 +60,6 @@ You do not choose a Rust version. A build writes the version that the engine use
 
 Choose a location that no cloud service copies, such as a folder outside OneDrive. The builds of a game take a lot of disk space.
 
-Do not start from the **Blank Project** template for this page. The template holds older Rust code that engines built from the present source cannot compile, so its builds fail.
-
 ## 5. Change the level and play it
 
 A new project has no level, so the editor makes one from its starter content, a cathedral, and saves it as `scene/default.level`. The packaged game starts in the same level, so a change that you save there is in your game.
@@ -112,5 +110,4 @@ The table lists problems that you may meet and what to do about each.
 
 - Nobody has followed these steps from start to finish, on a clean computer or on any other. They come from the source code of the engine and the Hub and from the existing guides.
 - No engine release with an SDK existed when this page was written, so packaging from an installed engine was not tried.
-- The problem with the **Blank Project** template was found by reading its code. The template was not built, and deleting the folder was not tried as a repair.
 - The package has not been tried on a second computer, which may lack files that the building computer has.

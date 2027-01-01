@@ -158,6 +158,16 @@ A game that runs as its own program also ends its session when the system tells 
 
 An **animator** (`AnimationComponent`) keeps two parts of its running state in the component, so they are saved like any other field. The first is every parameter of its Animation Graph that a script or Rust code wrote. The second is the time of its single sequence, when it plays one without a graph. The time is copied into the component immediately before a capture. After a load, the animator applies both as soon as the assets that it plays have loaded. A door that a script opened with a parameter therefore stays open. The rest of the running state is not saved; see [What is not saved](#what-is-not-saved).
 
+### NPCs
+
+A save keeps the part of an NPC (a character the computer plays) that you would miss after a load:
+
+- where each NPC is,
+- what its behavior tree remembers, such as the target it chases,
+- how many NPCs a spawner has made, so that a destroyed one does not come back.
+
+A patrol goes on around the place where it began, not around the place where the game was saved. Two things do not survive a load. A wait inside a behavior tree starts over. An NPC that only a script sent somewhere, without a behavior tree, stays where it stands. The test `a_saved_game_keeps_npcs_mid_patrol_and_mid_chase` in `plugins/installed/tests/integration/npcs_level.rs` checks these rules. [NPCs](/docs/engine-dev/gameplay/npcs) explains behavior trees and spawners.
+
 ### State that is not in a component
 
 A plugin with a simulation of its own registers a `BeforeSaveRegistration` (in `engine_backend::scene::game_hooks`, next to `LevelEndRegistration`). It runs on the tick immediately before a capture: for a save, for a level being left and for each cut of a kept world. The plugin writes its state into components, on its own objects if necessary (with a StableId and not `Transient`), and reads it back from them when its components begin play. It should write only what changed since the last time, because a kept world asks every few seconds, and it should copy rather than encode, because the components are encoded on the worker. It is not called in a zone of several (see [the multiplayer game page](/docs/engine-dev/multiplayer/multiplayer-game), "One world on several servers"), because objects move from one server to another there, and what a simulation knows about its whole world is not such an object.

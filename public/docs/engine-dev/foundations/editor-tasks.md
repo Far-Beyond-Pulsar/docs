@@ -134,6 +134,12 @@ Setting `PULSAR_STRICT_UI_THREAD=1` makes a blocking call on the UI thread panic
 
 The fix for any of these reports is the same: move the work into `cx.in_task`. A view that needs "latest request wins" behaviour, where a refresh is requested while one is already running, keeps the task and a stale flag, as `refresh_folder_tree` in `ui_file_manager` does.
 
+### A task that does not finish
+
+A task can end without a result. It can panic, and the user can cancel it while it is still queued, which drops the work without running it. `cx.in_task` calls `apply` only when there is a result. If the view raises a flag or shows a spinner before it starts the task, use `cx.try_in_task` instead. It calls `apply` with an error in both cases, so the view can lower the flag and say what happened.
+
+Work that is submitted to the queue directly holds an `editor_task_queue::OnDrop` for each flag it raised. Move the guard into the closure. Its release runs when the work returns, when it panics and when the task is dropped unrun.
+
 ### Writes, copies and documents
 
 A write that leaves the UI thread still has to happen in order, so it does not go to the task pool. `editor_task_queue::writes` has two threads for it. `write` and `write_to` put a save on the first, `copy` puts long work, such as copying a folder, on the second, so that a save does not wait behind a copy. Order is kept where it matters: a copy starts after every save asked for before it, and `write_to` names the paths it writes, so that a save of a file that is being copied runs after that copy. `wait` blocks until both threads are done. Quitting uses `wait_timeout`, which gives up after two minutes and logs it, so that a write that never ends cannot keep the editor from closing. `wait_for(path)` blocks until what a reader of that path must see is written.
