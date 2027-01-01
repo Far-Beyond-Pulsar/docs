@@ -103,6 +103,18 @@ This sample is one multiplayer world that two servers share. It does not come wi
 
 The file `zones.json` cuts the level at the yellow line, and each side has its own server. The red drone floats across the line on its own and moves to the other server as it goes, and so does your character when you walk after it. The `README.md` file in the folder gives the commands. How servers share a world is described in [Multiplayer](/docs/engine-dev/multiplayer/multiplayer-game).
 
+## Interior Room
+
+This sample is not a game. It is one furnished room for judging materials, lighting, shadows and temporal quality, and it does not come with the editor either. It is in the `interior_room` folder of `assets/examples`. Balls of metal and paint stand on a shelf at four roughnesses, two walls in strong colours face a white one, and the sun comes through a slatted window beside a floor lamp and a ceiling panel. The `README.md` file in the folder says what to look at.
+
+## Dense Rocks
+
+This sample checks virtual geometry, which draws very detailed meshes with only as many triangles as their size on screen needs. It is in the `dense_rocks` folder of `assets/examples` and does not come with the editor. A field of 480 rocks holds about 39 million source triangles. The rock meshes were generated for the sample, so you may ship them. The `README.md` file in the folder says what to check.
+
+## Planet Tour
+
+This sample is a fixed walk over a voxel planet, for comparing the picture and the frame time from one version to the next. It is in the `planet_tour` folder of `assets/examples` and does not come with the editor. The level saves its seed, its camera and 39 brush edits: a crater, a trench, a tower and a gate. The `flights/tour.json` file moves the camera along the same 160 m path on every run. The `README.md` file in the folder gives the commands.
+
 ## What was not tried
 
 The two new samples were written without running them in the editor. An automated test packages each one and plays part of it without a window. It does not check how the samples look, and it does not reach the flag or the gap of the 2D Platformer.
@@ -112,3 +124,9 @@ The Portal Walk sample was also written without running it in the editor. Its te
 The Long Road sample was written without running it in the editor too. Its test visits all three levels and reaches the pad without a window. At the gates it loads the levels as a game in a window does, and the game stood still for about 0.2 seconds in a build without optimisation. Nobody has checked how the tunnels look.
 
 The Two Zones sample is tested with two servers, a gateway and a player in one program. Nobody has played it on a screen.
+
+The Interior Room sample was made with pictures from a software renderer on Linux. Nobody has looked at it on a graphics card, and its temporal quality needs a moving camera to judge.
+
+The Dense Rocks sample was also made with a software renderer. Its frame rate and the way detail arrives while you move have not been checked on a graphics card.
+
+The Planet Tour sample was made with a software renderer. Its camera path has not been flown on a graphics card.

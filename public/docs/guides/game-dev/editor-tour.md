@@ -110,6 +110,18 @@ If you delete something that other files still use, the editor lists those files
 
 The editor reads the files of your project to build these lists. A file name that a script puts together while the game runs is not found. Changes that you have not saved yet are not seen either.
 
+## Keeping changes made during Play
+
+Clicking Stop puts the level back as it was when you clicked Play. To keep what changed on some objects, select them while the game runs and choose `Edit > Keep Play Changes`. Pulsar remembers those objects as they are at that moment and applies them after Stop, as one step that you can undo.
+
+- Only the selected objects are kept, not the objects under them in the hierarchy.
+- An object that the game created cannot be kept.
+- An object that the game moved under another parent keeps its old position, rotation and scale.
+- To keep a later state of an object, choose the command again.
+- The command does not work in a shared session yet.
+
+Edits that you make while the game runs have their own undo history, which ends when you click Stop.
+
 ## Getting unsaved work back
 
 If the editor or a game that runs inside it crashes, open the project again and then the level you were working on. When the level had changes that were not saved, Pulsar asks **Restore unsaved changes?** and says how old its copy is.
@@ -126,7 +138,7 @@ Keep these limits in mind:
 - **Only levels are copied.** Unsaved changes in the code editor and other editors are not.
 - **The undo history is not kept.**
 - **Unsaved changes to a navigation mesh are not copied.** Save after you edit one.
-- **Changes made while the game runs are not kept.** They also go away when you click Stop.
+- **Changes made while the game runs are not copied.** They go away when you click Stop, except for those you keep.
 - **A copy older than the level file is not offered**, for example after you restored the file from version control.
 
 ## Opening a project with another version of Pulsar
@@ -160,6 +172,8 @@ Saved layouts are yours, so every project offers them. A layout does not hold th
 ## Viewport overlays
 
 An **overlay** is information or a control drawn on top of the 3D view. The **Overlays** menu turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
+
+The same menu sets how sharply that viewport draws. **Resolution: 100%**, **75%**, **67%**, **50%** and **33%** draw the picture at that share of the viewport's width and height and scale it up. A split viewport has its own choice, so a large view can stay sharp while small ones draw fast. With none checked, the viewport follows the project's graphics settings.
 
 ![The Overlays menu](/docs/assets/editor-tour/08-overlays-menu.png)
 
