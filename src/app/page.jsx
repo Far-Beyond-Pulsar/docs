@@ -220,8 +220,10 @@ export default async function DocsHome() {
             <h1>Build Pulsar itself.</h1>
             <p>Source builds, engine internals and contributing, for people changing the engine.</p>
             <DocsSearchForm />
-            <DevModeSwitch className="dev-switch-inline" />
-            <div className="mt-5 max-w-xs"><VersionMenu /></div>
+            <div className="hero-controls">
+              <DevModeSwitch className="dev-switch-inline" />
+              <VersionMenu />
+            </div>
           </div>
           <nav className="docs-home-nav" aria-label="Developer resources">
             <Link href={docRoute(`/${DEV_SECTION}`)}>Start here <ArrowRight size={18} /></Link>
@@ -248,8 +250,10 @@ export default async function DocsHome() {
           <h1>Build with Pulsar.</h1>
           <p>Explore the engine, learn its systems and find the reference you need while building your game.</p>
           <DocsSearchForm />
-          <DevModeSwitch className="dev-switch-inline" />
-          <div className="mt-5 max-w-xs"><VersionMenu /></div>
+          <div className="hero-controls">
+            <DevModeSwitch className="dev-switch-inline" />
+            <VersionMenu />
+          </div>
         </div>
         <nav className="docs-home-nav" aria-label="Documentation sections">
           <Link href={docRoute(startPages[0]?.href ?? "/getting-started")}>Quick start <ArrowRight size={18} /></Link>

@@ -63,11 +63,13 @@ A scale that differs between X, Y and Z can stretch a box, but a sphere stays a 
 
 The setting is off in every collider that you add and in levels saved before it existed, so nothing in them changes.
 
-To change a size by eye, choose **Colliders** in the tool mode picker. The selected object's colliders get dots that you drag: each face of a box, the radius of a sphere, and the radius and length of a capsule, cylinder or cone. Dragging a face of a box leaves the opposite face where it is. Each drag is one undo step, and Escape cancels it. A mesh collider has no dots, because its size is that of its mesh.
+To change a size by eye, select the object in **Level Edit**. Its colliders have dots that you drag: each face of a box, the radius of a sphere, and the radius and length of a capsule, cylinder or cone. Dragging a face of a box leaves the opposite face where it is. Each drag is one undo step, and Escape cancels it. A mesh collider has no dots, because its size is that of its mesh.
 
 You cannot judge the size of a collider from the object alone, so the editor draws it. Select an object and its collider appears in the viewport as orange lines. A selected object also shows the capsule of its CharacterControllerComponent, and its joints. A joint shows its two anchors (the points it holds together) and its axis in magenta. A hinge or a slider with limits shows in yellow how far the object can travel.
 
 To draw the colliders and joints of every object, open **Project Settings**, choose **Physics** and then **Viewport**, and turn on **Show All Colliders**. Other solid colliders are then green, and **triggers** (colliders that report what enters them but block nothing) are blue. A mesh collider of more than 20,000 triangles is drawn as a box around it. You cannot drag the lines to resize a shape.
+
+To see what the simulation is doing while the game runs, turn on **Show Physics Debug** on the same page. It draws a box around the bounds of every collider: green while its body is awake, blue once it is asleep, and grey if it never moves. Each point where two colliders touch is drawn as a red cross with a short line along the contact's normal, the direction in which the two push apart. The lines show in Play in Editor, in a running game and in a rendered movie, so turn the setting off before you package. At most 4,000 colliders and 4,000 contacts are drawn, and the log says once when some are left out.
 
 ## 5. Play
 
@@ -156,6 +158,8 @@ The table lists the physics components.
 | CharacterControllerComponent | A capsule that walks, with step height and slope limit, and pushes dynamic bodies it walks into |
 | ForceFieldComponent | Pushes bodies in a volume |
 | RagdollComponent | Turns a skeletal mesh's ragdoll on and off, and blends it back to its animation |
+
+The capsule of a CharacterControllerComponent is centred on its object's origin. A character model usually has its origin at its feet, so it would be drawn half the capsule's height above the floor. Turn on **Feet At Origin** for such a model: the capsule then stands on the origin. Raise the camera's **eye_offset** by the same half height (0.9 m for the default capsule).
 
 A **convex hull** is the smallest solid without hollows around a model, and a moving body can use it. A **triangle mesh** follows every face of the model and is meant for ground and walls that do not move under free physics. Both are made from what the object and the objects under it show. To use a simpler model instead, choose a `.mesh` file in **Mesh**.
 

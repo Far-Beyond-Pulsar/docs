@@ -71,7 +71,7 @@ In Rust, `pulsar_solids::legs` cuts a ray into its straight pieces, and each pie
 
 ## Camera traversal
 
-The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. A camera that arrives in a space of its own, such as a room that is a rigid frame, sees only the content of that space. One that arrives in the world sees everything, including the [rigid frames](/docs/engine-dev/scene-data/frames) in it, and can go through the portals of those frames. In this editor mode the W and S keys follow the view direction, including pitch.
+The **Follow portals** toggle in the floating perspective camera toolbar sweeps each movement segment through the linked apertures in the camera's current space. It uses the same `f64` maps that draw the portal contents. At a crossing, the inverse of the draw map transports the remaining movement, rotates the flight frame and sets the destination space, which the camera carries so that draws, lights and routes can match it. A camera that arrives in a space of its own, such as a room that is a rigid frame, sees only the content of that space. Its sky, its global fog and its fog volumes belong to that content too, so a room without an atmosphere of its own shows no sky, and the fog of the world does not fill the room. One that arrives in the world sees everything, including the [rigid frames](/docs/engine-dev/scene-data/frames) in it, and can go through the portals of those frames. In this editor mode the W and S keys follow the view direction, including pitch.
 
 The standalone game window's free camera crosses through `SceneRenderer::traverse_camera`. The Play in Editor free camera only looks. The camera of a pawn or of any other object is never restricted to a space. A character with a character controller that walks into an opening comes out of the other end, because the physics plugin moves it. Nothing in a physics grid goes through. The `portal_walk` sample in `assets/examples` shows the walk.
 
@@ -88,6 +88,23 @@ There are no per-portal passes. The cost is one cull and one draw per drawer, wh
 
 A pixel drawn through a chain carries its remap in the surface tag. Mesh materials evaluate world-space inputs in content space, the G-buffer stores normals in drawn space, and lighting, transmission and decals use the view remaps to recover content-space positions and normals. Deferred lighting matches each light's authored space to the chain destination. Billboards draw matching occurrences through the same aperture and hole tests.
 
+## Glass, water and particles
+
+Glass, water and particles are drawn over the lit picture and light themselves. They cannot leave that to the G-buffer, so each chain gives them a camera of its own instead. That camera stands in the world the chain shows and projects exactly as the frame's camera does: what it sees there lies at the pixel and at the depth where the frame draws it. The chains pass publishes these cameras as `PORTAL_VIEWS`. Row 0 is the frame's own camera, and row `i + 1` belongs to chain `i`.
+
+A drawer of this kind binds `PORTAL_VIEWS` in place of the frame's camera and sets `helio_view` in its shader to the row it draws for. Everything the shader reads from the camera is then right for that world, and the program stays the same. Two functions of the `portal_shows` snippet complete it:
+
+- `portal_view_shows` says whether a fragment is kept. For a chain it makes the same tests as the other drawers. For the frame's own view it drops what stands behind an opening, which would otherwise appear in front of the picture inside it.
+- `portal_media_depth` says how far fog and air reach along the line of sight. Through a portal they end at the opening.
+
+| Drawer | What it draws for a chain |
+|---|---|
+| Glass and other see-through meshes | The occurrences that the mesh cull found for the chain, with their back faces and refraction |
+| Water | Every surface once more, for each chain in whose view water may lie, up to 32 chains |
+| Particles | One more sprite for each chain whose opening holds the particle, sorted into the same list as the rest. A chain shows only the particles of the space that it leads to |
+
+Lights reach such a surface from the list of lights that belong to the chain. The sun reaches it without shadows, because the shadow maps lie around the frame's camera. On a device without room for the extra bindings these drawers show nothing through a portal.
+
 ## Water reflections are not portals
 
 Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every render feature that draws in capture slots appears in it, voxel terrain included. Captures run no temporal history and no exposure of their own. The capture renders only while a placed water volume is in the view frustum, at `project.water.reflection_scale` (0.25 to 1.0, default 0.5) of the internal size, within `rendering.capture_depth` and `rendering.max_captures`.
@@ -97,10 +114,22 @@ Water's reflection is a mirrored **capture view** (`ViewKind::Capture`). Every r
 - A camera that went into a space sees only what is directly in it. A rigid frame inside that space is hidden.
 - Voxel terrain is streamed for the camera alone. Ground that only a portal shows is as fine as the camera's distance to it asks, so it looks coarse when the destination is far from the camera.
 - Directional shadow coverage and screen-space visibility still depend on the primary camera. Resident local-light shadows can be sampled for unpartitioned portal content, but light does not travel across an opening.
+- The volumes of the neural fluids plugin do not know their space. A camera in one space also sees those of the others.
 - Content that a portal shows gets no indirect light from global illumination at its pixels, except content in the unpartitioned world, which is lit from the place where it stands. Light that bounces between the two sides of an opening is not computed.
+- Glass, water and particles seen through a portal get no sun shadows from shadow maps, and water there mirrors the sky and what is on screen but not the planar capture.
+- The spray of breaking waves is not drawn through a portal, and neither is the murk of water that a portal's opening stands in.
 - Fog and media are integrated only up to the portal's plane. Destination fog and scattering beyond the plane would need a separate ray segment.
 - Portal chain composition and rigid frame composition are two separate code paths.
+- What goes through an opening keeps its speed, turned to the way out. The speed of the openings themselves is not counted. Send bodies and characters only through openings that rest: one that comes out on a flying ship does not get the speed of the ship.
 
 ## Testing portals
 
 A test scene must face the near portal at the camera (for example `rotate_y(.., 180.0)`) and keep the far portal thousands of metres away. A report that "content shifts with portal distance" turned out to be a scene where the far content was large enough to be seen directly while the near portal faced away from the camera.
+
+To see the hard cases at once, start the showcase:
+
+```text
+cargo run --release -p portals-examples --bin portal_showcase
+```
+
+A doorway slides across a court and turns. It leads to an amber room, and a second doorway in there leads to a blue one. The second doorway stands still while its other end circles a column in the blue room. Both rooms have the same coordinates, each in a space of its own, so anything that appears in the wrong room is a fault. With `--output-dir <folder>` it writes eight pictures of the loop instead of opening a window, and the [regression case](/docs/engine-dev/rendering/render-regression) `portal_showcase` compares them.

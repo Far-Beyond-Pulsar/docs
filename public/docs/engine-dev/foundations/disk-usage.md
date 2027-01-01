@@ -9,7 +9,7 @@ Pulsar follows one firm rule about the disk: **everything the engine generates h
 
 The rule exists because of real experience. One project once held a 27 GB texture cache, 7.8 GB of profiler recordings, a 4.3 GB database write-ahead log beside a database of 47 MB, and 1.2 GB of engine logs from 389 runs. Nobody had decided that any of these should be that large.
 
-The code that declares and enforces the limits is in `crates/core/engine_fs/src/disk_budget*`.
+The folders and their limits are declared in the `disk_locations` crate (`crates/core/disk_locations`), and `engine_fs` enforces them (`engine_fs/src/disk_budget*`). Only the program's top level depends on `disk_locations`, so declaring a folder does not rebuild the crates that sit on `engine_fs`. The editor calls `disk_locations::register` when it starts. A program that does not call it has no declared folders, so it sweeps, lists and clears nothing.
 
 None of these was a bug in the usual sense. Each file was written for a good reason, and each time somebody thought "it is only a few megabytes". A cache of 40 MB for each project becomes 27 GB after a year in which nobody deletes from it. So the question that you have to answer is not "how much do I write?" but "what makes it stop growing?".
 
@@ -21,7 +21,7 @@ What you need to do depends on what you are adding:
 
 | You are adding | Do this |
 |---|---|
-| A folder or file under `.pulsar/` or the application data folder | Declare it in `disk_budget/locations.rs` with a `Policy`. |
+| A folder or file under `.pulsar/` or the application data folder | Declare it in `disk_locations/src/lib.rs` with a `Policy`. |
 | A log or other stream that grows while the engine runs | Write it through `disk_budget::CappedLog`. |
 | A SQLite database in write-ahead logging (WAL) mode | Set `journal_size_limit` next to `journal_mode`. |
 | A file that is written to a temporary name and then renamed | Name the temporary (staging) file `*.tmp`. The sweep removes stale ones under `.pulsar/cache/`. |
@@ -47,13 +47,13 @@ The sweep is the pass that enforces these budgets. `sweep_user` runs when the ed
 
 ### The one undeclared file
 
-The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its log is capped at 64 MB. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
+The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its write-ahead log is capped at 64 MB. The exception is what players dig and build in a voxel terrain or an asteroid field. The ground is kept as [the list of all edits](/docs/engine-dev/gameplay/save-games#logs-are-saved-in-blocks), so the file grows with every edit and nothing removes old ones. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
 
 ## The Disk Usage page
 
 The settings windows show every declared location with its size and its limit. **Project Settings > Disk Usage** lists the project's `.pulsar/` folder, and **Editor Settings > Disk Usage** lists the application data folder. The page is `ui_settings/src/components/disk_usage.rs`, and the data comes from `disk_budget::usage`.
 
-Only locations that the engine can make again can be cleared. They are listed, with what each holds, in `PROJECT_REBUILDABLE` and `USER_REBUILDABLE` in `locations.rs`. When you declare a new cache, add it to that list so that people can clear it. Never add a folder that holds something the user made, a save, a backup or a record of what happened, such as a log or a crash report.
+Only locations that the engine can make again can be cleared. They are listed, with what each holds, in `PROJECT_REBUILDABLE` and `USER_REBUILDABLE` in the `disk_locations` crate. When you declare a new cache, add it to that list so that people can clear it. Never add a folder that holds something the user made, a save, a backup or a record of what happened, such as a log or a crash report.
 
 Clearing keeps what another running editor may still use: the newest entries that the budget protects, anything written within its `min_idle` period, and the file index `cache/files.db`. A location that is a link is refused.
 
@@ -61,9 +61,9 @@ A location that is both rebuildable and `Capped` also takes a size limit of the 
 
 ## The gate
 
-A gate is a test that fails the build when a project rule is broken. The disk gate is `crates/core/engine_fs/tests/integration/disk_budget_gate.rs`, part of the workspace tests that continuous integration (CI) runs. It fails on three things:
+A gate is a test that fails the build when a project rule is broken. The disk gate is two test files that are part of the workspace tests that continuous integration (CI) runs: `crates/core/disk_locations/tests/declared_folders.rs` and `crates/core/engine_fs/tests/integration/disk_budget_gate.rs`. Together they fail on three things:
 
-- A folder named under `.pulsar/` or `appdata_dir()` that `locations.rs` does not declare.
+- A folder named under `.pulsar/` or `appdata_dir()` that `disk_locations` does not declare.
 - A WAL database without `journal_size_limit`.
 - A new file that opens with `.append(true)`. The permitted exceptions are listed in `architecture/unbounded-appends-allowed.txt`, a list that may only shrink.
 
@@ -97,6 +97,8 @@ A released game writes to the player's data folder, which the gate does not read
 ## The derived-data cache
 
 The folder `<project>/.pulsar/cache/derived` holds derived data: cooked textures, converted mesh geometry and fallback cuts. Its limit is set by `streaming.derived_cache_mb`, which defaults to 32768.
+
+The stand-ins for far places of streaming levels, in `derived/squares/`, have a limit of their own: 8 GiB. Those that neither packaging nor Play in Editor used for longest are removed first, and packaging makes them again. See [Far places](/docs/engine-dev/scene-data/level-streaming#far-places).
 
 The limit is applied when a project opens and also while it is open. When a write would pass the limit, the thread doing the writing removes the least recently used files until the folder is one sixteenth below the limit. Files that are currently memory-mapped stay until they are released, so the folder can be over its limit in the meantime. A write that would leave less than 2 GiB free on the disk is not made at all; the data stays in memory, and the log reports this once. Temporary files (`.*.tmp`) left behind by an interrupted write are removed at the next pruning that happens at least an hour after they were written.
 
@@ -186,6 +188,10 @@ The editor also saves pictures of whole trees (`clade_editor::pictures`): the pl
 ## Assets unpacked by a packaged game
 
 A packaged game unpacks its assets once for the loaders that open files by path (`ContentRoot::asset_root`). On Linux they go to `~/.cache/pulsar-asset-cache`, one folder for each build of each game. That directory is not emptied at a restart, so a game removes all but the four used last as it starts. On Windows and macOS they stay in the system temporary directory.
+
+## Build recordings
+
+The editor records what its builds do in `.pulsar/nebula/`, as described on the [Nebula](/docs/engine-dev/foundations/nebula) page. The sweep holds the folder to 1 GiB and 64 files. It keeps the three newest recordings, and it does not delete a file that was written in the last hour. The folder is also swept before each new recording. The recorder starts a new file when one passes 128 MiB. Without a project, the recordings go to the temporary folder, which is swept only before each new recording.
 
 ## Limits not yet covered
 

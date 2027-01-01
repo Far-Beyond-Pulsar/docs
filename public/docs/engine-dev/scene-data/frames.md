@@ -119,7 +119,7 @@ Kept poses name a frame by its object's id, so a frame whose id changed loses it
 
 The machine that leads a frame reads its `FrameRecord` from `frame_records`. The others pass the record's `there` to `set_led_pose`, with a `PoseOrder` that says which of two poses is the newer one. A pose that comes late changes nothing, and one for a frame that is not in the world yet waits for it. What is written to the `Transform` of such a frame on another machine is undone in the next tick, and the log says so once.
 
-The servers of [a world in zones](/docs/engine-dev/multiplayer/multiplayer-game#planets-that-move) do this for the frames that the zones file names. A server without zones does it for its players with every frame that is replicated; see [Things on a planet or a ship](/docs/engine-dev/multiplayer/multiplayer-game#things-on-a-planet-or-a-ship).
+The servers of [a world in zones](/docs/engine-dev/multiplayer/multiplayer-game#planets-that-move) do this for the frames that the zones file names. Every server does it for its players with each frame that is replicated; see [Things on a planet or a ship](/docs/engine-dev/multiplayer/multiplayer-game#things-on-a-planet-or-a-ship).
 
 ## Sublevels
 
@@ -133,6 +133,17 @@ A second, lower-level kind of placement (`SubLevelActorRow`, in `engine_backend:
 
 `pulsar_scene_model::partitions` tags objects with `ContentSpace(n)` (property `content_space`) and offers `assign_space`, `objects_in_space`, `space_roots`, `spaces_present` and `unload_space`. A partition is a key on rows, not a separate `World`, because separate worlds would defeat batched GPU drawing. SceneDB itself has no per-partition journals or mirror flush ranges yet.
 
+## Seeing the spaces of a level
+
+An object that stands in the wrong place is often in another space than you think. To see the spaces, open the viewport's **Overlays** menu and turn on **Coordinate Spaces**. The viewport then draws:
+
+- the axes of the level at its origin, and the axes of every rigid frame and placed sublevel at theirs. X is red, Y is green and Z is blue. The name and the number of the space stand beside them.
+- for the selected object, its own axes in thick lines, the axes of the level in thin lines, and a white line from the origin of the space it is in.
+
+When the camera is within the pull of a planet's gravity, the axes of that planet's frame are drawn heavier and its name ends in "camera here". Where several pulls overlap, the one that is nearest for its size counts, as it does for the zones of a server world. The panel says the same in its first line.
+
+The panel of the overlay lists each space with its origin, the space it is inside and its key. For the selected object it gives the position in its frame and in the level. While a game runs, the **Events** panel of the Game tab has the same list, with the speed of each space. Both come from `engine_backend::scene::debug_tables`.
+
 ## Finding a world point on the screen
 
 `pulsar_scene_model::drawn_view::DrawnView` answers where a world point is on screen. It holds the eye position (`f64`), the view-projection relative to the eye, and the picture size of a frame as it was really drawn, including the lens field of view but not overscan or jitter. The editor's `HelioRenderer::project_world_point`, scripts and widgets all use it.
@@ -141,15 +152,17 @@ The renderer hands it to render-host parts before a frame is drawn, so something
 
 ## Limits and known problems
 
-- At most 255 spaces are drawn through a slot, because the id is 8 bits of the instance flags. A rigid frame beyond that is still a frame, with a pose and a key, but it is drawn as an ordinary group.
+- At most 255 spaces are drawn through a slot, because the id is 8 bits of the instance flags. A rigid frame beyond that is still a frame, with a pose and a key, but it is drawn as an ordinary group. Moving such a frame rewrites every member's row, so a moving rigid frame without a slot takes one from a rigid frame that is still. Placed sublevels keep their slots.
 - Every tick looks at every rigid frame. The cost with thousands of them has not been measured.
 - The changed-ancestor scan is proportional to the number of rows in a frame with a change, although rewriting is proportional to the number that moved.
 - When the frame origin moves in a camera-relative scene, every row is resolved again.
 - A moving frame still advances the placement buffer's generation, so the join runs its moved path with an empty list.
-- On some GPUs the compiler drops the low half of the origin (`(position - hi) - lo` loses `lo`), giving up to about 0.25 m of error at planet radius. The test `camera_relative_frames_get_positions_relative_to_the_world_origin` showed it. The hierarchy resolve and the function that the joins share (`less_origin`) guard their sums, so that the low half stays whatever order a compiler adds in; `pair_order.rs` in `helio-scene-derivations` tests both. Other shaders that do this subtraction themselves have not been checked.
+- On some GPUs the compiler drops the low half of the origin (`(position - hi) - lo` loses `lo`), giving up to about 0.25 m of error at planet radius. The hierarchy resolve and the function that the joins, voxels, foliage interactors and mesh instance sets share (`less_origin`) guard their sums, so that the low half stays whatever order a compiler adds in; `pair_order.rs` in `helio-scene-derivations` tests both. Use `less_origin` in a new shader that takes the origin off a position. Fog and sky subtract by themselves, but only to find the distance to a planet's centre, which is too large for the low half to matter.
+- Stored foliage takes a rounded origin off an `f32` position. Its plants lie on a flat grid, so this shows only far from the middle of a level: up to about 1 cm at 100 km and 6 cm at 1,000 km.
 - `Transform` cannot express shear. A rotated, non-uniformly scaled parent over a rotated child resolves to the nearest shear-free result. When you put an object under such a parent in the editor, or take it out, the object can change shape, and a notice says so. `reparent_keeping_world` returns the same answer to code (`KeptPose`).
 - An object under a parent with a scale of 0 cannot be seen. When you put an object there, a notice says so. The object keeps the place it was put at, so it is right again when the parent has a scale of 1 on that axis.
 - Scripts that read the raw `Transform` see parent-relative values. Use `world_transform_of` for world poses. [Colliders](/docs/engine-dev/gameplay/gameplay#colliders-under-other-objects) and [kinematic and static rigid bodies](/docs/engine-dev/gameplay/gameplay#rigid-bodies-under-other-objects) follow their parents. A dynamic body or a [character](/docs/engine-dev/gameplay/gameplay#characters-under-other-objects) under a frame stays where physics has it when the frame moves.
+- Physics runs beside the game, so ray casts and overlap queries find the colliders of a moving frame where they were one tick ago. On a ship that flies at 300 m/s in a game with 60 ticks a second, that is 5 m behind what is drawn. A ray that starts where the frame was in that tick meets exactly what was drawn then.
 - A voxel world requires a scale that is positive and the same along all three axes. It may be parented and rotated.
 - Hiding a group and grouping undo have rough edges: grouping is one undo step per moved object plus one for the folder.
 - The hierarchy shows no indicator for a rigid frame, and the inspector has no field for it.

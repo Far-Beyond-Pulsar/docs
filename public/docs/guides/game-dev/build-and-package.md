@@ -4,7 +4,7 @@ description: "Build your game, run it and find the files to share"
 category: "game-dev"
 position: 24
 icon: "Package"
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 # Build and package
@@ -26,6 +26,8 @@ The build compiles your game from source code, so your machine needs two things:
 - The engine software development kit (SDK), which is the copy of the engine source that your game is built with. If the editor cannot find one, the build fails with "no engine SDK". Set the `PULSAR_SDK` environment variable to an SDK and start the editor again.
 
 ![The missing SDK error](/docs/assets/build-and-package/04-build-error-dialog.png)
+
+Engine releases up to 0.3.3 do not include an SDK, so packaging needs a newer engine or an engine run from source. [From install to a packaged game](/docs/getting-started/from-install-to-game) lists the tools to install and the steps in order.
 
 > **Running the engine from a source checkout?** That is, did you download the engine's source code and run it from there? With the default plugins, the build can fail because the example levels of the voxel plugin are missing from the copied SDK. If you do not use voxels, add `"pulsar.voxel" = false` under `[plugins]` in `Pulsar.toml`.
 
@@ -59,7 +61,7 @@ The **build mode** trades the time it takes to compile against the speed of the 
 | Release | Testing real performance |
 | Shipping | Release with fat LTO, one codegen unit and no symbols in the program |
 
-Choose Shipping for a game that you give to players. A Shipping build for a computer also converts your textures to the form that the graphics card reads. In the other modes the game converts them itself, which makes its first start longer. The converted textures are stored beside the originals, so the package is larger.
+Choose Shipping for a game that you give to players. The command `pulsar package` builds Shipping unless you give `--profile`, with the same settings as the editor. A Shipping build for a computer also converts your textures to the form that the graphics card reads. In the other modes the game converts them itself, which makes its first start longer. The converted textures are stored beside the originals, so the package is larger.
 
 Fat link-time optimisation (LTO) and one codegen unit both let the compiler optimise across more of the program at once, which makes compiling slower. **Symbols** are the names used for debugging. On Windows they are in a separate `.pdb` file, which you need to read a crash report.
 
@@ -89,7 +91,7 @@ Then the game runs.
 
 ## 4. Find the package
 
-The **package** is the folder that holds the finished game. It is in your project under this path, where `<project>` is the name of your project:
+The **package** is the folder that holds the finished game. It is in your project under this path, where `<project>` is the name of your project in lowercase, with `_` in place of spaces and other characters:
 
 ```
 target/release/package/<project>_entry/
@@ -99,7 +101,7 @@ The folder holds the `.exe`, the DLLs that it needs and a `Content` folder with 
 
 The build packs only the default level and the levels under **Included Levels**. A level that is not listed is missing from the game. See [Project settings](./project-settings).
 
-If a picture, sound or other file works in the editor but not in the finished game, read the warnings of the build first. A file that a script finds by a name it puts together has no warning, because the build cannot see it. Add such files to **Always Include** in the project settings.
+If a picture, sound or other file works in the editor but not in the finished game, read the warnings of the build first. A script may play a Montage or an animation clip by its file name, and the build finds those. A script written in Rust is compiled, so the build cannot read the names in it. A file that a script finds by a name it puts together has no warning, because the build cannot see it. Add such files to **Always Include** in the project settings. A plugin's `examples` folder ships only the files that your game names, and what those name.
 
 ## 5. Prepare for crash reports
 
@@ -132,6 +134,16 @@ Your game contains code that other people wrote. Most of their licences require 
 Pulsar Engine itself uses the Mozilla Public License 2.0 (MPL-2.0). The licence covers the engine's own files, so you can license the rest of your game as you like. You must tell your players where to get the source of the MPL files in your game, and the notices file does that. If you change one of those files, you must share your changed version under the MPL. This summary is not legal advice.
 
 A game for Android, iOS or the web does not get the notices file yet. The same is true of a game that `pulsar package` builds for another platform than your computer's.
+
+## Keep secrets out of the game
+
+Every player gets a copy of what you package, so a password or key in it is no longer private. The build therefore looks through the packed content for private keys, for access tokens of well-known services and for files such as `.env`. It names the file and the kind of secret, and never prints the secret.
+
+- A **Shipping** build of the game stops until you take the file, or the secret in it, out of the project. Check the **Always Include** list first, because a wide pattern there can pick up such files.
+- Other build modes and dedicated servers only warn.
+- A Google API key only warns, because some games ship one on purpose. Restrict the key in the Google console.
+
+The command `pulsar package` also looks through the program and the files beside it, and only warns there. The check knows a few common kinds of secret, so a build with no warning does not prove that the game holds none.
 
 ## Known limits
 

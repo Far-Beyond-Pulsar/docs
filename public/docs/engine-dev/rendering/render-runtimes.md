@@ -156,7 +156,7 @@ While a headset is drawing (`claim_for_headset`, `render_runtimes/headset.rs`), 
 
 ### Panics
 
-A panic while drawing or building one runtime does not stop the others. The scheduler catches it, clears the renderer's poisoned lock, frees its GPU resources and leaves the runtime in the failed state until it receives a new output. This matters because a single "Out of Memory" error from a failing GPU would otherwise end every viewport for good.
+A panic while drawing or building one runtime does not stop the others. The scheduler catches it, clears the renderer's poisoned lock, frees its GPU resources and leaves the runtime in the failed state until it receives a new output. This matters because a single "Out of Memory" error from a failing GPU would otherwise end every viewport for good. For that error, the reason of the failed state and the runtime's task say that the graphics card ran out of memory and what helps (`device_loss::OUT_OF_GPU_MEMORY`).
 
 ## The engine's device
 
@@ -167,6 +167,12 @@ Every device is made by `render_runtimes::request_engine_device`. It takes an `e
 ## The Tasks window
 
 Each runtime appears in the Tasks window as a persistent task without a thread of its own (`editor_task_queue::PersistentTask`, category `render.runtime`). Its log holds what its renderer logs while drawing (the scheduler enters the task's span). Its phase is its state, and its heartbeat is one beat per frame drawn (idle while it deliberately draws nothing). Its details (`TaskContext::set_details`: owner, scene, size, mode, state, visibility, frame time and frame count) are what the Tasks window's **Renderers** view lists.
+
+## The Render Graph window
+
+The Render Graph window (status bar or Tools menu) shows what each built runtime's graph does. It lists the passes in execution order with their CPU and GPU milliseconds. Selecting a pass shows what it reads and writes and which earlier passes it waits for, and marks the passes that wait for it. Below, each texture the graph allocates has a bar over the passes it is live in. A texture kept for the next frame is live over all of them. Buffers are not listed.
+
+The window shows one snapshot, taken when it opens and on Refresh. A runtime with no built renderer is not listed. The data is `helio::Renderer::graph_timeline`, read through `RenderRuntimes::graph_timelines`, which waits for a renderer that is drawing and so runs off the UI thread.
 
 ## Play in Editor
 

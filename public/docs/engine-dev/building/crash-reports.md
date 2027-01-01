@@ -2,7 +2,7 @@
 title: "Logs and crash reports of released games"
 description: "What a released game writes when it crashes, how a crash is caught, and how to read a report."
 order: 13
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 A released game on Windows has no console, so without a file its log is lost, and a crash closes the window without a word. A released game therefore writes a log of each run and a report of each crash to the player's computer. This page explains what is written and when, how the engine catches a crash, and how you turn a report into function names.
@@ -37,7 +37,23 @@ A run leaves nothing in these cases:
 
 When the reason is that no graphics card can draw the game, the player gets a different message, even when the project turns the messages about crashes off. It says what they can do and why the card could not be used. On Linux the message needs `zenity`, `kdialog` or `xmessage`; without any of them, the reason is only printed and in the log.
 
+Two other endings have a message of their own in the same way, in place of the one about a crash. When the graphics card runs out of memory, the message says so and what helps: closing other programs, or lower graphics settings. When the graphics driver stops again and again, or does not come back, the message says that. A crash report is still written for a crash.
+
 To see the files for any other run, set `PULSAR_CRASH_REPORTS_DIR` to a folder. The run then writes there, and no message is shown.
+
+## Send the log somewhere else
+
+A game may need its log in a place of its own, such as an on-screen console or a service that you run. The code of the game can add such a place with `pulsar_game::log::add_sink`. It takes anything that implements `std::io::Write`, and it needs no editor.
+
+```rust
+let sink = pulsar_game::log::add_sink(my_writer);
+```
+
+- Each write is one line of the log, without colours. `RUST_LOG` picks what is logged, as for standard output.
+- The sink gets lines until the returned `LogSink` is dropped, so keep it for as long as you want them.
+- You can add a sink before or after the log starts. A dedicated server feeds the sinks too.
+- A thread of the log writes the lines. A slow sink therefore does not stop the game, but it delays the other sinks. A sink must not add or remove a sink.
+- A game that plays inside the editor logs to the editor, and its sinks get nothing. In a browser, the sinks get the lines that go to the console.
 
 ## What counts as a crash
 
@@ -54,7 +70,7 @@ The report is written while the game ends, and not at its next start, because a 
 
 The thread that crashed may have no stack left or may hold a lock, so it must not write files. `pulsar_crash::watch` installs a handler that does as little as possible: it wakes a second thread, which was started for this purpose, and waits for at most 30 seconds. The second thread writes the report. Then the program ends as it would have, and the system's own error reporting still runs.
 
-The editor catches its own crashes with the same crate, and writes a memory dump for [its reports](/docs/engine-dev/foundations/crash-reports). A game never writes one, because a dump can hold a player's data. A process has one handler: a second call to `watch` returns `None`.
+The editor catches its own crashes with the same crate. It writes the same stack and, on Windows, a memory dump for [its reports](/docs/engine-dev/foundations/crash-reports). A game never writes one, because a dump can hold a player's data. A process has one handler: a second call to `watch` returns `None`.
 
 On Windows the handler is the process's filter for unhandled exceptions, and the second thread reads the stack of the first. On Linux and macOS it is a signal handler, and the thread that crashed walks its own stack.
 
@@ -62,7 +78,7 @@ The report is written twice. The first version has no log, because writing to th
 
 ## What a report says, and what it leaves out
 
-A report holds the error, the thread, the game's version and build, the engine's version, the time, the system's version, the stack, and the start and end of the log.
+A report holds the error, the thread, the game's version and build, the engine's version, the time, the system's version, the stack, and the start and end of the log. Once the game has chosen a graphics card, the report also names the card, the driver and the graphics backend (the graphics API, such as Vulkan). Drivers differ, so a problem in one often shows on only one card.
 
 Three lines say what exactly crashed:
 

@@ -145,7 +145,8 @@ The plugin's crates are in `plugins/vendor/bake`.
 | `bake_editor` | `editor/` | The Lighting mode |
 | `helio-bake-host` | `host/` | Baking from a program, and the store on disk |
 | `bake_plugin` | `.` | The registration of the plugin |
-| Nebula | `vendor/nebula/` | The baker of the visibility, in a Cargo workspace of its own |
+
+The visibility baker is in [Nebula](/docs/engine-dev/foundations/nebula). `helio-bake` reaches it through `pulsar_nebula` and runs it as a job in the GPU lane, so two bakes take turns on the graphics card.
 
 To test a change, run the following commands from the root of Pulsar-Native. The first bakes a small level, saves it and loads it again. The tests in `host/tests` compare baked light with the path tracer's own picture. They need a GPU with ray queries, or Mesa's software Vulkan driver.
 

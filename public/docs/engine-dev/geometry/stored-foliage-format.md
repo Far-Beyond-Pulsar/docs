@@ -24,7 +24,7 @@ All values are little endian, in this order:
 7. Zero padding, then an FNV-1a 64 checksum of everything before it. The head ends here, on a multiple of 16.
 8. **Instance records**: 16 bytes each, stored so they can be handed to the GPU unchanged.
 
-Everything before the records is the head. It can be read and checked without the rest of the file (`decode_head`), and it says where the records of each cell are (`StoredHead::cell_range`). Any cell can then be read and checked on its own (`StoredHead::decode_cell`). This is what loading plants by distance needs. The engine does not do that yet: it reads the whole file.
+Everything before the records is the head. It can be read and checked without the rest of the file (`decode_head`), and it says where the records of each cell are (`StoredHead::cell_range`). Any cell can then be read and checked on its own (`StoredHead::decode_cell`). A packaged game uses this to [load plants by distance](/docs/engine-dev/geometry/foliage-volumes#loading-by-distance). The editor reads the whole file.
 
 A cell with a wrong checksum is reported with its number and place. Reading the whole file refuses all of it if one cell is damaged, because a layer that was opened without some of its plants would lose them at the next save.
 

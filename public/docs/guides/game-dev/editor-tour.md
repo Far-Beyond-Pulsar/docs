@@ -36,6 +36,14 @@ To see how these parts work together, try this in any level:
 
 All three panels show the same object. You can work in whichever is most practical: the viewport to place things by eye, the Hierarchy to find something, Properties for exact values.
 
+## Finding an object by name
+
+A large level has too many objects to scroll through. To find one, type a part of its name in the search field at the top of the Hierarchy. Upper and lower case do not matter.
+
+The Hierarchy then shows only the objects whose names contain the text, under the folders and objects they are in. Click a row to select the object, and press **F** to move the camera to it. When you clear the field, the whole tree returns and the selected object stays in view.
+
+While you search, the arrows of the rows do not open or close anything.
+
 ## Tool modes
 
 The mouse has a different job in the viewport depending on what you are editing. The first menu of the level toolbar switches between these **tool modes**:
@@ -49,14 +57,11 @@ The mouse has a different job in the viewport depending on what you are editing.
 | **Voxel Sculpt** | Digs into voxel ground and builds on it |
 | **Foliage** | Paints plants ([Foliage](./foliage)) |
 | **Navigation** | Shows and tests where [NPCs](./npcs) can walk |
-| **Decals** | Places decals on surfaces and sizes them |
-| **Water** | Makes rivers along splines and sizes water volumes |
 | **Fluid** | Outlines and sizes [fluids](./fluids), and shows where a liquid will rest |
-| **Colliders** | Resizes the colliders of [physics](./physics-and-collisions) objects |
-| **2D Colliders** | Resizes colliders in 2D levels |
-| **Tile Paint** | Paints the tiles of a [tilemap](./tilemaps) |
 
-The plugins of your project add most of them, so a mode is missing when its plugin is disabled. If the mouse does not do what you expect, look at this menu first.
+Some things need no mode. In **Level Edit**, a selected object shows handles for its colliders, its water volume or its decal box, and the level toolbar has the buttons for a river on a spline and for painting a [tilemap](./tilemaps).
+
+The plugins of your project add most of the modes, so a mode is missing when its plugin is disabled. If the mouse does not do what you expect, look at this menu first.
 
 ![The tool mode menu](/docs/assets/editor-tour/02-tool-modes.png)
 
@@ -105,6 +110,35 @@ If you delete something that other files still use, the editor lists those files
 
 The editor reads the files of your project to build these lists. A file name that a script puts together while the game runs is not found. Changes that you have not saved yet are not seen either.
 
+## The code editor
+
+The code editor opens scripts and other text files. The list on its left shows the files of the project. Files and folders whose names start with a dot, such as `.gitignore`, are hidden until you click **Show hidden files** above the list. The `.git` folder is never shown.
+
+These keys work on whole lines, and they are also in the **Edit** menu:
+
+| Keys | What they do |
+|---|---|
+| Ctrl+/ | Comment or uncomment the lines |
+| Alt+Up, Alt+Down | Move the lines up or down |
+| Shift+Alt+Up, Shift+Alt+Down | Copy the lines above or below |
+| Ctrl+Shift+K | Delete the lines |
+
+Alt+Z, or **View > Word Wrap**, wraps long lines at the width of the editor. When you type an opening bracket or quote, the editor adds the closing one, and it marks the partner of the bracket at the caret. To turn either setting on or off for good, see **Code Editor > Display** in the editor settings.
+
+If another program changed a file after you opened it, saving it asks whether to overwrite the file, load it again from disk, or cancel.
+
+## Keeping changes made during Play
+
+Clicking Stop puts the level back as it was when you clicked Play. To keep what changed on some objects, select them while the game runs and choose `Edit > Keep Play Changes`. Pulsar remembers those objects as they are at that moment and applies them after Stop, as one step that you can undo.
+
+- Only the selected objects are kept, not the objects under them in the hierarchy.
+- An object that the game created cannot be kept.
+- An object that the game moved under another parent keeps its old position, rotation and scale.
+- To keep a later state of an object, choose the command again.
+- The command does not work in a shared session yet.
+
+Edits that you make while the game runs have their own undo history, which ends when you click Stop.
+
 ## Getting unsaved work back
 
 If the editor or a game that runs inside it crashes, open the project again and then the level you were working on. When the level had changes that were not saved, Pulsar asks **Restore unsaved changes?** and says how old its copy is.
@@ -121,7 +155,7 @@ Keep these limits in mind:
 - **Only levels are copied.** Unsaved changes in the code editor and other editors are not.
 - **The undo history is not kept.**
 - **Unsaved changes to a navigation mesh are not copied.** Save after you edit one.
-- **Changes made while the game runs are not kept.** They also go away when you click Stop.
+- **Changes made while the game runs are not copied.** They go away when you click Stop, except for those you keep.
 - **A copy older than the level file is not offered**, for example after you restored the file from version control.
 
 ## Opening a project with another version of Pulsar
@@ -134,11 +168,29 @@ To go back to a backup, close Pulsar and copy the files from the backup folder o
 
 ## The View menu of the level toolbar
 
-The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back. **Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
+The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back.
+
+**Toggle Bounds** draws a box around each selected object and the objects under it. The box turns and stretches with the object.
+
+**Isolate Selection** shows the selected objects, and the objects under them, without the rest of the level. Lights, the sky and other objects that draw no shape of their own stay, so that what you look at is still lit. The level itself does not change: nothing is marked as unsaved, and a game you play shows everything. Choose the item again, or press **Isolated view: show everything** at the top of the viewport, to come back.
+
+**Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
+
+## Panel layouts
+
+**View ▸ Panel Layouts** keeps arrangements of the panel column on the right: how wide it is, whether it is open, how it is split and which panels share a group.
+
+- **Save Current Layout…** asks for a name. A name already used is replaced.
+- Pick a name to arrange the column that way. **Default** puts it back as the editor starts.
+- **Delete Layout** removes one.
+
+Saved layouts are yours, so every project offers them. A layout does not hold the viewports, a tool mode's panel on the left or a panel you popped out into its own window. The editor starts with the default arrangement, so pick your layout again after a restart.
 
 ## Viewport overlays
 
 An **overlay** is information or a control drawn on top of the 3D view. The **Overlays** menu turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
+
+The same menu sets how sharply that viewport draws. **Resolution: 100%**, **75%**, **67%**, **50%** and **33%** draw the picture at that share of the viewport's width and height and scale it up. A split viewport has its own choice, so a large view can stay sharp while small ones draw fast. With none checked, the viewport follows the project's graphics settings.
 
 ![The Overlays menu](/docs/assets/editor-tour/08-overlays-menu.png)
 
@@ -160,7 +212,9 @@ The table lists how to move the viewport camera with the mouse and keyboard.
 
 An **orthographic view** is a view without perspective, so distant objects look as large as near ones. A right click without dragging or flying opens the context menu of the viewport.
 
-The **Viewport** page of **Editor Settings** has **Look Sensitivity**, and **Near Clip** and **Far Clip** for how close and how far the camera draws. A change shows at once. Over a planet's terrain the clip planes follow the ground instead.
+The **Viewport** page of **Editor Settings** has **Look Sensitivity**, **Camera Smoothing** (how much the fly camera eases into and out of moves and turns: 1 is the usual amount, 0 turns it off), **Near Clip** for the nearest distance the camera draws, and **Far Clip** for how far fog and other distance effects reach. Geometry beyond Far Clip is still drawn, because the perspective camera has no far plane. A change shows at once. Over a planet's terrain the clip planes follow the ground instead.
+
+To look closely at one object, select it and press **F**. The camera keeps its direction and stops at a distance that fits the object and everything under it, so a small object is not a speck and you do not end up inside a large one. An object that is too large to draw whole is shown from 5 kilometres outside the box around it. An object that draws nothing, such as an empty, is shown from 8 metres. Some objects, such as a voxel world, choose their own view.
 
 ## Keyboard shortcuts
 
@@ -190,7 +244,7 @@ With several objects selected, the pivot button chooses where the handles stand:
 
 Three more tools put an object exactly where it belongs without typing numbers.
 
-- **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely.
+- **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely. An asset you drag into the level while the box is checked also tilts to stand on the surface where you release it.
 - **Vertex snapping** works while you hold V during a move. Grab the object near one of its corners and move the pointer to a corner of another object, and the two corners meet. It works with static meshes.
 - **Drop to floor** (the End key, or `Edit > Drop to floor`) lowers each selected object until it stands on what is below it. One undo puts them back.
 
