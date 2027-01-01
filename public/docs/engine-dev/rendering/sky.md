@@ -285,6 +285,7 @@ The file index lists these as texture assets, so you can pick one in the Sky Tex
 ## Known limits
 
 - Seen from space, water takes its air from the coarse aerial volume, and the land beside it takes it from a march for each pixel. The two differ: by up to 21% of the light at a height of 200 km, 32% at 400 km and 45% at 2000 km (measured on Earth's air). Inside the air they agree within 0.2% (`one_air_gpu`).
+- The sky, the atmosphere and volumetric fog are not split by coordinate space (see [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals)): a camera in a space sees those of the world. Only ray fog and its lights are kept to their space.
 - The installer needs the network and a local project. Its menu, notifications and picker have not yet been exercised in a real editor session; the flow beneath them is covered headlessly by `plugins/vendor/sky/tests/starter_content.rs`.
 - The sky pass keeps its own single resident panorama. It is not part of the SceneDB texture asset and streaming system.
 - The panorama does not rotate with the sun, so you must orient it by hand.
