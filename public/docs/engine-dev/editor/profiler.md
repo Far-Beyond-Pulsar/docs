@@ -249,6 +249,25 @@ The two CPU entries are not part of the CPU total, which is the sum over the pas
 
 Three things are not timed on their own. A copy that a pass records itself is part of that pass's GPU time. Resource transitions are inserted by `wgpu` between and inside passes, and it offers no place to take a timestamp around them, so measuring them needs a graphics vendor's capture tool. On Apple's chips a timestamp can only be taken at the start and end of a pass, so `__graph_uploads` has no time there. The wait for the GPU happens where the host acquires the next image, which the game's frame report lists as `acquire`.
 
+## Occupancy, bandwidth and cache counters
+
+The profiler records times. It records no hardware counters: how busy the shader units are (occupancy), how much memory the GPU moves, or how often its caches hit. Those come from the tool of the card's vendor, which captures the running editor or game from outside.
+
+| Card and system | Tool | Graphics API |
+|---|---|---|
+| NVIDIA, Windows or Linux | [Nsight Graphics, GPU Trace](https://docs.nvidia.com/nsight-graphics/UserGuide/gpu-trace-ui.html) | Direct3D 12 or Vulkan |
+| AMD, Windows or Linux | [Radeon GPU Profiler](https://gpuopen.com/manuals/rgp_manual/), with captures taken from the Radeon Developer Panel | Direct3D 12 or Vulkan |
+| Any vendor, Windows | [PIX](https://devblogs.microsoft.com/pix/hardware-counters-in-gpu-captures/), which offers the counters that the card's driver reports | Direct3D 12 only |
+
+To take a capture that can be compared with another:
+
+1. Pick the API with the **Graphics Backend** setting and start the editor again. The automatic choice prefers Vulkan, so PIX needs the setting at Direct3D 12.
+2. Use a release build. Open the same level and place the camera the same way, for example with the camera path of `assets/examples/planet_tour`.
+3. Start the editor or the game from the vendor's tool, wait until loading and shader compilation have ended, and capture one to three frames.
+4. Find the pass you care about by its name, and read its occupancy, memory throughput and cache hit rates there. Note the card, the driver, the resolution and the commit with the numbers.
+
+The same capture shows the resource transitions that `wgpu` inserts (see above). This procedure has not yet been run on a PC for this page.
+
 ## Tracy and the interface's own counters
 
 Besides its own profiler, the engine can send its scopes to [Tracy](https://github.com/wolfpld/tracy), an external profiling tool:
