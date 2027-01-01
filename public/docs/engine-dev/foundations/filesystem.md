@@ -264,6 +264,8 @@ The index also maps stable asset IDs to paths. `record_asset_id` and `paths_for_
 
 An ID finds a file only when one file claims it. When two do, the lookup returns nothing and the log names both. Files under `.pulsar/trash/` claim no ID: the sources a convert-in-place import replaced and the files a deletion or a session sync kept there often carry the ID of a file that is still in use. The index keeps their rows, so a file moved back out of the trash has its ID again.
 
+A project's own file also takes an ID over from a file under `plugins/` with the same ID and kind. A copy of a plugin's or package's asset in the project therefore stands in for the original: everything that names the asset gets the copy, and removing the copy gives the ID back to the original.
+
 ### The watcher
 
 Opening the index starts the project's file watcher (`engine_fs::watchers`). It keeps the index current when files change outside the engine, and it publishes an `AssetUpdated` event for each changed file that a plugin names a kind for (`engine_fs::AssetChangeKind`): the animation plugin's animation files, and the materials plugin's images and materials.
