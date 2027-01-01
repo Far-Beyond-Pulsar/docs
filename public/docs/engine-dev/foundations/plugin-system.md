@@ -806,6 +806,32 @@ icon = "icon.png"
 
 A plugin can still register an icon from its root `build` with `pulsar_plugins::PluginIcon { origin, format, bytes }` (`bytes: include_bytes!("../icon.png")`); plugins move to the descriptor one repository at a time.
 
+### Version, author and links
+
+A person who meets a plugin wants to know who made it, where its documentation is and where to report a problem. The plugin's page in the Extensions window shows these, with the same names in the same order for every plugin. A plugin is a Rust crate, so most of them come from the `Cargo.toml` of its root crate. You write in `pulsar-plugin.toml` only what Cargo cannot say, or what should differ.
+
+The following table shows where each value comes from.
+
+| Shown as | Key in `pulsar-plugin.toml` | If the key is left out | If that is missing too |
+|---|---|---|---|
+| Version | none | `version` in `Cargo.toml` | Not shown |
+| Author | none | `authors` in `Cargo.toml`, without email addresses | Not shown |
+| License | none | `license` in `Cargo.toml` | Not shown |
+| Homepage | `homepage` | `homepage` in `Cargo.toml` | Not shown |
+| Repository | `repository` | `repository` in `Cargo.toml` | Not shown |
+| Documentation | `documentation` | none | Not shown |
+| Report a problem | `issues` | the issues page of the repository, if it is on GitHub | Not shown |
+
+For most plugins one line in `Cargo.toml` is enough, because it gives both **Repository** and **Report a problem**:
+
+```toml
+repository = "https://github.com/Far-Beyond-Pulsar/Plugin_Fog"
+```
+
+`documentation` is only in `pulsar-plugin.toml`, because Cargo does not pass that value to a crate while it builds. Every address must start with `https://`. As in Cargo, `homepage` is for a site of its own: it is not shown when it is the same as the repository. A plugin without an address for problems shows no link to report one.
+
+A project plugin that is not built yet is not compiled, so the editor reads its `Cargo.toml` as text. A value that the crate inherits from a workspace is then not shown until the plugin is built.
+
 ### Plugin settings
 
 A plugin (or an engine crate standing in for one) lets people configure it by adding a `pulsar_settings::plugin::PluginSettings { origin, id, schema }` from its root `build` with `p.add(..)`. The `id` is `""` for the plugin's main group, or otherwise a key such as `"rust-analyzer"`, and `schema` is a `fn() -> NamespaceSchema`. The [settings page](/docs/engine-dev/foundations/settings) explains the settings system as a whole.
