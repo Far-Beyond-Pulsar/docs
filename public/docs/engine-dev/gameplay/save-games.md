@@ -233,7 +233,7 @@ The format is 3 when the save or the kept world contains [a log that is saved in
 | Game | Folder |
 |---|---|
 | Packaged | `saves/` in the player's data folder for the project's name |
-| Play in the editor, `cargo run` | `<project>/.pulsar/saves/` (declared in `engine_fs::disk_budget`) |
+| Play in the editor, `cargo run` | `<project>/.pulsar/saves/` (declared in `disk_locations`) |
 
 A plugin can copy the save files elsewhere through `SaveFilesRegistration` (see the [plugin system page](/docs/engine-dev/foundations/plugin-system)). The Steam plugin keeps them in Steam Cloud in this way. It also moves the saves of a Steam account into a folder of their own, `steam-<account>` inside the saves folder, while another account plays.
 
