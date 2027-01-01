@@ -168,6 +168,12 @@ Every device is made by `render_runtimes::request_engine_device`. It takes an `e
 
 Each runtime appears in the Tasks window as a persistent task without a thread of its own (`editor_task_queue::PersistentTask`, category `render.runtime`). Its log holds what its renderer logs while drawing (the scheduler enters the task's span). Its phase is its state, and its heartbeat is one beat per frame drawn (idle while it deliberately draws nothing). Its details (`TaskContext::set_details`: owner, scene, size, mode, state, visibility, frame time and frame count) are what the Tasks window's **Renderers** view lists.
 
+## The Render Graph window
+
+The Render Graph window (status bar or Tools menu) shows what each built runtime's graph does. It lists the passes in execution order with their CPU and GPU milliseconds. Selecting a pass shows what it reads and writes and which earlier passes it waits for, and marks the passes that wait for it. Below, each texture the graph allocates has a bar over the passes it is live in. A texture kept for the next frame is live over all of them. Buffers are not listed.
+
+The window shows one snapshot, taken when it opens and on Refresh. A runtime with no built renderer is not listed. The data is `helio::Renderer::graph_timeline`, read through `RenderRuntimes::graph_timelines`, which waits for a renderer that is drawing and so runs off the UI thread.
+
 ## Play in Editor
 
 A game that runs in the editor lives on a thread of its own, called `pie-game` (`game_viewport/game_thread.rs` in `ui_level_editor`). It starts, ticks, takes input and shuts down there, so a slow tick does not freeze the editor and a busy editor does not hold the game up. An in-editor game (one whose gameplay is scripts only) ticks on that thread and is drawn on the scheduler's thread, straight into the Game tab's surface. The tick steps the simulation and the scene's subsystems, then leaves `FrameOrders` for the next frame (game time passed, the view target, whether the player is ejected, a level's pipeline change) and calls `want_frame()`. The runtime is `OnDemand`, so at most one frame is owed however fast the game ticks, and orders that nobody has drawn yet accumulate: a slow renderer draws the newest state once. The next tick can run while a frame is still being drawn, because the frame holds its turn with the scene while it prepares and uploads (`SceneLockExt::turn`). Ending the game waits for the frame in flight before the world is restored.

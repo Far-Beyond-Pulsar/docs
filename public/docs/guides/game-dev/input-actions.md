@@ -88,11 +88,15 @@ An action can have several keys, such as **Space** and a gamepad button for a ju
 | **Get Key Label** | Gives the name of a key to show on screen, such as `J` |
 | **Get Pressed Key** | Gives the key that the player has just pressed, or nothing |
 | **Bind Key** | Puts a key in a slot |
+| **Get Key Users** | Lists the actions that already use a key |
+| **Get Binding Conflicts** | Lists the other actions that share a key with an action |
 | **Reset Binding** and **Reset All Bindings** | Bring back the keys of your mapping |
 
 For one row of the menu, show the label of the bound key on a button. When the player clicks the button, ask **Get Pressed Key** every frame until it gives a key, then pass that key to **Bind Key**. The first question starts the listening, so a key that is already down is not reported.
 
 **Bind Key** answers false when the slot cannot take the key, and the log says why. A slot takes keys of its own device, and the keyboard and the mouse count as one device. A slot for a whole stick takes only another stick.
+
+Two actions on one key both hear it, which players rarely expect. **Bind Key** still puts the key in the slot, so check for a conflict. Before you bind, ask **Get Key Users** which actions have the key. After you bind, ask **Get Binding Conflicts** which other actions now share a key with yours. To undo the change, put the old key back with **Bind Key**. An entry that has its own trigger, such as a hold, is not a conflict, because the trigger tells the two apart.
 
 The choice is saved at once and comes back at the next start, in Play and in a packaged game. It applies in every mapping that uses the action, so a pause key that the player changes on foot is also changed in the car.
 

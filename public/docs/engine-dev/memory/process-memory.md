@@ -34,6 +34,8 @@ The rest of this page shows which tools find such a case, what they found in thi
 | MCP `memory_heap` | The Rust heap by call stack (`start`, `report`, `stop`). In release builds the stacks are good only for sizes, not names. |
 | External, read-only | PowerShell with `VirtualQueryEx`, `QueryWorkingSetEx` and `ReadProcessMemory`, and `Get-Counter '\GPU Process Memory(pid_<pid>*)\*'`. |
 
+To tell a cache from a leak, read `memory_process` before a level is opened, with it open, and after its tab is closed. The MCP tool `close_open_editor` closes a tab by its index from `query_open_editors`, so a script can do all three. What stays after the close is the retained memory; do it twice, and what grows between the two closes is the part to look at.
+
 Each editor with the MCP server on writes `<app data>/mcp/endpoint-<pid>.json` and deletes it when the server stops. A closed window can leave a stale file, which a client can ignore by checking the process id.
 
 ## How the owners were identified

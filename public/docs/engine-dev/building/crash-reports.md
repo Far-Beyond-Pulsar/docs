@@ -2,7 +2,7 @@
 title: "Logs and crash reports of released games"
 description: "What a released game writes when it crashes, how a crash is caught, and how to read a report."
 order: 13
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 A released game on Windows has no console, so without a file its log is lost, and a crash closes the window without a word. A released game therefore writes a log of each run and a report of each crash to the player's computer. This page explains what is written and when, how the engine catches a crash, and how you turn a report into function names.
@@ -40,6 +40,20 @@ When the reason is that no graphics card can draw the game, the player gets a di
 Two other endings have a message of their own in the same way, in place of the one about a crash. When the graphics card runs out of memory, the message says so and what helps: closing other programs, or lower graphics settings. When the graphics driver stops again and again, or does not come back, the message says that. A crash report is still written for a crash.
 
 To see the files for any other run, set `PULSAR_CRASH_REPORTS_DIR` to a folder. The run then writes there, and no message is shown.
+
+## Send the log somewhere else
+
+A game may need its log in a place of its own, such as an on-screen console or a service that you run. The code of the game can add such a place with `pulsar_game::log::add_sink`. It takes anything that implements `std::io::Write`, and it needs no editor.
+
+```rust
+let sink = pulsar_game::log::add_sink(my_writer);
+```
+
+- Each write is one line of the log, without colours. `RUST_LOG` picks what is logged, as for standard output.
+- The sink gets lines until the returned `LogSink` is dropped, so keep it for as long as you want them.
+- You can add a sink before or after the log starts. A dedicated server feeds the sinks too.
+- A thread of the log writes the lines. A slow sink therefore does not stop the game, but it delays the other sinks. A sink must not add or remove a sink.
+- A game that plays inside the editor logs to the editor, and its sinks get nothing. In a browser, the sinks get the lines that go to the console.
 
 ## What counts as a crash
 

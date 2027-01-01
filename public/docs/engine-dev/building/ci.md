@@ -24,10 +24,12 @@ A fix for that version is a pull request into `staging`. When you mark it as rea
 | `live-edit.yml` | Pull requests into `staging` and pushes to it that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
 | `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `staging` and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
 | `security.yml` | Weekly and manually | `cargo audit` |
+| `coverage.yml` | Manually | Runs the tests of this repository's crates instrumented (`cargo llvm-cov`), prints the lines each crate's tests never run and uploads the HTML report. There is no required percentage. Libraries loaded at run time are counted |
 | `release.yml` | A push to `staging`, and a tag `v<version>` on `prod` | The full release gate, then `package-engine.yml`. For a tag also signing and publishing. The release stays a draft without the Windows x64 editor. |
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
 | `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
 | `comment-guard.yml` | Each new or edited issue, comment, discussion or review, every 15 minutes, and manually | Hides comments from outsiders that contain a command which downloads and runs code, and warns the owners. It uses the organisation's own action, `Far-Beyond-Pulsar/comment-guard` |
+| `bench.yml` | Manually only | Counts the instructions that the script VM's and Graphy's benchmarks execute (see "Benchmarks") |
 | `welcome.yml` | A first issue or pull request | Greets a new contributor |
 
 Windows builds use the release profile in `ci.yml` and `release.yml`. A debug build of `wgpui_dylib` exceeds the linker's limit of 65535 exports (error LNK1189), and even `cargo check` links it, because some build scripts do.
@@ -39,7 +41,7 @@ The cargo steps of the smoke test job each build and then run a single package s
 - Nothing runs for `main`, and pushing any other branch than `staging` does not run CI. The weekly `security.yml` is the exception. A new push cancels the superseded run for that pull request.
 - Changes that touch only documentation, and draft pull requests, skip CI.
 - In `ci.yml`, tests run on Linux only. Windows and macOS minutes are spent on `staging`.
-- Tests that need a GPU are excluded by `.config/nextest.toml` (the `ci` profile).
+- Tests that need a GPU are left out by the `ci` profile of `.config/nextest.toml`, which is written from `.config/test-exclusions.toml` (see "Tests left out" below).
 - To run a full cross-platform pass on a branch, use `gh workflow run CI --ref <branch> -f full=true`.
 
 ### Tests that need a GPU
@@ -56,7 +58,7 @@ A new test of this kind passes the adapter it asked for through `gpu_test::adapt
 
 ### Shader checks
 
-A shader is compiled only when a program creates its pipeline, so three tests look for broken ones. Helio's `wgsl_validation` reads and validates every `.wgsl` file in Helio's crates. `plugins/installed/tests/plugin_shaders.rs` does the same for `plugins/vendor/`, with the snippets the plugins and Helio declare. `plugins/installed/tests/pipelines_on_device.rs` creates every shipped pipeline file on a device, as the editor does, also without hardware ray queries and with the temporal upscaler.
+A shader is compiled only when a program creates its pipeline, so three tests look for broken ones. Helio's `wgsl_validation` reads and validates every `.wgsl` file in Helio's crates, and translates each to HLSL and MSL. `plugins/installed/tests/plugin_shaders.rs` does the same for `plugins/vendor/`, with the snippets the plugins and Helio declare, and also translates each module to HLSL and MSL, which finds shaders that only DirectX or Metal would refuse. It does not run the DirectX or Metal compilers, and it skips modules with pipeline overrides. `plugins/installed/tests/pipelines_on_device.rs` creates every shipped pipeline file on a device, as the editor does, also without hardware ray queries and with the temporal upscaler. On a machine without a graphics card, set `PULSAR_NOOP_DEVICE=1`: the test then runs on wgpu's do-nothing backend, which parses and validates every module and checks every pipeline against its layouts, but runs no platform compiler and translates no shader. The shipped pipelines do not reach every assembled shader; the others, such as the voxel chunk shaders, the fluid solver, the impostors and the asset editors' viewports, are checked only where their own tests create them.
 
 Many plugin shaders are pieces that their crate assembles in Rust, and the text of one does not validate on its own. `plugins/installed/tests/plugin_shaders/composed.txt` names them. A shader that is on the list is checked only where its pipeline is created. Add a new assembled shader to the list. Remove a line when its shader validates on its own or is gone.
 
@@ -132,11 +134,21 @@ Two more tests make up the job `plugin-costs`, which runs on `staging` and by ha
 
 The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
+### Tests for one change
+
+`just test-affected` runs only the tests that your change can affect. It compares your checkout with `origin/main`, submodules and uncommitted work included, and tests the crates that have a changed file and the crates that use them directly, in one `cargo build` and one test run. `just test-affected --dry-run` names those crates, and also the ones further away that it leaves out. The editor binary, `installed_plugins` and the load tester use nearly every crate, so they are tested only when their own files change. A change to `Cargo.toml`, `Cargo.lock`, `.cargo/` or the toolchain can reach every crate, and the command says that it needs the full run. What goes to `staging` gets the full run, `scripts/run-tests.sh --all`.
+
 ### Test results
 
 `scripts/run-tests.sh` writes two files to `target/nextest/ci/`. `junit.xml` holds the result of every test. `run-info.json` says what produced them: the commit, the target, the command with its cargo and `PULSAR_` settings, and the versions of nextest, cargo and rustc. `ci.yml` keeps both for 14 days as the artifact `test-results-<job>`, also when tests fail.
 
+When a job that runs the tests fails, `ci.yml` and `release.yml` also keep `failure-artifacts-<job>` for 14 days. `scripts/collect-failure-artifacts.sh` fills it with the two files above, the images of a frame that differed from a full render (`live.png`, `truth.png` and `diff.png` under a `target/layer-flicker` folder), and the images and logs that tests wrote in `target/tmp`. A test that wants something kept after a failure writes it in `env!("CARGO_TARGET_TMPDIR")`. When the check of a packaged editor fails (`scripts/smoke-release.sh`), the artifact `smoke-failure-<platform>` holds the editor's log and the logs and crash reports of its data folder. The crash dump of a native crash is written on Windows only.
+
 A test must not change a committed file, because the tests after it would read something else. The Linux job fails when the test run leaves one changed. The switches that rewrite reference data, such as `UPDATE_GOLDEN`, are for your own machine, and no workflow may set them.
+
+### Tests left out
+
+`.config/test-exclusions.toml` lists every test CI and a release do not run. Each entry is a nextest filter expression or a whole package, with the platforms it is left out on (`linux`, `windows`, `macos`), the reason, and a day to look at it again. After you edit the list, run `python3 .github/scripts/test_exclusions.py --write`. It writes the `default-filter` of the `ci` profile in `.config/nextest.toml`, and for an entry that names only some platforms it writes an override for each of them. Do not edit those blocks by hand: CI fails when they differ from the list, and after a `review_by` day. At that point run the tests again, then remove the entry or move its date. The submodules' crates are not in the list, because their own repositories test them.
 
 ### Flaky tests
 
@@ -163,6 +175,19 @@ The least covered parts are `asset_ids.rs`, `packer.rs` and `path_files.rs` of `
 
 Differential fuzzing compares two implementations of one format. Each of these formats has one reader and one writer, so it would compare them only with each other, which the round-trip tests already do. It is not worth adding until a second implementation exists.
 
+## Benchmarks
+
+Time measured on a shared runner varies too much to show that something became slower. `scripts/bench-count.py` therefore runs the benchmarks of the script VM and of Graphy under callgrind, a tool of valgrind that counts the instructions a program executes. Two runs of one build differ by less than 1%. The script needs Linux and valgrind. It does not run the GPU benchmarks or the other benchmarks of the repository.
+
+To compare two commits on your own machine, save the counts of the old one and compare them with the new one:
+
+```bash
+python3 scripts/bench-count.py --save before.json
+python3 scripts/bench-count.py --compare before.json
+```
+
+The second command fails when a count grows by more than 3%. The saved file also records, under `environment`, the revision, the target, the build settings and the versions of Cargo, rustc and valgrind that the counts belong to. `bench.yml` runs the script on GitHub when someone starts it. It puts the counts in the run's summary and in the artifact `bench-counts`. It has no schedule and does not compare runs by itself.
+
 ## Features
 
 An optional feature can stop compiling on its own while the workspace still builds, because another crate turns on what it lacks. `scripts/check-features.sh` compiles each optional feature of the engine without the others, on Linux, and the job `features` of `ci.yml` runs it on `staging` and by hand. Add a new feature to the list in the script. Code for DirectX 12 and Metal is compiled by the Windows and macOS lanes instead.
@@ -187,7 +212,7 @@ The script `.github/scripts/generate_release_notes.py` checks each response befo
 
 ## Release packages
 
-The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`, `pulsar_engine-macos-<arch>.app.zip` or `pulsar_engine-linux-<arch>.tar.gz`. A release has one `SHA256SUMS` file covering every asset, and one cosign signature of it (`SHA256SUMS.sig`). An archive contains:
+The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`, `pulsar_engine-macos-<arch>.app.zip` or `pulsar_engine-linux-<arch>.tar.gz`. A release has one `SHA256SUMS` file covering every asset, and one cosign signature of it (`SHA256SUMS.sig`). For releases from 0.3.0, the Hub refuses to install an engine unless this signature is valid. It looks the signing certificate up in the public Rekor log, and accepts only the certificate of `release.yml` on `main`. If you rename that workflow or sign from another branch, the Hub rejects the release, so change `crates/hub/src/service/release_signature.rs` in the Hub in the same change. An archive contains:
 
 - the editor with every plugin linked in;
 - the shared libraries `wgpui_dylib`, `ui_dylib`, `helio_dylib`, `reflection_dylib`, `scenedb_api` and `profiling_api`;
@@ -211,7 +236,7 @@ The layouts are chosen so that Hubs released before the packages existed can sti
 
 An old Hub accepts any asset whose name contains its operating system and architecture words when nothing else matches. No other asset may therefore carry both words, and so the relay is named `pulsar-relay-{win-x64,gnu-x64,gnu-arm64,darwin-arm64}`.
 
-The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere, checks that every package the SDK lists and every sample game is there, and opens a small project in the editor. It fails when the editor ends by itself, panics, or does not have the project's level open within five minutes. It runs for every platform except Windows on arm64, because GitHub builds that package on an x86_64 machine. The machines have no graphics card, so the editor draws with a software driver, slowly but completely. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A platform whose package fails this check is left out of the release. Without the Windows x64 package the release stays a draft, and the relay's image is not pushed.
+The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere, checks that every package the SDK lists and every sample game is there, and opens a small project in the editor. It fails when the editor ends by itself, panics, or does not have the project's level open within five minutes. It also fails when the archive is over 250 MB (`PULSAR_MAX_ARCHIVE_MB`). For a package that passes, it writes the archive's size, the unpacked size and the seconds until the level was open into the job's summary and into the artifact `measure-engine-<platform>`, which GitHub keeps for 90 days. Those seconds are measured with a software graphics driver, so compare them with earlier builds, not with a player's computer. It runs for every platform except Windows on arm64, because GitHub builds that package on an x86_64 machine. The machines have no graphics card, so the editor draws with a software driver, slowly but completely. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A platform whose package fails this check is left out of the release. Without the Windows x64 package the release stays a draft, and the relay's image is not pushed.
 
 The editor is released for Windows and Linux on x86_64 and arm64, and for macOS on arm64. There is no editor for 32-bit Windows, 32-bit Linux or Intel Macs, although you can still select those platforms when you build a game.
 

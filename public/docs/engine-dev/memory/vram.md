@@ -51,7 +51,13 @@ The engine deals with this as follows.
 - **The check.** `services::render_runtimes::replaced_pools` counts a pool's live buffers in the allocator report 5 seconds after it grows. More than one is reported as a finding in the Problems panel ("Video memory is held by old buffers of a pool that grew"). The finding names the pool but not the holder, because wgpu does not say who holds a buffer.
 - **Fewer growths.** `VarLenGpuPool::expect(n)` says how many elements are still to come, so that the next growth makes room for all of them at once. Saying this allocates nothing. `meshes_component::expected_geometry` says it for a level's meshes, using the headers of their files and of their stored fallback cuts. A fallback that has never been cut has no known size, so the first load of a level still grows in steps.
 
-One problem remains open. A renderer thread that looked up the old buffer just before another thread grew it can create a bind group over it after the notice has gone out. If that thread then goes idle, it keeps the old buffer. The check above will show it.
+A renderer thread can look up the old buffer just before another thread grows the pool, and create a bind group over it after the notice has gone out. The notice therefore also notes the buffer's identity, without holding the buffer, and each render graph ends its frame by dropping the bind groups over the buffers replaced since its previous frame. A pass that then goes idle keeps nothing old.
+
+## Work still on the GPU
+
+The engine never destroys a buffer or texture that it has bound. It drops references, and wgpu keeps each resource until the work that names it has finished, whether that work is recorded and waiting to be submitted or already submitted. A pool that grows, a resize, a cache or renderer that goes and a replaced bind group therefore need no wait and no frame counting. `crates/renderer/helio/crates/helio-core/tests/frees_in_flight.rs` grows a pool, drops caches and replaces a target while such work is pending, and checks what the work produced.
+
+A change that calls `destroy` on a resource would break this rule, because `destroy` takes the memory away at once and any later submission that names the resource fails.
 
 ## Driver blocks
 

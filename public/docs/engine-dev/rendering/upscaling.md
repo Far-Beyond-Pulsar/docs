@@ -130,7 +130,7 @@ PULSAR_BENCH_PROJECT=assets/examples/voxel_building PULSAR_BENCH_OUT=<folder> \
 cargo test --release -p installed_plugins --test upscaler_bench -- --ignored --nocapture
 ```
 
-The tool draws the same view at twice the width and height as a reference, and compares each upscaler at each percentage with it. It writes every picture as a PNG, the time of each pass to `passes.csv` and a table with these columns:
+The tool draws the same view at twice the width and height as a reference, and compares each upscaler at each percentage with it. It writes every picture as a PNG, the time of each pass to `passes.csv`, the graphics card, driver and settings of the run to `environment.txt`, and a table with these columns:
 
 | Column | Meaning |
 |---|---|
