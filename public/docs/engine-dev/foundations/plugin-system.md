@@ -307,6 +307,16 @@ The engine can list everything that every plugin contributes. To make this possi
 
 The Extensions window (`ui_plugin_manager`) reads only this snapshot, through its model that has no GPUI dependency (`ui_plugin_manager::model::Extensions`), so its list, counts, filters, dependencies and enabled states cannot disagree with one another.
 
+Each row of the list says what the plugin does, with the first sentence of its description. A row has a mark only when the state matters: the plugin is off, has an update or needs attention. The list has three groups, and you can close each one:
+
+- **Needs attention** holds every entry with a problem.
+- **Installed** holds the packages, the project's own plugins and the loaded plugin libraries.
+- **Comes with Pulsar** holds the other plugins and the engine.
+
+A search shows one list without groups, so that the best match is first. A match in the name comes first, then a file type, then the description, then anything else. A language adds its file types to the catalog, so a search for `.json` finds the plugin of that language.
+
+The page of a plugin with settings has a **Settings** button, which opens the plugin's page in the settings. If the plugin has settings in both windows, the button asks whether to open **Editor Settings** or **Project Settings**.
+
 `pulsar_plugins::contributions()` lists every linked registration, and `active_contributions()` lists those that the registries currently hand out (none from a disabled plugin). A new registration type implements `Contribution` next to its definition and uses `registration!`; `Registration` is never implemented by hand.
 
 ## Component lifecycle registrations
