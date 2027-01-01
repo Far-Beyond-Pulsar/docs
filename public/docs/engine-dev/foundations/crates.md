@@ -316,6 +316,8 @@ A model with skinned mesh nodes is imported as one linked set of assets for each
 
 `ImportRecord::asset` is the first `.skmesh`, and the optional `outputs` list records every file (path, kind, ID, source skin index and, for sequences, the source animation name). A reimport reads these back, so each file keeps its ID. An output that was moved or renamed is found by its ID and rewritten where it now is, a deleted one is recreated with the same ID, and material slots and preview meshes chosen since are kept. A static source is imported exactly as it was before rigs were supported.
 
+A static source with several meshes becomes one `.mesh` for each, and `outputs` records every one of them, the first too, with the mesh's name in the source. A reimport writes a mesh of the same name to the path its record holds, and meshes that share a name are paired in the source's order. A new mesh is named `<source>_<mesh>.mesh`. A file that another source's record names is not written. The records do not yet change when a mesh is renamed or moved in Files.
+
 `helio_asset_compat::extract_rigs` reads the skeletons, weights and animations from the loaded scene (`ConvertedScene::rigs`). Meshes shared by nodes that use the same skin reuse their geometry, while different skins keep separate joint palettes and inverse bind matrices. Node instances without a skin still produce static `.mesh` outputs. The glTF decoder combines duplicate joints, keeps the strongest four influences across all `JOINTS_n` and `WEIGHTS_n` pairs, and normalizes them again. A warning for each source mesh counts the vertices that lost positive influences.
 
 ### Animation assets
