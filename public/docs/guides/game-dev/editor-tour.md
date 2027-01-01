@@ -110,6 +110,23 @@ If you delete something that other files still use, the editor lists those files
 
 The editor reads the files of your project to build these lists. A file name that a script puts together while the game runs is not found. Changes that you have not saved yet are not seen either.
 
+## The code editor
+
+The code editor opens scripts and other text files. The list on its left shows the files of the project. Files and folders whose names start with a dot, such as `.gitignore`, are hidden until you click **Show hidden files** above the list. The `.git` folder is never shown.
+
+These keys work on whole lines, and they are also in the **Edit** menu:
+
+| Keys | What they do |
+|---|---|
+| Ctrl+/ | Comment or uncomment the lines |
+| Alt+Up, Alt+Down | Move the lines up or down |
+| Shift+Alt+Up, Shift+Alt+Down | Copy the lines above or below |
+| Ctrl+Shift+K | Delete the lines |
+
+Alt+Z, or **View > Word Wrap**, wraps long lines at the width of the editor. When you type an opening bracket or quote, the editor adds the closing one, and it marks the partner of the bracket at the caret. To turn either setting on or off for good, see **Code Editor > Display** in the editor settings.
+
+If another program changed a file after you opened it, saving it asks whether to overwrite the file, load it again from disk, or cancel.
+
 ## Keeping changes made during Play
 
 Clicking Stop puts the level back as it was when you clicked Play. To keep what changed on some objects, select them while the game runs and choose `Edit > Keep Play Changes`. Pulsar remembers those objects as they are at that moment and applies them after Stop, as one step that you can undo.
