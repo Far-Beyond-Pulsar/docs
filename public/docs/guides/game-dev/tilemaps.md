@@ -2,10 +2,12 @@
 title: "Tilemaps"
 description: "Paint the ground of a 2D level from tiles and make it solid, so that a box lands on it."
 category: "game-dev"
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 This guide paints a floor in a 2D level and drops a box on it. You paint it with a **tilemap**, which is a grid of small pictures called **tiles**. You need a 2D level (a `.level2d` file) and a picture that holds your tiles side by side, all the same size.
+
+A 3D level (a `.level` file) does not draw tilemaps or 2D sprites, although you can paint a tilemap there. The **Tile Paint** panel warns you when the open level draws no tiles. To make a 2D level, create a **Pulsar 2D Level** in the Files drawer and paint in that.
 
 ## Make a tile set
 
