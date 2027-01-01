@@ -139,7 +139,13 @@ To go back to a backup, close Pulsar and copy the files from the backup folder o
 
 ## The View menu of the level toolbar
 
-The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back. **Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
+The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back.
+
+**Toggle Bounds** draws a box around each selected object and the objects under it. The box turns and stretches with the object.
+
+**Isolate Selection** shows the selected objects, and the objects under them, without the rest of the level. Lights, the sky and other objects that draw no shape of their own stay, so that what you look at is still lit. The level itself does not change: nothing is marked as unsaved, and a game you play shows everything. Choose the item again, or press **Isolated view: show everything** at the top of the viewport, to come back.
+
+**Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
 
 ## Panel layouts
 
@@ -207,7 +213,7 @@ With several objects selected, the pivot button chooses where the handles stand:
 
 Three more tools put an object exactly where it belongs without typing numbers.
 
-- **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely.
+- **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely. An asset you drag into the level while the box is checked also tilts to stand on the surface where you release it.
 - **Vertex snapping** works while you hold V during a move. Grab the object near one of its corners and move the pointer to a corner of another object, and the two corners meet. It works with static meshes.
 - **Drop to floor** (the End key, or `Edit > Drop to floor`) lowers each selected object until it stands on what is below it. One undo puts them back.
 

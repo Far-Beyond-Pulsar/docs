@@ -47,7 +47,7 @@ The central design rule is that the core and the editor know nothing about any p
 | Layer | What belongs to it |
 |---|---|
 | Kernel | `crates/core`, `crates/editor`, `crates/subsystems`, and the chat's `agent_chat_core` and `agent_chat_tools` |
-| Tool | The optional editor tools: `ui_git_manager`, `ui_live_edit`, `ui_flamegraph`, `ui_log_viewer`, `ui_fab_search` |
+| Tool | The optional editor tools: `ui_git_manager`, `ui_live_edit`, `ui_flamegraph`, `ui_nebula`, `ui_log_viewer`, `ui_fab_search` |
 | Plugin | `plugins/vendor` |
 | Host | The `engine` binary, `plugins/installed`, `plugins/linked` (what the editor links: `render_bps`, and every installed plugin with `--features link-plugins`), `pulsar_package`, `level_migrate`, `scene_inventory` |
 | Foundation | The UI crates, vendored and external crates, and Helio |
@@ -72,6 +72,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `editor_task_queue` | The editor's [task system](/docs/engine-dev/foundations/editor-tasks) |
 | `pulsar_findings` | What the [Problems panel](/docs/engine-dev/foundations/problems) lists besides code errors |
 | `pulsar_mcp` | The [MCP server](/docs/engine-dev/building/mcp): the registration of tools and the transport |
+| `pulsar_nebula` | The one way to [Nebula](/docs/engine-dev/foundations/nebula), the build system: jobs in CPU and GPU lanes, their events and their recordings |
 | `pulsar_crash` | Catching a native crash and naming the code it happened in, without a memory dump (see [crash reports](/docs/engine-dev/building/crash-reports)) |
 | `pulsar_secrets` | A user's secrets, kept in the operating system's own store |
 | `pulsar_dialog_embed` | The dialog helper program that the engine carries inside itself |
@@ -369,6 +370,7 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 | `ui_git_manager` | Git integration: a status bar button, sync state in the title bar, Git Settings and syncing of hooks on load |
 | `ui_live_edit` | The Reload Code button for `just live` |
 | `ui_flamegraph` | The [profiler](/docs/engine-dev/editor/profiler): recorder, session screen and MCP tools |
+| `ui_nebula` | The [Nebula window](/docs/engine-dev/foundations/nebula#the-nebula-window): the recorder of the editor's builds and the view of their recordings |
 | `ui_log_viewer` | Mission Control, the editor's log and memory tracking, the Tasks window (`components/task_panel.rs`) and `LogDrawer::for_task` |
 | `ui_fab_search` | The Sketchfab viewer for discovery and the account's library |
 
@@ -456,7 +458,7 @@ Helio knows nothing about any kind (see Helio's `docs/architecture/plugin-migrat
 
 ### Repositories and the workspace
 
-Every plugin except two editor tools is its own repository, embedded as a git submodule at the same path. The plugins' crates are still members of this workspace, using `workspace = true` dependencies. The root `Cargo.toml` names each one by path and never by a glob pattern, so they can only be built inside a Pulsar-Native checkout. This includes crates that a plugin vendors under its own directory, such as Nebula's in `bake/vendor/nebula`: Cargo's `exclude` cannot override a member path above them, so they are named too. Clone with `--recursive`, or run `just submodule-init`, because Cargo cannot load the workspace without the submodules.
+Every plugin except two editor tools is its own repository, embedded as a git submodule at the same path. The plugins' crates are still members of this workspace, using `workspace = true` dependencies. The root `Cargo.toml` names each one by path and never by a glob pattern, so they can only be built inside a Pulsar-Native checkout. The crates of [Nebula](/docs/engine-dev/foundations/nebula), in `crates/external/nebula`, are members as well, so that its bakers build with the engine's `wgpu`. Clone with `--recursive`, or run `just submodule-init`, because Cargo cannot load the workspace without the submodules.
 
 ### Rendering and world plugins
 
@@ -467,7 +469,7 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows and lighting models ([Shadows](/docs/engine-dev/rendering/shadows)) |
 | [`sky`](https://github.com/Far-Beyond-Pulsar/Plugin_Sky) | `pulsar.sky` | The atmosphere, clouds and the sky's lighting inputs (see [sky](/docs/engine-dev/rendering/sky)) |
 | [`gi`](https://github.com/Far-Beyond-Pulsar/Plugin_GI) | `pulsar.gi` | Global illumination: the probe clipmap and the frame's radiance cache (publishing Helio's `rays::radiance_cache`), traced through the frame's ray streams ([Bounced light](/docs/engine-dev/rendering/bounced-light)) |
-| [`bake`](https://github.com/Far-Beyond-Pulsar/Plugin_Bake) | `pulsar.bake` | Baked lighting (indirect lightmaps, reflection probes, potentially visible sets) through the frame's contracts; vendors the Nebula baker |
+| [`bake`](https://github.com/Far-Beyond-Pulsar/Plugin_Bake) | `pulsar.bake` | Baked lighting (indirect lightmaps, reflection probes, potentially visible sets) through the frame's contracts; bakes with [Nebula](/docs/engine-dev/foundations/nebula) |
 | [`fog`](https://github.com/Far-Beyond-Pulsar/Plugin_Fog) | `pulsar.fog` | Global and local fog, volumetric fog, and the smoke and flames that other plugins simulate (`helio-fog-api`) |
 | [`water`](https://github.com/Far-Beyond-Pulsar/Plugin_Water) | `pulsar.water` | Water volumes, their simulation and caustics |
 | [`fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_Fluids) | `pulsar.fluids` | Water, lava, smoke and fire in one fluid world with exact amounts, its components and the `.fluid` editor (`fluids_editor`) (see [fluids](/docs/engine-dev/gameplay/fluids)) |
@@ -570,7 +572,7 @@ All of these are marked `editor_only`.
 
 ### The installed set and continuous integration
 
-`plugins/installed`, the generated installed set, is part of this repository. Its tests are the editor's and the game's tests run with every plugin. The editor-tool plugins (the asset viewer, the render graph, trait and Blueprint editors, the code, matter and table editors, and TypeScript) remain plugins of their own. The optional editor tools under `crates/` (git, flamegraph, Mission Control, the Sketchfab viewer and the chat's providers) are tools that the editor binary links, as described under [The layers](#the-layers).
+`plugins/installed`, the generated installed set, is part of this repository. Its tests are the editor's and the game's tests run with every plugin. The editor-tool plugins (the asset viewer, the render graph, trait and Blueprint editors, the code, matter and table editors, and TypeScript) remain plugins of their own. The optional editor tools under `crates/` (git, flamegraph, Nebula, Mission Control, the Sketchfab viewer and the chat's providers) are tools that the editor binary links, as described under [The layers](#the-layers).
 
 A change to a plugin is committed in its own repository and then pinned here, like any submodule. The plugin repository's CI (continuous integration) checks it inside a Pulsar-Native checkout, running rustfmt, clippy and nextest's `ci` profile. Pulsar's CI does not check the formatting of submodules (`scripts/fmt-check.sh`) but still lints and tests them as workspace members. The rules for object kinds come from Helio's `helio-architecture` skill (`AGENTS.md`). The one-owner check (`crates/core/one_owner`), the installed set, `absent_plugins` and the `scene_inventory` ledger all read the checked-out plugins at these paths.
 

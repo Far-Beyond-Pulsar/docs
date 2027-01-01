@@ -29,7 +29,7 @@ If the connection fails in step 4, Ben can look around but not edit. Otherwise h
 
 Participants in an editing session are **trusted**, so no edit is checked for permission or plausibility and none is rejected for one. This applies to editing only; game multiplayer still validates everything. What protects a session is protection against outsiders and faults: the join credential and encryption, bounds on every decoded length, no path outside the project, secrets and ignored files are never sent, and concurrent writes are detected so that no work is lost.
 
-A relay server is part of that trust. It makes the password of the session and passes on everything that is sent, so use a relay that is run by you or by someone you would give the project to. A direct connection needs no relay.
+**You must trust a relay server with your project.** The traffic through it is encrypted between the editors, but with keys made with the help of the join token, and the relay is what creates that token. A relay that is dishonest or broken into could therefore put itself between the host and a participant, and read and change everything they send, including project files. Encryption does protect the session from others who only see the traffic. Use a relay that is run by you or by someone you would give the project to. A direct connection needs no relay.
 
 ### Participants who may only look
 

@@ -39,7 +39,7 @@ The cargo steps of the smoke test job each build and then run a single package s
 - Nothing runs for `main`, and pushing any other branch than `staging` does not run CI. The weekly `security.yml` is the exception. A new push cancels the superseded run for that pull request.
 - Changes that touch only documentation, and draft pull requests, skip CI.
 - In `ci.yml`, tests run on Linux only. Windows and macOS minutes are spent on `staging`.
-- Tests that need a GPU are excluded by `.config/nextest.toml` (the `ci` profile).
+- Tests that need a GPU are left out by the `ci` profile of `.config/nextest.toml`, which is written from `.config/test-exclusions.toml` (see "Tests left out" below).
 - To run a full cross-platform pass on a branch, use `gh workflow run CI --ref <branch> -f full=true`.
 
 ### Tests that need a GPU
@@ -136,7 +136,13 @@ The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It
 
 `scripts/run-tests.sh` writes two files to `target/nextest/ci/`. `junit.xml` holds the result of every test. `run-info.json` says what produced them: the commit, the target, the command with its cargo and `PULSAR_` settings, and the versions of nextest, cargo and rustc. `ci.yml` keeps both for 14 days as the artifact `test-results-<job>`, also when tests fail.
 
+When a job that runs the tests fails, `ci.yml` and `release.yml` also keep `failure-artifacts-<job>` for 14 days. `scripts/collect-failure-artifacts.sh` fills it with the two files above, the images of a frame that differed from a full render (`live.png`, `truth.png` and `diff.png` under a `target/layer-flicker` folder), and the images and logs that tests wrote in `target/tmp`. A test that wants something kept after a failure writes it in `env!("CARGO_TARGET_TMPDIR")`. When the check of a packaged editor fails (`scripts/smoke-release.sh`), the artifact `smoke-failure-<platform>` holds the editor's log and the logs and crash reports of its data folder. The crash dump of a native crash is written on Windows only.
+
 A test must not change a committed file, because the tests after it would read something else. The Linux job fails when the test run leaves one changed. The switches that rewrite reference data, such as `UPDATE_GOLDEN`, are for your own machine, and no workflow may set them.
+
+### Tests left out
+
+`.config/test-exclusions.toml` lists every test CI and a release do not run. Each entry is a nextest filter expression or a whole package, with the platforms it is left out on (`linux`, `windows`, `macos`), the reason, and a day to look at it again. After you edit the list, run `python3 .github/scripts/test_exclusions.py --write`. It writes the `default-filter` of the `ci` profile in `.config/nextest.toml`, and for an entry that names only some platforms it writes an override for each of them. Do not edit those blocks by hand: CI fails when they differ from the list, and after a `review_by` day. At that point run the tests again, then remove the entry or move its date. The submodules' crates are not in the list, because their own repositories test them.
 
 ### Flaky tests
 

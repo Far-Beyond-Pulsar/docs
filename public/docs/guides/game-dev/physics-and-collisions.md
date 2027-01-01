@@ -69,7 +69,7 @@ You cannot judge the size of a collider from the object alone, so the editor dra
 
 To draw the colliders and joints of every object, open **Project Settings**, choose **Physics** and then **Viewport**, and turn on **Show All Colliders**. Other solid colliders are then green, and **triggers** (colliders that report what enters them but block nothing) are blue. A mesh collider of more than 20,000 triangles is drawn as a box around it. You cannot drag the lines to resize a shape.
 
-To see what the simulation is doing while the game runs, turn on **Show Physics Debug** on the same page. It draws a box around the bounds of every collider: green while its body is awake, blue once it is asleep, and grey if it never moves. Each point where two colliders touch is drawn as a red cross with a short line along the contact's normal, the direction in which the two push apart. The lines show in Play in Editor, in a running game and in a rendered movie, so turn the setting off before you package.
+To see what the simulation is doing while the game runs, turn on **Show Physics Debug** on the same page. It draws a box around the bounds of every collider: green while its body is awake, blue once it is asleep, and grey if it never moves. Each point where two colliders touch is drawn as a red cross with a short line along the contact's normal, the direction in which the two push apart. The lines show in Play in Editor, in a running game and in a rendered movie, so turn the setting off before you package. At most 4,000 colliders and 4,000 contacts are drawn, and the log says once when some are left out.
 
 ## 5. Play
 
