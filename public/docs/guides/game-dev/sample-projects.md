@@ -4,7 +4,7 @@ description: "Play three small finished games, read how they work and start your
 category: "game-dev"
 position: 3
 icon: "Gamepad2"
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 # Sample games
@@ -54,6 +54,12 @@ Two components make a switch work. The engine's default character has an **Inter
 The door moves, so its rigid body is **Kinematic**. A kinematic body follows the position that a script writes, and its collider goes with it. A **Static** body does not move.
 
 To try a change, add a fourth switch. Duplicate one in the level and set `needed` to 4 in both `Rules` and `Door`.
+
+## First Person in Blueprint
+
+This sample is the First Person game with its four classes made as visual scripts instead of TypeScript. It does not come with the editor yet. It is in the `assets/examples/first_person_blueprint` folder of the [engine's repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native). Open a class in its `classes` folder to see the graph.
+
+The folder also holds the same four classes written in Rust, in `rust_reference/classes.rs`, and its `README.md` file lists the Rust call for each node.
 
 ## 2D Platformer
 
