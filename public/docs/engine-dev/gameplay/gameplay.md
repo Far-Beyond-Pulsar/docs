@@ -2,7 +2,7 @@
 title: "Gameplay: Build & Run, role spawning, the player character"
 description: "This page explains how a game is built and launched, how a level's roles become actors, how the game instance and level switching work, and how the default player character and input latency behave."
 order: 3
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 This page follows a game from the editor's Build & Run button to a character walking around in a level. It explains how the editor packages and launches a game, how the gameplay roles that a level names become actors and what their scripts hear, how the game instance persists across levels, how the default player character works, and how long it takes for input to appear on screen. It ends with the problems that are known and not fixed.
@@ -563,7 +563,6 @@ These problems have been found and not fixed.
 - **Only one local player has a view target** (`pulsar_game::view_target`, `camera_selection`). The state is keyed by player, but the hosts read only `LOCAL_PLAYER`, so there is no split screen. There is also no node that gives the camera shown now.
 - **A view that blends takes its camera post-process and the elements and flare of its lens from the nearer camera**, so those change at once halfway through the blend (see "The view target"). The rest of the lens moves smoothly.
 - **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (see the [MCP page](/docs/engine-dev/building/mcp)).
-- **Over MCP you cannot add a variable to a Blueprint class or define a custom event in one.** You also cannot compile a single class or send input to the game. A TypeScript class is a text file, so the `code_editor_*` tools can propose changes to it, which you accept or reject in the editor. In a Blueprint, you can add an event node that the open Blueprint offers, such as an event of the class, a component, an input action or a trait. Find its id with `blueprint_search_node_definitions`, giving at least one word to search for, and then pass the id to `blueprint_add_node`.
 
 The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.
 

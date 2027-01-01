@@ -2,7 +2,7 @@
 title: "MCP server"
 description: "How the editor serves tools to external AI clients, and how to connect one."
 order: 7
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 The editor hosts a server for the **Model Context Protocol** (MCP), a standard way for AI applications to call tools in another program. An external AI client, such as Claude Code or an IDE, connects to the running editor and calls its tools. It can build and run the game, read the engine's log, list tasks, threads, problems and plugins, and drive the open level through the same tools that the editor's chat panel uses. This page explains the protocol and its security, how to connect a client, how tools are registered, and what the available tools do.
@@ -108,7 +108,9 @@ The rows returned by `tasks_list` carry `details`, which are key and value pairs
 |---|---|---|
 | `editor_open_file` | `ui_core/src/app/mcp_tools.rs` | Opens a file or class folder in its editor tab, as double-clicking in the Content browser does. A file that already has a tab gets that tab activated instead of a second editor. |
 | `query_open_editors`, `activate_open_editor` | `ui_core/src/app/mcp_tools.rs` | Lists the editor tabs in the centre of the main window, each with its index and file path, and shows the tab with a given index. An index is a position, so list the tabs just before you switch. |
-| `query_available_file_types`, `create_file_of_type` | `ui_core/src/app/mcp_tools.rs` | Lists the file types that the editor and its plugins registered, and makes a new file of one in the open project, as the **New** menu of the Content browser does. It never replaces a file: if the name is taken, a number is added. To make a Blueprint class, give the file type id `class`, and then open the result with `editor_open_file`. |
+| `query_available_file_types`, `create_file_of_type` | `ui_core/src/app/mcp_tools.rs` | Lists the file types that the editor and its plugins registered, and makes a new file of one in the open project, as the **New** menu of the Content browser does. It never replaces a file: if the name is taken, a number is added. `name` and `folder` choose the file's name and where it goes. A type that has a directory of its own ignores `folder`. To make a Blueprint class, give the file type id `class`, and then open the result with `editor_open_file`. |
+| `editor_undo`, `editor_redo` | `ui_core/src/app/mcp_tools.rs` | Undoes or redoes one step in a file that is open in an editor. The Blueprint editor is the editor that offers this to tools. For a level, use `level_editor_undo`. See [Undo and redo in an open file](#undo-and-redo-in-an-open-file). |
+| `asset_content_types`, `asset_content_describe`, `asset_content_read`, `asset_content_write` | `ui_file_manager/src/asset_contents.rs` | Reads and replaces the text of the asset files whose plugin supports it: structs, enums, traits, input actions and input mappings. See [Asset file contents](#asset-file-contents). |
 | `editor_hand_over` | `ui_core/src/app/hand_over.rs` | Ends the editor and leaves the open levels, including unsaved changes, in a folder for the next one, which finds it in `PULSAR_CONTINUE_FROM`. Refused while another tab has unsaved changes. `tools/live_edit` calls it (see [Live edits](/docs/engine-dev/building/live-edit)). |
 | `editor_redraw` | `ui_core/src/app/mcp_tools.rs` | Redraws every editor window. `tools/live_edit` calls it after it has changed the editor's code. |
 | `plugins_set_enabled` | `ui_mcp/src/plugin_switch.rs` | Turns an installed plugin on or off for the open project, in the `[plugins]` list of its `Pulsar.toml`. The running editor keeps the plugins it has until the project is opened again. With `check_only`, it writes nothing and says which other plugins would go on or off. It does not allow a project's own plugins to run. |
@@ -146,6 +148,8 @@ To begin, call `level_editor_query_scene`. Before you set a property of a compon
 | `level_editor_collab_status` | `collab.rs` | Says whether a shared session is open, whether it has caught up, who is in it, and whether undo and redo are available. |
 | `level_editor_list_splines`, `level_editor_create_spline`, `level_editor_edit_spline` | `plugins/vendor/splines/editor/src/level_editor/ai_tools.rs` | Lists the level's splines with their points and settings, creates one, and edits one: replaces or adds points, changes settings, or runs `auto_tangents`, `reverse`, `smooth` or `resample`. |
 | `level_editor_list_geometry`, `level_editor_get_geometry`, `level_editor_create_geometry`, `level_editor_edit_geometry` | `plugins/vendor/geometry/editor/src/ai_tools.rs` | Lists the level's geometry objects, and reads the corners, faces and materials of one. Adds a shape (block, stairs, ramp, cylinder, arch or prism), and changes one with an operation such as `MoveFaces`, `Hollow` or `Opening`. |
+| `level_editor_play_inspect` | `ui_level_editor/src/ai/play_inspect.rs` | Reads the objects of the game that Play runs in the level viewport, with their script variables and component fields, and can wait until a value meets a condition. See [The running game](#the-running-game). |
+| `level_editor_play_call` | `ui_level_editor/src/ai/play_call.rs` | Lists the methods that the components of a running object offer to scripts, and calls one of them. See [The running game](#the-running-game). |
 
 ### Blueprint and material graph tools
 
@@ -153,11 +157,14 @@ These tools edit a graph that is open in its editor, and the change shows there 
 
 | Tool | Source | What it does |
 |---|---|---|
-| `blueprint_search_node_definitions` | `plugins/vendor/blueprint_editor/src/ai_tools.rs` | Finds the ids of the nodes that `blueprint_add_node` can add. With a Blueprint open and at least one word in `query`, it also finds that Blueprint's own nodes, and lists them first: its event nodes and the getters of its components. |
+| `blueprint_search_node_definitions` | `plugins/vendor/blueprint_editor/src/ai_tools.rs` | Finds the ids of the nodes that `blueprint_add_node` can add. With a Blueprint open and at least one word in `query`, it also finds that Blueprint's own nodes, and lists them first: the get and set nodes of its variables, its events and the calls that send them, its macros and its components. |
 | `blueprint_query_graph`, `blueprint_list_nodes`, `blueprint_get_node`, `blueprint_list_connections`, `blueprint_get_subgraph` | The same file | Counts what is in the graph, lists nodes and connections, and reads one node or a chosen set of nodes. |
-| `blueprint_add_node`, `blueprint_update_node`, `blueprint_remove_node` | The same file | Adds a node by its definition id, changes its position and properties, and removes it with its connections. |
+| `blueprint_inspect`, `blueprint_edit` | `plugins/vendor/blueprint_editor/src/ai_tools/class_tools.rs` | Reads and changes what a class has beside its graphs: variables, components, custom events, traits, macros and collapsed nodes. See [Blueprint classes](#blueprint-classes). |
+| `blueprint_compile` | `plugins/vendor/blueprint_editor/src/ai_tools/compile.rs` | Compiles the open class as the **Compile** button does, and returns the errors with their graph and node. |
+| `blueprint_breakpoints`, `blueprint_debug_state`, `blueprint_debug_step` | `plugins/vendor/blueprint_editor/src/ai_tools/debug.rs` | Sets breakpoints, reads where a running game is stopped and steps it. See [Stop a game at a node](#stop-a-game-at-a-node). |
+| `blueprint_add_node`, `blueprint_update_node`, `blueprint_remove_node` | `plugins/vendor/blueprint_editor/src/ai_tools.rs` | Adds a node by its definition id, changes its position and properties, and removes it with its connections. |
 | `blueprint_add_connection`, `blueprint_remove_connection` | The same file | Connects two pins, and removes a connection. |
-| `blueprint_list_comments`, `blueprint_nodes_in_comment`, `blueprint_add_comment`, `blueprint_remove_comment` | The same file | Lists the comment boxes, lists the nodes inside one, and adds or removes one. |
+| `blueprint_list_comments`, `blueprint_nodes_in_comment`, `blueprint_add_comment`, `blueprint_update_comment`, `blueprint_remove_comment` | `plugins/vendor/blueprint_editor/src/ai_tools.rs` | Lists the comment boxes, lists the nodes inside one, adds or removes one, and changes the text or colour of one. |
 | `blueprint_find_uses` | The same file | Finds where the project's classes use a node type, a variable or an asset. It searches what is saved on disk, and needs one Blueprint of the project to be open. |
 | `blueprint_save` | The same file | Saves the open Blueprint to its class folder, as the editor's Save button does. An editor task writes the files, so an answer means that the save has started. |
 | `material_graph_query_graph`, `material_graph_list_nodes`, `material_graph_get_node`, `material_graph_list_connections`, `material_graph_get_subgraph` | `plugins/vendor/materials/graph_editor/src/ai_tools.rs` | Reads a material's graph, as the Blueprint tools with the same endings do. |
@@ -210,8 +217,96 @@ To begin, call `sequencer_inspect`, because the other tools take the ids that it
 | `npc_list`, `npc_why`, `npc_plan_try`, `nav_test_path`, `behavior_format`, `behavior_read`, `behavior_write` | `pulsar.npcs` (`plugins/vendor/npcs/editor/src/ai_tools.rs`), through the provider | Lists the level's NPCs and what each is doing, explains why one does it (its cards, memory and last decisions), plans from values you give without playing the level, finds the route between two places for a body, writes a behavior to the project and reports its problems, and says what the cards take. |
 | `clade_report`, `clade_why`, `clade_frame_report` | `pulsar.meshes` (`plugins/vendor/meshes/src/clade_tools.rs`) | Read-only. What a plant's Clade draws at given distances, why one piece takes its level, and what the last frame of each running renderer drew. |
 | `mesh_asset`, `mesh_asset_set` | `pulsar.meshes` (`plugins/vendor/meshes/src/mesh_tools.rs`) | Reads and changes a `.mesh`'s default material for each slot, virtual geometry, its fallback error and impostors. The geometry is not touched. |
-| `widget_inspect`, `widget_animation_edit`, `widget_animation_sample`, `widget_animation_export` | `pulsar.ui` (`plugins/vendor/ui_editor/src/editor/mcp.rs`) | The animations of the widget that is open in the widget editor. They read its nodes, parameters and animations; change an animation; read the values of its tracks at any time; and export it as a picture, frames or a video. See [Widget animations](#widget-animations). |
+| `widget_inspect`, `widget_edit`, `widget_animation_edit`, `widget_animation_sample`, `widget_animation_export` | `pulsar.ui` (`plugins/vendor/ui_editor/src/editor/mcp.rs`) | The widget that is open in the widget editor. They read its nodes, parameters, animations and problems, change its nodes and parameters, change an animation, read the values of its tracks at any time, and export a picture, frames or a video. See [Editing widgets](#editing-widgets) and [Widget animations](#widget-animations). |
 | `profile_status`, `profile_start`, `profile_stop`, `profile_list_recordings`, `profile_query_sql`, `profile_top_scopes`, `profile_frame_times`, `profile_frame_breakdown`, `profile_threads`, `profile_gpu`, `profile_latency`, `profile_gaps`, `profile_compare`, `profile_export`, `profile_memory` | `ui_flamegraph/src/mcp.rs` | The profiler: records the running game or this editor with the Profiler window's recorder, and reads recordings through prepared read-only queries. See "Profiling" below. |
+
+## Undo and redo in an open file
+
+A client needs a way to take back an edit that it, or you, made in an open editor. `editor_undo` and `editor_redo` do what the editor's Undo and Redo do, one step for each call. The step is the last one in the whole file, wherever in the file it was made.
+
+Both tools refuse to act unless `revision` is the current revision of the file, so that a client cannot take back an edit that it has not seen. Call the tool without `revision` first. The answer is a refusal that gives the revision and names what would be undone or redone. Then call again with that number. `file_path` names the file when several can be stepped, and `editor` picks one when the same file is open in several editors.
+
+A step does not save the file. The exception is what the editor writes to disk at once: a step that changes a Blueprint variable is written right away.
+
+## Asset file contents
+
+Some assets are small text files whose rules only their plugin knows. The `asset_content_*` tools let a client read and replace such a file without breaking those rules. Use them in this order:
+
+1. Call `asset_content_types` to see which file types the tools take.
+2. Call `asset_content_describe` with a `type` to learn the format.
+3. Call `asset_content_read` with a `path`. The answer holds the text and its `revision`. A long file comes in parts of at most 64 KiB, and `next_offset` says where to go on.
+4. Call `asset_content_write` with the `path`, that `revision` and the whole new `contents`.
+
+The plugin checks the new contents before anything changes. The write is also refused when the file no longer matches `revision`. A file that is open in an editor is read and changed in the editor, without being saved, and you can usually undo the change there. The answer says `undoable: false` when you cannot. A file that is not open is saved to disk, and that cannot be undone. The path is kept inside the project, and the tools take files of at most 4 MiB.
+
+## Blueprint classes
+
+The node tools work on graphs. A class also has variables, components, custom events and traits, which `blueprint_inspect` lists. Call it before `blueprint_edit`, because its answer holds the ids, the variable types and the traits that you can add. With `component`, it lists the properties of one component.
+
+`blueprint_edit` takes up to 200 `steps`, and each step is an object with one key. Every step is checked first, so a wrong step changes nothing and the answer names it. This call adds a custom event and two variables, one of which runs the event when it changes:
+
+```json
+{ "steps": [
+  { "create_event": { "name": "OpenChanged" } },
+  { "add_variable": { "name": "is_open", "type": "bool", "replicated": "everyone", "on_change": "OpenChanged" } },
+  { "add_variable": { "name": "open_speed", "type": "f32", "default": 2.5 } }
+] }
+```
+
+The steps are these:
+
+| What changes | Steps |
+|---|---|
+| Variables | `add_variable`, `set_variable`, `remove_variable` |
+| Components | `add_component`, `set_component`, `remove_component` |
+| Custom events | `create_event`, `rename_event`, `set_event`, `remove_event` |
+| Fields of an event | `add_field`, `rename_field`, `set_field`, `move_field`, `remove_field` |
+| Traits | `add_trait`, `remove_trait` |
+| Macros and collapsed nodes | `create_macro`, `rename_macro`, `delete_macro`, `add_macro_pin`, `set_macro_pin`, `remove_macro_pin`, `collapse_nodes`, `expand_node` |
+
+All the steps of one call are one undo step. Steps for macros and collapsed nodes are the exception: give them in a call of their own, where each one is its own undo step.
+
+A changed variable is written to the class's `vars_save.json` at once. Components, traits and the rest of the class reach disk only when you call `blueprint_save`.
+
+The graphs follow a change of an event. A new event gets its event node in the main graph. A wire on a field that you rename or remove is removed. The nodes that send a deleted event stay in the graph, broken, and the answer names them. Other classes that send the event are not changed.
+
+The node and comment tools work in the main graph unless you give `graph`, the id or name of a macro or collapsed node. `blueprint_query_graph` lists them. A macro from a library can be read but not changed.
+
+`blueprint_compile` compiles what the editor holds, saved or not, and does not save the graph. It uses the target that the editor is set to, script or Rust, and writes the output of that target to disk, which cannot be undone. It waits 30 seconds unless `wait_seconds` says otherwise, at most 60. A compile that takes longer goes on, and `last_result: true` reads its result later.
+
+### Stop a game at a node
+
+A **breakpoint** marks a node at which a running game stops, so that you can read its variables and follow what it does next. A game runs what was compiled, so compile after an edit. The node ids come from `blueprint_list_nodes`, and `print_1` below stands for one of them. These calls, each written as a tool name and its arguments, compile the class, stop the game at the node and go on by one node:
+
+```text
+blueprint_compile          {}
+blueprint_breakpoints      {"set": ["print_1"]}
+level_editor_play_control  {"action": "play"}
+blueprint_debug_state      {"wait_seconds": 20}
+blueprint_debug_step       {"action": "over"}
+```
+
+`blueprint_breakpoints` says for each breakpoint whether the compiled class can stop there (`can_stop`), and why not. Called without arguments, it lists all breakpoints, including those that you set by hand.
+
+`blueprint_debug_state` answers with the object that stopped, the node, the values of its wired inputs and of the variables, and the calls that led there. `blueprint_debug_step` takes `continue`, `into`, `over` or `out` as `action`, then waits 2 seconds for the next stop unless `wait_seconds` says otherwise. If the game runs on, the answer says `running`. Both tools wait at most 20 seconds, so call again to wait longer. `object` limits the breakpoints to one running object, and `game` names the game to step when several are stopped. These tools also work with a game in its own window.
+
+Breakpoints belong to the editor and not to the class. They are not saved, and they go when the editor closes. A breakpoint on a macro call or collapsed node never stops a game, so set it on a node inside, with `graph`.
+
+## The running game
+
+A screenshot shows what the game draws, but not what it holds. `level_editor_play_inspect` and `level_editor_play_call` reach the objects of the game that Play runs in the level viewport, between two of its frames. Neither reaches a game in its own window.
+
+`level_editor_play_inspect` changes nothing. Without `objects`, it lists objects with their id, name, class, position and rotation, 100 for each call unless `limit` asks for up to 200. With `objects` (ids or names, at most 16), it returns their script variables and component fields. With `wait_for`, it waits until a variable or a component field of one object compares with `value` as `op` says. This is how a script waits for a door to open instead of guessing a delay. The wait lasts 10 seconds unless `wait_seconds` says otherwise, at most 60.
+
+`level_editor_play_call` takes an `object`. Without `method`, it lists the object's components and the methods that scripts can call, with their parameters. With `component`, `method` and `args`, it calls the method as a script would and returns what the method returned. A wrong object, component, method or argument is refused before anything runs. The tool is marked destructive, because the effect of a method is not known. A paused game, also one stopped at a breakpoint, runs the call at once. Stopping Play restores the level, and the saved level is not changed.
+
+Both tools cut long lists and strings and leave out values that are too big, and the answer says so. The list of methods does not include those that a component offers only through SceneDB's own method list. Components that are not in the object's component list are not reached either.
+
+## Editing widgets
+
+`widget_edit` changes the layout of the widget that is open in the widget editor: its nodes and its parameters. Read the widget first with `widget_inspect`, which returns the tree of nodes with their ids, the parameters, the animations and the problems found. With `kinds`, it lists the kinds of node that you can add, and with `kind`, the properties of one kind. Neither of those two needs an open widget. With `node`, it returns the tree under that node and what is set on it. A long answer is cut, and `from` and `issues_from` return the rest.
+
+`widget_edit` takes a list of `steps`. All of them are one undo step, and if one cannot be done, nothing changes. Each step is an object with one of these keys: `add`, `remove`, `move`, `change`, `add_param`, `change_param`, `remove_param`, `link` or `unlink`. A node is named by its id or its name, so a later step can use a node that an earlier step added. The tool is refused while you drag in the editor, and while the editor asks what to do about a file that changed on disk. It does not save the widget.
 
 ## Widget animations
 
@@ -230,7 +325,7 @@ The `widget_*` tools work on a widget that is open in the widget editor, through
 
 A target is a property of a node, a value of its place in the parent (`slot`) or a parameter (`param`). `widget_inspect` with a `node` lists what can be animated and what each property holds at rest, which is also the value of a key that names none. Ids of tracks and keys are in every answer.
 
-To see a result, call `widget_animation_export` with a `path`. Without a `format` it draws one PNG at the time `from`, and the answer contains the picture. The tool saves the widget first, because the export reads the file, and it does not replace a file unless `overwrite` is set. Exports are described in [Movie rendering](/docs/engine-dev/rendering/movie-rendering).
+To see a result, call `widget_animation_export` with a `path`. Without a `format` it draws one PNG at the time `from`, and the answer contains the picture. The tool saves the widget first, because the export reads the file, and it does not replace a file unless `overwrite` is set. A widget without animations can be drawn as it is with this still format. The other formats need an animation. Exports are described in [Movie rendering](/docs/engine-dev/rendering/movie-rendering).
 
 ## Profiling
 
@@ -397,7 +492,7 @@ A tool result with structured content (or JSON text) is printed as aligned table
 ## Not built yet
 
 - Focusing on an object (framing it in the viewport). This is tracked in the issues section of [Gameplay](/docs/engine-dev/gameplay/gameplay).
-- No tool adds a variable to a Blueprint class, defines a custom event in one or compiles a single class of any language.
+- No tool compiles a single class of a language other than Blueprint.
 - Searching for the material nodes that `material_graph_add_node` can add, and saving a material graph. There is no `material_graph_*` tool for either.
 - Injecting input into the game; use input at the operating system level for now.
 - `tools/list` pagination, resources and prompts, and notifications initiated by the server.

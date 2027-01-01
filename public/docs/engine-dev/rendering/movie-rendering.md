@@ -2,7 +2,7 @@
 title: "Movie rendering"
 description: "How a game process renders a level to image files, frame by frame, and how a plugin tells it what moves."
 order: 30
-lastUpdated: "2026-12-29"
+lastUpdated: "2027-01-01"
 ---
 
 A game draws as fast as it can and moves by the clock on the wall. A movie needs the opposite. Every frame belongs to an exact time, it may take as long as it needs, and it must not be written until everything in it has loaded. Pulsar therefore renders a movie in a process of its own: the game, with a renderer and no window.
@@ -101,7 +101,7 @@ A plugin registers a driver with `pulsar_movie::MovieDriverRegistration`, and a 
 
 The sequencer plugin brings `pulsar.sequencer.sequence`. Its `driver_input` names a `sequence` file, and may give `bindings` for its roles and the `choices` to take at choice markers, in order (the first option where none is named). It starts the sequence and lets the game play it by the movie's ticks, so loops, branches, time dilation and clips behave as in the game. Players in the level that would start the same sequence, or another one that is not layered, are held back.
 
-The UI plugin brings `pulsar.ui.animation`, which shows one animation of a widget. Its `driver_input` names the `widget` file and the `animation`, by name or as `#<id>`. The job's level is the plugin's own stage, `plugins/UI/export/Stage.level`: a widget, a camera, and a pipeline that draws only the screen's widgets. For each frame the driver sets the animation to its time, there and back for one that runs back and forth.
+The UI plugin brings `pulsar.ui.animation`, which shows one animation of a widget. Its `driver_input` names the `widget` file and may name the `animation`, by name or as `#<id>`. Without an `animation`, the driver draws the widget as it is, for a movie of one second. The job's level is the plugin's own stage, `plugins/UI/export/Stage.level`: a widget, a camera, and a pipeline that draws only the screen's widgets. For each frame the driver sets the animation to its time, there and back for one that runs back and forth.
 
 ## Output and resuming
 
