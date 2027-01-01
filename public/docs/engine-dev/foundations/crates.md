@@ -335,7 +335,7 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 |---|---|
 | `ui_core` | The editor shell: tabs, plugin wiring, the status bar (with tool buttons from `ui_common::editor_tools`) and saving of the [layout](/docs/engine-dev/editor/layout) (`app/layout/`, `app/chrome.rs`) |
 | `ui_common` | Shared widgets, translation, styling, the generic asset picker, the typed asset-reference editor and the registration points for editor tools (`editor_tools`) |
-| `ui_asset_editor` | What the editors of asset files in plugins share, so that none of them keeps a copy: the dock layout of the panels (`panel`). It knows no kind of asset |
+| `ui_asset_editor` | What the editors of asset files in plugins share, so that none of them keeps a copy: the dock layout of the panels (`panel`), the document of one asset file with its undo history and saving (`document`), and its toolbar controls, status tag and banners (`toolbar`). A plugin implements `document::Kind` on a type of its own to say what differs. The vehicle editors keep their own document, which follows the file on disk. It knows no kind of asset |
 | `ui_types_common` | Data-only types shared between editor and runtime (asset kinds, window requests, drag payloads), with no dependency on GPUI |
 | `ui_shell` | What every Pulsar window uses, shared with the Hub: opening a window, the account menu and the theme picker |
 | `ui_auth` | Signing in |
