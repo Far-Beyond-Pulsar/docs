@@ -150,7 +150,7 @@ The renderer hands it to render-host parts before a frame is drawn, so something
 
 ## Limits and known problems
 
-- At most 255 spaces are drawn through a slot, because the id is 8 bits of the instance flags. A rigid frame beyond that is still a frame, with a pose and a key, but it is drawn as an ordinary group.
+- At most 255 spaces are drawn through a slot, because the id is 8 bits of the instance flags. A rigid frame beyond that is still a frame, with a pose and a key, but it is drawn as an ordinary group. Moving such a frame rewrites every member's row, so a moving rigid frame without a slot takes one from a rigid frame that is still. Placed sublevels keep their slots.
 - Every tick looks at every rigid frame. The cost with thousands of them has not been measured.
 - The changed-ancestor scan is proportional to the number of rows in a frame with a change, although rewriting is proportional to the number that moved.
 - When the frame origin moves in a camera-relative scene, every row is resolved again.
