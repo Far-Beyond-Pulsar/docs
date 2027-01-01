@@ -849,6 +849,20 @@ Opening a page must not contact another server, so the page changes a few things
 - A relative link, such as `docs/setup.md`, goes to that file in the plugin's repository on GitHub. Without a GitHub repository it is plain text.
 - A link to a heading of the same page is plain text.
 
+### The page's tabs and the changelog
+
+A page that lists every registration is useful to the author of a plugin and hides the rest from everyone else. The page therefore has tabs:
+
+- **Details** shows the README, with the links and facts beside it.
+- **Features** says what the plugin adds: the files it opens, its languages, components, asset types, editors, settings and AI tools. Contracts and registrations are in the closed section **For developers**.
+- **Changelog** shows the file that `pulsar-plugin.toml` names, and is there only if it names one.
+
+To give a plugin a **Changelog** tab, name the file relative to `pulsar-plugin.toml`. It is compiled in and changed like the README, with the same limit of 64 KB.
+
+```toml
+changelog = "CHANGELOG.md"
+```
+
 ### Plugin settings
 
 A plugin (or an engine crate standing in for one) lets people configure it by adding a `pulsar_settings::plugin::PluginSettings { origin, id, schema }` from its root `build` with `p.add(..)`. The `id` is `""` for the plugin's main group, or otherwise a key such as `"rust-analyzer"`, and `schema` is a `fn() -> NamespaceSchema`. The [settings page](/docs/engine-dev/foundations/settings) explains the settings system as a whole.
