@@ -186,7 +186,7 @@ python3 scripts/bench-count.py --save before.json
 python3 scripts/bench-count.py --compare before.json
 ```
 
-The second command fails when a count grows by more than 3%. `bench.yml` runs the script on GitHub when someone starts it. It puts the counts in the run's summary and in the artifact `bench-counts`. It has no schedule and does not compare runs by itself.
+The second command fails when a count grows by more than 3%. The saved file also records, under `environment`, the revision, the target, the build settings and the versions of Cargo, rustc and valgrind that the counts belong to. `bench.yml` runs the script on GitHub when someone starts it. It puts the counts in the run's summary and in the artifact `bench-counts`. It has no schedule and does not compare runs by itself.
 
 ## Features
 
