@@ -92,6 +92,8 @@ The **seed** is the number that all the randomness starts from. The same seed al
 
 The recipe itself is a list of **layers** on a second component, **VoxelTerrainLayersComponent**. Each layer adds one thing, such as continents, mountains, craters or rivers, in the order of the list. Turn one off to see what it does. A planet, a moon and a desert differ only in this list and in their features.
 
+A large world can also have **biomes**, such as rainforest, tundra and sand desert, each with its own ground and hills. The preset `biomes` shows 20 of them. You add and change them under **Biomes** in the terrain stack ([voxel terrain](/docs/engine-dev/geometry/voxel-terrain#biomes)).
+
 Your edits belong to the size of the world and of its blocks. If you change either, the edits are set aside. They come back when you set the old size again.
 
 ## 5. Paint the ground with a rule graph
