@@ -271,9 +271,10 @@ The result also records what decides whether two flights can be compared:
 | `present_mode` | How the editor's window presents (`fifo`, `mailbox`, `immediate` or `other`), or `uncapped` while a profiling recording lifts the frame-rate cap |
 | `fps_limit` | The `viewport.max_fps` setting when the path began, or `null` for no limit |
 | `compiling` | For each frame, whether shaders or pipelines were compiling in the process; each leg counts these frames in `compiling_frames` |
-| `suspect` | The reasons not to trust the times: a frame-rate limit is set, or something compiled during the flight. An empty list means neither happened. |
+| `other_cpu` | The share of the processor, from 0 to 1, that other programs used while the path was flown, or `null` where the system does not say |
+| `suspect` | The reasons not to trust the times: a frame-rate limit is set, something compiled during the flight, or other programs used more than 15% of the processor. An empty list means none of these happened. |
 
-An empty `suspect` list does not rule out other programs competing for the CPU or GPU, or a display that paces the frames. `editor_flight` prints a `WARNING` line for each reason.
+An empty `suspect` list does not rule out other programs competing for the graphics card, which is not measured, or a display that paces the frames. `editor_flight` prints a `WARNING` line for each reason.
 
 At the end, the camera, scene time and settings are as they were before. One flight runs at a time. The viewport must be shown, but its window does not have to be focused.
 
