@@ -229,6 +229,20 @@ The entry `work submitted outside this graph` covers whatever the queue already 
 
 While the setting is on, the Problems panel lists a Performance finding called "GPU pass stepping is on" (`services/renderer_findings.rs` in `engine_backend`), and the viewport's performance overlay marks its Rendering card **Pass stepping on**. Both read `RendererDetails::pass_stepping`, the value that the frame actually applied (`SceneRenderer::pass_stepping`).
 
+## Copies and queue work in the render graph
+
+The render timing snapshot (`Renderer::timing_snapshot`, which the viewport's performance figures and a game's frame report read) lists these beside the passes:
+
+| Entry | Time | What it covers |
+|---|---|---|
+| `__graph_uploads` | GPU | The copies of the buffer writes that passes hand to `write_buffer`. They run ahead of every pass and are not part of the graph's total. |
+| `__graph_finish` | CPU | Finishing the command encoders, including the wait for the threads that finish them. |
+| `__graph_submit` | CPU | Handing the command buffers to the queue. |
+
+The two CPU entries are not part of the CPU total, which is the sum over the passes. When a view renders in the middle of a frame, its extra finish and submit count in these entries and also in the CPU time of the pass that asked for it.
+
+Three things are not timed on their own. A copy that a pass records itself is part of that pass's GPU time. Resource transitions are inserted by `wgpu` between and inside passes, and it offers no place to take a timestamp around them, so measuring them needs a graphics vendor's capture tool. On Apple's chips a timestamp can only be taken at the start and end of a pass, so `__graph_uploads` has no time there. The wait for the GPU happens where the host acquires the next image, which the game's frame report lists as `acquire`.
+
 ## Tracy and the interface's own counters
 
 Besides its own profiler, the engine can send its scopes to [Tracy](https://github.com/wolfpld/tracy), an external profiling tool:
