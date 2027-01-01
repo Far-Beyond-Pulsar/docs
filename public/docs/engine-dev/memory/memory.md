@@ -99,7 +99,7 @@ This view shows the allocator report of wgpu (the graphics library) for every en
 
 This view shows what each plugin says it owns, item by item, in columns of bytes that the plugin names (`engine_backend::services::memory_owners`). A plugin submits a `MemoryOwnerRegistration` from its root, and the engine names no kind of object. The meshes plugin reports every virtual-geometry asset of every renderer: its full classic geometry on the GPU (zero once only its fallback is resident), its fallback and its resident cluster pages (`meshes_component::virtual_geometry_host::memory_rows`, from `VgRuntime::asset_memory`; see section 2.3 of the [virtual geometry plan](/docs/engine-dev/geometry/virtual-geometry)).
 
-Its "Mesh geometry" table lists what the shared vertex and index pools hold, largest first: the asset each geometry was loaded from, how many rows and leases use it, and its bytes in each pool (`meshes_component::geometry_memory::memory_rows`, from SceneDB's `InternedVarLenPool::audit`). A mesh whose vertices move has ranges of its own and is not listed, and geometry that no loaded asset named shows its content key.
+Its "Mesh geometry" table lists what the shared vertex and index pools hold, largest first: the asset each geometry was loaded from, how many rows and leases use it, the objects that show the asset (the first four by name, then a count), and its bytes in each pool (`meshes_component::geometry_memory::memory_rows`, from SceneDB's `InternedVarLenPool::audit`). A mesh whose vertices move has ranges of its own and is not listed, and geometry that no loaded asset named shows its content key.
 
 ### Textures
 
