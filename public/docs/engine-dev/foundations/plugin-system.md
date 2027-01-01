@@ -2,7 +2,7 @@
 title: "Plugin system"
 description: "This page explains how plugins are identified, written, connected to one another and to the engine, built into libraries, and loaded."
 order: 4
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 Almost everything that makes Pulsar useful is a plugin: every kind of object in a scene, physics, animation, input, and the editor tools. This page explains how the plugin system works. It starts with how a plugin is described and written, goes on to how plugins use one another and meet the core of the engine, and ends with how plugins are built into libraries and loaded at run time. To follow a concrete recipe for creating one, see [add a plugin](/docs/engine-dev/how-to/add-plugin).
@@ -381,7 +381,7 @@ The command `cargo build -p <root> --release --features dll` writes the library.
 
 #### The plugin builder
 
-`cargo run -p plugin_builder` builds the editor and every plugin root with `--features <root>/dll` in a single Cargo invocation, so that features are resolved once, which the loader's layout checks need. Its flags are `--release`, `--only <id>,..`, `--out <dir>`, `--no-host` and `--check`.
+`cargo run -p plugin_builder` builds the editor and every plugin root with `--features <root>/dll` in a single Cargo invocation, so that features are resolved once, which the loader's layout checks need. Its flags are `--release`, `--only <id>,..`, `--out <dir>`, `--no-host` and `--check`. It warns about a plugin whose root `Cargo.toml` does not set `repository` (see [Present a Plugin to Its Users](/docs/engine-dev/how-to/plugin-page)).
 
 It copies each library to `<install>/plugins/editor/<root>.<ext>`, registers it in `plugin_integrity.json` and `plugins.lock.json` (through `pulsar_install_layout`, with records `local:<plugin id>`) and checks each one again against the manifest. `<install>` is the `--out` folder, or else `PULSAR_INSTALL_DIR` (which the engine honours first), or else the folder of the editor executable. `plugins/linked` is what the editor links (`render_bps`), while `plugins/installed` still links every plugin for games and tests.
 
