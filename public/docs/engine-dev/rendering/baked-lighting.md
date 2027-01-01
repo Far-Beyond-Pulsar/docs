@@ -105,7 +105,8 @@ The plugin's crates are in `plugins/vendor/bake`.
 | `helio-bake` | `feature/` | The bakes, their stored files and the two graph nodes |
 | `helio-bake-host` | `host/` | Baking from a program, and the store on disk |
 | `bake_plugin` | `.` | The registration of the plugin |
-| Nebula | `vendor/nebula/` | The baker, in a Cargo workspace of its own |
+
+The bakers themselves are in [Nebula](/docs/engine-dev/foundations/nebula). `helio-bake` reaches them through `pulsar_nebula`, and runs each pass that the store does not already answer as a job in the GPU lane. Two bakes therefore take turns on the graphics card.
 
 To test a change, run the following command from the root of Pulsar-Native. The tests in `host/tests` draw frames and need a GPU.
 

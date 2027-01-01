@@ -39,7 +39,7 @@ The cargo steps of the smoke test job each build and then run a single package s
 - Nothing runs for `main`, and pushing any other branch than `staging` does not run CI. The weekly `security.yml` is the exception. A new push cancels the superseded run for that pull request.
 - Changes that touch only documentation, and draft pull requests, skip CI.
 - In `ci.yml`, tests run on Linux only. Windows and macOS minutes are spent on `staging`.
-- Tests that need a GPU are excluded by `.config/nextest.toml` (the `ci` profile).
+- Tests that need a GPU are left out by the `ci` profile of `.config/nextest.toml`, which is written from `.config/test-exclusions.toml` (see "Tests left out" below).
 - To run a full cross-platform pass on a branch, use `gh workflow run CI --ref <branch> -f full=true`.
 
 ### Tests that need a GPU
@@ -136,7 +136,13 @@ The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It
 
 `scripts/run-tests.sh` writes two files to `target/nextest/ci/`. `junit.xml` holds the result of every test. `run-info.json` says what produced them: the commit, the target, the command with its cargo and `PULSAR_` settings, and the versions of nextest, cargo and rustc. `ci.yml` keeps both for 14 days as the artifact `test-results-<job>`, also when tests fail.
 
+When a job that runs the tests fails, `ci.yml` and `release.yml` also keep `failure-artifacts-<job>` for 14 days. `scripts/collect-failure-artifacts.sh` fills it with the two files above, the images of a frame that differed from a full render (`live.png`, `truth.png` and `diff.png` under a `target/layer-flicker` folder), and the images and logs that tests wrote in `target/tmp`. A test that wants something kept after a failure writes it in `env!("CARGO_TARGET_TMPDIR")`. When the check of a packaged editor fails (`scripts/smoke-release.sh`), the artifact `smoke-failure-<platform>` holds the editor's log and the logs and crash reports of its data folder. The crash dump of a native crash is written on Windows only.
+
 A test must not change a committed file, because the tests after it would read something else. The Linux job fails when the test run leaves one changed. The switches that rewrite reference data, such as `UPDATE_GOLDEN`, are for your own machine, and no workflow may set them.
+
+### Tests left out
+
+`.config/test-exclusions.toml` lists every test CI and a release do not run. Each entry is a nextest filter expression or a whole package, with the platforms it is left out on (`linux`, `windows`, `macos`), the reason, and a day to look at it again. After you edit the list, run `python3 .github/scripts/test_exclusions.py --write`. It writes the `default-filter` of the `ci` profile in `.config/nextest.toml`, and for an entry that names only some platforms it writes an override for each of them. Do not edit those blocks by hand: CI fails when they differ from the list, and after a `review_by` day. At that point run the tests again, then remove the entry or move its date. The submodules' crates are not in the list, because their own repositories test them.
 
 ### Flaky tests
 
@@ -187,7 +193,7 @@ The script `.github/scripts/generate_release_notes.py` checks each response befo
 
 ## Release packages
 
-The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`, `pulsar_engine-macos-<arch>.app.zip` or `pulsar_engine-linux-<arch>.tar.gz`. A release has one `SHA256SUMS` file covering every asset, and one cosign signature of it (`SHA256SUMS.sig`). An archive contains:
+The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`, `pulsar_engine-macos-<arch>.app.zip` or `pulsar_engine-linux-<arch>.tar.gz`. A release has one `SHA256SUMS` file covering every asset, and one cosign signature of it (`SHA256SUMS.sig`). For releases from 0.3.0, the Hub refuses to install an engine unless this signature is valid. It looks the signing certificate up in the public Rekor log, and accepts only the certificate of `release.yml` on `main`. If you rename that workflow or sign from another branch, the Hub rejects the release, so change `crates/hub/src/service/release_signature.rs` in the Hub in the same change. An archive contains:
 
 - the editor with every plugin linked in;
 - the shared libraries `wgpui_dylib`, `ui_dylib`, `helio_dylib`, `reflection_dylib`, `scenedb_api` and `profiling_api`;
@@ -211,7 +217,7 @@ The layouts are chosen so that Hubs released before the packages existed can sti
 
 An old Hub accepts any asset whose name contains its operating system and architecture words when nothing else matches. No other asset may therefore carry both words, and so the relay is named `pulsar-relay-{win-x64,gnu-x64,gnu-arm64,darwin-arm64}`.
 
-The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere, checks that every package the SDK lists and every sample game is there, and opens a small project in the editor. It fails when the editor ends by itself, panics, or does not have the project's level open within five minutes. It runs for every platform except Windows on arm64, because GitHub builds that package on an x86_64 machine. The machines have no graphics card, so the editor draws with a software driver, slowly but completely. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A platform whose package fails this check is left out of the release. Without the Windows x64 package the release stays a draft, and the relay's image is not pushed.
+The script `scripts/package-release.sh` is the one place that builds and lays out a package, and a new shared library must be added to its list. It makes the `sdk/` folder with `pulsar-sdk-export`, a program in the `pulsar_project` crate. The script `scripts/smoke-release.sh <archive>` unpacks an archive elsewhere, checks that every package the SDK lists and every sample game is there, and opens a small project in the editor. It fails when the editor ends by itself, panics, or does not have the project's level open within five minutes. It also fails when the archive is over 250 MB (`PULSAR_MAX_ARCHIVE_MB`). For a package that passes, it writes the archive's size, the unpacked size and the seconds until the level was open into the job's summary and into the artifact `measure-engine-<platform>`, which GitHub keeps for 90 days. Those seconds are measured with a software graphics driver, so compare them with earlier builds, not with a player's computer. It runs for every platform except Windows on arm64, because GitHub builds that package on an x86_64 machine. The machines have no graphics card, so the editor draws with a software driver, slowly but completely. To package for your own machine, run `scripts/package-release.sh --platform windows-x86_64` in Git Bash, or `just package-linux` on Linux. A platform whose package fails this check is left out of the release. Without the Windows x64 package the release stays a draft, and the relay's image is not pushed.
 
 The editor is released for Windows and Linux on x86_64 and arm64, and for macOS on arm64. There is no editor for 32-bit Windows, 32-bit Linux or Intel Macs, although you can still select those platforms when you build a game.
 

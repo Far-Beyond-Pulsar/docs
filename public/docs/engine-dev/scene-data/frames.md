@@ -140,6 +140,8 @@ An object that stands in the wrong place is often in another space than you thin
 - the axes of the level at its origin, and the axes of every rigid frame and placed sublevel at theirs. X is red, Y is green and Z is blue. The name and the number of the space stand beside them.
 - for the selected object, its own axes in thick lines, the axes of the level in thin lines, and a white line from the origin of the space it is in.
 
+When the camera is within the pull of a planet's gravity, the axes of that planet's frame are drawn heavier and its name ends in "camera here". Where several pulls overlap, the one that is nearest for its size counts, as it does for the zones of a server world. The panel says the same in its first line.
+
 The panel of the overlay lists each space with its origin, the space it is inside and its key. For the selected object it gives the position in its frame and in the level. While a game runs, the **Events** panel of the Game tab has the same list, with the speed of each space. Both come from `engine_backend::scene::debug_tables`.
 
 ## Finding a world point on the screen
@@ -150,7 +152,7 @@ The renderer hands it to render-host parts before a frame is drawn, so something
 
 ## Limits and known problems
 
-- At most 255 spaces are drawn through a slot, because the id is 8 bits of the instance flags. A rigid frame beyond that is still a frame, with a pose and a key, but it is drawn as an ordinary group.
+- At most 255 spaces are drawn through a slot, because the id is 8 bits of the instance flags. A rigid frame beyond that is still a frame, with a pose and a key, but it is drawn as an ordinary group. Moving such a frame rewrites every member's row, so a moving rigid frame without a slot takes one from a rigid frame that is still. Placed sublevels keep their slots.
 - Every tick looks at every rigid frame. The cost with thousands of them has not been measured.
 - The changed-ancestor scan is proportional to the number of rows in a frame with a change, although rewriting is proportional to the number that moved.
 - When the frame origin moves in a camera-relative scene, every row is resolved again.

@@ -410,6 +410,12 @@ Stop restores the editor's world from the undo snapshot taken before Play, so th
 
 Pressing Play while the game runs keeps the Play snapshot the session began with, because the world then holds only part of the level. If the project's native code changed, the new game library starts the level over from that snapshot; a level that does not stream keeps its world across such a reload. Changes to script classes alone reload in place in both cases.
 
+### Seeing the cells in the editor
+
+Open the viewport's **Overlays** menu and turn on **Streaming Cells** to see where the cells of the open level are. The viewport draws the box around every cell: yellow for a cell with objects, blue for one that is only there to be seen. A cell of a rigid frame is drawn turned and placed with its frame. The 256 cells nearest the camera are drawn, and the panel says how many the level has.
+
+The cells are those of the level as last saved. They are worked out in the background when you turn the overlay on and after each save.
+
 ### Seeing which cells are in
 
 To see why a part of the level is missing or slow to come, open the **Events** panel of the Game tab while the game runs. Its table **Streaming cells** lists every cell that is in the world, on its way in or leaving. What waits is at the top. The table has these columns:
@@ -442,7 +448,7 @@ A few limits follow from this:
 - It covers what streams. An object that [stays in the world](#which-objects-may-stream), such as a dynamic body, needs a `ReplicationComponent`, and so does everything in a level that does not stream.
 - Objects that a script makes during play are not scenery. Replicate them.
 - When a script changes the same scenery on the server and on a client, the server's change wins when it arrives.
-- A unit whose data is larger than about 63 KB after compression is not told. The log says so once.
+- A unit whose data is larger than about 63 KB after compression is not told. Players keep what they were last told of it, or what their own level has. The server's log says so once for each such unit.
 - A unit that got a parent or child from outside is not told while it has one.
 - In a world that several servers share, each zone still has its own scenery, and players are not told what changed.
 

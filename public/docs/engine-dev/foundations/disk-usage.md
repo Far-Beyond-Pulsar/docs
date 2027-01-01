@@ -98,7 +98,7 @@ A released game writes to the player's data folder, which the gate does not read
 
 The folder `<project>/.pulsar/cache/derived` holds derived data: cooked textures, converted mesh geometry and fallback cuts. Its limit is set by `streaming.derived_cache_mb`, which defaults to 32768.
 
-The stand-ins for far places of streaming levels, in `derived/squares/`, have a limit of their own: 8 GiB. Those that no package used for longest are removed first, and packaging makes them again. See [Far places](/docs/engine-dev/scene-data/level-streaming#far-places).
+The stand-ins for far places of streaming levels, in `derived/squares/`, have a limit of their own: 8 GiB. Those that neither packaging nor Play in Editor used for longest are removed first, and packaging makes them again. See [Far places](/docs/engine-dev/scene-data/level-streaming#far-places).
 
 The limit is applied when a project opens and also while it is open. When a write would pass the limit, the thread doing the writing removes the least recently used files until the folder is one sixteenth below the limit. Files that are currently memory-mapped stay until they are released, so the folder can be over its limit in the meantime. A write that would leave less than 2 GiB free on the disk is not made at all; the data stays in memory, and the log reports this once. Temporary files (`.*.tmp`) left behind by an interrupted write are removed at the next pruning that happens at least an hour after they were written.
 
@@ -188,6 +188,10 @@ The editor also saves pictures of whole trees (`clade_editor::pictures`): the pl
 ## Assets unpacked by a packaged game
 
 A packaged game unpacks its assets once for the loaders that open files by path (`ContentRoot::asset_root`). On Linux they go to `~/.cache/pulsar-asset-cache`, one folder for each build of each game. That directory is not emptied at a restart, so a game removes all but the four used last as it starts. On Windows and macOS they stay in the system temporary directory.
+
+## Build recordings
+
+The editor records what its builds do in `.pulsar/nebula/`, as described on the [Nebula](/docs/engine-dev/foundations/nebula) page. The sweep holds the folder to 1 GiB and 64 files. It keeps the three newest recordings, and it does not delete a file that was written in the last hour. The folder is also swept before each new recording. The recorder starts a new file when one passes 128 MiB. Without a project, the recordings go to the temporary folder, which is swept only before each new recording.
 
 ## Limits not yet covered
 

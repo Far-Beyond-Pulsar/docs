@@ -534,7 +534,7 @@ Plugins built as native Rust `cdylib` libraries are loaded at startup and **neve
 ```mermaid
 flowchart LR
   subgraph sdk["plugin_editor_api (SDK)"]
-    s["EditorPlugin trait<br/>EditorHandle trait<br/>export_plugin! macro<br/>PluginMetadata<br/>FileTypeDefinition<br/>PluginError<br/>StatusbarButtonDef"]
+    s["EditorPlugin trait<br/>EditorHandle trait<br/>export_plugin! macro<br/>PluginMetadata<br/>FileTypeDefinition<br/>PluginError"]
   end
   subgraph host["plugin_manager (host)"]
     h["PermanentLibrary<br/>FileTypeRegistry<br/>EditorRegistry<br/>BuiltinEditorRegistry<br/>PluginToolBridge<br/>global() accessor"]
@@ -634,7 +634,6 @@ pub trait EditorHandle: Send + Sync + 'static {
 
 There are also extension traits, all of which have default implementations:
 
-- **`EditorPluginStatusbar`** provides `statusbar_buttons()` and `accepted_drop_kinds()`.
 - **`EditorPluginAi`** provides `ai_tools()`, `execute_ai_tool()` and `capabilities_for_file()`.
 - **`EditorPluginComponents`** provides custom `EngineClass` definitions and factories.
 
@@ -642,7 +641,7 @@ There are also extension traits, all of which have default implementations:
 
 ```rust
 pub trait EditorPluginFull: EditorPlugin + EditorPluginEditor
-    + EditorPluginStatusbar + EditorPluginAi
+    + EditorPluginAi
     + EditorPluginComponents {}
 ```
 
@@ -677,7 +676,7 @@ The loader proceeds in these steps.
    1. The version is checked once more, and the host's runtimes are shared with the library: `_plugin_attach_world_runtime(world_runtimes)`, where a refusal rejects the plugin, and `_plugin_attach_event_bus(bus)`.
    2. The plugins that the library carries are imported: their descriptors go to the installed set and what their `build` registers to the store. A plugin that is already linked into the executable is left out.
    3. `_plugin_create(theme_ptr)` is called and returns an `Option<&'static mut dyn EditorPluginFull>`.
-   4. `on_load()` is called, and file types, editors and status bar buttons are registered.
+   4. `on_load()` is called, and file types and editors are registered.
 5. `initialize_global(manager)` stores the manager in a `OnceCell`.
 
 `load_plugins_from_dir` does steps 3 and 4 in one call. How the editor's startup uses the loader is described on the [engine lifecycle page](/docs/engine-dev/foundations/engine-lifecycle).
@@ -709,9 +708,9 @@ This needs no new FFI symbol and no change to the `EditorPluginFull` vtable, bec
 
 When restoring a layout, each tab is resolved as a live singleton by `panel_name`, then a restorer by kind, then a file editor. A tab whose kind or file type has no registration is kept *dormant* and written back, so that it returns when the plugin does (`ui_core/src/app/layout/dormant.rs`). See `plugin_editor_api::panel_restore`.
 
-### Status bar buttons
+### Status bar
 
-Plugins return `Vec<StatusbarButtonDefinition>` from `EditorPluginStatusbar`. Each button has a position (`Left` or `Right`), an icon, a tooltip, a priority and an action (`OpenEditor`, `ToggleDrawer` or a `Custom` callback). The footer of the editor draws them (`crates/editor/ui_core/src/app/footer.rs`).
+Plugins add nothing to the status bar. Editor tools do, through `EditorToolRegistration` and `StatusBarItemRegistration`.
 
 ### AI tool bridge
 
@@ -805,7 +804,7 @@ A plugin (or an engine crate standing in for one) lets people configure it by ad
 
 While the plugin is enabled, the host registers each group in the settings database (`pulsar-config`) under the namespace `plugin`, with the owner `[plugin id]`, or `[plugin id, group id]` for a second group. Disabling the plugin withdraws the group (`ConfigManager::unregister`), and `engine_state::set_project_path` synchronises them again. A plugin reads and observes its values through a `PluginSettingsHandle` (`pulsar_settings::plugin::handle(origin, id)`, with `get_*` and `on_change`). The database belongs to the host, and a plugin never creates a second `ConfigManager`.
 
-Plugins belong to projects, so their settings are project settings (`engine_state::plugin_settings`). The project's overrides are stored in `<project>/.pulsar/plugin/<owner>.toml`, a sparse file holding only what was overridden, and the effective value is the override if there is one, and otherwise the default. `read_project_layer` reads it without a user interface. The Plugins folder of the Project Settings window has one page for each plugin with settings, with sections taken from the schema's `page`, searchable and with a reset (setting a value back to its default removes the override). A plugin adds other project settings in the same way (`ProjectSettingsRegistration`, or a renderer group with `SettingsGroupRegistration`); it can never add an editor setting this way (editor settings are registered separately, with `PluginEditorSettings`; see [settings](/docs/engine-dev/foundations/settings)).
+Plugins belong to projects, so their settings are project settings (`engine_state::plugin_settings`). The project's overrides are stored in `<project>/.pulsar/plugin/<owner>.toml`, a sparse file holding only what was overridden, and the effective value is the override if there is one, and otherwise the default. A group can ask for another file name with `SettingsGroup::file_suffix`. Every language server's group does, and is saved as `<owner>.server.toml`, because a server may read any file with its own name in the project as its configuration: rust-analyzer does that with `rust-analyzer.toml`. Overrides that an earlier editor saved under the plain name are moved when the project is opened, and where the new file already holds something else, the old one is kept as `<group>.toml.bak`. An editor from before this change does not read the new name. `read_project_layer` reads it without a user interface. The Plugins folder of the Project Settings window has one page for each plugin with settings, with sections taken from the schema's `page`, searchable and with a reset (setting a value back to its default removes the override). A plugin adds other project settings in the same way (`ProjectSettingsRegistration`, or a renderer group with `SettingsGroupRegistration`); it can never add an editor setting this way (editor settings are registered separately, with `PluginEditorSettings`; see [settings](/docs/engine-dev/foundations/settings)).
 
 `pulsar_language::server_settings_schema` is the standard group that every language server receives (`enabled`, `path`, `args`, `initialization_options`, `trace`, `start` and `idle_stop_minutes`). It is registered under the plugin that owns the `Language` (for example `pulsar.rust/rust-analyzer`). A plugin can add its own group beside it with `PluginSettings`; `pulsar.typescript` has `compiler_diagnostics`, read through `pulsar_settings::plugin::handle(origin, "")`. A language's server may also offer a managed install (`LanguageServerSpec::installer`), which the footer runs only when the person chooses it.
 
