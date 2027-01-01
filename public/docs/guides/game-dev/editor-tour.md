@@ -57,14 +57,11 @@ The mouse has a different job in the viewport depending on what you are editing.
 | **Voxel Sculpt** | Digs into voxel ground and builds on it |
 | **Foliage** | Paints plants ([Foliage](./foliage)) |
 | **Navigation** | Shows and tests where [NPCs](./npcs) can walk |
-| **Decals** | Places decals on surfaces and sizes them |
-| **Water** | Makes rivers along splines and sizes water volumes |
 | **Fluid** | Outlines and sizes [fluids](./fluids), and shows where a liquid will rest |
-| **Colliders** | Resizes the colliders of [physics](./physics-and-collisions) objects |
-| **2D Colliders** | Resizes colliders in 2D levels |
-| **Tile Paint** | Paints the tiles of a [tilemap](./tilemaps) |
 
-The plugins of your project add most of them, so a mode is missing when its plugin is disabled. If the mouse does not do what you expect, look at this menu first.
+Some things need no mode. In **Level Edit**, a selected object shows handles for its colliders, its water volume or its decal box, and the level toolbar has the buttons for a river on a spline and for painting a [tilemap](./tilemaps).
+
+The plugins of your project add most of the modes, so a mode is missing when its plugin is disabled. If the mouse does not do what you expect, look at this menu first.
 
 ![The tool mode menu](/docs/assets/editor-tour/02-tool-modes.png)
 
