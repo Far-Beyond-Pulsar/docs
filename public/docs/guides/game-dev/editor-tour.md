@@ -158,6 +158,10 @@ Keep these limits in mind:
 - **Changes made while the game runs are not copied.** They go away when you click Stop, except for those you keep.
 - **A copy older than the level file is not offered**, for example after you restored the file from version control.
 
+## Opening a project for the first time
+
+The first time you open a project on a computer, Pulsar asks **Do you trust this project?** before it loads anything from it. A project can bring code and tools that run on your computer, so choose **Trust and open** only when you know where the project came from. **Don't open** leaves it as it is. Pulsar remembers your answer and does not ask again for that project.
+
 ## Opening a project with another version of Pulsar
 
 Pulsar notes in the project which version last opened it, in `.pulsar/engine.toml`. Commit that file with the project.
