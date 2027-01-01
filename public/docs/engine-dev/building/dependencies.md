@@ -82,7 +82,7 @@ Duplicate versions come mostly from third-party crates that nobody here can chan
 
 ## Guards that would keep the count down
 
-Continuous integration (CI) checks two things on every pull request (`.github/workflows/ci.yml`):
+Continuous integration (CI) checks two things on every pull request into `staging` and every push to it (`.github/workflows/ci.yml`):
 
 - `cargo shear` fails on an unused dependency. The crates of submodules are left to their own repositories.
 - `cargo deny check bans sources` fails on a new duplicate version. `deny.toml` lists the duplicates that are already there.
