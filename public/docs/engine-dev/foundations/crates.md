@@ -273,6 +273,8 @@ A project can hold raw source files next to the native assets built from them. T
 
 There are two import modes. With `ImportMode::Link`, the source stays in place and receives a record, so that later edits are detected and the source is imported again with the same options. With `ImportMode::ConvertInPlace`, the native asset replaces the source, which is moved to `.pulsar/trash/<timestamp>/`, and no record is kept.
 
+An option whose meaning depends on an earlier import is fixed by `Importer::settle_options` before the import runs, so the record holds what was used. The mesh importer's `file_units` (apply the unit an FBX or USD file states) turns `auto` into `file` for a new import and into what the earlier import did otherwise, where a record without the option counts as `ignore`.
+
 Linked imports store their importer options on the corresponding record in `.pulsar/import_db.json`. Existing linked records take over their options from the older `.pulsar/import_options.json` when loaded. Older entries for assets converted in place remain available as a fallback, because those assets have no link record.
 
 ### The import window
