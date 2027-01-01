@@ -39,7 +39,7 @@ To try this, open World Settings, find the pipeline of your level and open it in
 
 A level chooses its render pipeline in World Settings, in the first section, by picking an **asset**. The editor's shared asset picker lists the project's `.rendergraph` files and, beside them, the ones that plugins provide in their folders. The shipped pipelines are files of the `pulsar.default_pipelines` plugin, such as `plugins/Default Pipelines/default/Deferred.rendergraph`, with that plugin named as their origin. In code, a pipeline is anything that implements Helio's `IntoGraph` trait.
 
-**Pipelines are not implicit.** There is no engine default. A new level has no pipeline, and `None` is a valid choice. A plugin either hardcodes the pipeline it needs or leaves the choice to the level. A renderer that has no usable pipeline (none assigned, the id not registered, or the graph does not compile) draws Helio's status screen with the reason. It does not substitute another pipeline. A renderer is often ready before its level has been read. Until the host says what the level asks for (`PipelineState::Awaited`), it runs nothing and reports no error.
+**Pipelines are not implicit.** There is no engine default, and `None` is a valid choice. A new level starts with the pipeline that a plugin offers for the role `new_level` (`pipelines::NEW_LEVEL_ROLE`). The default pipelines plugin offers `Forward` on Apple devices and nothing elsewhere. A plugin either hardcodes the pipeline it needs or leaves the choice to the level. A renderer that has no usable pipeline (none assigned, the id not registered, or the graph does not compile) draws Helio's status screen with the reason. It does not substitute another pipeline. A renderer is often ready before its level has been read. Until the host says what the level asks for (`PipelineState::Awaited`), it runs nothing and reports no error.
 
 ## Wiring
 
@@ -79,7 +79,7 @@ The plugin `plugins/vendor/default_pipelines` (`pulsar.default_pipelines`) owns 
 |---|---|---|
 | `Deferred.rendergraph` | The deferred model, with the frame's upscaler when the project's upscaling is on and FXAA otherwise (the anti-aliasing node) | `helio.deferred` (the old engine default), `helio.deferred_graph` |
 | `DeferredFxaa.rendergraph` | The deferred model with FXAA | `helio.fxaa` |
-| `Forward.rendergraph` | The forward model, with no G-buffer | `helio.forward_opaque`, `helio.forward_only` |
+| `Forward.rendergraph` | The forward model, with a G-buffer only where a kind needs one | `helio.forward_opaque`, `helio.forward_only` |
 | `<label>.rendergraph` | Each pipeline that a registered lighting model brings (none today) | The model pipeline's id |
 
 The pipelines of the light-field model (`helio.hlfs`, `helio.fxaa_hlfs`, and the files `HLFS` and `HLFS_FXAA`) were removed together with that model. Their ids and files migrate to `Deferred` and `DeferredFxaa`.
@@ -330,7 +330,7 @@ Every pass that the default deferred pipeline can hold from these plugins is a n
 | meshes | `helio.pass.shadow_dirty` | Shadows: Find Stale Faces | Before phase ShadowCasters (when lights built the shadow atlas) |
 | meshes | `helio.pass.shadow` | Shadows: Draw Mesh Casters | ShadowCasters drawer, 0. Draws into the lights' shadow atlas; builds nothing when there is no atlas. |
 | meshes | `helio.pass.gbuffer` | Geometry: GBuffer | Opens phase GBuffer |
-| meshes | `helio.pass.forward_lit` | Geometry: Forward Lit | Opens phase Forward (builds only where no G-buffer phase runs) |
+| meshes | `helio.pass.forward_lit` | Geometry: Forward Lit | Opens phase Forward (builds only in a forward graph, and draws instead of `helio.pass.gbuffer` while nothing changes surfaces in the G-buffer) |
 | meshes | `helio.pass.virtual_geometry` | Geometry: Virtual Geometry | GBuffer drawer, 30 |
 | meshes | `helio.pass.virtual_geometry_portals`, `virtual_geometry_sets` | The same chain for what portals show, and for instance sets | GBuffer drawers |
 | meshes | `helio.pass.portal_occurrence_cull`, `gbuffer_portal_occurrences` | Culling and Geometry: Through Portals | Slot Visibility, 20; GBuffer drawer |
@@ -345,6 +345,8 @@ Every pass that the default deferred pipeline can hold from these plugins is a n
 | meshes | `helio.pass.mesh_selection_select` | Selection: Selected Meshes | Before phase SelectionMask (editor only) |
 | meshes | `helio.pass.mesh_selection_mask` | Selection: Mesh Mask | SelectionMask drawer, 0 (editor only) |
 | decals | `helio.pass.decal` | Geometry: Decals | GBuffer drawer, 100 |
+| decals | `helio.pass.decal_bin` | Geometry: Decal Tiles | before Forward, 100 (its forward version) |
+| decals | `helio.pass.decal_feedback` | Feedback: Decal Textures | Feedback slot, 100 (Forward only) |
 | sprites | `helio.pass.sprite_overlay` | Output: Sprites | Slot Display, 10 |
 | materials | `host.material_textures` | Host::material_textures | A host input that supplies the texture table; it has no pass |
 
@@ -452,7 +454,7 @@ The tests are in `plugins/installed/tests/render_acceptance.rs` (`another_partic
 - A pass keeps its history across a shader edit when its feature declares it swappable (`FeatureRegistrar::swappable`, `swap_group`). Fog, GI, lights and most mesh passes do. An edit in a pass that does not replaces the whole graph (the unedited pipelines are taken over), so the passes lose their history for a moment.
 - Plugin passes join by their slot and phase placement at registration. A plugin node that must sit between two kernel nodes inside one slot is ordered only by its `order` value; there is no hint for placing it before or after a particular pin.
 - `render_bps::model::registry()` keeps its first snapshot of the node registry for the life of the process, so the editor's palette does not follow a plugin set that changes after it opens (the engine's `graph_node_registry` does).
-- `Forward` draws only static and skeletal meshes, with no shadows on them and no ambient light (see [Forward pipeline and pipeline switching](/docs/engine-dev/rendering/forward-pipeline)).
+- `Forward` lights only static and skeletal meshes while it draws them. The other kinds go through a G-buffer that it runs for them. Bounced light comes from the probes only, and there are no screen-space effects (see [Forward pipeline and pipeline switching](/docs/engine-dev/rendering/forward-pipeline)).
 - The preview has no sky, no gizmos or picking, and simple pacing.
 - Project render graphs (including plugin folders) are compiled and registered by the engine the first time a renderer or the picker asks for a pipeline of the open project (`pipelines::ensure_project_pipelines`), and again on each `.rendergraph` change (the "Render pipeline assets" service). A game registers them in `load_level`. A packaged game needs the `.rendergraph` files in its content.
 - The level stores the asset's path relative to the project, not a typed `AssetRef` id, so moving or renaming the file outside the editor breaks the reference (the panel says so). A rename or a move in the Files drawer writes the new path into the levels that name it. A typed `AssetKind` for render graphs is the next step.

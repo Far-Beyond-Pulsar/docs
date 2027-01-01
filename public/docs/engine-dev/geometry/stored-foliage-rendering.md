@@ -31,7 +31,7 @@ The hand-over between near geometry and impostor uses the shared dissolve rule; 
 
 ## Occlusion
 
-With `stored_cull_occlusion` (on), occlusion takes two passes. The first tests cells and far plants against the depth pyramid, which holds last frame's depth, and sets aside what it hides. The second (`StoredCullPass::late_pass`), running after the meshes and near plants are drawn, builds a pyramid from this frame's depth and lists whatever was set aside but is not hidden now. A plant is left out only when both depths hide it, so plants revealed by motion appear in the same frame.
+With `stored_cull_occlusion` (on), occlusion takes two passes, except in the Forward pipeline, which draws the meshes too late for the second and culls by the view alone. The first tests cells and far plants against the depth pyramid, which holds last frame's depth, and sets aside what it hides. The second (`StoredCullPass::late_pass`), running after the meshes and near plants are drawn, builds a pyramid from this frame's depth and lists whatever was set aside but is not hidden now. A plant is left out only when both depths hide it, so plants revealed by motion appear in the same frame.
 
 An earlier single test against last frame's depth was removed: after a teleport or a screenshot that depth belonged to a different view, and the type sizes did not bound what was drawn, so most of a forest interior vanished while edge plants survived.
 

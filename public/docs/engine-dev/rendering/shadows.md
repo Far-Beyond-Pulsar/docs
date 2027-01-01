@@ -168,7 +168,7 @@ If a moving character has dark patches with traced shadows, the crowd is larger 
 
 ## Known limits
 
-- The Forward pipeline draws the maps, but its opaque surfaces do not read them.
+- In the Forward pipeline, a device whose fragment shaders can read too few storage buffers draws opaque surfaces without shadows.
 - On a card without ray queries, glowing meshes give no direct light and cast no shadows from it.
 - Traced shadows need some frames to settle. A pixel that has just come into view is noisier than its surroundings.
 - With shadow maps, the sun's shadow of meshes ends with the last cascade, at most 2000 m from the camera.

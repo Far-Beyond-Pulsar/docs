@@ -39,7 +39,7 @@ Geometry, virtual geometry and stored plants share one rule, `mesh_impostor_take
 
 ## Drawing
 
-Two graph passes do the work: `ImpostorCull` and `ImpostorGBuffer`. They write into the G-buffer with depth and velocity, so lighting treats a stand-in like a mesh.
+Two graph passes do the work: `ImpostorCull` and `ImpostorGBuffer`. They write into the G-buffer with depth and velocity, so lighting treats a stand-in like a mesh. In the Forward pipeline `ImpostorForward` takes the place of the second and lights the stand-in at once (see [Forward pipeline](/docs/engine-dev/rendering/forward-pipeline#impostors)).
 
 For each instance a proxy (a box near the camera, a flat rectangle for stored plants beyond `far_quad_distance`, 192 m, or a hexagon with `far_proxy = hexagon`) says only which pixels to march. The ray itself is built from the pixel (`impostor_ray`). Shadow casters march from a point on the box.
 

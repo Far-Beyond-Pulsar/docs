@@ -274,4 +274,4 @@ The design is written down beside the code. Start with [the renderer's README](h
 - Smooth worlds have no block shapes, such as slabs and stairs.
 - The first time something comes near a very large asteroid, physics has to prepare its surface. For a smooth one that is 256 voxels across, this can take a few tenths of a second. Smaller asteroids take much less, because the cost follows the area of the surface.
 - A level has one sun direction, so the sun is overhead at only one place of a planet.
-- The Forward pipeline does not draw voxel terrain.
+- The Forward pipeline draws voxel terrain through a G-buffer, which costs more than a level without voxels (see [Kinds without a forward version](/docs/engine-dev/rendering/forward-pipeline#kinds-without-a-forward-version)).
