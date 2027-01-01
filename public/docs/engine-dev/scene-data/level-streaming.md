@@ -442,7 +442,7 @@ A few limits follow from this:
 - It covers what streams. An object that [stays in the world](#which-objects-may-stream), such as a dynamic body, needs a `ReplicationComponent`, and so does everything in a level that does not stream.
 - Objects that a script makes during play are not scenery. Replicate them.
 - When a script changes the same scenery on the server and on a client, the server's change wins when it arrives.
-- A unit whose data is larger than about 63 KB after compression is not told. The log says so once.
+- A unit whose data is larger than about 63 KB after compression is not told. Players keep what they were last told of it, or what their own level has. The server's log says so once for each such unit.
 - A unit that got a parent or child from outside is not told while it has one.
 - In a world that several servers share, each zone still has its own scenery, and players are not told what changed.
 

@@ -39,7 +39,6 @@ The tick loop asks for the [loading screen](/docs/engine-dev/scene-data/level-lo
 
 The factor is limited to the range 0.0001 to 100. 0.5 is half speed. The tick multiplies its delta before systems, components, scripts, animation, physics and the renderer's animation clock see it. Play time in saves and level streaming use the clock's delta. A director that must keep its own pace reads `unscaled_delta_seconds`.
 
-Two things do not follow the factor yet:
+Sounds follow the factor too: they play slower and lower, or faster and higher, within the range a voice can play. Voice chat does not. A script sets a factor of its own with [Set Time Scale](/docs/engine-dev/gameplay/gameplay-framework#change-the-speed-of-game-time-from-a-script), and the two multiply.
 
-- Sounds play at their normal speed and pitch, because the audio plugin does not read the factor.
-- A multiplayer game does not replicate the factor.
+A multiplayer game does not replicate the factor.

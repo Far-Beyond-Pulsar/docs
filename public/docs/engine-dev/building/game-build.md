@@ -205,6 +205,17 @@ The project's settings for single textures (`.pulsar/texture_groups.json`) ship 
 
 `pulsar_package` looks for private keys and access tokens (`secrets.rs`). `ShippedFile` records what each file seems to hold as its bytes are hashed, and `hashes.json` keeps that for files that are not read again. `cook_content` refuses a Shipping game that is not a server with `PackageError::Secrets`, and warns otherwise. After `package` builds the program, it also reads the output folder, apart from `Content/`, and only warns, since an engine library is not the project's to change. The editor's build runs the content check, not the output check.
 
+## A Linux game packaged on Windows
+
+Linux starts a program only when the file is marked as executable. Windows file systems have no such mark, so the folder that Windows makes for a Linux game does not carry it. The build output says so after packaging. On the Linux machine, open a terminal in the game's folder and run the command once, with your game's name:
+
+```bash
+chmod +x "My Game"
+./"My Game"
+```
+
+The shared libraries beside the program need no mark. If you send the folder on as a `tar` archive, run `chmod` first, so that the archive records the mark.
+
 ## Folders of the maker's machine
 
 A compiler writes source paths into a program, for example the place a panic happened. A path below your home folder contains your user name, and players receive it. A Shipping build (in the editor or with `pulsar package --profile shipping`) therefore does three things:
