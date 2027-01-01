@@ -2,7 +2,7 @@
 title: "Editor tasks"
 description: "This page explains how the editor runs background work as tasks, threads and services, and what to use before you spawn anything yourself."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2027-01-01"
 ---
 
 An editor constantly does work that takes longer than a single moment: loading levels, building projects, importing assets, watching files. When one of these goes wrong, someone needs to be able to find out what happened. Pulsar therefore runs everything that is more than one callback of GPUI (the user interface framework) as a **task** in the `editor_task_queue` crate. A task can be listed, logged, audited, cancelled and diagnosed when it stalls.
@@ -97,6 +97,16 @@ A future that is dropped before it finishes ends in the `Cancelled` state with t
 ## Why a task started late
 
 `editor_task_queue::timeline` lays the recorded tasks out in the order they were submitted. For each it gives the task that submitted it, how long it waited to start, how long it ran and which tasks ran while it waited. The MCP tool `tasks_timeline` returns the same, and can list only the tasks that waited longer than a time. It covers the tasks still on record. It does not know what a running task is awaiting.
+
+### Queue waits in a profile
+
+A profiler recording shows how long jobs waited for a worker, in the editor and in a game. As a worker takes a job, these counter lanes get a value:
+
+- `task queue: waiting` is the number of jobs still waiting.
+- `task queue wait: <category>` is how long that job waited, in milliseconds.
+- `task queue bottleneck: <category>` gets the same value when the wait was 100 ms or more, so that long waits stand out by themselves.
+
+The category is the one in the job's `TaskDescription`. Nothing is recorded while no profiler records. The values come from `engine_backend::services::task_counters`, which a host sets up once.
 
 ## The UI thread never blocks
 
