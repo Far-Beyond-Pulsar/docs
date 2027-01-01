@@ -98,7 +98,7 @@ A released game writes to the player's data folder, which the gate does not read
 
 The folder `<project>/.pulsar/cache/derived` holds derived data: cooked textures, converted mesh geometry and fallback cuts. Its limit is set by `streaming.derived_cache_mb`, which defaults to 32768.
 
-The stand-ins for far places of streaming levels, in `derived/squares/`, have a limit of their own: 8 GiB. Those that no package used for longest are removed first, and packaging makes them again. See [Far places](/docs/engine-dev/scene-data/level-streaming#far-places).
+The stand-ins for far places of streaming levels, in `derived/squares/`, have a limit of their own: 8 GiB. Those that neither packaging nor Play in Editor used for longest are removed first, and packaging makes them again. See [Far places](/docs/engine-dev/scene-data/level-streaming#far-places).
 
 The limit is applied when a project opens and also while it is open. When a write would pass the limit, the thread doing the writing removes the least recently used files until the folder is one sixteenth below the limit. Files that are currently memory-mapped stay until they are released, so the folder can be over its limit in the meantime. A write that would leave less than 2 GiB free on the disk is not made at all; the data stays in memory, and the log reports this once. Temporary files (`.*.tmp`) left behind by an interrupted write are removed at the next pruning that happens at least an hour after they were written.
 

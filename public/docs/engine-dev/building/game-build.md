@@ -176,6 +176,8 @@ The format is defined in `pulsar_content::pak`. A set consists of `Content/game.
 - **Updating.** `write_pak_set` reuses every entry whose hash is unchanged. Changed and new entries go into new containers numbered after every existing one. The table of contents is replaced with a single rename, and only then are containers that nothing references deleted. When dead bytes would exceed 35% of the set (0% for shipping), the whole set is rewritten. An interrupted or cancelled write leaves the previous set working.
 - **Key.** There is one key per project, `.pulsar/content.key`, created on first use. The platform's entry program (`pulsar_platforms::entry`) compiles it in and installs it (`pulsar_game::standalone::install_content_key`) before content is found. `ContentRoot::packaged` refuses a pak set without it.
 
+The same project packages into the same bytes, wherever the project is and whenever it is built: the table of contents and the containers of a pak set, and the files of a loose `Content/`. A test in `pulsar_package` (`tests/smoke.rs`) packages one project twice and compares them, so a cook handler or an export that writes things in the order of a hash set fails it. The copies have to share the project's content key, which encrypts the pak. The compiled programs and libraries have not been compared in this way.
+
 ### What the cook reads
 
 - **Memory.** A cooked asset is recorded as its length, its hash and where its bytes come from (`pulsar_package::shipped::ShippedFile`): either the source file, or its cook handler run again, which must then produce the same bytes (`CookCallback`), or the pack fails and names the asset. The bytes are released once they have been hashed and searched for ids and machine paths, except text that a handler wrote (which is small and the most likely to differ between calls). `pulsar_content::write_pak_set_from` loads only the entries it writes, in batches of 64 MiB, and checks each against its hash. A file edited in between fails the pack (`PakError::Changed`), and the previous set stays.
@@ -204,6 +206,17 @@ The project's settings for single textures (`.pulsar/texture_groups.json`) ship 
 ### Secrets in what ships
 
 `pulsar_package` looks for private keys and access tokens (`secrets.rs`). `ShippedFile` records what each file seems to hold as its bytes are hashed, and `hashes.json` keeps that for files that are not read again. `cook_content` refuses a Shipping game that is not a server with `PackageError::Secrets`, and warns otherwise. After `package` builds the program, it also reads the output folder, apart from `Content/`, and only warns, since an engine library is not the project's to change. The editor's build runs the content check, not the output check.
+
+## A Linux game packaged on Windows
+
+Linux starts a program only when the file is marked as executable. Windows file systems have no such mark, so a folder made on Windows does not carry it. When the editor packages a Linux game on Windows, it therefore also writes `<name>.tar.gz` beside the folder, with the program and its shared libraries marked (`pulsar_platforms::folder`). The build's log names the archive. Copy the archive to the Linux machine and run, with your game's name:
+
+```bash
+tar -xzf "My Game.tar.gz"
+./"My Game/My Game"
+```
+
+If you copy the folder itself instead, mark the program first with `chmod +x "My Game"`.
 
 ## Folders of the maker's machine
 

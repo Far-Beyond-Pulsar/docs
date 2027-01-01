@@ -136,6 +136,25 @@ The pause of **Play in Editor** is a different thing. It stops the tick itself (
 
 The script does not change the input mode or show a menu. Call **Set Input Mode** with `UI` when you pause, and with `Game` when you resume. The Coin Run sample does this in `src/classes/Menu/class.ts`.
 
+## Change the speed of game time from a script
+
+Slow motion is a factor on game time. `game::set_time_scale` (**Set Time Scale**) sets it, and `game::time_scale` (**Get Time Scale**) reads it. A factor of 1 is normal speed, 0.5 is half speed and 2 is twice as fast. The tick multiplies its delta by the factor from the next tick on.
+
+| Follows the factor | Does not follow it |
+|---|---|
+| Physics, animation and movement that use game time | Voice chat |
+| `Delay`, waits for a time, `schedule` timers and `timer::set` timers | Play time in saves and level streaming |
+| The delta that `tick` gets | Widget animations that use the real-time clock |
+| Cutscenes and widget animations that use the game clock | `wait::frames`, which counts ticks |
+| The speed and pitch of sounds, within the range a voice can play (0.05 to 4) | |
+| The renderer's clock (wind, particles and shader time) | |
+
+The engine limits the factor to the range 0.0001 to 100. A value of 0 or less therefore leaves the game nearly still. To stop it, use `game::set_paused`. A value that is not a finite number gives 1. A level load sets the factor back to 1, and so does the end of the session.
+
+The factor of a script and the [time dilation](/docs/engine-dev/gameplay/cutscenes#time-dilation) of a cutscene multiply. `game::time_scale` returns only what a script set.
+
+Only the server can set the factor in a multiplayer game. A client that calls `game::set_time_scale` changes nothing, and a warning goes to the log. The server does not send the factor to clients.
+
 ## Variables, protection, line of sight and multiple players
 
 The features in this section also had not yet been run when they were written.
