@@ -67,7 +67,7 @@ Besides its own tools, the chat offers the engine's MCP tool catalogue. MCP is t
 
 The catalogue changes while the editor runs, because plugins load and unload. The bridge therefore refreshes once per request. The agent chat worker in `ui_core` calls `refresh_catalog_tools` before it assembles the tool definitions. Tools that appeared after the chat panel was built become available without restarting the editor, and entries that the catalogue no longer lists are dropped. If a catalogue tool has the same name as a chat tool, the chat tool wins. The catalogue entry is skipped and this is logged once, but it is not an error.
 
-Catalogue tools are deliberately left out of `curated_risk`. Their class comes from their MCP annotations at the moment of the decision. A tool annotated `read_only == true` is ReadOnly, and every other tool is Mutating and asks. The function `risk_for` performs this catalogue lookup through `mcp_bridge::catalog_risk`, using the snapshot taken at the last refresh. A name found in neither place still asks. The classification test exempts catalogue tools on purpose, because every dynamic tool still runs under a declared risk.
+A tool declares its effect, and that effect becomes its MCP annotation. For a name that `curated_risk` lists, the table decides. For any other name in the catalogue, the annotation decides at the moment of the decision. A tool annotated `read_only == true` is ReadOnly and runs without asking, also when a plugin provides it. Every other tool is Mutating and asks. The function `risk_for` performs this lookup through `mcp_bridge::catalog_risk`, using the snapshot taken at the last refresh. A name found in neither place still asks. The classification test exempts catalogue tools on purpose, because every dynamic tool still runs under a declared risk.
 
 ## Subagents cannot bypass the permission layer
 
@@ -99,4 +99,4 @@ The read-only mark is positive, which means that anything nobody has marked is w
 
 ## What is not built
 
-A tool declares its effect on `DynamicTool`, and that effect becomes its MCP annotation. For a name that the curated table lists, the table decides first. Router resolution and the catalogue annotations cover the other shipped tools, and unknown tools ask. There is no screen for browsing or editing permission rules outside the approval cards.
+There is no screen for browsing or editing permission rules outside the approval cards.
