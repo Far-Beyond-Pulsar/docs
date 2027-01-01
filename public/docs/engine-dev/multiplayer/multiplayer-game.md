@@ -740,6 +740,12 @@ scripts/local-zones.sh --seconds 60                      stop after a minute; fa
 
 The zones are cut across x, 200 m apart, so the script is for trying a deployment, not for a level with its own zones file.
 
+### Seeing the zones in the editor
+
+Put the zones file at the root of the project as `zones.json`, open a level and turn on **Server Zones** in the viewport's **Overlays** menu. The viewport draws the part that each zone has, in a colour of its own with its name over it, for the ground of the level and for every moving frame that the file cuts. The parts of a frame turn and stand with it.
+
+A zone's part has no end on some sides. The viewport cuts it off 64 m past the cuts and the objects of the level, and 256 m either side where neither gives it a size. The overlay reads the file when it is turned on and after each save. Press **Read again** after you edit the file.
+
 ### How zones work
 
 - **What belongs to a zone** is everything that a single server has to decide: objects with a script, a `ReplicationComponent` or a component whose class acts by itself (`ClassSpec::one_server`, such as NPCs and their groups), and objects made during play. The rest of a level is scenery and is present on every server, as it is on every client. The level is loaded whole everywhere, so splitting a world saves simulation work and not the memory used by scenery.
