@@ -157,6 +157,19 @@ The script builds one image that holds Nebula's programs, the builder host and e
 
 In **Editor Settings > Build Cluster**, set **Coordinators** to `127.0.0.1:7440,127.0.0.1:7441,127.0.0.1:7442` and **Submit Key** to the `NEBULA_SUBMIT_KEY` line of `cluster.env`. The ports are published on `127.0.0.1` only, so other machines cannot reach the cluster.
 
+### Windows agents
+
+The containers run Linux, so they cannot compile for Windows. After `up.ps1`, `windows.ps1` beside it runs four agents on the Windows machine itself, and passes their ports on to the containers:
+
+```text
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 start
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 check
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 build
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 stop
+```
+
+`check` builds a few small libraries on the agents, which shows within minutes whether they work. `build` builds the editor from nothing on them, as a release build. The agents use the processors of the same machine, so that build is not faster than a local one.
+
 Set these variables before you run the script to change its limits:
 
 | Variable | Default | What it limits |
