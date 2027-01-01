@@ -112,7 +112,15 @@ The editor loads the open project's `project` files in `publish_project_path` (`
 
 When Project Settings saves, only values that differ from their registered defaults are written to disk. Unchanged defaults are left out so that the project can pick up future changes to engine defaults.
 
-For a local project, the file index watcher reloads each registered `plugin` group's TOML file after it is saved by another program, including when it is replaced by a rename. The project's override wins over the default, and removing a key or deleting the file restores the defaults for the removed values. An unsaved edit in the editor takes precedence for that group. If the TOML is malformed, or fails validation (such as invalid JSON in a language server's `initialization_options`), the previous values are kept. The group's listeners are notified only when an effective value changes.
+For a local project, the file index watcher reloads each registered `plugin` group's TOML file after it is saved by another program, including when it is replaced by a rename. The project's override wins over the default, and removing a key or deleting the file restores the defaults for the removed values. An unsaved edit in the editor takes precedence for that group. If the TOML is malformed, or fails validation (such as a `trace` level that does not exist), the previous values are kept. The group's listeners are notified only when an effective value changes.
+
+### Secret settings
+
+A **secret setting** is an editor setting that must not be readable on disk, such as a key. `pulsar_settings::editor::is_secret` lists them. The only one today is the submit key of the [build cluster](/docs/engine-dev/foundations/nebula).
+
+The Editor Settings window masks a secret. `GlobalSettings` never writes a secret to a settings file. It keeps the value in the `SecretStore` that the program installs with `engine_state::set_secret_store`. The editor installs the credential store of the operating system (`pulsar_secrets`) before it loads the settings. A program that installs no store neither writes nor removes a secret.
+
+When `GlobalSettings` finds a secret in a settings file, it moves the value to the store and removes it from the file. The value stays in the file if the store cannot take it. Read a secret as you read any other setting, and never log its value.
 
 ## Reading a setting
 
@@ -179,6 +187,8 @@ The editor state of a text, number or color control is kept per setting (namespa
 
 **Code Editor → Typography** uses the same font catalogue and applies its own font family, size and extra line spacing to open source and diff panes, through the shared `CodeFont` application global. The source renderer uses fixed-width columns, so monospaced fonts give the most consistent alignment of the caret and selection.
 
+**Code Editor → Display** sets the tab width, what Tab indents with, whether long lines wrap, whether brackets and quotes are closed as you type, and whether the minimap is shown. An editor reads these settings when it is created, so an editor that is already open keeps the values it had. In an open editor, Alt+Z turns word wrap on or off without changing the setting.
+
 **Code Editor → Background** uses the engine's file picker to choose an image on the local machine. Blur and transparency apply to open source and diff panes when the slider is released, and resetting Background Image removes the image. Save keeps these settings for future sessions. The image is streamed with a limit on decoded memory, and its blur and transparency are prepared on a worker thread when the settings change. The editor then paints the result as an image behind the document, and decoding errors are shown beside the image button.
 
 ## Settings in a built game
@@ -224,6 +234,12 @@ A typing error, or a merge that left its marks in a file, must not change a proj
 - Packaging stops with the same message, because the game would otherwise ship with the defaults.
 
 `engine_state::unreadable_settings` finds and reads these files, and `ProjectSettings` in `engine_state/src/settings.rs` keeps the list of those that were not loaded.
+
+## Project trust
+
+The editor asks before it loads anything from a project that it has not been told to trust on this computer. The question comes before the engine version check and the loading screen, and "Don't open" leaves the project untouched. The answer is kept in `trusted_projects.json` in the user's app data, outside every project, so a project cannot trust itself (`pulsar_project_trust::ProjectTrust`, `ui_loading_screen`). A project whose own plugins and native libraries the user already allowed is not asked about again. Trusting a project to open it does not allow its own native code, which is a separate permission.
+
+A run that skips the startup notices cannot be asked and does not open a project that is not trusted. A script that names the project itself passes `--trust-project` (see [quiet launch](/docs/engine-dev/building/quiet-launch)).
 
 ## Known issues of graphics cards and drivers
 

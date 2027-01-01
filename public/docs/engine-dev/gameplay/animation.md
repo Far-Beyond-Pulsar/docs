@@ -122,6 +122,8 @@ The mesh asset names its targets once (`SkeletalMeshAsset::morph_targets`), and 
 
 **An animation curve with the name of a morph target is its weight.** There is no second kind of track. Curves already blend, layer, retarget and bake with the pose, so a face does all of that too. A target that no curve names is at 0, which is also what blending assumes for a curve that one side lacks.
 
+Skeletons come from all three rigged formats. For USD the reader (`solid-usd`, in the Solid3D repository) turns a `Skeleton` into joint nodes posed by `restTransforms`, moves the points of a bound mesh to skeleton space by `geomBindTransform`, keeps the four strongest weights of each point, and turns the `SkelAnimation` named by `skel:animationSource` into one clip. Characters whose clips share a name share the clip. Dual quaternion skinning is read as linear, and layer time offsets are not applied.
+
 The importer reads morph targets from glTF and FBX (in `helio_asset_compat`'s `rig_morphs.rs`):
 
 - Meshes of one skin that have a target of the same name, such as a head and its lashes, share that target.
@@ -467,7 +469,7 @@ The mesh holds whatever it showed when a rig first drove it: the skeleton's rest
 
 - A mesh with morph targets is drawn as an ordinary mesh with levels of detail, and never as virtual geometry.
 - The default weights that a source file gives its morph targets are not kept. The import logs a warning when it has any that are not 0.
-- An FBX in-between shape is not kept: only the last shape of its channel is. Morph targets are not read from USD.
+- An FBX in-between shape is not kept: only the last shape of its channel is. Morph targets (blend shapes) are not read from USD.
 - Characters that share a pose in a crowd are told apart by their clips and by the weights held on them, but not by a curve that only a **Modify Curve** node sets.
 - Notify state ticks happen once per update, not once per `tick_interval` sub-step inside an update, so a large step gives one tick with the whole `delta`.
 - In a looping Montage segment, a notify state that covers the whole trimmed range keeps running across each loop seam as one activation (ticks continue), while states that do not span the seam begin and end each cycle as authored. A segment can opt out (`restart_states_on_loop`, the inspector toggle *Notify states on loop*) to end and begin every state each cycle. An instant notify exactly at the cycle start is still not fired again at the restart.

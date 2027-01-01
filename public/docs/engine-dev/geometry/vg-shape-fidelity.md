@@ -96,7 +96,7 @@ The table compares the colour difference to the full mesh with the real textures
 
 A strand narrower than the error a level is allowed to make loses width and fades out with distance. To prevent this (`widen.rs`), the builder measures what each thin piece covers from seven sides before and after simplification, and widens what remains to match. The error is measured on the widened result.
 
-Meshes that needed the extra freedom described above always get this treatment. Other meshes get it when the project setting **Keep Thin Shapes** is on (`virtual_geometry.keep_thin_shapes`, off by default; `--keep-cover` in `cook_meshes`). Changing the setting prepares the project's meshes again.
+Meshes that needed the extra freedom described above always get this treatment. Other meshes get it when the project setting **Keep Thin Shapes** is on (`virtual_geometry.keep_thin_shapes`, off by default; `--keep-cover` in `cook_meshes`). Changing the setting needs a restart. The editor then does not draw data that was made for the other value: it draws the full mesh and prepares it again, and packaging does the same. A game draws the data it was shipped with.
 
 ### Meshes that could not be built before
 

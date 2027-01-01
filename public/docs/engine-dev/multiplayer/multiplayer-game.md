@@ -455,6 +455,8 @@ A correction is not seen as a jump: what is shown glides to the corrected positi
 
 Any nine bytes are asks that a player could make. An ask contains no speed or position and does not say which character it is for. Speeds are the server's: a client that changes `walk_speed` itself is corrected. For that reason, sprinting is expressed as `sprint` and a `sprint_speed` on the character.
 
+A character in the air keeps its momentum while up turns under it, as on a jump from one round body to another. What it keeps besides its walking speed is `drift` in `Stand`, the record of how it stood after a step, so that a correction starts from the same speed. It is gone when the character lands or swims. Saved games do not hold this record.
+
 An animation that moves its character (root motion) is part of the same steps: each machine puts what its own animation did into the step it makes, and a correction plays it again. The server's Montages play on every machine. See [networked root motion](/docs/engine-dev/gameplay/animation#networked-root-motion).
 
 Input events run only on the player's own machine. If the server published them again, a Blueprint graph would run its input twice for one key press. What a key does for everyone goes through an event that runs on the server, while walking, looking, jumping, crouching and sprinting travel as asks.
@@ -739,6 +741,12 @@ scripts/local-zones.sh --seconds 60                      stop after a minute; fa
 ```
 
 The zones are cut across x, 200 m apart, so the script is for trying a deployment, not for a level with its own zones file.
+
+### Seeing the zones in the editor
+
+Put the zones file at the root of the project as `zones.json`, open a level and turn on **Server Zones** in the viewport's **Overlays** menu. The viewport draws the part that each zone has, in a colour of its own with its name over it, for the ground of the level and for every moving frame that the file cuts. The parts of a frame turn and stand with it.
+
+A zone's part has no end on some sides. The viewport cuts it off 64 m past the cuts and the objects of the level, and 256 m either side where neither gives it a size. The overlay reads the file when it is turned on and after each save. Press **Read again** after you edit the file.
 
 ### How zones work
 
@@ -1034,7 +1042,7 @@ The test `wire_bytes_are_those_of_this_protocol` keeps the bytes of one sample o
 PULSAR_WRITE_WIRE=1 cargo test -p pulsar_game --lib wire_bytes
 ```
 
-The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`.
+The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`. Raise that one too when what a server hands to another changes. A server with another number is refused with the reason "it runs another version of the game".
 
 ## Project settings
 

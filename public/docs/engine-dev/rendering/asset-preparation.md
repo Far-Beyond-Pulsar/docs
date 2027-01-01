@@ -63,9 +63,13 @@ Some components place further things that have no component of their own. A foli
 
 Levels that are displayed by a packaged level or class (through `SubLevelDisplayComponent`), at any depth, are cooked and shipped too. Their world settings, such as the render pipeline and input mapping, do not apply and are not followed.
 
+## Preparation and Nebula
+
+The expensive part of each preparation is a job of [Nebula](/docs/engine-dev/foundations/nebula), so the Nebula window shows it. A virtual geometry build is the builder `mesh.virtual_geometry`. It reads only the mesh that it is given, so on a configured cluster it runs on an agent. An impostor bake is the builder `mesh.impostor`, which carries the mesh, materials and textures that the bake reads, so it also runs on an agent with a graphics card. Plant data (Clade) is the builder `mesh.clade`.
+
 ## Cancelling
 
-Calling `Ticket::cancel` gives up one request, and `wait_unless` does this when a build is cancelled. Work that nobody else is waiting for then stops: a queued job never runs, and a running job has its task cancelled. A job that another request shares, including one the editor asked for, continues. A job that was stopped by cancelling is not recorded as failed. Jobs check `TaskContext::is_cancelled` between their steps. The one exception to stopping early is a virtual geometry cluster build, which runs to its end once it has started.
+Calling `Ticket::cancel` gives up one request, and `wait_unless` does this when a build is cancelled. Work that nobody else is waiting for then stops: a queued job never runs, and a running job has its task cancelled. A job that another request shares, including one the editor asked for, continues. A job that was stopped by cancelling is not recorded as failed. Jobs check `TaskContext::is_cancelled` between their steps. The one exception to stopping early is a virtual geometry cluster build on your own machine, which runs to its end once it has started. An impostor bake that waits for the graphics card notices the cancel only when it gets the card.
 
 ## Queues, ordering and concurrency
 
