@@ -187,7 +187,7 @@ The script `.github/scripts/generate_release_notes.py` checks each response befo
 
 ## Release packages
 
-The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`, `pulsar_engine-macos-<arch>.app.zip` or `pulsar_engine-linux-<arch>.tar.gz`. A release has one `SHA256SUMS` file covering every asset, and one cosign signature of it (`SHA256SUMS.sig`). An archive contains:
+The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`, `pulsar_engine-macos-<arch>.app.zip` or `pulsar_engine-linux-<arch>.tar.gz`. A release has one `SHA256SUMS` file covering every asset, and one cosign signature of it (`SHA256SUMS.sig`). For releases from 0.3.0, the Hub refuses to install an engine unless this signature is valid. It looks the signing certificate up in the public Rekor log, and accepts only the certificate of `release.yml` on `main`. If you rename that workflow or sign from another branch, the Hub rejects the release, so change `crates/hub/src/service/release_signature.rs` in the Hub in the same change. An archive contains:
 
 - the editor with every plugin linked in;
 - the shared libraries `wgpui_dylib`, `ui_dylib`, `helio_dylib`, `reflection_dylib`, `scenedb_api` and `profiling_api`;

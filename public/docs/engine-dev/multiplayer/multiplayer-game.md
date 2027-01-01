@@ -160,7 +160,7 @@ A main menu made in Blueprints uses the nodes of the **Multiplayer** category. S
 | **Get Session State** | `offline`, `hosting`, `joining`, `joined` or `lost`. |
 | **Get Remote Player Count** | On a server, the number of players on other machines. |
 
-Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
+Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. The server also sends a number made from what its level file holds, and a player whose file holds something else leaves the session with the kind `version`. Carriage returns are not counted, so a checkout on Windows matches one on Linux. A level that is played from unsaved changes in the editor, or a sublevel, is not compared. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
 
 These events report what happened. Handle them in the game instance, because the level usually changes right after.
 
@@ -183,7 +183,7 @@ The error and the reason are sentences for a player. The **kind** says the same 
 | `no_answer` | Nobody answered. A wrong password looks like this too. |
 | `lost` | A session that was up went quiet. |
 | `closed` | The server ended the session, or left. |
-| `version` | The server runs another version of the game. |
+| `version` | The server runs another version of the game, or its level holds something else than the level of the player. |
 | `full` | The server has no room. |
 | `turned_away` | The server or its moderator turned the player away, in their own words. |
 | `identity` | The player could not be told apart or did not prove who they are. |
