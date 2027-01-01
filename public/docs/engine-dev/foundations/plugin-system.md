@@ -796,7 +796,15 @@ Every `extern "C"` entry point that a plugin exports catches a panic at the boun
 
 ### Plugin icon
 
-A plugin can show an image beside its name in the Extensions window by adding a `pulsar_plugins::PluginIcon { origin, format, bytes }` from its root `build` (`bytes: include_bytes!("../icon.png")`). The image may be PNG, JPEG, WebP or SVG, should be square, and is shown at 44 and 64 pixels. Without one the plugin gets a generic symbol.
+A plugin can show an image beside its name in the Extensions window by naming it in `pulsar-plugin.toml`, relative to that file:
+
+```toml
+icon = "icon.png"
+```
+
+`pulsar_plugins::installed!` compiles the image in (so a plugin built as its own library carries it too) and registers it with the plugin's root `build`. The image may be PNG, JPEG, WebP or SVG, should be square, and is shown at 44 and 64 pixels. Without one the plugin gets a generic symbol.
+
+A plugin can still register an icon from its root `build` with `pulsar_plugins::PluginIcon { origin, format, bytes }` (`bytes: include_bytes!("../icon.png")`); plugins move to the descriptor one repository at a time.
 
 ### Plugin settings
 
