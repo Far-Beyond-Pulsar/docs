@@ -100,7 +100,8 @@ A whole planet is a lot of ground, so the simulation does not ask for its column
 What happens during a game:
 
 - **The planet is still being made when the level starts.** The weather waits for it.
-- **The sea rises or sinks, or the planet turns.** The weather goes on over the new land.
+- **The sea rises or sinks.** The weather goes on over the new land.
+- **The planet turns.** The weather turns with it. A cloud over a mountain stays near it, apart from the wind, and the sun goes round for the weather as it does for the ground.
 - **Players dig or build.** The weather does not notice it, because a cell is far larger than what players change.
 
 ## Day and night
@@ -429,7 +430,6 @@ Choose the same entry again to stop. The weather goes back to the clouds that a 
 - Rain that runs off the ground is gone. It makes no rivers, and it fills no lakes.
 - What digging, building or growing changes on the ground does not change how much rain it takes.
 - The climate's **Star** moves the hours of the weather and not the light on screen, which is the same directional light on every planet.
-- A sky does not turn with its planet. When the planet turns in the level, its land goes round under the weather.
 - The high wind at the equator blows from the east more strongly than on Earth.
 - There are no seasons. The latitude where the sun is overhead is a setting of the climate, and the level's sun does not change it.
 - The level has one wind at a time, that of the weather where the game is seen from. The plants on the other side of a planet move in it too.

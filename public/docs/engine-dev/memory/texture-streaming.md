@@ -22,7 +22,7 @@ In a level with 1,000 textures only a few are in front of you at any moment. Thi
 
 ## Rules for this part of the engine
 
-- The kernel knows no kind of object. SceneDB holds textures and ranges of mips and knows nothing about components. The policy lives in `helio_component`, and what reads a texture belongs to the plugin that draws it.
+- The kernel knows no kind of object. SceneDB holds textures and ranges of mips and knows nothing about components. The policy lives in `helio_textures`, and what reads a texture belongs to the plugin that draws it.
 - There is one read function and one path. A kind of object never samples the texture table itself.
 - There is no built-in limit on how many textures a scene has, and nothing that works only on powerful devices.
 - A setting that does nothing is removed.
@@ -34,7 +34,7 @@ A texture passes through these steps.
 
 | Step | Where |
 |---|---|
-| **Cook**: BC7 compression with mips; BC5 only for normal maps in groups that ask for it; RGBA8 where the device has no BC support. A shipping package [brings the cooked form](/docs/engine-dev/building/game-build#textures-ready-for-the-gpu). | `helio_component/src/cooked_texture.rs` |
+| **Cook**: BC7 compression with mips; BC5 only for normal maps in groups that ask for it; RGBA8 where the device has no BC support. A shipping package [brings the cooked form](/docs/engine-dev/building/game-build#textures-ready-for-the-gpu). | `helio_textures/src/cooked_texture.rs` |
 | **Hold**: `TextureStore` gives the texture an id and, while it has video memory, a slot in the bound table. | SceneDB `gpu/assets.rs` and `gpu/shared_textures` |
 | **Name**: a row holds a handle made of 24 bits of id and 8 bits of generation. A handle to a released texture reads as white, never as another texture. | SceneDB `scenedb_api/src/gpu/texture_entry.rs` |
 | **Publish**: each renderer keeps a buffer with one entry per id (slot, first mip, sampler class and mode), updated from the store's change journal. | The materials plugin, `MaterialTextureTable::sync` |
@@ -48,7 +48,7 @@ A texture passes through these steps.
 
 ## How much of a texture: budget and demand
 
-The code is in `helio_component/src/{texture_detail,texture_assets,texture_demand}.rs`. Two mechanisms work together.
+The code is in `helio_textures/src/{texture_detail,texture_assets,texture_demand}.rs`. Two mechanisms work together.
 
 ### The budget sets the most detail anything may hold
 
@@ -93,7 +93,7 @@ Some things are deliberately not measured: what only a reflection, a bounced ray
 
 The setting `texture_quality.<group>_residency = tiled` holds a group's textures as tiles of 128 texels, so that only the visible parts are in memory. A device without binding arrays holds every texture this way if it can, because on such a device the limit is the number of textures a single draw can bind.
 
-- There is one pool of pages per device (`streaming.texture_tiled_pool_mb`, 64 MB, at most one texture atlas) and one page table. Together they use two slots, however many textures are tiled. The code is in SceneDB's `gpu/tile_pool.rs` and `helio_component/src/texture_tiles.rs`.
+- There is one pool of pages per device (`streaming.texture_tiled_pool_mb`, 64 MB, at most one texture atlas) and one page table. Together they use two slots, however many textures are tiled. The code is in SceneDB's `gpu/tile_pool.rs` and `helio_textures/src/texture_tiles.rs`.
 - All mip levels of 64 texels and smaller are in one page that is never removed, so a missing tile shows a blurred texture rather than a hole.
 - The feedback pass also names the tiles it needs. The texture tile thread (`texture_tile_loader`) reads them from the cooked file by byte range, and the frame uploads whatever has arrived, within its budget.
 - The tiled read is compiled into a shader only where a project or device needs it, because merely having it present makes every texture read about 30 % slower. Changing the setting therefore takes effect when the renderer is built again.
@@ -123,7 +123,7 @@ Unless stated otherwise, these were measured on an RTX 4090 with Vulkan at 1080p
 
 - The tile pool is not counted in the texture budget.
 - No component gives back its claim on a larger texture group when it is removed (`release_texture_claim` has no caller), so the size does not fall back.
-- Each plugin library has its own copy of the registry in `helio_component`, so textures bound from inside a library are balanced only by that copy.
+- Each plugin library has its own copy of the registry in `helio_textures`, so textures bound from inside a library are balanced only by that copy.
 - Growing a texture cooks the whole requested range again if its cooked form was dropped.
 - Kinds that do not read `FeedbackLayout` measure wrongly when `resolution_divisor` is not 4 (they log this once).
 - Surfaces under water or another overlay count as visible, so their textures are finer than needed.

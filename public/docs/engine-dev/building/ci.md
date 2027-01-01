@@ -7,24 +7,22 @@ lastUpdated: "2026-12-31"
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
 
-## What happens to a pull request
+## What happens to a change
 
-You open a draft pull request. Almost nothing runs, because a draft is not finished and machines cost money. The workflows themselves are checked, and that is all.
+CI runs for what goes to `staging`, and not for `main`. A pull request into `main` starts no checks: you test your change on your own machine before you merge it (see `AGENTS.md` for the commands).
 
-You mark it as ready. Now `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. The docs gate (`cargo repo-check docs`) fails when a page of the pinned documentation links to a page, heading or picture that does not exist. It also fails when a page names a file that the repository does not have, or holds a JSON or TOML example that does not parse. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
+About once a week, a version is cut from `main` to be tested. The push to `staging` runs every check, and the engine is built for five platforms, packaged, and most packages are started once to see whether the editor opens. When people have tried those packages, the same commit is released, and the Hub offers it to users (see [Release branches](#release-branches)).
 
-It is merged. The same checks, and the ones too slow for a pull request, run on `main` every night.
-
-About once a week, a version is cut from `main` to be tested. The engine is built for five platforms and packaged, and most packages are started once to see whether the editor opens. When people have tried those packages, the same commit is released, and the Hub offers it to users (see [Release branches](#release-branches)).
+A fix for that version is a pull request into `staging`. When you mark it as ready, `ci.yml` starts on a Linux machine. It checks the formatting, compiles the engine with all lints and runs the gates, for example that no core crate depends on a plugin. The docs gate (`cargo repo-check docs`) fails when a page of the pinned documentation links to a page, heading or picture that does not exist. It also fails when a page names a file that the repository does not have, or holds a JSON or TOML example that does not parse. It also runs the tests (see [Tests](#tests)) and the packaging smoke test.
 
 ## The workflows
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| `ci.yml` | Pull requests that are not drafts, pushes to `staging`, nightly and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
-| `quick-checks.yml` | Pull requests, nightly and manually | Lints the workflows with `jactionlint`, reviews the dependencies a pull request adds (which needs the repository's dependency graph enabled), and blocks commits marked `[FORCE-RELEASE]` |
-| `live-edit.yml` | Pull requests that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
-| `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `main`, `staging`, nightly and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
+| `ci.yml` | Pull requests into `staging` that are not drafts, pushes to `staging`, and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
+| `quick-checks.yml` | Pull requests into `staging`, and manually | Lints the workflows with `jactionlint`, reviews the dependencies a pull request adds (which needs the repository's dependency graph enabled), and blocks commits marked `[FORCE-RELEASE]` |
+| `live-edit.yml` | Pull requests into `staging` and pushes to it that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
+| `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `staging` and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
 | `security.yml` | Weekly and manually | `cargo audit` |
 | `release.yml` | A push to `staging`, and a tag `v<version>` on `prod` | The full release gate, then `package-engine.yml`. For a tag also signing and publishing. The release stays a draft without the Windows x64 editor. |
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
@@ -38,9 +36,9 @@ The cargo steps of the smoke test job each build and then run a single package s
 
 ## Cost rules
 
-- Pushing a branch does not run CI; the pull request does. A new push cancels the superseded run for that pull request.
+- Nothing runs for `main`, and pushing any other branch than `staging` does not run CI. The weekly `security.yml` is the exception. A new push cancels the superseded run for that pull request.
 - Changes that touch only documentation, and draft pull requests, skip CI.
-- Tests run on Linux only. Windows and macOS minutes are spent on `main`, `staging` and nightly.
+- In `ci.yml`, tests run on Linux only. Windows and macOS minutes are spent on `staging`.
 - Tests that need a GPU are excluded by `.config/nextest.toml` (the `ci` profile).
 - To run a full cross-platform pass on a branch, use `gh workflow run CI --ref <branch> -f full=true`.
 
@@ -64,7 +62,7 @@ Many plugin shaders are pieces that their crate assembles in Rust, and the text 
 
 ### Caches
 
-Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `main` (`save-if`), which in `ci.yml` is the nightly run, because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache's key covers the job, the toolchain, `Cargo.lock`, the manifests and the target a job adds. It does not cover source files, because cargo rebuilds what changed. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
+Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `staging` (`save-if`), because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache's key covers the job, the toolchain, `Cargo.lock`, the manifests and the target a job adds. It does not cover source files, because cargo rebuilds what changed. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
 
 ### The TODO check
 
@@ -116,7 +114,7 @@ A fix may need a change in a plugin or another submodule. Its `main` has moved o
 
 ### Documentation versions
 
-The website shows the documentation of the newest release at `/docs`, of `main` at `/docs/next` and of older releases under their number, such as `/docs/0.4.0`. The pages of a release are the commit of the docs repository that the release pins. A merge into the `main` of the docs repository therefore shows under `/docs/next`, and reaches `/docs` with the next release. Until 0.4.0 is released there is only one set of pages, built from `main`.
+The website shows the documentation of the newest release at `/docs`, of `main` at `/docs/next` and of older releases under their number, such as `/docs/0.4.0`. The pages of a release are the commit of the docs repository that the release pins. A merge into the `main` of the docs repository therefore shows under `/docs/next`, and reaches `/docs` with the next release. Until 0.4.0 is released there is only one set of pages, built from `main`, and the version menu calls it `indev`.
 
 To correct a page of a version that is already released, fix it in the `main` of the docs repository first. Then copy the fix to a branch `release/<version>` there, made from the pinned commit. The website uses that branch in place of the pin, and looks for changes every hour. It keeps the newest four versions, because a site on GitHub Pages can hold 1 GB. Older versions are linked on GitHub. The script `scripts/build-versions.mjs` in the docs repository builds all of this.
 
@@ -128,9 +126,9 @@ The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. 
 
 Tests run at every engine version. The Linux job of `ci.yml` runs the SceneDB GPU layout tests and then `scripts/run-tests.sh`, and the packaging smoke test job follows it. `release.yml` runs `scripts/run-tests.sh` on Linux, Windows and macOS, and a failing test blocks the release. The crates that come from submodules are left out, because their own repositories test them.
 
-Some plugins, such as physics and input, have a repository without a workflow that runs their tests. The job `untested-plugins` of `ci.yml` runs those tests every night and when you start `ci.yml` by hand, and `release.yml` runs them before a release. The script finds these plugins by itself: a plugin leaves the list when a workflow in its repository runs `cargo test` or `cargo nextest`. To run the same tests on your machine, use `scripts/run-tests.sh --untested-plugins`.
+Some plugins, such as physics and input, have a repository without a workflow that runs their tests. The job `untested-plugins` of `ci.yml` runs those tests when you start `ci.yml` by hand, and `release.yml` runs them before a release. The script finds these plugins by itself: a plugin leaves the list when a workflow in its repository runs `cargo test` or `cargo nextest`. To run the same tests on your machine, use `scripts/run-tests.sh --untested-plugins`.
 
-Two more tests make up the job `plugin-costs`, which runs on `main` and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
+Two more tests make up the job `plugin-costs`, which runs on `staging` and by hand, and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
 
 The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
@@ -167,7 +165,7 @@ Differential fuzzing compares two implementations of one format. Each of these f
 
 ## Features
 
-An optional feature can stop compiling on its own while the workspace still builds, because another crate turns on what it lacks. `scripts/check-features.sh` compiles each optional feature of the engine without the others, on Linux, and the job `features` of `ci.yml` runs it every night. Add a new feature to the list in the script. Code for DirectX 12 and Metal is compiled by the Windows and macOS lanes instead.
+An optional feature can stop compiling on its own while the workspace still builds, because another crate turns on what it lacks. `scripts/check-features.sh` compiles each optional feature of the engine without the others, on Linux, and the job `features` of `ci.yml` runs it on `staging` and by hand. Add a new feature to the list in the script. Code for DirectX 12 and Metal is compiled by the Windows and macOS lanes instead.
 
 ## The browser build
 

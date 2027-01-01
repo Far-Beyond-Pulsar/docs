@@ -24,10 +24,13 @@ Build a panel from the pieces in `ui_common::chrome`. Each returns a plain `Div`
 |---|---|---|
 | `chrome::toolbar(cx)` | 40 | the main controls of a panel |
 | `chrome::header(cx)` | 32 | the title of a pane or section, or of a panel without a toolbar |
+| `chrome::titled_header(icon, title, cx)` | 32 | a header that names its pane, with room for controls on the right |
 | `chrome::stacked_header(cx)` | grows | a header of several rows, such as a title over a search field |
 | `chrome::status_bar(cx)` | 24 | facts at the bottom of a panel |
 | `chrome::divider(cx)` | 18 | the line between two groups of controls in a bar |
 | `chrome::banner(tone)` | grows | a message across a panel, in the theme colour of its severity |
+| `chrome::message(severity, text, cx)` | grows | a banner that says one thing, with the icon of its severity |
+| `chrome::finding(severity, cx)` | grows | one problem in a list, with the buttons that repair it as children |
 | `chrome::empty_state(icon, title, next, cx)` | fills | a panel or list with nothing to show |
 
 This is a panel with a toolbar and a message for when it is empty:
@@ -79,6 +82,8 @@ Margins, padding and gaps use the scale (`p_2`, `px_3`, `gap_2`), never `px(..)`
 | `text_sm` | 12.25 | body text and controls |
 | `text_base` | 14 | the title of a panel |
 | `text_lg` | 15.75 | the title of a window or a dialog, and a figure to read at a glance |
+
+A pane's `titled_header` is `text_sm`, because the tab above it already names the panel. A panel whose header would only repeat its tab, with no control or count beside the name, has no header.
 
 There are no other sizes. Titles are semibold, the selected item is medium, and nothing is bold. Numbers in columns, paths, addresses and code use `tokens::MONO`.
 
