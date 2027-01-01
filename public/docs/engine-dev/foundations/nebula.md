@@ -140,6 +140,34 @@ The command writes the host and the libraries into `<folder>`. It writes one man
 
 The **host version** in a manifest names the compiler, the builder ABI (the layout that a plugin and the host share) and the versions of the dependencies. A cluster does not give a plugin to a host of another version. Add the plugins again after you update the engine.
 
+### A cluster in Docker on one machine
+
+`tools/pulsar_builder_host/cluster` holds a cluster for one machine with Docker, such as Docker Desktop on Windows. It is a way to try the cluster path and to test it. It does not make builds faster, because every container shares the processors of the machine.
+
+From the engine checkout, with its submodules, run one of these:
+
+```text
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\up.ps1
+tools/pulsar_builder_host/cluster/up.sh
+```
+
+The script builds one image that holds Nebula's programs, the builder host and every plugin. The first build is long and needs about 40 GB of disk. It then makes keys in `cluster.env` and `sign.env` beside itself, starts three coordinators and two agents, publishes the plugin set and prints the state of the cluster. Keep both files private. Run the script again after an engine update.
+
+In **Editor Settings > Build Cluster**, set **Coordinators** to `127.0.0.1:7440,127.0.0.1:7441,127.0.0.1:7442` and **Submit Key** to the `NEBULA_SUBMIT_KEY` line of `cluster.env`. The ports are published on `127.0.0.1` only, so other machines cannot reach the cluster.
+
+Set these variables before you run the script to change its limits:
+
+| Variable | Default | What it limits |
+|---|---|---|
+| `PULSAR_BUILD_JOBS` | 4 | Compiles at once while the image builds |
+| `PULSAR_AGENT_MEMORY` | `4g` | Memory of each agent |
+| `PULSAR_AGENT_CPUS` | 4 | Processors of each agent |
+| `PULSAR_AGENT_LANES` | 4 | Jobs at once on the CPU agent |
+
+Graphics jobs run on a software Vulkan device, because a Linux container gets no Vulkan graphics card from Docker Desktop. They are slow. The agents are Linux machines, so a Windows editor compiles its Rust code on your machine.
+
+To stop the cluster, run `docker compose -f tools/pulsar_builder_host/cluster/compose.yaml down`. Add `--volumes` to remove its data too.
+
 ### Known limits
 
 - The outputs of a cluster build are held in memory until the build ends.
@@ -151,7 +179,7 @@ The **host version** in a manifest names the compiler, the builder ABI (the layo
 - Level cooking and the render graph rewrite in `pulsar_package` are not jobs.
 - A package cooks its assets one job at a time, so a cluster does not make many small cooks faster.
 - The NPC behaviour builder compiles graphs with the Blueprint plugin, so its agent needs that plugin too.
-- The cook builders, the Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
+- The texture and pack builders are tested on a cluster with a builder host. The Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
 - The builder host is tried on Linux only. On Windows it does not yet keep the printed text of a plugin out of its replies.
 - `just nebula-plugins` makes a manifest for the platform of the machine that runs it.
 
