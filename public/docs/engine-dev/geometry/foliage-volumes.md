@@ -48,6 +48,8 @@ With `casts_shadows` off, the stored plants are left out of the sun's shadow map
 
 Each entry in `plants` has a name, a registered plant kind (`PlantKindRegistration`), and its own general, placement, tufts, wind, interaction and rendering settings. The registered kinds are `blades` (smooth strips) and `blocks` (stacks of cubes on voxel ground, with the edge set by the minimum width). `mesh` is the kind of the stored plants. Wind is per type and placement, while the `WindComponent` stays one per level because the water reads it too.
 
+The tufts settings include `patch_growth`, which is off by default. When it is on, a noise field over the ground makes the type stand taller and darker on rich ground and shorter and paler on poor ground, without changing its mean height. Two types with the setting read the same field, so neighbouring kinds grow tall in the same places. The meadow that the editor adds to a voxel world, and the shipped voxel example levels, have it on.
+
 ### How far procedural plants reach
 
 The ground around the camera is covered by bands of tiles. Each band has tiles twice as wide as the one before it, and fewer tufts for each square metre, so every band costs about the same to place. Farther tufts are thinner in number and wider, and they take the colour of the ground, which is why a meadow keeps its look as it recedes.
