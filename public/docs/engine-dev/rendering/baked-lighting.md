@@ -31,7 +31,7 @@ A mesh needs a second set of texture coordinates (UV1) for its lightmap, in whic
 
 ## Run a bake
 
-Each bake is a [Nebula builder](/docs/engine-dev/foundations/nebula#builders): the scene and the settings go in as bytes, and the result comes out. The two plugins register the builders `bake.lightmap`, `bake.probes` and `bake.visibility`. A program that hosts the renderer runs them on the graphics card of the renderer with the crates `helio-light-host` and `helio-mesh-host`. The features of those crates contain the nodes that show a bake, so a preset made with `helio_mesh_host::presets` needs nothing more.
+Each bake is a [Nebula builder](/docs/engine-dev/foundations/nebula#builders): the scene and the settings go in as bytes, and the result comes out. The two plugins register the builders `bake.lightmap`, `bake.probes` and `bake.visibility`, and builders for the pieces of a bake. On a cluster with several graphics cards, a bake [runs as pieces](/docs/engine-dev/foundations/nebula#splitting-a-bake-across-graphics-cards) with the same result. A program that hosts the renderer runs them on the graphics card of the renderer with the crates `helio-light-host` and `helio-mesh-host`. The features of those crates contain the nodes that show a bake, so a preset made with `helio_mesh_host::presets` needs nothing more.
 
 The code below bakes the scene that is in the world and shows the result from the next frame.
 

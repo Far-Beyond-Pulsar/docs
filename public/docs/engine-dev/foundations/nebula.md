@@ -47,7 +47,26 @@ Raise `version` whenever the same input may give a different output. Add a job w
 
 `pulsar_nebula::installed()` lists the builders of this machine as a `PluginSet`, and `Build::check` reports what a set cannot run: a builder that is missing or has a different version. A cluster publishes its set of builders too, and `pulsar_nebula::cluster::check_build` asks it whether it can run a list of them.
 
-The lights plugin registers `bake.lightmap` and `bake.probes`, and the meshes plugin registers `bake.visibility` (see [baked lighting](/docs/engine-dev/rendering/baked-lighting)). A `NamedOutput` is a `ResultStore` that keeps one output under one name of a `ByteStore`, so that the store stays small when inputs change.
+The lights plugin registers the builders of the lightmap and probe bakes. The meshes plugin registers those of the visibility bake (see [baked lighting](/docs/engine-dev/rendering/baked-lighting)) and `mesh.virtual_geometry`, which turns a mesh into [virtual geometry](/docs/engine-dev/geometry/virtual-geometry). A `NamedOutput` is a `ResultStore` that keeps one output under one name of a `ByteStore`, so that the store stays small when inputs change.
+
+`pulsar_nebula::run_here` runs one job on the calling thread, after it waits for a free lane. Use it for work that cannot move to another thread or machine, such as the [impostor](/docs/engine-dev/rendering/asset-preparation) bake, which reads the materials and textures of the project. A plugin library reaches the executor of its program this way too.
+
+## Splitting a bake across graphics cards
+
+One bake on one card leaves the other cards of a cluster idle. A bake is therefore cut into **pieces**, which are jobs that each do an independent part, and a **merge job** that puts their outputs together. `pulsar_nebula::baking::bake` runs such a bake. It cuts a bake only when the cluster has several cards, into at most two pieces for each card and 32 pieces in total. Without a cluster, each bake is one job.
+
+| Bake | One piece | Cards |
+|---|---|---|
+| Lightmap | A band of rows of the atlas | One kind only |
+| Reflection probes | A run of probe positions | Any |
+| Visibility | A batch of cells | Any |
+
+The merged result is the same, byte for byte, as the result of one job on the same card. The tests of the two bake crates compare the two. Different kinds of card can round differently. The parts of a probe set or a visible set do not meet in a way that shows that. The bands of a lightmap do, so they all run on one kind of card:
+
+- The engine picks the card name that the most cards of the cluster have, and each band requires it (`Requirements::gpu`). The name of a card is the one that its agent gives in `--gpu`.
+- Each band records the graphics adapter that baked it. The merge job fails if two bands differ.
+
+A split bake that fails runs again as one job. The output is stored once, as for one job, and a stored output is not baked again. In a cluster of cells the engine is not told which cards there are, so a lightmap stays one job, and the other bakes are cut for eight cards.
 
 ## Running builds on a cluster
 
@@ -73,7 +92,7 @@ The following table shows what goes to the cluster.
 
 | Work | Where it runs |
 |---|---|
-| A builder job, such as a bake or a texture | On an agent |
+| A builder job, such as a bake, a texture or virtual geometry | On an agent |
 | A job that is a closure | On your machine, after the jobs that it needs |
 | A builder job that needs a closure job | On your machine |
 | The final pack, when you package with a cluster | On an agent, as one job |
@@ -99,13 +118,15 @@ An agent runs builders through a **builder host**, a program that loads the plug
 just nebula-plugins <folder> --release
 ```
 
-The command writes the host and the libraries into `<folder>`. It writes one manifest for each plugin that has builders, and one for the engine's builders, into `<folder>/nebula`. Add each manifest with `nebula plugins add <manifest> --sign-key-file <file>`. Then start the agents with `--host <folder>/pulsar_builder_host`, and on Linux set `LD_LIBRARY_PATH` to `<folder>`. A GPU builder needs an agent with a `--gpu` lane.
+The command writes the host and the libraries into `<folder>`. It writes one manifest for each plugin that has builders, and one for the engine's builders, into `<folder>/nebula`. Add each manifest with `nebula plugins add <manifest> --sign-key-file <file>`. Then start the agents with `--host <folder>/pulsar_builder_host`, and on Linux set `LD_LIBRARY_PATH` to `<folder>`. A GPU builder needs an agent with a `--gpu` lane. The editor, the coordinators and the agents must speak the same protocol version of Nebula, so update them together.
 
 The **host version** in a manifest names the compiler, the builder ABI (the layout that a plugin and the host share) and the versions of the dependencies. A cluster does not give a plugin to a host of another version. Add the plugins again after you update the engine.
 
 ### Known limits
 
 - The outputs of a cluster build are held in memory until the build ends.
+- Each piece of a split bake uploads the whole scene.
+- Impostor bakes run on your machine only.
 - A pack on a cluster writes the whole pak set. A pack on your machine keeps what did not change.
 - Only textures and the final pack are cooking jobs. The cook handlers of plugins run on your machine.
 - The submit key is not hidden in the settings window.
@@ -154,8 +175,10 @@ The window asks the cluster for news in the background, so a slow coordinator do
 | **Build lanes** | The running jobs by cell, machine and lane. A closed group shows one load bar |
 | **Statistics** | Counts of agents, lanes, jobs and builds, and the lanes and memory in use for each platform |
 | **Plugins** | The cluster's plugin set, how many agents have each plugin, why an agent refused one, whether signatures are required and the build check |
-| **Alerts** | Coordinators, cells and agents that are gone, lost quorum, agents that cannot take the plugin set, refused plugins and failed builds |
+| **Alerts** | Coordinators, cells and agents that are gone, lost quorum, agents that cannot take the plugin set, refused plugins, plugins still being fetched and failed builds |
 | **Log** | The output of the build that you click in **Overview** |
+
+An agent that cannot fetch a plugin tries again, and jobs that need the plugin wait for it. The window says that the agent is still fetching the plugin. It says that a plugin is refused only when the agent will not try again.
 
 The **build check** asks the cluster whether it can run the builders of this editor. The answer says that the builders run, run slowly or do not run, and names what is missing.
 
@@ -164,7 +187,6 @@ The window asks for job details only for the groups that you open. A large clust
 The cluster view has these limits:
 
 - It shows the present state only. It has no timeline and no history.
-- A job has no title. The window shows the build's name and the job's number.
 - A cell can borrow jobs from another cell. The window is not told which lane runs a borrowed job until the job ends.
 - A coordinator stops listing an agent that it loses. The window reports the agent as lost only if it saw the agent while it was open.
 
