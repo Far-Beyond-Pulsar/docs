@@ -192,7 +192,7 @@ A graphics card reads a texture fastest in a block-compressed format, with a cha
 - **When.** Textures are prepared when the build's profile is shipping, or when `pulsar package` runs with `--optimization optimized`, which is its default. A development build from the editor leaves the work to the game. So does a build for a phone or the web, because those devices may not be able to sample the BC formats, and a server build, which draws nothing.
 - **What.** Each shipped image is cooked for every size that the project's texture quality can ask for, including the small first version. With the `auto` preset, that covers all three device tiers. A size that is a mip of a larger one needs no file. An image whose sides are not multiples of 4 is stored uncompressed, as the game would hold it.
 - **For which use.** A normal map is cooked differently from a colour. A plugin whose assets sample textures says which is which through a `TextureUseReader`, as the materials plugin does for material graphs. An image that no reader mentions is cooked as a colour.
-- **Where.** The files are in `assets/.textures/` in the package. A name is a hash of the image's path and length, the size, the format, the use and the version of the cook, so there is no index. `helio_component::shipped_textures` owns both the names and the lookup.
+- **Where.** The files are in `assets/.textures/` in the package. A name is a hash of the image's path and length, the size, the format, the use and the version of the cook, so there is no index. `helio_textures::shipped_textures` owns both the names and the lookup.
 - **When a file is missing.** The game cooks the texture from the image, as a game run from the project does. This also happens for a file that is damaged, and for a use that packaging did not foresee, such as a decal's roughness texture. The images therefore still ship, and a shipping package is larger than one without prepared textures.
 
 The packer reads what the editor already cooked from the project's derived-data cache (`.pulsar/cache/derived`), so only textures that nobody has opened are cooked during the build.
@@ -200,6 +200,20 @@ The packer reads what the editor already cooked from the project's derived-data 
 The effect was measured on a forest level packaged as loose files, on a 16-core Ryzen 9 9950X3D with an RTX 4090. Both packages were the same, except that one had its prepared textures removed (88 files, 259 MB). These are medians of three first starts, each with an empty game cache. The level loaded after 5.0 seconds with prepared textures and after 5.8 seconds without them. Without them, the game went on making textures until 8.9 seconds. The processor time of the first 13 seconds was 36.5 seconds with prepared textures and 81.3 seconds without them, added up over all cores. A processor with fewer cores has not been measured.
 
 The project's settings for single textures (`.pulsar/texture_groups.json`) ship too, and the prepared sizes follow them. The packager writes a file for the game, because an image has another path there: `textures/ui/a.png` in the project is `assets/textures/ui/a.png` in the game, and a rule for `textures/ui/**` would match nothing. The game's file therefore has one entry for each shipped texture that an entry or a rule of the project applies to, and no rules. The build gives a warning when the project's file cannot be read, or when the game's file is over the limit in **Streaming > Texture Overrides File Limit**.
+
+### Secrets in what ships
+
+`pulsar_package` looks for private keys and access tokens (`secrets.rs`). `ShippedFile` records what each file seems to hold as its bytes are hashed, and `hashes.json` keeps that for files that are not read again. `cook_content` refuses a Shipping game that is not a server with `PackageError::Secrets`, and warns otherwise. After `package` builds the program, it also reads the output folder, apart from `Content/`, and only warns, since an engine library is not the project's to change. The editor's build runs the content check, not the output check.
+
+## Folders of the maker's machine
+
+A compiler writes source paths into a program, for example the place a panic happened. A path below your home folder contains your user name, and players receive it. A Shipping build (in the editor or with `pulsar package --profile shipping`) therefore does three things:
+
+1. It tells the compiler to write other text for your folders (`--remap-path-prefix`). The home folder reads `~`, the Cargo folder reads `cargo`, the folder of the Rust toolchain reads `toolchain`, and the project reads `game`.
+2. It sets `PULSAR_NO_SOURCE_PATHS` while it compiles. The compiler does not remap `env!("CARGO_MANIFEST_DIR")`, so engine code that looks for its own sources uses `helio_core::source_dir!()`, which is empty when the variable is set. Use it, or `option_env!("PULSAR_NO_SOURCE_PATHS")`, in any new code of that kind.
+3. It reads the built program and its libraries for your folders, and warns about each file that still names one. The content has its own check.
+
+The first two steps are in `pulsar_platforms::keep_paths_out`, and the check is in `pulsar_platforms::maker_paths_in`. A native library that a plugin ships ready-built, and C code compiled during the build, are not remapped. The check names them too.
 
 ## What is not built
 
@@ -213,7 +227,7 @@ The project's settings for single textures (`.pulsar/texture_groups.json`) ship 
 ## Known problems
 
 - **A path from the engine's machine can end up in a game.** `helio_component/src/subsystems.rs` looks for built-in assets under `CARGO_MANIFEST_DIR/../../../assets`, which in a game is `.pulsar/sdk/assets`. Files that a crate embeds from outside its own folder must be listed in the root `Cargo.toml` (`[workspace.metadata.pulsar] sdk-files`), and the SDK gate (`cargo repo-check sdk`, part of `just arch` and CI) fails when one is not.
-- **Native extension crates** (`native/<crate>/`, `native_libs.rs`) are a second convention for user Rust code, outside the workspace. The game loads their libraries only after you allow the project in the Extensions window (see [Plugins in a project](/docs/engine-dev/foundations/plugin-system)).
+- **Native extension crates** (`native/<crate>/`, `native_libs.rs`) are a second convention for user Rust code, outside the workspace. The game loads their libraries only after you allow the project in the Extensions window (see [Plugins in a project](/docs/engine-dev/foundations/plugin-system)). A packaged game does not include these libraries, and packaging warns about it. Put code that a shipped game needs in `src/`.
 - **A game's build prints the engine's warnings**, because the copied crates are path dependencies and Cargo does not cap the lints of path dependencies.
 - **The first sync on a machine needs the network**, because `cargo tree --target all` downloads the crates of other platforms.
 - **A remote project** has no local folder for its SDK copy, and where that copy should live is undecided.

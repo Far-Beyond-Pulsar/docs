@@ -119,6 +119,14 @@ Three sources in `helio_component` concern textures. Each is a `FindingSource`.
 - **Blueprint event nodes** (`blueprint_editor_plugin`, in `features/events/retarget.rs`) have one source per open graph canvas. A family node whose action is gone is a Project error, and one whose component is gone is a Project warning. Both offer Show node and Retarget actions, and they are listed only while the class is open.
 - **Material import** (`materials_graph_editor`, `unstated_sidedness`) has one source per imported FBX or OBJ file. It flags a material whose name says it is double sided although the file format states nothing about sidedness, so the material is drawn one-sided. It is published by each import and re-import, and it goes away once the material graph says `double_sided`. After a restart it does not reappear until the next import.
 
+### Fluids
+
+`fluids_component::findings` reports, under Project, a number that a fluid cannot go by: a depth of zero, a flow of `NaN`, or a mouth wider than 50 m. A component with such a number does nothing, and the finding names the object, the setting and the range that it allows. A World Settings rule with such a number falls back to a usable value, and its finding says which. The findings go away when the numbers are corrected.
+
+### Particles
+
+`particles_component::limit` reports, under Project, a level that has more enabled emitters than are played at once, which is 1,024. Those past the limit show nothing. The finding gives both numbers and goes away once the level has few enough.
+
 ### Water
 
 The water plugin (`water_component`, `findings.rs`) publishes two Project findings from the water volumes of the level it draws, one source per world.

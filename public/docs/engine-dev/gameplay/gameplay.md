@@ -250,6 +250,7 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 | Load Level | `game::load_level` | `level` (a string; the pin editor is the `.level` picker, `pin_type.level = LevelPath`). A level the player left is as they left it, and loading the current one restarts it |
 | Set Input Mode | `game::set_input_mode` | `mode` (`Game` or `UI`; a dropdown, `pin_type.mode = InputModeName`) |
 | Set Cursor Free | `game::set_cursor_free` | `free` (a boolean) |
+| Set Spectating | `game::set_spectating` | `spectating` (a boolean): the free camera takes over from the player's view and the character hears no input, until it is set off or a level loads. A headset view keeps following the player |
 | Set Cursor Held | `game::set_cursor_held` | `held` (a boolean) |
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
 | Quit Game | `game::quit` | None |
@@ -316,6 +317,8 @@ While the cursor is captured or held on Windows, a mouse that reports absolute p
 #### Flying in Play-in-Editor
 
 A level with no player is shown through the free camera (`game_control::GameControl::is_ejected`, `embed.rs`), which takes the panel's keys (WASD, Space and Shift, and dragging with a mouse button to look). When there is a player, the F8 key (`freecam::EJECT_KEY`) ejects from the character's view to the free camera. The character stays where it is and receives no input (`GameplayInputSuppressed`). Pressing F8 again puts the character down where the camera is (`GameControl::land`, applied to its `Transform` by the next tick), which lets you visit distant places of one level (another planet, for example) in one run. The camera flies faster the higher it is above the ground, and loading a level ends the flight. Packaged games do not have this key.
+
+What depends on the place of the player follows the free camera while it shows the game. Sounds are heard from there, and the sky makes its storms, lightning and thunder round it. Component systems read that place as `ViewPose` from the session's resources. The host publishes the free camera through `TickLoop::free_view`, in Play in Editor and in a game's own window. A host of your own that draws through a free camera has to do the same in every frame. Otherwise a level without a camera has rain, but no storm clouds, no lightning and no thunder.
 
 #### Quitting
 
@@ -550,7 +553,7 @@ These problems have been found and not fixed.
 - **The game's file watcher floods the game log** with "Applying file changes" for the asset cache folder (thousands of lines per second at startup, `editor_task_queue::shared`), pushing real lines out of the 20000-line live log buffer. For now, filter with `exclude_text`.
 - **Compiling a class takes 10 seconds or more per Blueprint** in the pack step (the project's world generation class), which blocks the first minute of the build.
 - **Only one local player has a view target** (`pulsar_game::view_target`, `camera_selection`). The state is keyed by player, but the hosts read only `LOCAL_PLAYER`, so there is no split screen. There is also no node that gives the camera shown now.
-- **A view that blends takes its lens effects and camera post-process from the nearer camera**, so those change at once halfway through the blend (see "The view target").
+- **A view that blends takes its camera post-process and the elements and flare of its lens from the nearer camera**, so those change at once halfway through the blend (see "The view target"). The rest of the lens moves smoothly.
 - **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (see the [MCP page](/docs/engine-dev/building/mcp)).
 
 The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.

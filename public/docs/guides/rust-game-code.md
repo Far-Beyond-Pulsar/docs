@@ -26,6 +26,8 @@ A few words appear throughout the page:
 The code blocks that start with a `// src/...` line are compiled by the engine's
 tests (`plugins/vendor/rust/tests/game_code.rs`), so they match the engine.
 
+Your code runs with the same rights as you do, and Pulsar does not ask before it builds and runs it. Read the code of a project from someone else before you press **Play**. See [Native code and trust](/docs/engine-dev/foundations/native-code-trust).
+
 ## 1. What goes where
 
 Your project keeps your code apart from the files that the engine generates, as
@@ -54,6 +56,9 @@ have its own `mod.rs`, and then it is an ordinary Rust module that declares its
 children. Do not create `src/mod.rs`, and do not have both `x.rs` and `x/`.
 
 ## 2. Your first class
+
+A new Rust file that you make in `src/` from the Files drawer starts as a class
+that is named after the file and turns the object it is on.
 
 This class turns the object it is on. Put it on a cube, and the cube spins:
 
@@ -215,10 +220,11 @@ A door with speed 0 does not move, so set `speed` on each placed door.
 
 `crate::plugins::physics` asks the simulated scene what is there and pushes it.
 The main tool for asking is a **raycast**, which follows a straight line and
-reports what it hits. The turret below, in `src/turret.rs`, shoots whatever is in
+reports what it hits. The turret below shoots whatever is in
 front of it:
 
 ```rust
+// src/turret.rs
 use crate::plugins::physics::{self, DVec3, Filter, Push, PushKind, Ray, Vec3};
 use crate::plugins::StaticMeshComponent;
 use pulsar::prelude::*;
@@ -277,6 +283,17 @@ Layer names come from the project's collision layers (Project Settings >
 Physics > Collision). A push moves only objects with a dynamic
 `RigidBodyComponent`, which is one that physics moves. The same functions are the
 Blueprint nodes under **Physics**.
+
+## Input, spawning and saving
+
+A class hears keys through a field of type `Heard<KeyDown>`. Set the field to
+`cx.listen::<KeyDown>()` in `begin_play`, and call `take()` on it in `tick` to
+get what was pressed since the last call. To get the code of a key, call
+`pulsar::events::keycodes::info_for_name("KeyC")`.
+
+`cx.world.spawn_object(SpawnObject::new("Coin"))` makes an object that a saved
+game keeps. `cx.save_game("quick")` saves the game and `cx.load_game("quick")`
+loads it. A save keeps only the `#[property]` fields of a class.
 
 ## 7. Placing a class in a level
 
@@ -342,8 +359,7 @@ What happens next depends on what you changed:
   everything stays where it is.
 - A change of a class's fields, a new class or a new file starts the game again
   from where it was. As with a saved game, `#[property]` fields are kept and
-  private fields are not. On Windows the save does not work at present, so the game
-  starts from the beginning instead ([Hot reload](./game-dev/hot-reload), "Limits").
+  private fields are not.
 - Code that does not compile changes nothing. The errors are in the Problems
   panel and the game goes on.
 
@@ -411,7 +427,6 @@ No plugin can add a step between the ones listed above, or reorder them. While t
   the level you have open, with your unsaved changes. Press **Stop** to close
   it. **Pause** and **Step** in the toolbar work on that game, and the **Events**
   button of the Game tab lists what happens in it.
-- No starter code is created for a new project.
 - Game code can use what `pulsar_game` exposes and what is in `crate::plugins`.
 - Do not name your own module `plugins`.
 - Disabling a plugin stops code that names its components from compiling.
