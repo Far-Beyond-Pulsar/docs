@@ -25,8 +25,8 @@ Raise a platform's level only after a build of a real project has run on it. Cha
 |---|---|---|---|
 | Android | Entry point, APK, install, launch, logs, backgrounding, exit reason, icon, target SDK | Built, installed and started from the editor on a Galaxy S25, and its log arrived. Android killed the game 38 seconds after its content loaded because it ran out of memory. | The game's memory use |
 | Windows | Entry point, package folder with the C++ runtime, console setting, signing, launch, logs | A package folder was built from the editor (before the runtime, console and signing work) | Verification |
-| Linux | Entry point, link flags, package folder, launch, logs | None | Verification on Linux |
-| macOS | Entry point, `.app` bundle, signing, notarisation, launch, logs | None; it has never been built on a Mac | All verification |
+| Linux | Entry point, link flags, package folder, launch, logs | `pulsar package` built the example Two Zones on Linux, and the game ran on a virtual screen with a software graphics adapter and joined a server. Nothing has been started from the editor. | Verification from the editor and on a graphics card |
+| macOS | Entry point, link flags, `.app` bundle, signing, notarisation, launch, logs | `pulsar package` built the example Coin Run on a Mac. The program loaded its level there, built the default render pipeline and ran for 100 seconds without a rendering error. Nobody has compared the picture in its window yet. Voxel worlds did not draw in that run and have since passed their drawing tests on an Apple M4. | The picture, voxel worlds in a packaged game, the `.app` bundle, signing, and launch and logs from the editor |
 | iOS | Entry point, `.app` bundle, signing settings, install, launch, console | None; it has never been built on a Mac | All verification, touch input and the app lifecycle |
 | Meta Quest | The Android APK under Quest's name; with the OpenXR loader it becomes a VR app | None; never compiled or run in VR | Verification and an in-headset UI |
 | Web | The plugin reports the tools a build needs and then refuses the build before Cargo runs; a content provider exists | None | The engine's renderer does not run in a browser |
@@ -54,7 +54,7 @@ The crashes and black screen seen on the phone came from the pak containers bein
 
 Backgrounding is written: the surface is recreated on return (and retried if that fails), the simulation pauses, and on a low-memory callback the asset budgets are halved and unused payloads are dropped. Audio is held 500 milliseconds after ticks stop, including the voice chat microphone. These need checking on a device.
 
-Touch input is limited. The first finger acts as the pointer (`pulsar_game::touch`), so menus and buttons work, a drag looks around and a press is the primary button. There is no way to walk yet, which needs either on-screen sticks or raw touch events that the input plugin can bind.
+Touch input is limited. The first finger acts as the pointer (`pulsar_game::touch`), so menus and buttons work, a drag looks around and a press is the primary button. The default character draws a move stick and buttons for walking on Android and iOS, which have not been tried on a device.
 
 For release, a release keystore is required for Shipping builds. An `.aab` bundle for store upload is not produced. The target SDK stays at 30 unless the project says otherwise.
 
@@ -64,11 +64,15 @@ The icon and version resource is written into the packaged program before signin
 
 ## Linux
 
-Nothing has been run on Linux. A code review fixed three problems: a build for the host machine and `pulsar package` were not given the Linux link flags, the flags replaced a user's own `CARGO_TARGET_<TRIPLE>_RUSTFLAGS`, and users sharing `/tmp` shared one asset cache. Two limits remain. A folder packaged on Windows has no executable bits, so it needs `chmod +x` after copying. The asset cache is in `/tmp`, which is held in memory on many distributions.
+Nothing has been started on Linux from the editor. A code review fixed three problems: a build for the host machine and `pulsar package` were not given the Linux link flags, the flags replaced a user's own `CARGO_TARGET_<TRIPLE>_RUSTFLAGS`, and users sharing `/tmp` shared one asset cache. One limit remains. Windows cannot mark a file as a program, so a game packaged for Linux on Windows needs `chmod +x <game>` after it is copied, and the build says so. A packaged game unpacks its assets into `~/.cache/pulsar-asset-cache` (or under `XDG_CACHE_HOME`), which keeps the last four builds or games that ran; `PULSAR_ASSET_CACHE` names another folder.
 
 ## macOS and iOS
 
-Both need a Mac, and iOS also needs a device and a developer account. The `install_name_tool` and `codesign` calls have never run. For iOS, `pulsar_game`'s entry is a plain `main`, so how winit starts there, where content is read from inside the bundle and where writable files go all need checking.
+Both need a Mac, and iOS also needs a device and a developer account.
+
+The Rust compiler names a shared library by the folder it was built in, and a program looks for the library under that name. A packaged game would therefore start only on the machine that built it, and only while the build folder exists. The macOS plugin adds the compiler flags `-Crpath` and `-Clink-arg=-Wl,-rpath,@loader_path`, so that the program and its libraries look in their own folder. It adds them after your own `RUSTFLAGS` with `BuildSettings::with_rust_flags` (`pulsar_platforms`), as the Linux plugin does with its flags.
+
+Only the folder that `pulsar package` makes has been started on a Mac. The steps that make the `.app` bundle, with their `install_name_tool` and `codesign` calls, have never run. For iOS, `pulsar_game`'s entry is a plain `main`, so how winit starts there, where content is read from inside the bundle and where writable files go all need checking.
 
 ## Meta Quest
 
@@ -77,7 +81,7 @@ The Quest VR support has not been compiled or run, because no headset was availa
 | Part | How it is built |
 |---|---|
 | Choosing VR | The project setting `project.quest` (Project Settings, Quest, VR; `platform_quest/src/vr.rs`) has "Runs As": Automatic (the default: VR when the loader is in the project, otherwise a flat panel), VR (the build fails without the loader) or Flat. |
-| OpenXR loader | The engine does not carry `libopenxr_loader.so` and nothing links it. The loader requirement offers an **Install** button in the build window, which fetches `openxr_loader_for_android` 1.1.65, refuses anything but the pinned size and SHA-256, writes the arm64 library to the loader path with its Apache-2.0 licence beside it, and never replaces an existing file. To do it by hand, take `arm64-v8a/libopenxr_loader.so` from `org.khronos.openxr:openxr_loader_for_android` on Maven Central and put it at `platforms/quest/libs/arm64-v8a/`. |
+| OpenXR loader | The engine does not carry `libopenxr_loader.so` and nothing links it. The loader requirement offers an **Install** button in the build window, which fetches `openxr_loader_for_android` 1.1.65, refuses anything but the pinned size and SHA-256, writes the arm64 library to the loader path with its Apache-2.0 licence beside it, and never replaces an existing file. To do it by hand, take `arm64-v8a/libopenxr_loader.so` from `org.khronos.openxr:openxr_loader_for_android` on Maven Central and put it at `platforms/quest/libs/arm64-v8a/`. A VR package carries the licence as `assets/licences/openxr_loader.txt`: the `libopenxr_loader.so.LICENSE` beside the loader, or Khronos's Apache-2.0 text when there is none. |
 | Manifest | VR and `IMMERSIVE_HMD` categories, head-tracking feature, supported devices (Quest 2, Pro, 3, 3S), OpenXR permissions and service queries, `singleTask`, landscape, not resizeable |
 | Entry point | `entry::headset_activity`: `android_main` calls `pulsar_game::android::run_headset`. A user's own `platforms/quest/pmain.rs` that does not do this stops the build. |
 | Session and frames | `pulsar_game::headset`: OpenXR creates the Vulkan device, there are two eye renderers, `xrWaitFrame` paces the game, and the session states pause, unfocus and end it. |
@@ -100,11 +104,13 @@ The web plugin's requirement checks report each missing tool.
 | `llvm-ar` (`AR_wasm32_unknown_unknown`, found the same way) | Archives the compiled C | `llvm-ar --version` |
 | `wasm-bindgen`, the exact version in the project's `Cargo.lock` | Generates the page's JavaScript | `wasm-bindgen --version` |
 
-Check the build with `cargo check -p pulsar_game --target wasm32-unknown-unknown --keep-going --locked`.
+To check that the game without its renderer still compiles for the browser, run `just check-web`. It runs `scripts/check-web.sh`, which checks `tools/page_player` through the compiler wrapper described below. Continuous integration (CI) runs the same script, because nothing else there compiles for `wasm32`.
 
 ### Rules for web-compatible code
 
-What a browser lacks is a target-specific dependency of the crate that owns it, so native dependency graphs stay unchanged. The test `pulsar_game/tests/web_dependencies.rs` keeps this true. For example, `engine_fs` has no SQLite file index on the web, `profiling_api` has no database module, `engine_backend` uses only tokio's channels, `pulsar_core`'s `TaskPool` runs on the browser's event loop, `helio_component` cooks only RGBA8, and `pulsar_script_vm` loads no libraries.
+What a browser lacks is a target-specific dependency of the crate that owns it, so native dependency graphs stay unchanged. The test `pulsar_game/tests/integration/web_dependencies.rs` checks this for `pulsar_game` and for `page_player`. For example, `engine_fs` has no SQLite file index on the web, `profiling_api` has no database module, `engine_backend` uses only tokio's channels, `pulsar_core`'s `TaskPool` runs on the browser's event loop, `helio_component` cooks only RGBA8, `pulsar_script_vm` loads no libraries, and `pulsar_game` writes its log to the page's console (`log_web.rs`) because `tracing-appender` does not compile for a browser.
+
+A tool that runs a game without its renderer names `pulsar_game` and `engine_backend` by path, with `default-features = false`. With `workspace = true`, Cargo turns their default features on, and the renderer and the editor's interface join the build. The same test fails when that happens to `page_player` or `net_bots`.
 
 `std::time` panics in a browser. Crates of the game's graph read the clock through a `clock` module (`std::time` natively, `web-time` on wasm32), and new code in those crates must use `crate::clock`. Helio, SceneDB and `pulsar_std`'s node bodies have not been converted (the node bodies can be copied into generated code, where `crate::clock` does not exist).
 

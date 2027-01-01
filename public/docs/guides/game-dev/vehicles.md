@@ -4,7 +4,7 @@ description: "Build a car from boxes and cylinders, set its controls, drive it a
 category: "game-dev"
 position: 32
 icon: "Car"
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 # Vehicles
@@ -105,6 +105,19 @@ On an open plain without obstacles, you can set **Mover Path** on the Nav Agent 
 
 When the NPC stops driving, it leaves the handbrake on. To let the car roll, turn off **Parks For Npcs** on the VehicleComponent.
 
+## Drive in a multiplayer game
+
+The player who owns a car drives it. The server decides who that is, so set the owner in an event that runs on the server:
+
+1. When a player gets in, call **Set Owner** on the car with that player. Their keys, and the scripts on their machine, now work the pedals.
+2. When they get out, call **Set Owner** with nobody. The car brakes to a stop. The server's scripts and NPCs can drive it from then on.
+
+Everyone near the car sees it drive, with its wheels, skids and sounds. You do not need to add a component for that.
+
+- The engine is the server's: call `set_engine_on` on the server.
+- The driver's own machine moves the car at once and does not wait for the server. A car that pulls a trailer or drives aboard a ship is the exception: it answers with the delay of the network.
+- A car whose player leaves the game or loses the connection rolls with its pedals released.
+
 ## Edit the car
 
 A `.vehicle` file holds the mass, axles, suspension, steering, brakes, seats and body shapes of one kind of car. Double-click the file to edit it. To edit your own copy of an example, put the file in your project.
@@ -148,7 +161,7 @@ The **AudioSourceComponent** of the car sets the bus, the volume and how far awa
 
 - The engine is one loop played higher and lower, so it sounds thin far from the speed it was recorded at.
 - NPCs do not hear vehicles.
-- No multiplayer support.
+- In a multiplayer game, your own car answers at once, but a car that pulls a trailer or drives aboard a ship answers with the delay of the network. When two moving cars collide, your car may be moved a little afterwards, because the server decides what happened.
+- In a world split over several servers, driving from one server's part to the next is tested with two servers in one program, and not over a real network.
 - An NPC that drives does not keep clear of NPCs that walk, and does not cross nav links.
-- A parked car does not go to sleep, and creeps slightly on a slope with the brake held.
 - Only keyboard driving of the hatchback was checked for this guide.

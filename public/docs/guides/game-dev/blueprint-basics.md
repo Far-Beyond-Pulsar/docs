@@ -4,7 +4,7 @@ description: "Make a class, add events, nodes and variables, compile it and put 
 category: "game-dev"
 position: 20
 icon: "Workflow"
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 # Blueprint basics
@@ -102,6 +102,10 @@ The **Viewport** tab shows what an instance of the class looks like in a level, 
 
 Click a component in the view to select it, and drag its handles to place it. The buttons switch between **Move (W)**, **Rotate (E)** and **Scale (R)**. **Snap** moves in steps of 0.25 m and turns in steps of 15 degrees. **Frame (F)** points the camera at the selection. **Ctrl+Z** takes a move back.
 
+**Ctrl+Z** also takes back other changes to the components: a value in Properties, adding or removing a component, turning one off, and nesting. Changes to variables, events and macros go back too: adding, renaming, editing and removing them. When you bring back a removed event, its nodes and their wires in the open graphs come back with it. Undo covers all of these and the graph you have open together, and takes back the latest change first. **Ctrl+Y** makes the change again. While you type in a field, both act on the text in that field.
+
+Press **Ctrl+F** to open **Find** and search the class.
+
 ### Shape the object with On Construct
 
 **On Construct** is an event that runs each time an object of the class is built. That happens when you place it, when its level loads and when the game spawns it. It also runs in the Viewport after you compile. Use it to set up components from variables, such as a fence whose length is a variable.
@@ -115,6 +119,14 @@ A class does nothing on its own. It runs through its instances, so place an inst
 ![The class instance in the Hierarchy](/docs/assets/blueprint-basics/14-class-in-level.png)
 
 The usual way is to drag the class file from Files into the viewport. That drag was not verified for this page. The instance in the picture was placed through the editor's Model Context Protocol (MCP) server, which lets outside tools control the editor.
+
+### Catch up with on_return
+
+An object can leave the world for a while and come back with its variables as they were. Its graph does not run while it is away, so something such as a growing plant would fall behind. The event **on_return** lets it catch up. It runs when the object is back, in place of **On BeginPlay**, which does not run again. Its **away_seconds** pin says how many seconds of game time the object was away.
+
+The event is optional, so add it only to a class that has something to catch up with. Events that are sent while an object is away do not reach it. **On EndPlay** does not run when the object leaves.
+
+This happens only in a level that streams, and only to objects of a class that has a **Level Streaming** component on its root with **leaves_when_far** turned on. All other scripted objects stay in the world.
 
 ## 10. Play
 
@@ -136,6 +148,8 @@ Click **Play in Editor**, or use **Build and Run**. When the node is about to ru
 - **Step Out** runs until the current function returns.
 
 A class can have many objects in a level. The toolbar button with the bug icon chooses which object stops. **All objects** stops in any of them.
+
+While the game plays with a Blueprint open, the nodes that run are highlighted on its graph. A node that runs once stays highlighted for half a second.
 
 The editor must have the Blueprint of the class open, because the breakpoints belong to the open editor. A game that was built to Rust code instead of VM bytecode cannot stop. This feature was not tried in a running editor when the page was written.
 

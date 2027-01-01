@@ -2,7 +2,7 @@
 title: "Render runtimes"
 description: "Who owns each renderer in the engine, when it draws, and how to create one."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A **render runtime** is a renderer together with the rules for when it draws. The engine owns every Helio renderer it runs. Helio itself is a library: it builds a renderer, runs a pipeline and draws a frame into a view, and it knows nothing about threads, tasks or plugins. The service `engine_backend::services::render_runtimes` owns the renderers and draws them. It does not depend on GPUI (the editor's user interface library), and it sits behind the `render` feature, so a game build has it too.
@@ -37,7 +37,7 @@ The call returns a `RuntimeHandle`, which is cheap to clone and is how the owner
 
 | Call | Effect |
 |---|---|
-| `set_output(target)` | Draws into `target` from now on, for example a new surface or the replacement for a lost device |
+| `set_output(target)` | Draws into `target` from now on, for example a new surface or the replacement for a lost device. It is drawn even when nothing in the scene changed |
 | `pause()` | Stops drawing; the renderer and its GPU resources stay |
 | `stop()` | Stops drawing and frees the renderer's GPU resources; the description stays |
 | `resume()` | Draws again (after a stop, the renderer is built again as a task) |
@@ -156,7 +156,7 @@ While a headset is drawing (`claim_for_headset`, `render_runtimes/headset.rs`), 
 
 ### Panics
 
-A panic while drawing or building one runtime does not stop the others. The scheduler catches it, clears the renderer's poisoned lock, frees its GPU resources and leaves the runtime in the failed state until it receives a new output. This matters because a single "Out of Memory" error from a failing GPU would otherwise end every viewport for good.
+A panic while drawing or building one runtime does not stop the others. The scheduler catches it, clears the renderer's poisoned lock, frees its GPU resources and leaves the runtime in the failed state until it receives a new output. This matters because a single "Out of Memory" error from a failing GPU would otherwise end every viewport for good. For that error, the reason of the failed state and the runtime's task say that the graphics card ran out of memory and what helps (`device_loss::OUT_OF_GPU_MEMORY`).
 
 ## The engine's device
 
@@ -170,9 +170,9 @@ Each runtime appears in the Tasks window as a persistent task without a thread o
 
 ## Play in Editor
 
-An in-editor game (one whose gameplay is scripts only) ticks on the user interface thread and is drawn on the scheduler's thread, straight into the Game tab's surface. The tick steps the simulation and the scene's subsystems, then leaves `FrameOrders` for the next frame (game time passed, the view target, whether the player is ejected, a level's pipeline change) and calls `want_frame()`. The runtime is `OnDemand`, so at most one frame is owed however fast the game ticks, and orders that nobody has drawn yet accumulate: a slow renderer draws the newest state once. The next tick can run while a frame is still being drawn, because the frame holds its turn with the scene while it prepares and uploads (`SceneLockExt::turn`). Ending the game waits for the frame in flight before the world is restored.
+A game that runs in the editor lives on a thread of its own, called `pie-game` (`game_viewport/game_thread.rs` in `ui_level_editor`). It starts, ticks, takes input and shuts down there, so a slow tick does not freeze the editor and a busy editor does not hold the game up. An in-editor game (one whose gameplay is scripts only) ticks on that thread and is drawn on the scheduler's thread, straight into the Game tab's surface. The tick steps the simulation and the scene's subsystems, then leaves `FrameOrders` for the next frame (game time passed, the view target, whether the player is ejected, a level's pipeline change) and calls `want_frame()`. The runtime is `OnDemand`, so at most one frame is owed however fast the game ticks, and orders that nobody has drawn yet accumulate: a slow renderer draws the newest state once. The next tick can run while a frame is still being drawn, because the frame holds its turn with the scene while it prepares and uploads (`SceneLockExt::turn`). Ending the game waits for the frame in flight before the world is restored.
 
-A game library (native gameplay) has its own copy of the engine, so it draws inside its tick with a `DrivenRuntime`, and the editor copies its texture into the surface.
+A game library (native gameplay) has its own copy of the engine, so it draws inside its tick with a `DrivenRuntime`, and the game's thread copies its texture into the surface. An editor built on shared libraries, which is the default build, runs such a project in a window of its own instead (see [Building a game](/docs/engine-dev/building/game-build)).
 
 ![The Renderers tab of the Editor Tasks window listing two level viewport runtimes](/docs/assets/render-runtimes/01-renderers-tab.png)
 
@@ -184,13 +184,16 @@ A game draws its frame as the last step of its tick: it simulates, then draws wh
 
 ### Pacing in Play-in-Editor
 
-The Game tab (`game_viewport` in `ui_level_editor`) ticks the game once per window frame from `Window::on_next_frame` (`game_viewport/pump.rs`), on the user interface thread. The pump renders no view. It calls `Window::refresh_buffers` when a frame was published, so cached views are replayed, and notifies only when something the tab shows as elements changed: whether a game is running, the events overlay or the window's size, and every 2.5 seconds so that the surface element notices a new size. It does not use `request_animation_frame`, which notifies the tab and so re-renders every view above it on every frame.
+The game's thread calls the game once for each refresh of the display, at 60 times a second where the window names no refresh rate. The Game tab (`game_viewport` in `ui_level_editor`) never ticks the game. Once per window frame, from `Window::on_next_frame` (`game_viewport/pump.rs`), it sends the thread what changed (input, the surface's size, whether the tab is on screen, class edits, pause and step) and reads back how the game is doing (script problems, pause, a quit, a draw that failed, the events overlay's snapshot). It waits for the thread only to stop the game, and the editor's world is restored after that. The thread only ever tries the shared play state's lock, so this wait cannot deadlock, and it stops ticking as soon as a Stop is asked for.
 
-A running game changes the world every frame. The World Settings panel, which watches the world for edits, rebuilds for those changes at most four times a second while a game plays, because a rebuild of a docked panel rebuilds every view above it.
+The pump renders no view. It calls `Window::refresh_buffers` when a frame was published, so cached views are replayed, and notifies only when something the tab shows as elements changed: whether a game is starting or running, the events overlay or the window's size, and every 2.5 seconds so that the surface element notices a new size. It does not use `request_animation_frame`, which notifies the tab and so re-renders every view above it on every frame. While the tab is hidden (the dock's `set_active` for it and for the level editor's tab) the pump stops, and after 50 ms a timer on the user interface thread does its part (`drive_unpainted`). A minimized window runs no frame callbacks, so the timer takes over there too.
+A running game changes the world every frame. The World Settings panel, which watches the world for edits, does not rebuild for those changes while a game plays, because a rebuild of a docked panel rebuilds every view above it. It shows your own edits, and reads the world again once the editor is back in edit mode (see [Inspector](/docs/engine-dev/editor/inspector)).
 
-While the tab is hidden (the dock's `set_active` for it and for the level editor's tab) the pump stops, and after 50 ms a timer on the same thread calls the game about 60 times a second (`drive_unpainted`), so that every call keeps the one-thread contract of `pie_host.rs`. A minimized window runs no frame callbacks, so the timer takes over there too.
+How often the host calls does not set the game's speed. `PieSession::tick_due` runs the fixed simulation steps that the wall clock owes (`pulsar_game::host_pacing`: none, one or several per call, making up at most 250 ms after a stall, with no catching up when a step takes longer than the time it simulates). A game that nobody sees does not draw: its thread sends `control::SET_DRAWING` 0. The exception is the roughly 90 ticks that a requested screenshot takes (`viewport_screenshot` with `camera` set to `play`; see `game_viewport/screenshot.rs`). An in-editor game draws those into its own picture on its own thread (`InEditorGame::draw_offscreen`), since nobody composites the surface.
 
-How often the host calls does not set the game's speed. `PieSession::tick_due` runs the fixed simulation steps that the wall clock owes (`pulsar_game::host_pacing`: none, one or several per call, making up at most 250 ms after a stall, with no catching up when a step takes longer than the time it simulates). A game that nobody sees does not draw: the host sends `control::SET_DRAWING` 0. The exception is the roughly 90 ticks that a requested screenshot takes (`viewport_screenshot` with `camera` set to `play`; see `game_viewport/screenshot.rs`). An in-editor game draws those into its own picture on the user interface thread (`InEditorGame::draw_offscreen`), since nobody composites the surface.
+### Measuring Play
+
+The Game tab's badge shows the frame rate and the mean tick time of the last second. When a game stops, the editor writes three lines to its log, each starting with `PiE frame times:`, with the count, mean, median, 95th and 99th percentile, maximum and number of samples over 50 ms: the time between the game's published frames, the time between the editor window's frames beside it, and the time each tick took (`game_viewport/frame_times.rs`). Comparing two builds with these lines needs the same machine, level, window size and settings.
 
 ## Who uses runtimes
 
@@ -227,6 +230,8 @@ In editor builds, the lights plugin registers a persistent `EditorLinesRegistrat
 A lost device says nothing about which pass it was running, because a frame's passes are a single submission and its GPU timestamps never arrive. The editor viewport renderer that is built to replace one on a lost device therefore draws its first 120 frames with GPU pass stepping, whatever `gpu_pass_stepping` says (`SceneRenderer::step_after_device_loss`). Each pass is submitted and waited for, so those frames are slow, and a pass that hangs is named in the log (`GPU pass stepping: still running after 500 ms: ...`). A hang that requires two passes to be in flight together does not show this way.
 
 A standalone game replaces a lost device itself (`pulsar_game::windowed_app`, `recovery.rs`). It drops everything on the old device, asks for a new one at once and then every half second, and builds its windows on it. The scene's GPU copy is filled again from SceneDB. The game closes with an error in its log when no device comes within 20 seconds, or at the sixth loss within two minutes. GPU work in the event loop goes through `GpuWork::run`, because some wgpu calls panic on a lost device instead of returning the loss.
+
+A late swapchain image is not a lost device. On Windows with Vulkan and vertical sync, our copy of wgpu waits up to one second for the window system to hand over the next image. When the image does not come in that time, `get_current_texture` answers `Timeout`, and the caller skips the frame and tries again. Five timeouts in a row on the same image do lose the device, so that an image that never comes starts the recovery instead of leaving the window frozen. Releasing the swapchain, for example in a resize, waits for such an image for at most one second.
 
 ## Very heavy frames and the system's GPU timeout
 

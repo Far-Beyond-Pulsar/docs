@@ -2,7 +2,7 @@
 title: "Gameplay: Build & Run, role spawning, the player character"
 description: "This page explains how a game is built and launched, how a level's roles become actors, how the game instance and level switching work, and how the default player character and input latency behave."
 order: 3
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This page follows a game from the editor's Build & Run button to a character walking around in a level. It explains how the editor packages and launches a game, how the gameplay roles that a level names become actors and what their scripts hear, how the game instance persists across levels, how the default player character works, and how long it takes for input to appear on screen. It ends with the problems that are known and not fixed.
@@ -77,7 +77,9 @@ The shared APIs load their implementations at run time (`scenedb_impl` and `prof
 
 The engine knows no platform's tools. A platform is a plugin that makes one `PlatformSupport` registration (`crates/core/pulsar_platforms`). It states which targets it handles, the requirements for building them, the settings Cargo needs and, optionally, how to package a finished build, find devices and put the package on one. One plugin each (`plugins/vendor/platform_*`) ships for Windows, macOS, iOS, Linux, Android, Meta Quest and Web. A target that no plugin handles (BSD, Solaris, Redox, Fuchsia or consoles) is built with plain Cargo and is not checked. Consoles cannot be built at all, because their SDKs are under non-disclosure agreements. Code that two platforms share is in a plugin's `api` crate: `platform_android_api` for Android and Meta Quest, and `platform_macos_api` for macOS and iOS.
 
-Before the first step of a build, every platform that the build compiles for is checked (`pulsar_platforms::preflight`). If something is missing, the build stops there, naming it and how to get it. The configurator lists the same checks under the selected platforms. Nothing is downloaded or installed, and no licence is accepted on your behalf. The Rust target is checked with the toolchain the **project** builds with (`rustup`, run in its folder), which need not be the engine's.
+Before the first step of a build, and before Play in Editor compiles a game's Rust code, what the machine lacks is collected (`pulsar_platforms::missing_requirements`). That is the toolchain of the game's language, which its plugin registers as a `ToolchainCheck` (the Rust plugin checks Cargo and the Rust version the project pins), followed by what each target platform needs. If something is missing, a window names it and says how to get it, and offers an **Install** button where the editor can install it. The configurator lists the platform checks under the selected platforms with the same buttons.
+
+Nothing is installed until you press the button, which first shows what will run or be downloaded and under which licence. The editor can install rustup and the pinned Rust version, the Visual Studio C++ Build Tools on Windows, the Xcode Command Line Tools on a Mac, and on Linux the compiler and development packages through `apt-get`, `dnf` or `pacman`, which asks for an administrator's password. A check never downloads anything itself. The Rust target is checked with the toolchain the **project** builds with (`rustup`, run in its folder), which need not be the engine's. The editor puts Cargo's folder (`~/.cargo/bin`) on its own `PATH` when it starts, so a Rust installed while it runs is found without a restart.
 
 | Platform | What is checked | Build settings |
 |---|---|---|
@@ -192,6 +194,8 @@ Two cases are not reported, just as for the collider events: two shapes that nev
 
 The collider component events (`On Trigger Enter (ColliderComponent)` and the others) still exist. They say which component was involved, and in 3D `trigger_enter` is heard only by the trigger.
 
+To act on everything that is inside a trigger, you do not have to record the enter and exit events yourself. The **In Trigger** node (`physics::in_trigger`, in Rust `Physics::inside`) returns the objects that are in a trigger collider of an object now, each object once. A trigger is filtered by its collision layer as a solid collider is, so an object whose layer does not collide with the layer of the trigger is never in the list. There is no event that repeats while an object stays inside.
+
 ## The game instance and level switching
 
 ### What a project declares
@@ -203,15 +207,19 @@ The file `Pulsar/project.json` is the single source, read by the game, the packe
 | `startup_level` | The editor's `project.default_map` (dev builds), else `scene/default.level`, `scenes/default.level` or `scenes/default_level.json` (`pulsar_content::default_level`) | **No level**: nothing loads until a script asks, with no fallback, in the editor, packer and game | That level (a missing one falls back to the default with a warning, and the packer refuses it) |
 | `game_instance` | No game instance | No game instance | A class folder (`classes/Main.class`); cooked content names it by class id |
 
-The cooked settings keep `""` as `""`. The packer checks the game instance and fails otherwise: it must be a project class, with a compiled module, that the trait index lists as implementing `pulsar.GameInstance`. This check happens at pack time because shipped content carries no trait index, so the game could not check it itself.
+The cooked settings keep `""` as `""`. A third key, `loading_screen`, is a boolean and on when absent. It decides whether levels load behind a [loading screen](/docs/engine-dev/scene-data/level-loading#the-loading-screen).
+
+The packer checks the game instance and fails otherwise: it must be a project class, with a compiled module, that the trait index lists as implementing `pulsar.GameInstance`. This check happens at pack time because shipped content carries no trait index, so the game could not check it itself.
 
 ### The game instance
 
-The **game instance** is a Blueprint class that implements the Game Instance trait (`pulsar.GameInstance`, in `plugins/Pulsar/traits/game_instance.trait.json`). Its methods are `on_init()`, `on_level_loaded(level: String)` and `on_shutdown()`, and all of them have default bodies. It is **not** a level role: World Settings does not list it, and switching levels does not end it (`pulsar_game/src/scripting/driver/game_instance.rs`). In this way it is similar to objects that survive scene loading in other engines.
+The **game instance** is a Blueprint class that implements the Game Instance trait (`pulsar.GameInstance`, in `plugins/Pulsar/traits/game_instance.trait.json`). Its methods are `on_init()`, `on_loading_progress(level: String, progress: f32)`, `on_level_loaded(level: String)` and `on_shutdown()`, and all of them have default bodies. It is **not** a level role: World Settings does not list it, and switching levels does not end it (`pulsar_game/src/scripting/driver/game_instance.rs`). In this way it is similar to objects that survive scene loading in other engines.
 
 `TickLoop::start_game_instance` is called by every host after the project's setup has enabled scripting. It spawns the object `pulsar_game_instance` with its prefab components, and its script starts immediately (`begin_play`, then `on_init`) before any level is read. The `begin_play` of native components and the component systems (widgets and audio) start with the first tick, as for every component. While no level is in the world, the level roles and `LevelLoaded` wait (`ScriptDriver::hold_level_roles`).
 
 The game instance owns its object, everything parented under it and their components. Everything else in the world belongs to the level, **including objects that the game instance spawns at the root**. To keep an object across levels, spawn it as a child of `Get Game Instance`; root objects spawned before the first level leave with that level. The game instance's variables, timers, event subscriptions, global scripts and native script actors also persist.
+
+`on_loading_progress` runs while a level is on its way, each time at least one hundredth more of it is loaded, with a progress from 0 to 1. It is the only part of the game that runs while the level is partly in the world, so a loading screen is changed there. World changes that it asks for are applied at once, while requests to the host, such as Load Level or Quit Game, wait for the next script phase. The last call has a progress of 1, also when the level could not be loaded. A blocking load does not call it.
 
 `on_level_loaded` runs in the new level's first script phase, after the `begin_play` of its objects and the roles' hooks (possession completes a frame later). The startup level raises it too.
 
@@ -223,7 +231,7 @@ The same flow (`pulsar_game/src/tick/levels.rs`) serves every host: the windowed
 
 1. **Prepare**, on the `level-prepare` worker, while the current level keeps running. The file is read, parsed, migrated and **validated** (`PreparedLevelFile::validate` checks the version, ids and parent order, and that every registered component's data decodes), classes are scanned, and roles and the render pipeline are resolved. A failure leaves the current level as it is; it is logged and reported as a script problem (`Load Level 'x' failed: ...`, in the PIE Problems panel or a headless run's `problems`).
 2. **Commit**, at the start of a tick. `TickLoop::end_level` performs, in order: unpossession, `GameMode.on_game_end`, `GameEnded`, level scripts' `end_play` (while components are still live), removal of role entities, the level components' `end_play` (`Session::end_owned`), removal of objects (sublevels and GPU rows go with them), and the plugins' level state (`game_hooks::LevelEndRegistration`: physics drops its simulation and thread, and audio stops what the level's objects play while the game instance's sounds continue). It never calls `end_session`. Requests to the world made by the leaving scripts' `end_play` are dropped. Then the new pipeline is selected and the hosts follow it (`SceneRenderer::follow_level_pipeline`). The same pipeline is not rebuilt, and the old one keeps drawing until a new one is built.
-3. **Hydrate**, which means building the level's objects, at `HYDRATION_BUDGET` (4 ms) per tick. While the level is only partly loaded, **no gameplay ticks**: no system, component, script or timer runs, and the game instance is paused too (input is still flushed to the hub and rendering continues). Then the level's roles and `world_settings` become the session's, so that gravity is set before any physics component begins, and the next tick runs. Physics starts a fresh simulation for the level, so it again waits for mesh collider geometry (`holds_for_geometry`).
+3. **Hydrate**, which means building the level's objects, at `HYDRATION_BUDGET` (4 ms) per tick. While the level is only partly loaded, **no gameplay ticks**: no system, component, script or timer runs, and the game instance is paused too, but for its `on_loading_progress` (input is still flushed to the hub and rendering continues). Behind a [loading screen](/docs/engine-dev/scene-data/level-loading#the-loading-screen), gameplay then also waits for the level's meshes and textures. Then the level's roles and `world_settings` become the session's, so that gravity is set before any physics component begins, and the next tick runs. Physics starts a fresh simulation for the level, so it again waits for mesh collider geometry (`holds_for_geometry`).
 
 Headless runs and tests load in a blocking way: the whole switch happens in the tick that finds the request, so a run behaves the same on any machine. A failure of hydration after the commit, which validation cannot foresee, is reported, and the game runs with whatever loaded.
 
@@ -244,12 +252,17 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 | Load Level | `game::load_level` | `level` (a string; the pin editor is the `.level` picker, `pin_type.level = LevelPath`). A level the player left is as they left it, and loading the current one restarts it |
 | Set Input Mode | `game::set_input_mode` | `mode` (`Game` or `UI`; a dropdown, `pin_type.mode = InputModeName`) |
 | Set Cursor Free | `game::set_cursor_free` | `free` (a boolean) |
+| Set Spectating | `game::set_spectating` | `spectating` (a boolean): the free camera takes over from the player's view and the character hears no input, until it is set off or a level loads. A headset view keeps following the player |
 | Set Cursor Held | `game::set_cursor_held` | `held` (a boolean) |
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
+| Set Time Scale | `game::set_time_scale` | `scale` (a number; 1 is normal speed). See [Change the speed of game time](/docs/engine-dev/gameplay/gameplay-framework#change-the-speed-of-game-time-from-a-script) |
+| Get Time Scale | `game::time_scale` | Result: the factor that Set Time Scale set, 1 until then |
 | Quit Game | `game::quit` | None |
 | Get Game Instance | `game::instance` | Result: the game instance's entity (null without one) |
+| Get Load Progress | `game::load_progress` | Result: how much of the level on its way is loaded, from 0 to 1. It is 1 while no level is on its way |
+| Is Loading Level | `game::is_loading` | Result: whether a level is on its way, also while the one before it is still played |
 
-All of these except Get Game Instance are queued like `world::spawn` and applied by the tick loop after the script phase. Blueprint pin editors honour any native function's `pin_type.<pin>` attribute, which names a reflected type that has a property editor. The rest of the gameplay nodes (roles, respawning, match and finding objects, score and interaction) are on the [gameplay framework page](/docs/engine-dev/gameplay/gameplay-framework).
+All of these except Get Game Instance, Get Load Progress and Is Loading Level are queued like `world::spawn` and applied by the tick loop after the script phase. Blueprint pin editors honour any native function's `pin_type.<pin>` attribute, which names a reflected type that has a property editor. The rest of the gameplay nodes (roles, respawning, match and finding objects, score and interaction) are on the [gameplay framework page](/docs/engine-dev/gameplay/gameplay-framework).
 
 #### Frame rate cap
 
@@ -257,7 +270,7 @@ The cap applies only to standalone windows, not the editor or Play-in-Editor. It
 
 #### Window options
 
-A standalone game can change its window while it runs through `GameControl`: `set_window` (windowed, borderless or exclusive, the display and the size), `set_vsync` and `set_unfocused_frame_rate_cap`. `displays`, `window_display` and `has_focus` say what a menu needs to show. They apply over the project's settings until the game ends, and do nothing in Play-in-Editor. Blueprints reach the same calls through the graphics options nodes below.
+A standalone game can change its window while it runs through `GameControl`: `set_window` (windowed, borderless or exclusive, the display and the size), `set_vsync`, `set_hdr` ([HDR output](/docs/engine-dev/rendering/hdr-output)) and `set_unfocused_frame_rate_cap`. `displays`, `window_display` and `has_focus` say what a menu needs to show. They apply over the project's settings until the game ends, and do nothing in Play-in-Editor. Blueprints reach the same calls through the graphics options nodes below.
 
 #### Graphics options nodes
 
@@ -269,6 +282,7 @@ An options menu uses the nodes of the palette category Graphics (`scripting/grap
 | Get Displays, Get Window Display, Get Resolutions | `graphics::displays`, `display`, `resolutions` | The choices of a menu. All are empty before the window exists, so read them when the menu opens |
 | Has Window Focus | `graphics::has_focus` | A boolean |
 | Set VSync, Get VSync | `graphics::set_vsync`, `vsync` | A boolean |
+| Set HDR, Get HDR, Is HDR Available | `graphics::set_hdr`, `hdr`, `hdr_available` | A boolean. HDR is available while the window is on a display that has it on, in the system's settings too |
 | Set Unfocused Frame Rate Cap, Get Unfocused Frame Rate Cap, Get Frame Rate Cap | `graphics::set_unfocused_frame_rate_cap`, `unfocused_frame_rate_cap`, `frame_rate_cap` | Frames a second, 0 for no cap |
 | Get Graphics Settings, Get Setting Choices | `graphics::settings`, `choices` | The names of the settings, and the values of a choice setting |
 | Set and Get Graphics Toggle, Number and Choice | `graphics::set_toggle`, `set_number`, `set_choice`, `get_toggle`, `get_number`, `get_choice` | `setting` is a `group.key` name such as `rendering.tsr_quality`, picked from a list in the editor |
@@ -276,15 +290,29 @@ An options menu uses the nodes of the palette category Graphics (`scripting/grap
 
 The settings are those of the project's rendering groups (`pulsar_settings::project::rendering::groups`), so the groups that enabled plugins add are included, and the two bloom settings of `graphics`. Colours are left out. A number outside its range is taken to the nearest end, and a value that a setting does not take is refused with a warning. A setting of the renderer's graph rebuilds the graph off the frame, while the old one draws.
 
-Save Graphics Options writes the window, vsync, frame rate caps and chosen settings to `player_graphics.json` (`player_graphics.rs`). A packaged game keeps the file in the player's data folder, beside the folder of the saves. A game run from its project keeps it in `.pulsar/`, which Git ignores. A standalone game reads the file before the game instance starts, so `on_init` already sees the choices. The settings are applied again in the order they were chosen, because one setting can change what another follows.
+Save Graphics Options writes the window, vsync, HDR, frame rate caps and chosen settings to `player_graphics.json` (`player_graphics.rs`). A packaged game keeps the file in the player's data folder, beside the folder of the saves. A game run from its project keeps it in `.pulsar/`, which Git ignores. A standalone game reads the file before the game instance starts, so `on_init` already sees the choices. The settings are applied again in the order they were chosen, because one setting can change what another follows.
 
-Reset Graphics Options puts the settings back to the project's and deletes the file. The window, vsync and frame rate caps return to the project's values at the next start.
+Reset Graphics Options puts the settings back to the project's and deletes the file. The window, vsync, HDR and frame rate caps return to the project's values at the next start.
 
 In Play-in-Editor, and on a dedicated server, the settings are the project's own. A choice is therefore remembered for the run, so that a menu shows it, but it is neither applied nor saved.
 
 #### Input mode
 
-The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. Widgets also take the keyboard and the gamepad to move the focus between their buttons (`widget_component::interaction`). The input runtime publishes every controller change as `ControllerChanged` in every mode for this. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
+The input mode (`game_control::InputMode`) is kept across levels. In **UI** mode in a windowed game, the cursor is released and a click does not capture it; the free camera and the late look (described below) stand down; and the input runtime reads no device (`GameplayInputSuppressed`: held actions complete, and a key held across a menu counts again only when pressed again). Raw key and mouse events still reach scripts (so a pause menu can use Escape), and widgets receive the pointer. In **Game** mode, while a widget's text input has the focus, the widgets publish `GameplayKeyboardTaken` to the session. The input runtime then reads every keyboard key as released. The mouse, controllers and wheels work as before. Widgets also take the keyboard and the gamepad to move the focus between their buttons, sliders, check boxes, text inputs and combo boxes, and to change them (`widget_component::interaction`). The mouse wheel, Page Up, Page Down and the right stick scroll their scroll boxes. In Play-in-Editor, the Game tab keeps Tab and Escape for the editor, so a widget receives neither. What the player types reaches a text input as the event `TextTyped`: the characters that the keyboard layout makes of the keys, once more for each repeat of a held key. The window publishes it after the `KeyDown` of the same key, and Play-in-Editor forwards it to the game as the input kind `TEXT`. The input runtime publishes every controller change as `ControllerChanged` in every mode for this. Switching back to `Game` captures the cursor at once if the window has focus. A session starts in `Game`, and the cursor is captured on the first click. The Esc key frees the cursor in every mode. Headless runs ignore the cursor, but input suppression still applies. In Play-in-Editor, the Game tab never grabs the operating system's cursor, and UI mode suppresses gameplay input and the free camera in the same way.
+
+#### Leaving the game with a key held
+
+A window without the focus is not told when a key or a mouse button comes up. When a standalone window loses the focus, it therefore publishes the release of everything that is held (`windowed_app/held_input.rs`). An on-screen button that is held then is released without a click. The Game tab in the editor does the same when another window comes in front, and it hears a mouse button that comes up outside the tab.
+
+#### The player's keys
+
+The input plugin keeps the keys that a player chose over those of the mappings (`input_plugin::runtime::bindings`). A **slot** is one key of an action, named by its device and direction (`Keyboard.Up`, `Gamepad`). The name is made from the mapping's own entry, so it stays the same whatever key the player puts there. A choice belongs to the action's id and holds in every mapping that binds the action. The entry keeps its modifiers, triggers and chords, and only its key changes.
+
+The choices are saved in `player_keys.json` in the player's folder, beside the folder of the saves: the player's data folder for a packaged game, and `.pulsar/` for a game run from its project, Play-in-Editor included. The host tells component systems where that folder is through the session resource `PlayerFolder`. A server that keeps its world publishes none, so nothing is saved there. The file is read and written off the tick, and each change is saved at once. A choice made before the file has been read wins over the one in the file.
+
+Scripts use the `input::` functions (`input::binding_slots`, `bound_key`, `key_label`, `pressed_key`, `bind_key`, `reset_binding` and `reset_all_bindings`). `pressed_key` reads the devices beside the game's own key state, because that state reads nothing in `UI` mode. When no active mapping binds the action, as in a main menu, the slots are those of the project's mappings. The event `input::RebindAction` binds the slot on the key's device. It is refused with a warning for an action whose keys there give different directions, because it names no slot.
+
+A rebind binds the key even where another action uses it, and reports the conflict. `rebind_action` and `Driver::bind` return the names of the other actions on that key, and `input::bind_key` and `input::RebindAction` log a warning. The rule is the one the mapping editor warns by (`model::validate`): two actions of one mapping on one key conflict unless an entry is off or has its own trigger or chord. To ask at any time, use `input::key_users` (the actions on a key) and `input::binding_conflicts` (the actions that conflict with an action). `key_users` answers from the active mappings, or from those of the project when none is active. In Rust, `key_users` in `input_plugin::runtime` does the same.
 
 #### Pointing with the mouse
 
@@ -296,6 +324,8 @@ While the cursor is captured or held on Windows, a mouse that reports absolute p
 
 A level with no player is shown through the free camera (`game_control::GameControl::is_ejected`, `embed.rs`), which takes the panel's keys (WASD, Space and Shift, and dragging with a mouse button to look). When there is a player, the F8 key (`freecam::EJECT_KEY`) ejects from the character's view to the free camera. The character stays where it is and receives no input (`GameplayInputSuppressed`). Pressing F8 again puts the character down where the camera is (`GameControl::land`, applied to its `Transform` by the next tick), which lets you visit distant places of one level (another planet, for example) in one run. The camera flies faster the higher it is above the ground, and loading a level ends the flight. Packaged games do not have this key.
 
+What depends on the place of the player follows the free camera while it shows the game. Sounds are heard from there, and the sky makes its storms, lightning and thunder round it. Component systems read that place as `ViewPose` from the session's resources. The host publishes the free camera through `TickLoop::free_view`, in Play in Editor and in a game's own window. A host of your own that draws through a free camera has to do the same in every frame. Otherwise a level without a camera has rain, but no storm clouds, no lightning and no thunder.
+
 #### Quitting
 
 Quit Game closes the window and ends the session in a windowed game, stops a headless run (`HeadlessReport::quit`), and stops Play in Play-in-Editor (PIE ABI v6 `control::QUIT_REQUESTED`).
@@ -304,23 +334,33 @@ Quit Game closes the window and ends the session in a windowed game, stops a hea
 
 Play-in-Editor plays the level that the editor has open, not the default level. The game instance starts first, and a Load Level in its `on_init` replaces the open level as it would the default one. An open level that [streams](/docs/engine-dev/scene-data/level-streaming) is loaded from the Play snapshot instead of being played in the editor's world. Loading the open level reads the Play snapshot (`target/pie/play.level`, including unsaved edits; the ABI passes the open level's name). Stop restores the editor's world from its snapshot taken before Play, whatever levels were loaded. Saving is refused while Play runs, because the world belongs to the game. The fast path reuses a built game library only if this editor build made it (recorded in `<library>.engine-stamp`, which holds the PIE ABI and the editor executable) and no source file is newer.
 
-The test `plugins/installed/tests/game_instance.rs` covers these behaviors with packaged and headless runs: event order, a level not existing before a widget click, two switches and a reload, state surviving, nothing left behind, gravity per level, a failed load, Quit, `on_init`'s Load Level over the default, hydration across ticks with gameplay held, and Play-in-Editor switches with Stop restoring the world.
+The test `plugins/installed/tests/integration/game_instance.rs` covers these behaviors with packaged and headless runs: event order, a level not existing before a widget click, two switches and a reload, state surviving, nothing left behind, gravity per level, a failed load, Quit, `on_init`'s Load Level over the default, hydration across ticks with gameplay held, and Play-in-Editor switches with Stop restoring the world.
 
 ### Not built
 
-- There is no loading screen while a level hydrates. The game instance cannot tick during hydration, and its widgets stay on screen unchanged.
+- The game instance does not tick while a level hydrates or waits for its assets. Its widgets change only in `on_loading_progress`, and nobody can click them.
 - There is no seamless or additive travel. Sublevels are provided by `SubLevelDisplayComponent`, but a second level cannot be streamed in beside the current one.
 - The input mode's `Game` state has no option to capture the cursor without a click at the start.
 
 ## The default player character
 
-The plugin `plugins/vendor/gameplay` ships `PlayerCharacter.class`, mounted read-only at `plugins/Gameplay/classes/`. It is a Blueprint that implements the Player Character trait, on an object with a `CharacterComponent`, a `CharacterControllerComponent` (the capsule, with reflected properties `radius`, `height`, `skin_width`, `step_height`, `slope_limit_degrees`, `snap_to_ground` and `gravity_scale`), a `PlayerInputComponent` (using the mapping `IMC_Default`) and a `CameraComponent`. Its graph is generated by `plugins/installed/tests/regenerate_player_character_graph.rs` (with `REGENERATE_PLAYER_CHARACTER=1`).
+The plugin `plugins/vendor/gameplay` ships `PlayerCharacter.class`, mounted read-only at `plugins/Gameplay/classes/`. It is a Blueprint that implements the Player Character trait, on an object with a `CharacterComponent`, a `CharacterControllerComponent` (the capsule, with reflected properties `radius`, `height`, `skin_width`, `step_height`, `slope_limit_degrees`, `snap_to_ground` and `gravity_scale`), a `PlayerInputComponent` (using the mapping `IMC_Default`), a `CameraComponent` and an `InteractorComponent`. Its graph is generated by `plugins/installed/tests/plugin_contracts/regenerate_player_character_graph.rs` (with `REGENERATE_PLAYER_CHARACTER=1`).
 
-### Movement and crouching
+### Movement, crouching and using things
 
 The input actions `IA_Move`, `IA_Jump` and `IA_Sprint` drive `CharacterComponent` through `set_move`, `request_jump` and `sprint` (which walks at `sprint_speed`). Its system `pulsar.character.move` turns these into the controller's desired velocity and vertical speed. The character reaches its speed, and stops, at `acceleration`, which is 20 m/s² unless set (a walk of 4 m/s is reached in a fifth of a second). It also tells an animation that asks where it is going (see Pose Search on the [animation page](/docs/engine-dev/gameplay/animation)).
 
-`IA_Crouch` (held, on the C key or the right face button) sets `CharacterComponent.crouch`, and the component handles the rest. The controller's `height` becomes `crouch_height`, the walk speed becomes `crouch_speed` (whether or not sprinting), the camera's `eye_offset` moves down with the top of the capsule, and a jump is ignored. The controller changes size with its feet and its object's origin staying in place, and grows back only where it fits (`capsule_height` is what it currently has), so a character that lets go of crouch under a ceiling stays crouched until it is out. A crouched animation is not built.
+`IA_Crouch` (held, on the C key or the right face button) sets `CharacterComponent.crouch`, and the component handles the rest. The controller's `height` becomes `crouch_height`, the walk speed becomes `crouch_speed` (whether or not sprinting), the camera's `eye_offset` moves down with the top of the capsule, and a jump is ignored. The controller changes size with its feet and its object's origin staying in place, and grows back only where it fits (`capsule_height` is what it currently has), so a character that lets go of crouch under a ceiling stays crouched until it is out. The example humanoid's locomotion graph has crouch, swim and falling states for it (see the [animation page](/docs/engine-dev/gameplay/animation)).
+
+### On-screen touch controls
+
+A phone or tablet has no keys, so the shipped character draws its own. Its `WidgetComponent` shows `ui/TouchControls.widget`: a move stick at the bottom left, with **Jump**, **Crouch** and **Sprint** buttons at the bottom right. A drag anywhere else turns the view. The component has `touch_only` on, so the controls appear on Android and iOS only. To try them with a mouse on a desktop, clear `touch_only` in a copy of the class.
+
+A widget node is a control when its **Touch key** (`touch_key`) names an input key. A button holds the key down while a finger is on it. Any other node is a stick. The stick reads how far the finger is from its centre, and reaches 1 at the edge of its shorter side. Each finger holds its own control, so the stick and the buttons work at once. The UI plugin publishes the values as the `VirtualKey` event, and the input plugin reads it as the keys `Touch.LeftStick`, `Touch.RightStick`, `Touch.ButtonA`, `Touch.ButtonB`, `Touch.ButtonX`, `Touch.ButtonY`, `Touch.ButtonL`, `Touch.ButtonR` and `Touch.Menu`. `IMC_Default` binds the left stick to `IA_Move`, the right stick to `IA_Look`, and A, B and X to Jump, Crouch and Sprint.
+
+The game also hears every finger as the events `TouchDown`, `TouchMoved` and `TouchUp`, each with a `finger` number. Mouse events come from the first finger only. Gestures such as pinch and swipe are not built. These controls have not been tried on a device.
+
+`IA_Interact` (pressed, on the E key or the left face button) calls `InteractorComponent.interact`, which uses the object in front of the character (see Interaction on the [gameplay framework page](/docs/engine-dev/gameplay/gameplay-framework)).
 
 ### Looking and the control rotation
 
@@ -340,14 +380,43 @@ These reflected options appear in the Properties panel and on the Blueprint node
 
 The camera rig is `helio_component::CameraComponent`, with `eye_offset` (in owner space; the character's is 0.7 m above the capsule center), `arm_length` (0 gives first person, and more gives third person behind the eye), and `pitch_deg` with its limits, all reflected properties. The host builds each frame's camera from the owner's pose and this rig (`pulsar_game::camera_selection::render_camera`).
 
-There are no Blueprint helper nodes such as Get Control Rotation, Get Actor Forward or Right Vector, or make rotation from yaw only. The properties can be read and set from a graph, but there are no dedicated nodes.
+### The view target
+
+The **view target** is the object that the local player looks through. The best enabled `CameraComponent` on it, or on an object beneath it, is the game's camera. Possession sets it to the possessed character. When the possession ends, the engine clears the target only if it is still that character, so a camera that gameplay chose, such as one that watches the character die, stays.
+
+A change of target is a cut or a **blend**, in which the view moves from the camera shown to the next one over some seconds. `pulsar_game::view_target` holds both the target and the blends. The table lists how each caller changes them.
+
+| Caller | Cut | Blend |
+|---|---|---|
+| A Rust class | `cx.set_view_target(target, ViewBlend::CUT)` | `cx.set_view_target(target, ViewBlend::over(1.5))` |
+| A Blueprint or script | `world::set_view_target` | `world::blend_view_target` |
+| A host | `ScriptDriver::set_view_target` with `ViewBlend::CUT` | The same with `ViewBlend::over` |
+
+A blend follows these rules:
+
+- Both cameras are live. The position, direction and field of view are mixed from where each camera is in that frame. The field of view that a lens sets is mixed too.
+- A blend that starts during another one starts from the view as it is then. The older blend goes on underneath, so the picture does not jump. At most four run at once. One more makes the oldest stand still, and the next one leaves from the picture it showed.
+- A camera that is destroyed while the view leaves it stays where a tick saw it last.
+- A blend to the target that the view already has changes nothing, so a script may ask for it in every tick.
+- Blends advance by game time at the start of the component phase (`ViewTargets::advance`). They stop while the game is paused.
+- A perspective and an orthographic camera cannot be mixed. The view then cuts halfway.
+- The host's free camera is not a camera of the level, so the view cuts when it is on either side.
+
+The renderer drops what it keeps from frame to frame when the view changes to another camera. It does not do so during a blend, because the picture moves continuously: `engine_backend::scene::Shots` counts the cuts, and the renderer is given that count instead of the camera. A sequence that blends to or from the player's view with `ViewOverride` follows the same rule.
+
+### Helper nodes
+
+A graph often needs a direction, such as where to fire or which way to push. `CharacterComponent` has the nodes `get_control_rotation`, `get_view_vector` (where the player aims, pitch included), `get_forward_vector` and `get_right_vector` (the walking directions, from the yaw only). A Transform has `forward_vector`, `right_vector` and `up_vector` for the object itself. `CharacterControllerComponent` has `launch` and `teleport`. `launch` throws the character at a velocity in metres per second, and `teleport` puts it at a place. A character that a multiplayer peer pilots is not launched, and a grounded character needs an upward speed to leave the ground.
+A camera that jumps without changing is not seen as another camera: its object is teleported, or gameplay pushes a camera of its own to another place. The code that moves it says so with `cx.cut_camera()` in a Rust class, or `game::camera_cut` (**Camera Cut**) in a Blueprint or script. Both count on the world (`pulsar_scene_model::camera_cuts`). Choosing the frame's camera copies the count into `RenderCamera::cuts`, so it reaches the renderer with the position it belongs to, and `Shots` starts a new shot when it changes. The call is made on the machine whose view jumped, so a server's call does not cut a client's view. A level that begins cuts by itself, because it shows another place even where gameplay keeps the same camera. The engine does not guess a cut from the distance moved.
 
 ## Collision with a level's geometry
 
-A `ColliderComponent` with the shape `TriangleMesh` (or `ConvexHull`) and an empty `mesh` field is built from the geometry that its object shows **and that of every object under it** (`physics_plugin/src/components/collider_geometry.rs`). One collider on a level folder therefore makes everything in it solid. It reads the engine's content geometry (`content_triangles`, which meshes register), places each object's triangles through the hierarchy (`world_matrix_of`), and builds the shape on the physics thread. For the Bistro level, that is 2.8 million triangles in 0.8 s.
+A `ColliderComponent` with the shape `TriangleMesh` (or `ConvexHull`) and an empty `mesh` field is built from the geometry that its object shows **and that of every object under it** (`physics_plugin/src/components/collider_geometry.rs`). One collider on a level folder therefore makes everything in it solid. It reads the engine's content geometry (`engine_backend::scene::content`, which meshes register with), places each object's triangles through the hierarchy (`world_matrix_of`), and goes through the triangles and builds the shape on the physics thread. For the Bistro level, that is 2.8 million triangles in 0.8 s.
 
 - The simulation does not start while such a collider's level is still loading assets (`holds_for_geometry`, capped at 30 s), because the packaged game streams meshes in after play begins.
-- Geometry that appears later (a sublevel, or a streamed or spawned mesh) does not rebuild the collider until the collider itself changes.
+- A collider that appears during play, spawned or [streamed in](/docs/engine-dev/scene-data/level-streaming#ground-under-bodies), is made once everything under its object is loaded. Bodies wait for a streamed one. They do not wait for a spawned one, so a body that lands there first falls through.
+- Geometry that appears after that does not rebuild the collider until the collider itself changes.
+- An object under another one that has such a collider of its own belongs to its own collider only.
 - Every triangle collides, including foliage.
 
 A collider that names a `.mesh` file in `mesh` is made from that file instead, placed by `center` and `rotation` and as large as the object's scale makes it (`physics_plugin/src/components/collider_asset.rs`).
@@ -355,6 +424,73 @@ A collider that names a `.mesh` file in `mesh` is made from that file instead, p
 - Physics names no kind: the plugin that owns a file format registers an `AssetGeometryRegistration` (`engine_backend::scene::asset_geometry`) for its extension, and the meshes plugin does so for `.mesh`. The navmesh reads the same registration, so such a collider is also ground for NPCs.
 - Every collider of one file, kind and scale holds the same Rapier shape. The shape is keyed by the file's content id, so a re-imported file gives a new shape to the next collider that is made.
 - The first use of a file reads it and builds its shape on the physics thread, which holds up that step. Nothing is cooked at import yet.
+
+### A simple shape and the scale of its object
+
+A box, sphere, capsule, cylinder or cone has sizes in metres, and the scale of its object does not count. Levels are built that way: the built-in cube is 200 m at scale 1, so the 1 m cube has a scale of 0.005 and a box of 0.5 m half extents. With `scale_with_object` on, the sizes and `center` are in the object's own units and take its scale. The setting is off by default and in files that do not have it, so a level saved before it plays as it did.
+
+Rapier has no ellipsoid and no slanted box, so each shape stays the kind it is. `physics_api::collider::Placed::scaled` decides how, and it is the only place on the CPU that does. The simulation, the lines in the viewport and the navmesh all read its result.
+
+- An edge of a box grows by what the object grows in the direction of that edge. This is exact for a box that is turned by right angles or not at all.
+- A sphere takes the largest of the three scales.
+- The axis of a capsule, cylinder or cone goes where the scale takes it. The length takes the scale along the axis, and the radius takes the largest scale across it. A capsule is measured from tip to tip and is never shorter than it is wide.
+- A negative scale mirrors the shape, which turns a cone over.
+
+The scale is that of the object in the world, so the scales of its parents count too.
+
+A parent with a scale of 0 on any axis leaves no way back from the world to the objects under it. The 3D physics plugin therefore ignores an object under such a parent. It also ignores an object whose `Transform`, or that of a parent, has a value that is not finite, and a collider whose sizes are not finite. The log names the object, and physics takes it once you correct the value.
+
+A new scale makes the Rapier collider again, so scaling an object every frame costs more than moving it. For the graphics card, a [collision source row](/docs/engine-dev/scene-data/collision-sources) says that it follows the scale, and the placement applies it.
+
+### Colliders under other objects
+
+A collider is where its object is in the world, under any number of parents, and it goes along when one of them moves. The simulation decides what takes it along (`carriers::holder` in the physics plugin). It is the nearest of these:
+
+- **A body** on the collider's own object or on an object above it. The collider becomes a part of that body. It adds to the mass, unless the body sets one, and it never collides with the other colliders of the body. A character controller counts as a body.
+- **An object without a body that something moves**, such as a folder that a script slides or a planet. The simulation gives that object a kinematic body of its own (`carriers.rs`) and hangs the colliders under it on that body. What stands on them is taken along.
+- **A physics grid**. The collider belongs to the grid's interior. See [physics grids](/docs/engine-dev/scene-data/physics-grids).
+
+A collider under objects that never move stays fixed scenery.
+
+The game thread keeps a list of the colliders under each object (`hierarchy.rs`). An object that moves is one message to the simulation, however many colliders are under it. The colliders are read again only when an object gets another parent or another scale. The simulation thread still updates every collider under a parent that moves, so its work grows with their number.
+
+### Rigid bodies under other objects
+
+A rigid body starts where its object is in the world, under any number of parents. Its colliders take the scale of the parents as described above. When something above the body moves, the body type decides what happens.
+
+| Body type | When something above it moves |
+|---|---|
+| Dynamic | Stays where physics has it, awake or asleep |
+| Kinematic | Goes along, and takes along what stands on it |
+| Static | Goes along in the same way as a kinematic body |
+
+A dynamic body belongs to the simulation, so its parent cannot drag it. Its `Transform` is still relative to the parent. The plugin therefore writes the `Transform` again whenever the body or something above it moves (`apart.rs` in the physics plugin). A script that writes the `Transform` of the body puts the body at that place, relative to the parent.
+
+A kinematic or static body follows its parent whether a script or the simulation moves that parent. For example, a kinematic turret stays on a tank that is a dynamic body. The two do not collide with each other (`borne.rs`), because the turret would push the tank away and then follow it. The same holds for a body under a character. A dynamic body does collide with the bodies above it.
+
+Giving a body another parent puts the body where its `Transform` says under that parent. To keep its place in the world, use `reparent_keeping_world`.
+
+A physics grid has rules of its own for the bodies under its object. See [physics grids](/docs/engine-dev/scene-data/physics-grids).
+
+Bodies under parents at rest cost nothing extra. Under a parent that moves, each kinematic or static body is one message to the simulation in every frame, and each dynamic body is one write to its `Transform`. In an unoptimised build, 5,000 bodies under one moving parent took 28 to 35 ms of the game thread in each frame, and about 2.5 ms while the parent was at rest. For scenery that moves in large numbers, use colliders without rigid bodies.
+
+### Characters under other objects
+
+A character controller starts where its object is in the world. From then on it behaves like a dynamic body. When something above it moves, the character stays where it stands and keeps the way it faces. Its `Transform` is written again relative to the parent (`apart.rs`). A script that writes the position of the `Transform` puts the character at that place, relative to the parent.
+
+What the character stands on still takes it along, whether or not that object is its parent. A child of a ship with a physics grid is therefore aboard like any other character in the grid.
+
+Three things stay as they are in the world, whatever the parent does:
+
+- `desired_velocity` and the control rotation are directions in the world. `CharacterComponent` turns the body in the world as well, so a character under a turned folder faces where it walks.
+- The capsule keeps its `height` and `radius` in metres. No scale changes it, neither that of its own object nor that of a parent.
+- A character that another machine moves (`Mirrored`) is put where the scene shows it, so it does go along with its parent.
+
+### Force fields under other objects
+
+A force field is centred where its object is in the world, and it goes along with its object and with everything above that. Its axes turn with the object too. A `Directional` field pushes along `direction` in the axes of the object, and a `Vortex` field turns around the object's Y axis. The `radius` is in metres and ignores every scale.
+
+On a body, or under one, the field is where the simulation has that body (`stands` in `force_field.rs`). The scene is a frame behind, which at 60 m/s is a metre. On or under a character the field uses the scene, because the capsule does not turn with the object.
 
 ## Input latency
 
@@ -408,7 +544,7 @@ A character receives a late look only after a graph has driven it with `add_look
 
 The tests check that the pending turn equals what the tick writes, in the same units (`character`: wrapping, each pitch limit, inverted pitch and a motion split across a tick; `camera_selection`: a turned pawn camera, including one with an arm, equals the camera the tick writes); that `InputSystem::pointer_value` equals the value that evaluation reports and is `None` for smoothing, a dead zone or a pushed stick; and the sampler and tick protocol (`late_look::tests`).
 
-The setting is `simulation.late_look` in `Pulsar/project.json` (on by default). A packaged game reads `Pulsar/project.json` (`pulsar_content::ProjectSettings`), where `window.present_mode` also lives, and the project's settings files (`.pulsar/project/*.toml`, loaded by `prepare_engine`); editor settings never ship (see [settings](/docs/engine-dev/foundations/settings), "In a built game").
+The setting is `simulation.late_look` in `Pulsar/project.json` (on by default). A packaged game reads `Pulsar/project.json` (`pulsar_content::ProjectSettings`), where `window.present_mode` and `window.hdr_output` also live, and the project's settings files (`.pulsar/project/*.toml`, loaded by `prepare_engine`); editor settings never ship (see [settings](/docs/engine-dev/foundations/settings), "In a built game").
 
 In a packaged game on a 165 Hz display, running the same scenario each time, the mouse look reaches `present` in a mean of 6.1 ms (p95 9.0) from the operating system, compared with 10.6 ms (p95 16.8) for the tick path of the same build and 13.7 ms (p95 18.7) for the previous build. `Latency::look_to_present` is its own root on the `Input latency` track. Of the remaining 6.1 ms, about 2 ms is spent until the frame reads the camera (the frame cadence), 3.8 ms in `render_submit` and 0.4 ms in extract and present; the display scan-out is not measured. Keys and mouse buttons still go through the event loop (`os_to_handler` mean 3.7 ms) and the tick (`wait_for_tick` 3.5 ms).
 
@@ -424,17 +560,17 @@ These problems have been found and not fixed.
 - **The input plugin reports "the input mapping is not in this project"** while a Blueprint compile discovers asset events for `plugins/Gameplay/input/mappings/IMC_Default.inputmap` (`blueprint_editor_plugin::features::events::asset_events`), with a warning on every pack. The compile still succeeds and the events resolve at run time. This has not been traced.
 - **The game's file watcher floods the game log** with "Applying file changes" for the asset cache folder (thousands of lines per second at startup, `editor_task_queue::shared`), pushing real lines out of the 20000-line live log buffer. For now, filter with `exclude_text`.
 - **Compiling a class takes 10 seconds or more per Blueprint** in the pack step (the project's world generation class), which blocks the first minute of the build.
-- **Camera possession still uses a single player view target** (`pulsar_game::view_target`, `camera_selection`). A redesign (a renderer-owned possession resource keyed by output, with blend and priority rules, and Set View Target With Blend and Get Active Camera nodes) is **not built**: there are no `ViewTargets` keyed by player, no per-output ownership, no blending and no script nodes.
+- **Only one local player has a view target** (`pulsar_game::view_target`, `camera_selection`). The state is keyed by player, but the hosts read only `LOCAL_PLAYER`, so there is no split screen. There is also no node that gives the camera shown now.
+- **A view that blends takes its camera post-process and the elements and flare of its lens from the nearer camera**, so those change at once halfway through the blend (see "The view target"). The rest of the lens moves smoothly.
 - **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (see the [MCP page](/docs/engine-dev/building/mcp)).
 
 The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.
 
 - Play-in-Editor crashed once with `HLSL: MissingValue("STAT_BATCHES")` while building the Deferred pipeline, although the packaged game built the same pipeline.
-- `entity::despawn` leaves the object's script running, and it fails every tick. `world::destroy` behaves correctly.
 - `Send <Event> to Class` goes nowhere, with no warning, unless a handler has the `class` scope.
-- When two MCP tools have the same name, the later one silently replaces the first (`plugin_manager/src/tool_bridge.rs`).
+- When two MCP tools have the same name, only the first is offered: the engine's own, then those of the plugin whose id sorts first. The log names both (`plugin_manager/src/tool_bridge.rs`).
 - Over MCP you cannot create a class, add variables, events or event nodes, compile a single class, or send input to the game.
-- The packer may leave out assets referenced by id or by type: skeletal meshes, animation graphs, sky and cable textures, and input mappings.
+- The packer may leave out assets referenced by id or by type: skeletal meshes, animation graphs, and sky and cable textures.
 - The `SM_Torus` shape is about 100 times too large.
 - A reflected property write of the wrong type is ignored but reports success.
 - Every build opens another Build Dashboard window.

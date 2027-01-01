@@ -3,7 +3,7 @@ title: "Fluids: water, gas and fire as one world"
 description: "How the fluids plugin keeps exact amounts of every liquid and gas, runs beside the game and hands its picture to other plugins."
 order: 11
 icon: "Droplets"
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-31"
 ---
 
 A game that lets a player dig a canal, fill a bucket, flood a mine and smoke out a room needs all of these to agree on how much water and smoke there is. Pulsar keeps every liquid and gas of a level in one **fluid world**, in which a litre is never made or lost by accident. This page explains how that world is built, how it runs beside the game, how it meets the rest of the engine and what it costs. To use fluids in a game, read the [fluids guide](/docs/guides/game-dev/fluids).
@@ -43,6 +43,20 @@ A level can hold a sea, a hundred lakes and a town with chimneys, so work must n
 Nothing in a step may walk over every body or tile that exists.
 
 Liquids follow the shallow-water equations. Each column has one depth and each side between two columns has one speed. A column with a cave or a bridge has several floors, and each holds fluid of its own. Gases move through the open parts of a grid of 1 m cells, driven by their warmth, their weight and the wind.
+
+## Which caves hold the sea
+
+A sea is a level and an area, and it knows nothing of the ground below it. A planet's sea therefore reaches caves far inland. Filling every space below its level would drown caves that no water can get into.
+
+A cave below the level is part of the sea only if water could have run into it. There must be a way through open space, all of it below the level, that leads to ground on which the sea lies under the open sky. Every other cave is dry. A cave whose only mouth is on land above the level is dry too, and so is the part of a cave behind a sill that rises above the level.
+
+The fluid world finds this out in `sim/src/world/hollow.rs`, and nothing else decides it. Swimming, floating, the drawn surface, the fog under water and the methods of a water volume all get their answer from there.
+
+- **It is found when it is needed.** A search starts when moving water, a floating body or the camera comes near a cave, or when something asks about a place in it. It goes along the cave from one square of 32 × 32 columns to the next, and ends where it meets the sea or where the cave ends. Solid ground and the size of the planet cost nothing.
+- **It is found once.** The answer is kept for every square on the way. Until it is known, the place counts as sea for everyone.
+- **A step does not wait for it.** To read the ground of one square of a deep cave can take 40 ms. The fluid thread therefore reads ground for caves between steps, while others can use the fluid world. It stops after 8 ms and goes on before the next step.
+- **Digging does not change the answer, it lets water in.** The fluid world keeps what each dug square was before. A cave that is opened is therefore still dry behind the opening, and the sea runs in through it as any water flows. When the cave is full it costs nothing more. A flooded cave that is walled off keeps its water.
+- **Only edits are saved and sent.** Each machine finds the caves that nobody changed from the same ground.
 
 ## Beside the game
 
@@ -84,6 +98,12 @@ The answer of `wind` is `None` in a level without a wind, so decide what your ob
 
 Clouds are an account of water, as a pond is. `pulsar_air::clouds::over` tells how much water they hold over a place and how much more they can take. `take` and `give` move cubic metres and return what really moved. `rain` tells how much falls on a place. The clouds thin or grow where they are changed, and drift on with the wind.
 
+## The level editor's tools
+
+`fluids_editor` adds the Fluid tool mode (`mode.rs`) and the Create entries (`level_editor.rs`). The handles are the level editor's shared drag handles, `ui_level_editor::extend::handles`.
+
+No fluid world runs while a level is edited, so the preview of where a liquid comes to rest does not step one. `settle.rs` works on one height per column, which `mode.rs` reads from `pulsar_solids`. A body is wet where the ground in its box is under its surface and no deeper than the box. A spring follows the ground downhill and then fills the hollow up to its lowest rim. The preview is made again when the selection changes, and once a second for ground that changed.
+
 ## Fluids of a game
 
 A `.fluid` file describes one fluid, and `fluids_component::fluids` holds all of them: the built-in ones and the files of the project. Components, scripts, saved games and servers name a fluid by its built-in name or its file, never by a number. A saved game therefore still means the same fluid after the game has added others.
@@ -91,6 +111,8 @@ A `.fluid` file describes one fluid, and `fluids_component::fluids` holds all of
 A saved file takes effect in a level that is playing. The one change that needs a restart is turning a liquid into a gas or a gas into a liquid.
 
 The rules of a level are fields of World Settings, read by `fluids_component::rules`. A new column width makes the fluid world again: containers keep what they hold, and fluid that had flowed goes back to where the level places it.
+
+Each component states the range of each of its numbers in `InFluid::limits`. A component outside its ranges does not enter the fluid world, and `findings.rs` names it in the [Problems panel](/docs/engine-dev/foundations/problems). If you add a number to a component, add its range there too.
 
 ## Saving and multiplayer
 
@@ -118,7 +140,7 @@ These figures are from 28 December 2026. The GPU times are from an RTX 4090 at 1
 
 On one thread of a cloud server's processor, a step of the air costs 0.3 to 0.8 ms for a house of a few rooms. It costs 8.5 ms for 36 m² of burning oil with its smoke in the open. These steps run on the fluid thread, ten times a second.
 
-The ignored tests `what_smoke_costs` and `what_a_wake_costs` in `plugins/installed/tests/fluids_render.rs` print the GPU figures for your own machine.
+The ignored tests `what_smoke_costs` and `what_a_wake_costs` in `plugins/installed/tests/gpu_local/fluids_render.rs` print the GPU figures for your own machine.
 
 ## Tests
 
@@ -126,7 +148,7 @@ The rules of the plugin are held by tests that check behaviour or an exact solut
 
 | Command | What it checks |
 |---|---|
-| `cargo test --release -p fluids_sim` | The fluid world alone |
+| `cargo test --release -p fluids_sim` | The fluid world alone, with exact solutions such as a wave thrown back by a wall and a stream over a sill (`sim/tests/obstacles.rs`) |
 | `cargo test -p installed_plugins --test fluids` | Fluids with physics and a Blueprint |
 | `cargo test -p installed_plugins --test fluids_gas` | Smoke in a building with a door and a window |
 | `cargo test -p installed_plugins --test fluids_saved` | Saved games and levels that a player leaves |
@@ -136,6 +158,11 @@ The rules of the plugin are held by tests that check behaviour or an exact solut
 
 ## Known limits
 
+- At most 2048 squares move at once (`Settings::most_tiles`), so that a flood cannot take all memory. At that number the fluid stands at the edge, the log says so once, and it spreads on when some squares come to rest or dry up. No fluid is lost.
+- A cave of more than 4096 squares, which is about one square kilometre, counts as open to the sea without proof.
+- The first question about a cave that nothing came near is answered as if it were sea. The next steps search it, and later answers are right.
+- No fluid world runs while a level is edited and not played, so caves below the level of a sea look flooded in the editor's viewport.
+- Where a wet and a dry cave lie above each other in one column, the picture shows water in both.
 - Waves on water deeper than 5.7 m move as if it were that deep, at the default column width and step rate. Its level and amount stay right.
 - Flow is limited to 7.5 m/s at the defaults.
 - Liquids mix evenly. A lighter one does not rise to the top.
@@ -144,6 +171,6 @@ The rules of the plugin are held by tests that check behaviour or an exact solut
 - One brick of gas has one wind, so a gust that is narrower than 8 m moves the whole brick.
 - At most 96 bricks hold gas at the same time.
 - A thin wall that leans more than 20 degrees may leak gas.
-- Physics colliders do not follow a planet that moves, so walls made of them hold fluid only on a planet that stands still.
+- Only colliders that do not move hold fluid (`physics_plugin/src/solids.rs`). A wall on a planet that moves goes along with the planet, so it holds none.
 - A server that has one zone of a larger world does not tell its players about fluid.
 - The graph of a frame combines at most four layers of clouds, fog and smoke.

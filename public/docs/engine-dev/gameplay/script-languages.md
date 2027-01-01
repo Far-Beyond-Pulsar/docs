@@ -2,7 +2,7 @@
 title: "Script languages"
 description: "This page explains how a text or visual language becomes a scripting language of the engine, including its language server."
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 The engine lets game developers write behavior in more than one language. This page explains how a language, whether textual or visual, becomes a scripting language of the engine. It covers the registration a language plugin makes, the contract its compiler implements, language servers in the editor, what the engine's virtual machine can express, and the builder that helps a compiler produce modules. Read it before adding a language or changing how languages work.
@@ -51,7 +51,7 @@ The `LanguageRegistry` (in the kernel crate `pulsar_language`, which has no GPUI
 
 The compiler side of a language is the trait `pulsar_language::ScriptLanguage` (which must be `Send + Sync`). Every method has a default, so a language implements only what it has.
 
-- `compile_project(project_root, natives)` compiles **every class of this language** in the project into modules in the project's module store, without any GPUI or editor state. CI, `pulsar package` and the build before Play call it. The `_with_component_events` and `_for_cook` variants default to it. It returns every problem as a `CompileDiagnostic` with `class`, `file`, `location` (as `line:column` or a node id), `message` and severity, and any error means the project does not build. `natives` is the registry of native functions that the game links against, so resolve native calls through it and never through a private list.
+- `compile_project(project_root, natives)` compiles **every class of this language** in the project into modules in the project's module store, without any GPUI or editor state. CI, `pulsar package` and the build before Play call it. The variants `compile_project_with_component_events` and `compile_project_for_cook` default to it. It returns every problem as a `CompileDiagnostic` with `class`, `file`, `location` (as `line:column` or a node id), `message` and severity, and any error means the project does not build. `natives` is the registry of native functions that the game links against, so resolve native calls through it and never through a private list.
 - `validate_project(project_root)` performs the same checks without writing anything; an `Err` blocks Play.
 - `check_source(ctx, path, text)` produces diagnostics for the **unsaved** text of one file, writing nothing. The host calls it on an editor task, debounced by 400 ms, with one in flight per file and the latest text winning, when a file is opened, edited or saved. It publishes the result under `DiagnosticSource::Compiler(<language id>)` with the source name `Pulsar`, beside the server's diagnostics. A file that is not one of the language's compiled sources yields nothing. The result of a check still running when its file is closed is dropped, and a file that is opened again gets its own check, so two checks can overlap. `live_check_enabled()` lets the language gate this on a setting of its own plugin.
 - `compile_target(class_dir)` returns `Some("rust")` when a class also asks to be generated into the game crate. By default a class just runs as a script.
@@ -60,9 +60,9 @@ A language's plugin lists classes with `pulsar_class::is_owned_by(dir, id)`, so 
 
 ## Where compiled classes are stored
 
-A compiled class lives in the project's module store (`pulsar_class::ModuleStore`, keyed by class id). Calling `store.write(&entry, language_id, source_hash, module_json)` writes the module last, so a reader never sees a module with another source's record, together with a `language` marker file naming the writer. `ModuleStore::for_class_dir(dir)` gives the entry and store of a class directory.
+A compiled class lives in the project's module store (`pulsar_class::ModuleStore`, keyed by class id). Calling `store.write(&entry, language_id, source_hash, module_json)` writes the module, a record of the source that it was built from, and a `language` marker file naming the writer. When the source has changed, the old record is emptied first and the new one is written last. If the editor is closed by force in between, the class counts as out of date and is compiled again, so an old module never passes for the new one. `ModuleStore::for_class_dir(dir)` gives the entry and store of a class directory.
 
-`pulsar_class::modules::source_hash(files)` is the key for detecting that a module is out of date, so include every file the module depends on. The TypeScript plugin hashes `class.ts` and `class.schema.json`. `source_hash_with(files, inputs)` also includes what else the module was compiled against, such as the events that a Blueprint's components' assets declare. When a class fails to compile, call `store.remove(&entry.id)`, because no module built from an older source may be left to run.
+`pulsar_class::modules::source_hash(files)` is the key for detecting that a module is out of date, so include every file the module depends on. The TypeScript plugin hashes `class.ts`, `class.schema.json` and every file that the class imports. `source_hash_with(files, inputs)` also includes what else the module was compiled against, such as the events that a Blueprint's components' assets declare. When a class fails to compile, call `store.remove(&entry.id)`, because no module built from an older source may be left to run.
 
 There is **one language per class**, and the host enforces it (`pulsar_class::language`). A class belongs to the one language whose `class_markers` are present in it. Two markers raise `ClassProblem::MultipleLanguages` at scan time, and a module written by a language other than the one the registry resolved is `ModuleFromOtherLanguage`. Both appear in the Problems drawer (source `Classes`), in the validation before Play and in the packager, which fails the build. A language never checks another language's markers and never names another language.
 
@@ -119,6 +119,8 @@ A **breakpoint** pauses a game before an instruction runs. A language gets break
 
 The editor and the game talk over the **game line** (`engine_backend::services::game_line`), the connection on which the editor asks a running game questions. The debugger is the question `script.debug` (`engine_backend::services::script_debug`). A game playing in the editor uses the same connection as a game in a window of its own. The editor keeps every breakpoint and sends them in its greeting, before the first script of the game runs.
 
+While a Blueprint is open, the editor also asks which of its nodes run (`ClassNodes::watch`), and highlights them. The virtual machine records the node of each instruction it runs for a watched object, so such an object is interpreted and ticks one at a time, as one with a breakpoint does.
+
 When a script stops, the tick loop pauses the game. The reply carries the call stack, the values that the node outputs hold and the variables of the object. Going on resumes the stopped call and then the game. If the editor disconnects, the game drops the breakpoints and continues.
 
 Only interpreted bytecode stops. A class compiled to native code has no instruction stream to stop in. A game on another device has no game line, so it cannot be debugged.
@@ -137,9 +139,19 @@ A module is a set of functions over **typed registers** with explicit jumps. The
 
 The types (`Type`) are `Unit`, `Bool`, `Int` (`i64`), `Float` (`f64`), `Str`, `Entity`, `Component(name)` (a reference to a component on some entity that is checked to be alive), `Object(name)` (a registered value type such as `Vec3`), `List(T)`, `Map(K, V)` with a `bool`, `int` or `string` key, and `Tuple(..)`, which is what a native function with several results returns. Collections have value semantics.
 
+A registered value type says nothing about what its values contain. One whose values refer to no object can say so with `script_plain_value!(Type, "Name")`, beside its `script_value_type!`. A script that holds such a value can then be put away with its object (see [Component lifecycle](/docs/engine-dev/scene-data/component-lifecycle#scripts-that-are-put-away)). A type without the declaration keeps the object in the world, because a value could hide a reference.
+
 ### What is missing by design
 
-The virtual machine has **no closures, no user-defined structs or classes, no references to functions, no exceptions, no recursion limit beyond its own depth cap, no dynamic dispatch and no strings as indexable sequences.** A function is either a module function (called by index) or a native function (called by import), and state is the class's variables. Engine types are used only through their native functions (`Vec3.new_`, `v.add(w)`). There are no operators on `Object` values except equality, and only when the type registers it (`script_value_ops!`).
+The virtual machine has **no closures, no user-defined classes (structs and enums are lowered to tuples and integers, above), no references to functions, no exceptions, no recursion limit beyond its own depth cap, no dynamic dispatch and no strings as indexable sequences.** A function is either a module function (called by index) or a native function (called by import), and state is the class's variables. Engine types are used only through their native functions (`Vec3.new_`, `v.add(w)`). There are no operators on `Object` values except equality, and only when the type registers it (`script_value_ops!`).
+
+### Structs and enums
+
+The structs and enums a game maker defines (`.struct.json` and `.enum.json`, the `StructAsset` and `EnumAsset` types of `ui_types_common`) exist only in the compiler. A language lowers a **struct** to a `Tuple` of its fields and an **enum** to the `Int` number of its variant. The Blueprint compiler does this in `blueprint_compiler::user_types`, and `Collection` instructions (`MakeTuple`, `TupleGet`) build and read the values. A variable default for a struct is `Constant::Tuple`.
+
+Each field has a **slot** and each variant a **number**, which its asset keeps through renames and reordering. The tuple is ordered by slot, so saved values stay with their field. Two struct types with the same field types are the same `Type`, so the compiler is what keeps them apart, by the type names on the pins. A struct that gains or loses a field is a new `Type`, and a hot reload or a saved game starts its variables at the default.
+
+A module takes nothing else from the assets, so a packaged game does not read them. Changing a type makes the modules of the classes that use it stale, and Play compiles them again.
 
 ### Waiting, events and reloading
 
@@ -147,7 +159,7 @@ The virtual machine has **no closures, no user-defined structs or classes, no re
 
 ### The TypeScript mapping as an example
 
-The TypeScript subset (see the crate documentation of `plugins/vendor/typescript/compiler`) is the reference for how a text language maps onto the machine: one class per file, typed fields as variables, methods as functions, `async` with `await wait(s)` as `Wait`, `await this.m()` as a call that may wait, `let` and `const` as registers, `if`, `while`, `for`, `break` and `continue`, `x as int|number|string` as unary conversions, `ns.fn(..)` and `v.method(..)` as native calls, and `T.new_(..)` constants as `Constant::Value`. It rejects with a message everything the machine cannot express (closures, generics, imports, object literals, `switch` and `try`) instead of ignoring it.
+The TypeScript subset (see the crate documentation of `plugins/vendor/typescript/compiler`) is the reference for how a text language maps onto the machine: one class per file, typed fields as variables, methods as functions, `async` with `await wait(s)` as `Wait`, `await this.m()` as a call that may wait, `let` and `const` as registers, `if`, `while`, `for`, `for..of`, `break` and `continue`, arrays and maps as `Instr::Collection` operations on lists and maps (a change is written back to the variable or element that holds the value, because they are values), imported and top-level functions as private functions of the class's own module, non-empty array and map initialisers as `Constant::List` and `Constant::Map`, `x as int|number|string` as unary conversions, `ns.fn(..)` and `v.method(..)` as native calls, and `T.new_(..)` constants as `Constant::Value`. It rejects with a message everything the machine cannot express (closures, generics, imports from packages, object literals, `switch` and `try`) instead of ignoring it.
 
 ## Building a module with `ModuleBuilder`
 
@@ -207,7 +219,7 @@ The root crate is an editor tool (`editor_only = true`): a game runs the compile
 - **The front end**: a golden test per language (compile fixtures and compare them with checked-in modules), tests for every diagnostic, and a run on the virtual machine (`Program::link`, `Vm`) to check behavior. A parity test against an existing language's module is the strongest reference (`blueprint_parity.rs`).
 - **The plugin**: `compile_project` writes modules, a recompile after an edit that fails removes the stale module, and a class that another language owns is not compiled.
 - **The assembly**, in `plugins/installed/tests` (the only place that links plugins and kernel together, in `languages.rs` and `typescript_language.rs`): the language is registered, its markers make class directories, and disabling the plugin removes the language, markers, server, settings group and the diagnostics of both sources. Regenerate the installed block with `UPDATE_INSTALLED_PLUGINS=1 cargo test -p installed_plugins --test plugin_contracts installed_set::`.
-- **A packager check**, like `pulsar_package/tests/typescript_compile.rs`: a project with a class of the language builds headless with the language linked.
+- **A packager check**, like `pulsar_package/tests/integration/typescript_compile.rs`: a project with a class of the language builds headless with the language linked.
 
 ## The layer gate
 

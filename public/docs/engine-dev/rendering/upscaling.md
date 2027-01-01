@@ -50,7 +50,7 @@ The render resolution does not belong to the upscaler. `helio_settings::upscale`
 
 | Choice | Render scale |
 |---|---|
-| Automatic | 67 %, the same as Balanced |
+| Automatic | 67 %, the same as Balanced. Down to 50 % while the graphics card would draw fewer than 60 frames a second |
 | Off | **Render Scale**, 75 % by default, stretched without an upscaler |
 | Dynamic | Between 50 % and 100 %, chosen while the game runs |
 | Ultra Performance | 33 % |
@@ -66,6 +66,8 @@ This works because no pass stores a size in render pixels. A size that a user se
 ### Dynamic resolution
 
 With Dynamic, the renderer compares the time the graphics card took for recent frames with the **frame budget**. The budget is the time a frame should take, and the host passes it to `Renderer::set_frame_budget`. Without a budget the scale stays at 67 %.
+
+Automatic uses the same steps, but never goes above 67 %. Its budget is at least a 60th of a second (`TsrQuality::AUTOMATIC_FRAME`), so a display with a high refresh rate does not lower the resolution. It goes by the measured time and not by the name of the graphics card. An Apple M4 therefore draws fewer pixels where it has to, and a card that holds 60 frames a second always draws 67 %.
 
 The editor uses `viewport.max_fps` when it sets a limit, and otherwise the time between two pictures of the display. A standalone game uses the interval of its [frame rate cap](/docs/engine-dev/gameplay/gameplay#frame-rate-cap), and without a cap the time between two pictures of the display that its window is on. With vertical sync, a cap above the refresh rate does not shorten the budget. While a profiler recording lifts the cap, there is no budget.
 

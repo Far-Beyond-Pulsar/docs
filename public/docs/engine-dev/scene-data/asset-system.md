@@ -2,7 +2,7 @@
 title: "One asset system: handles, processing and GPU residency"
 description: "How components refer to assets by handle, and how SceneDB loads, shares and releases them."
 order: 4
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 An *asset* is a file the project uses, such as an image, a material or a mesh. In Pulsar, a component that needs an asset does not load it itself. It names the asset and holds only its handle, and the database does the rest: it loads the file, runs the processor supplied by the code that owns that kind of asset, shares the result both in main memory and on the GPU, and releases it once nothing uses it. This page explains how that works, because every component that touches a file depends on it.
@@ -38,6 +38,12 @@ The asset system rests on five rules.
 
 Some things are deliberately outside this model: images compiled into the program (icons, the UV grid and the moon map), previews and viewers that exist only in the editor, and render targets and simulation buffers. None of these are project assets shared between components.
 
+## Import errors
+
+Every error that `asset_import` returns for a file names the file, the problem and what the user can do about it. An importer says what the user can do through `Importer::remedy`. Return `None` there for a problem that the importer knows nothing more about, and the service gives a general answer.
+
+An importer can also tell the import window what an import would make. It returns `true` from `Importer::previews` and gives label and value pairs from `Importer::preview`, which reads and converts the source and writes nothing. The window calls it on a background task.
+
 ## GPU textures
 
 GPU textures are held in a single table, `pulsar_scenedb::gpu::shared_textures`, whose operations are `acquire`, `holds` and `release`, using the types `TextureRequest` and `TextureImage`. Entries are keyed by the texture store, the asset and the variant. The table is shared per graphics device and, because it lives in the asset registries, by every plugin library. The crate `helio_component` supplies the texture processor, which chooses the format, cooks the data and applies the detail bias (see [Texture Streaming](/docs/engine-dev/memory/texture-streaming)). Mesh geometry is shared on the GPU in a different way, through an interned pool keyed by content.
@@ -51,6 +57,15 @@ A parent counts as `complete` when its needs are complete. When choosing what to
 The compose step belongs to the *owner* of the asset, so a need does not name a particular GPU form. For example, a material's compose step prepares each of its textures for the use that the material graph makes of it, through `LoadedTexture::prepare`. The functions `needed_texture` and `collect_texture` record which uses each file is wanted for, so that the texture loader does not encode forms that nobody wants. That record is only an optimisation: whoever binds a texture still prepares anything that is missing.
 
 Materials are a good example (they are registered through `AssetLoaderRegistration::compose`). The loader reads the material graph and names its textures, but decodes none of them. Textures load in a coarse version first, so a material appears quickly and then sharpens. Each texture's GPU copy follows the version of the texture, not of the material, so a texture that sharpens re-uploads only itself. A component and a material that show the same file share one slot.
+
+## Assets that cannot be loaded
+
+A mesh whose file was deleted leaves an object with nothing to see, and a missing material is drawn with a plain surface. Neither says what is wrong. The world therefore answers two questions, and the level editor shows the answers in the [Problems panel](/docs/engine-dev/foundations/problems).
+
+- `World::failed_assets` lists the assets in use that failed to load, with the source and the reason of each. When a material fails because of its texture, only the texture is listed. The call is cheap and reads no component.
+- `asset_users::objects_using` in `engine_backend::scene` finds the objects that use given assets, directly or through an asset that needs them. It walks the components of the world (`World::asset_users`), so call it off the frame thread.
+
+Some entities hold an asset for several components at once. The meshes that draw with one material, for example, share an instance of it, and the instance belongs to no object. A plugin with such components submits an `AssetHolderRegistration` that says which of them use an instance. Without it, the asset is not listed for these objects. The meshes plugin has one. Voxel terrain does not yet.
 
 ## Release
 
@@ -70,6 +85,7 @@ A few pieces of code read textures without going through this system, each for a
 
 The following limitations remain.
 
+- KTX2 and Basis textures and arrays of textures cannot be imported.
 - There is no setting and no per-component option. The release delay is fixed at 120 pumps, the texture format and quality follow the graphics device, and no component can ask for its own.
 - The function `resolve_slot_material` (in the meshes code, used for drawing outside a world's instances) can take texture slots in a world's store without holding a reference. If the same file was also referenced in that world and then fell out of use, the slot is given back while it is still being used.
 - If a texture is wanted for a second use only after it has already loaded, it is encoded for that use by whoever composes or binds it. For a component, that is the frame thread.

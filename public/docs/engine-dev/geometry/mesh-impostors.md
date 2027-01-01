@@ -2,7 +2,7 @@
 title: "Mesh impostors: activation, atlases and baking"
 description: "How a mesh gets a baked stand-in, where the atlas is stored, how it is baked, and how much memory it uses."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 A mesh impostor is a small set of pictures of a mesh, taken from many directions, that the renderer draws in place of the mesh once it is small on screen. Drawing a stand-in costs a few operations per pixel, while drawing a tree with two million triangles costs those triangles every time. The feature belongs to the meshes plugin (`pulsar.meshes`, in `plugins/vendor/meshes`). This page covers how it is switched on and how atlases are made and kept. [Drawing impostors](/docs/engine-dev/geometry/impostor-rendering) covers the runtime, and [Impostor shadows](/docs/engine-dev/geometry/impostor-shadows) covers shadows.
@@ -73,6 +73,8 @@ The maps are:
 
 An atlas of a glowing mesh has a second colour layer that holds emission.
 
+The size of a view follows the size of the mesh: a texel is 5.5 cm by default (`bake_texel_cm`), up to 448 texels a side (`bake_max_resolution`). Every mesh changes to its impostor at the same width on screen, though, and not at the same distance. A grass tuft 3.5 m across would get only 64 texels, and would be drawn from them when it is still 680 pixels wide, so that each texel shows as a block about 10 pixels wide. For this reason a mesh gets at least 192 texels a side (`bake_min_resolution`), which is what a tree 10 m across gets.
+
 Three things are baked into the occlusion channel: ambient occlusion rays, the material's own ambient occlusion map, and sky visibility. Sky visibility is applied as `mix(0.3, 1, visibility)` with 12 rays by default (`bake_visibility_rays`). Without it, leaves deep inside a crown are lit as if they were open to the sky and crowns look flat.
 
 Leaf transmission is stored divided by 8. Transmission plus albedo is bounded by energy (`surface_transmission_bound`), so a surface can never pass on more light than it receives.
@@ -109,6 +111,7 @@ All impostor settings are in the `impostors` group (title "Mesh Impostors"). Siz
 | `bake_resolution` | 256 | Frame size when no texel size is set |
 | `bake_texel_cm` | 5.5 | World size of a texel; 0 uses the fixed resolution |
 | `bake_max_resolution` | 448 | Largest frame |
+| `bake_min_resolution` | 192 | Smallest frame that a texel size may give a mesh |
 | `bake_supersample` | 3 | Sub-samples per texel side |
 | `bake_occlusion_rays` | 6 | Ambient occlusion rays |
 | `bake_occlusion_range` | 0.15 radii | Reach of those rays |
@@ -125,7 +128,7 @@ All impostor settings are in the `impostors` group (title "Mesh Impostors"). Siz
 - An instance that assigns materials on a mesh whose asset setting is off gets no warning when its atlas is missing.
 - Renaming a mesh in the editor leaves its old atlas file behind; the mesh is rebaked.
 - A bake runs on the renderer whose host started it. If that renderer stops drawing without being dropped, other renderers that want the atlas wait for it.
-- The mesh importer reads only UV set 0 and ignores `KHR_texture_transform`, so assets that use either import, and therefore bake, with wrong textures.
+- The bake gives a material the first UV set in place of the second (`bake_surface.wgsl`), so an image that a material reads from the second set, which the importer now carries, is drawn right on the mesh and wrong in its atlas.
 - Untested: refusal when the texture budget never provides a needed level or tile, a whole bake of a tiled texture, two renderers sharing one bake, and a host dropped in the middle of a bake.
 - The bake has its own SAH hierarchy while mesh picking has a second, median-split one. They should become one.
 

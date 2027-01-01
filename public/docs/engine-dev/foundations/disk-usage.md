@@ -2,7 +2,7 @@
 title: "Disk usage"
 description: "Everything the engine writes to disk has a declared limit, and this page explains how to give a new cache, log or database one."
 order: 6
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 Pulsar follows one firm rule about the disk: **everything the engine generates has a declared limit.** This page explains how that rule is applied, how it is checked, and what the limits are for the main kinds of files. Read it before you add a cache, a log, a database or anything else that writes to disk.
@@ -47,11 +47,21 @@ The sweep is the pass that enforces these budgets. `sweep_user` runs when the ed
 
 ### The one undeclared file
 
-The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its log is capped at 64 MB. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
+The world file of a dedicated server, given with `--world` (the `pulsar_world_store` crate), is not declared, because it lives wherever the person running the server says. It holds the current state of the world and no history, so it grows with the size of the world and with the number of players who have ever visited, and its write-ahead log is capped at 64 MB. The exception is what players dig and build in a voxel terrain or an asteroid field. The ground is kept as [the list of all edits](/docs/engine-dev/gameplay/save-games#logs-are-saved-in-blocks), so the file grows with every edit and nothing removes old ones. The store of a zone (`--zone`) additionally holds whatever is on its way to other zones, which is dropped once it arrives, plus one short entry for each player who went on elsewhere and each of the level's objects that is gone.
+
+## The Disk Usage page
+
+The settings windows show every declared location with its size and its limit. **Project Settings > Disk Usage** lists the project's `.pulsar/` folder, and **Editor Settings > Disk Usage** lists the application data folder. The page is `ui_settings/src/components/disk_usage.rs`, and the data comes from `disk_budget::usage`.
+
+Only locations that the engine can make again can be cleared. They are listed, with what each holds, in `PROJECT_REBUILDABLE` and `USER_REBUILDABLE` in `locations.rs`. When you declare a new cache, add it to that list so that people can clear it. Never add a folder that holds something the user made, a save, a backup or a record of what happened, such as a log or a crash report.
+
+Clearing keeps what another running editor may still use: the newest entries that the budget protects, anything written within its `min_idle` period, and the file index `cache/files.db`. A location that is a link is refused.
+
+A location that is both rebuildable and `Capped` also takes a size limit of the user's choice. The limits are kept in `disk_limits.json` in the application data folder and apply to every project. The next sweep applies a new limit. Code that enforces a declared budget itself asks `disk_budget::budget`, which includes the chosen limit.
 
 ## The gate
 
-A gate is a test that fails the build when a project rule is broken. The disk gate is `crates/core/engine_fs/tests/disk_budget_gate.rs`, part of the workspace tests that continuous integration (CI) runs. It fails on three things:
+A gate is a test that fails the build when a project rule is broken. The disk gate is `crates/core/engine_fs/tests/integration/disk_budget_gate.rs`, part of the workspace tests that continuous integration (CI) runs. It fails on three things:
 
 - A folder named under `.pulsar/` or `appdata_dir()` that `locations.rs` does not declare.
 - A WAL database without `journal_size_limit`.
@@ -87,6 +97,8 @@ A released game writes to the player's data folder, which the gate does not read
 ## The derived-data cache
 
 The folder `<project>/.pulsar/cache/derived` holds derived data: cooked textures, converted mesh geometry and fallback cuts. Its limit is set by `streaming.derived_cache_mb`, which defaults to 32768.
+
+The stand-ins for far places of streaming levels, in `derived/squares/`, have a limit of their own: 8 GiB. Those that neither packaging nor Play in Editor used for longest are removed first, and packaging makes them again. See [Far places](/docs/engine-dev/scene-data/level-streaming#far-places).
 
 The limit is applied when a project opens and also while it is open. When a write would pass the limit, the thread doing the writing removes the least recently used files until the folder is one sixteenth below the limit. Files that are currently memory-mapped stay until they are released, so the folder can be over its limit in the meantime. A write that would leave less than 2 GiB free on the disk is not made at all; the data stays in memory, and the log reports this once. Temporary files (`.*.tmp`) left behind by an interrupted write are removed at the next pruning that happens at least an hour after they were written.
 
@@ -124,6 +136,12 @@ The files of a project's [packages](/docs/engine-dev/foundations/packages) are i
 ## Level copies
 
 A file named `<level>.bak` may appear beside a level. It is the level as it was before the first editor save that put into it a class that older editors cannot read (`pulsar_class::records::NewerFormatClassRegistration`). There is at most one per level file, it is the size of that file, and it is never rewritten, so in kind it does not accumulate (the gate does not see project files). It belongs to the user, and nothing deletes it.
+
+## Project backups
+
+When a different engine version opens a project than the one in `.pulsar/engine.toml`, or the project has no such record, the loading screen first copies the project into `.pulsar/backups/<from>-to-<to>-<time>/` (`pulsar_project::engine_record`). The copy leaves out what the engine can make again (build output, the SDK mirror, caches, packages), version control folders and earlier backups. The newest three are kept, up to 20 GiB together, and the newest one stays whatever its size. Nothing inside the folder is indexed, watched or shared in a session.
+
+A newer record also triggers a backup, because an older engine can drop what a newer one saved. Cloud projects are not checked. Two builds of one version number count as the same engine. Command-line tools that generate a project's files (`pulsar_package`) do not check the record.
 
 ## Generated files beside assets
 
@@ -166,6 +184,14 @@ If a derived cook fails the fidelity gate (the check that the cooked plant still
 The Clade editor's viewport writes two files of a few kilobytes each in `.pulsar/cache/clade_preview/`: a layer containing one plant and the level that names it. They are named after the plant, rewritten in place, and held to 4 MiB and 64 files (`preview::CACHE`) after each write. The editor's layout is a single file under 200 bytes, `configs/clade_editor_view.json`, also rewritten in place.
 
 The editor also saves pictures of whole trees (`clade_editor::pictures`): the plant seen at a distance, its original mesh, and the difference between them. These are files in `.pulsar/thumbnails/` named `clade-<hash>.png`, each a few hundred kilobytes at most, and they fall under that folder's own budget of 256 MB and 20,000 entries. There are at most 38 pictures for each plant and size. Each name is a hash of the plant's bytes, its textures and its original, so a changed plant writes new pictures and the sweep removes the old ones. Pictures of individual parts are drawn faster than a file can be read, so they are never written. The file drawer's own 128-pixel thumbnail of a `.clade` or `.plantsrc` file (`clade_editor::thumbnail`) is one more file of the shared thumbnail service, under the same budget.
+
+## Assets unpacked by a packaged game
+
+A packaged game unpacks its assets once for the loaders that open files by path (`ContentRoot::asset_root`). On Linux they go to `~/.cache/pulsar-asset-cache`, one folder for each build of each game. That directory is not emptied at a restart, so a game removes all but the four used last as it starts. On Windows and macOS they stay in the system temporary directory.
+
+## Build recordings
+
+The editor records what its builds do in `.pulsar/nebula/`, as described on the [Nebula](/docs/engine-dev/foundations/nebula) page. The sweep holds the folder to 1 GiB and 64 files. It keeps the three newest recordings, and it does not delete a file that was written in the last hour. The folder is also swept before each new recording. The recorder starts a new file when one passes 128 MiB. Without a project, the recordings go to the temporary folder, which is swept only before each new recording.
 
 ## Limits not yet covered
 

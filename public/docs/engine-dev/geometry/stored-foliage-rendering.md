@@ -39,7 +39,7 @@ A second option, `stored_occlusion` (off), draws the nearest depth bands of impo
 
 ## How a type gets its atlas
 
-A volume's types have no mesh objects. The foliage host adds one `ImpostorWant` per type to the layer's own entity, and the meshes' host loads the mesh, keys the atlas, loads or bakes it and writes the key back. The foliage plugin publishes the key per type row as `foliage_stored_type_atlas`, and the expansion looks it up in `impostor_ready`. A plant whose atlas is not resident is still listed and counted (`no_atlas`) and draws the frame the atlas arrives. With `fill_missing_stand_ins` (on), far plants of a Clade layer are drawn leaf by leaf while their atlas is loading, within `clade_max_clusters`.
+A volume's types have no mesh objects. The foliage host adds one `ImpostorWant` per type to the layer's own entity, and the meshes' host loads the mesh, keys the atlas, loads or bakes it and writes the key back. The foliage plugin publishes the key per type row as `foliage_stored_type_atlas`, and the expansion looks it up in `impostor_ready`. A plant whose atlas is not resident is still listed and counted (`no_atlas`) and draws the frame the atlas arrives. With `fill_missing_stand_ins` (on), a far plant whose type has no resident atlas is drawn as geometry until it has one. In a virtual geometry volume it is drawn as its Clade, within `clade_max_clusters`. In other volumes the classic near drawer draws it, in the rows of `near_max_plants` that the plants near by size leave.
 
 A hidden template mesh object per type was considered and rejected, because it could not be proven that such an object stays out of the batch, the shadow casters and the ray scene. Putting the atlas slot in the type column was also rejected.
 
@@ -96,4 +96,4 @@ Counters are prefixed `foliage.stored.`: `cells`, `cells_tested`, `tested`, `lis
 
 ## Not built
 
-Ray-traced far plants using per-cell bottom-level acceleration structures were studied only (wgpu has no GPU-written top-level structure). Reduced near geometry levels and double-sided plane cards are not built. Selection masks and ray scene entries do not include stored plants.
+Ray-traced far plants using per-cell bottom-level acceleration structures were studied only (wgpu has no GPU-written top-level structure). Reduced near geometry levels and double-sided plane cards are not built.

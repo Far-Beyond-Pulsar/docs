@@ -2,7 +2,7 @@
 title: "MCP server"
 description: "How the editor serves tools to external AI clients, and how to connect one."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 The editor hosts a server for the **Model Context Protocol** (MCP), a standard way for AI applications to call tools in another program. An external AI client, such as Claude Code or an IDE, connects to the running editor and calls its tools. It can build and run the game, read the engine's log, list tasks, threads, problems and plugins, and drive the open level through the same tools that the editor's chat panel uses. This page explains the protocol and its security, how to connect a client, how tools are registered, and what the available tools do.
@@ -69,7 +69,7 @@ A tool result carries text, `structuredContent` (the JSON) and images (`type: "i
 - It requires a **bearer token** of 256 random bits, generated each time the server starts. The token is written, together with the URL, the process id and the path of the open project, to the editor's endpoint file `<app data>/mcp/endpoint-<pid>.json` (on Windows, `%APPDATA%\Pulsar\Pulsar_Engine\data\mcp\endpoint-<pid>.json`). It is not written into the project, because projects are under version control. There is one file per editor process, so a second editor started with MCP on does not hide the first; `pulsar_mcp::list_endpoints()` reads them all and a client picks the project it wants. The file also contains a ready-made `.mcp.json` entry. It is deleted when its server stops, or, after a crash, when the next server starts. If the configured port is taken, the server binds a free one and the file records the port it got. The token is compared in constant time, and a wrong one gets status `401`.
 - As a defence against DNS rebinding, the `Host` header must be `127.0.0.1`, `localhost` or `[::1]` with the server's own port, and an `Origin` header, when sent, must be a loopback origin. Otherwise the server answers `403`.
 - Tools carry **annotations** (`readOnlyHint`, `destructiveHint` and `idempotentHint`; `openWorldHint` is always false). `build_stop`, deleting objects, saving and the Blueprint `remove_*` tools are destructive. The AI tools that were written without annotations get them from the verb in their name (`ui_mcp/src/ai_tools.rs`): list, get, query and describe read; delete, remove, and save write destructively; and anything else writes.
-- The server is **off by default**. In Editor Settings under MCP Server, set `Enable MCP Server` and `Port` (default 47832). The setting is checked every two seconds (`editor / mcp`, `pulsar_settings::editor::mcp`). The environment variable `PULSAR_MCP=1` turns the server on for one editor session and `PULSAR_MCP_PORT` chooses the port, which is useful for headless runs and CI.
+- The server is **off by default**. In Editor Settings under MCP Server, set `Enable MCP Server` and `Port` (default 47832). A change of the setting (`editor / mcp`, `pulsar_settings::editor::mcp`) takes effect at once. The environment variable `PULSAR_MCP=1` turns the server on for one editor session and `PULSAR_MCP_PORT` chooses the port, which is useful for headless runs and CI.
 - The server runs as editor services with heartbeats (`MCP server` and four `MCP worker N` entries in the Tasks window and Threads view), with no raw threads.
 
 ## How a tool is registered
@@ -78,7 +78,7 @@ Each tool is described by one registration, `pulsar_mcp::McpToolRegistration` (c
 
 - **The engine's crates** submit a tool with `pulsar_plugins::inventory::submit!` and `origin: pulsar_plugins::engine_origin!()`.
 - **A plugin** adds a tool from its root crate's `build` function with `p.add(McpToolRegistration { origin: pulsar_plugins::origin!(), .. })`. The tool then crosses the library boundary like every other contribution (through the `pulsar_plugins` attach step and the layout fingerprint), is available only when the plugin is enabled, and appears in `tools/list` with no code in the server. Name it with its kind as a prefix, such as `voxel_bake`.
-- **Tools that exist only while something is running**, such as the editor's existing AI tools, come from a `pulsar_mcp::ToolProvider`. `ui_mcp` adds one that lists `PluginManager::build_tool_bridge()` (the `ai_tools()` of every loaded plugin and of every built-in provider, including the level editor's `level_editor_*`, the Blueprint editor's `blueprint_*` and the code editor's `code_editor_*`) and runs a call through the bridge, so that the chat panel and an external client share one set of tools. Each of these gets an optional `file_path` argument saying which open editor the call is for; if it is omitted, the open editor is used.
+- **Tools that exist only while something is running**, such as the editor's existing AI tools, come from a `pulsar_mcp::ToolProvider`. `ui_mcp` adds one that lists `PluginManager::build_tool_bridge()` (the `ai_tools()` of every loaded plugin and of every built-in provider, including the level editor's `level_editor_*`, the Blueprint editor's `blueprint_*` and the code editor's `code_editor_*`) and runs a call through the bridge, so that the chat panel and an external client share one set of tools. Each of these gets an optional `file_path` argument saying which open editor the call is for, as a full path or one relative to the project (a path that leaves the project is refused); if it is omitted, the open editor is used.
 - A tool runs on a server worker thread, never on the user interface thread. A tool that needs the user interface thread (for example to start a build with its window and notifications, or to open an editor tab) moves there with `ui_common::ui_call::call(timeout, |cx: &mut App| ..)`.
 - The layer gate holds: `pulsar_mcp` and `ui_mcp` are kernel crates and name no plugin or kind. The log tools sit in `ui_log_viewer`, a tool-layer crate, because the log store is there.
 
@@ -119,7 +119,28 @@ The rows returned by `tasks_list` carry `details`, which are key and value pairs
 |---|---|---|
 | `npc_list`, `npc_why`, `nav_test_path`, `behavior_format`, `behavior_read`, `behavior_write` | `pulsar.npcs` (`plugins/vendor/npcs/editor/src/ai_tools.rs`), through the provider | Lists the level's NPCs and what each is doing, explains why one does it (its cards, memory and last decisions), finds the route between two places for a body, writes a behavior to the project and reports its problems, and says what the cards take. |
 | `clade_report`, `clade_why`, `clade_frame_report` | `pulsar.meshes` (`plugins/vendor/meshes/src/clade_tools.rs`) | Read-only. What a plant's Clade draws at given distances, why one piece takes its level, and what the last frame of each running renderer drew. |
+| `mesh_asset`, `mesh_asset_set` | `pulsar.meshes` (`plugins/vendor/meshes/src/mesh_tools.rs`) | Reads and changes a `.mesh`'s default material for each slot, virtual geometry, its fallback error and impostors. The geometry is not touched. |
+| `widget_inspect`, `widget_animation_edit`, `widget_animation_sample`, `widget_animation_export` | `pulsar.ui` (`plugins/vendor/ui_editor/src/editor/mcp.rs`) | The animations of the widget that is open in the widget editor. They read its nodes, parameters and animations; change an animation; read the values of its tracks at any time; and export it as a picture, frames or a video. See [Widget animations](#widget-animations). |
 | `profile_status`, `profile_start`, `profile_stop`, `profile_list_recordings`, `profile_query_sql`, `profile_top_scopes`, `profile_frame_times`, `profile_frame_breakdown`, `profile_threads`, `profile_gpu`, `profile_latency`, `profile_gaps`, `profile_compare`, `profile_export`, `profile_memory` | `ui_flamegraph/src/mcp.rs` | The profiler: records the running game or this editor with the Profiler window's recorder, and reads recordings through prepared read-only queries. See "Profiling" below. |
+
+## Widget animations
+
+The `widget_*` tools work on a widget that is open in the widget editor, through the operations that its panels use. A change therefore shows at once and is one step of the editor's undo history. Open the file first with `editor_open_file`.
+
+`widget_animation_edit` takes a list of `steps`. All of them are one undo step, and if one cannot be done, the widget stays as it was and the answer names that step. This makes a title come in letter by letter:
+
+```json
+{ "steps": [
+  { "create": { "name": "Show", "seconds": 1.5 } },
+  { "key": { "target": { "node": 4, "prop": "opacity" }, "seconds": 0, "value": 0, "easing": "ease_out" } },
+  { "key": { "target": { "node": 4, "prop": "opacity" }, "seconds": 0.4 } },
+  { "parts": { "track": 1, "part": "letter", "delay_seconds": 0.05 } }
+] }
+```
+
+A target is a property of a node, a value of its place in the parent (`slot`) or a parameter (`param`). `widget_inspect` with a `node` lists what can be animated and what each property holds at rest, which is also the value of a key that names none. Ids of tracks and keys are in every answer.
+
+To see a result, call `widget_animation_export` with a `path`. Without a `format` it draws one PNG at the time `from`, and the answer contains the picture. The tool saves the widget first, because the export reads the file, and it does not replace a file unless `overwrite` is set. Exports are described in [Movie rendering](/docs/engine-dev/rendering/movie-rendering).
 
 ## Profiling
 
@@ -209,7 +230,7 @@ The call returns the path, size, format, number of bytes, number of tiles and ti
 
 `viewport_screenshot {"camera": "play"}` writes the frame of the game that Play is running (`ui_level_editor/src/ai/game_screenshot.rs`), whether the Game tab is in front, behind another tab or in a minimized window. It is the game's own picture, without the tab's status and Events chips, at the size at which the tab shows the game. `width` and `height` are therefore refused, and the `hide_*` flags do nothing. `path`, `jpeg_quality`, `viewport` (which level's game) and `timeout_seconds` work as above.
 
-The call leaves a `GameScreenshotRequest` in the play state (`PieControl::pending_screenshot`), and the Game tab takes it on the game's next tick (`game_viewport/screenshot.rs`), which draws even when nothing is showing the game. The user interface thread only submits a copy of the game's texture, under the surface's submit guard. An editor task named "Game screenshot (MCP)" waits for the GPU, encodes and writes. The texture is sRGB, so its bytes go into the file as they are. A frame larger than 256 MiB is refused. The call fails at once when no game is running or it is still being built, and also when the game stops first.
+The call leaves a `GameScreenshotRequest` in the play state (`PieControl::pending_screenshot`), and the game's thread takes it (`game_viewport/screenshot.rs`), drawing even when nothing is showing the game. That thread only submits a copy of the game's texture, under the surface's submit guard. An editor task named "Game screenshot (MCP)" waits for the GPU, encodes and writes. The texture is sRGB, so its bytes go into the file as they are. A frame larger than 256 MiB is refused. The call fails at once when no game is running or it is still being built, and also when the game stops first.
 
 The picture is a single frame, so right after pressing Play it can still show the game loading. A game that nobody is looking at first draws 90 frames (`SETTLING_FRAMES`), so that its exposure and temporal effects settle, at the size its tab last had on screen (1280 by 720 if it never had one). The hand-over is tested in `game_screenshot.rs`; the settling, row layout and size limit are tested in `game_viewport/screenshot.rs`.
 
@@ -233,6 +254,19 @@ A **camera flight** moves the level viewport's camera along a path and measures 
 | `animate` | Lets scene time run (wind, water and clouds). Otherwise scene time is held, so that only the camera changes the picture. |
 
 For each leg between two keys, the call returns the frame rate, the mean, median, 95th percentile and longest frame interval, the CPU and GPU time, and the GPU passes by cost. The file `flight.json` has every frame. After the timed flight, the camera goes to each captured pose again and waits until the picture is at rest. `moving_NN.png` and `settled_NN.png` therefore show the same view, and their difference is what motion does to it: noise, ghosting, and detail or shadows that arrive late. `render_regress flight <folder>` measures the pairs (see [Render regression](/docs/engine-dev/rendering/render-regression)).
+
+The result also records what decides whether two flights can be compared:
+
+| Field | Meaning |
+|---|---|
+| `resolution` | The internal size, output size and upscaling preset when the path began |
+| `render_scale` | For each frame, the share of the output's width and height the scene was drawn at, and for each leg its minimum and maximum. Under dynamic resolution it changes, and two runs with different scales drew different pixel counts. |
+| `present_mode` | How the editor's window presents (`fifo`, `mailbox`, `immediate` or `other`), or `uncapped` while a profiling recording lifts the frame-rate cap |
+| `fps_limit` | The `viewport.max_fps` setting when the path began, or `null` for no limit |
+| `compiling` | For each frame, whether shaders or pipelines were compiling in the process; each leg counts these frames in `compiling_frames` |
+| `suspect` | The reasons not to trust the times: a frame-rate limit is set, or something compiled during the flight. An empty list means neither happened. |
+
+An empty `suspect` list does not rule out other programs competing for the CPU or GPU, or a display that paces the frames. `editor_flight` prints a `WARNING` line for each reason.
 
 At the end, the camera, scene time and settings are as they were before. One flight runs at a time. The viewport must be shown, but its window does not have to be focused.
 
@@ -263,7 +297,7 @@ A tool result with structured content (or JSON text) is printed as aligned table
 
 ## Tests
 
-- `pulsar_mcp`: unit tests of the protocol; `tests/http.rs` over a real socket (initialize, list a registered tool, call it, a missing argument, a missing, wrong or wrongly formed token giving 401, a foreign Host or Origin giving 403, `GET` giving 405, and the endpoint file); and `tests/endpoints.rs` (one file per editor process, where two servers keep their own and each names its project, a taken port falls back to a free one, and the listing skips what it cannot read).
+- `pulsar_mcp`: unit tests of the protocol; `tests/integration/http.rs` over a real socket (initialize, list a registered tool, call it, a missing argument, a missing, wrong or wrongly formed token giving 401, a foreign Host or Origin giving 403, `GET` giving 405, and the endpoint file); and `tests/integration/endpoints.rs` (one file per editor process, where two servers keep their own and each names its project, a taken port falls back to a free one, and the listing skips what it cannot read).
 - `ui_log_viewer`: log filters and cursors, and `logs_wait` (it returns when a line arrives and times out when none does).
 - `editor_task_queue`: a multi-line message produces one log row per line.
 - For a tool registered by a plugin, see `plugins/installed/tests` (the fixture plugin).

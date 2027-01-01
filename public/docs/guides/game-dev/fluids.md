@@ -4,7 +4,7 @@ description: "Fill a pond, move water with springs, pumps and buckets, light a f
 category: "game-dev"
 position: 31
 icon: "Droplets"
-lastUpdated: "2026-12-28"
+lastUpdated: "2026-12-31"
 ---
 
 # Fluids
@@ -28,6 +28,24 @@ Fluids use five components. A **component** is a part that you add to an object 
 You need ground that can hold fluid. Fluid lies on voxel terrain and on objects that have a **ColliderComponent** and do not move. A mesh without a collider holds nothing, and the fluid falls through it. [Physics and collisions](./physics-and-collisions) shows how to add a collider.
 
 For this guide, make a basin. Place a floor and four walls around it, all with colliders. The inside of the basin is 10 m wide, and its walls are 2 m high.
+
+## Place and shape fluids in the viewport
+
+The **Create** menu has four fluid entries. **Pond** adds a FluidBodyComponent 1 m above the place you choose, **Fluid Spring** and **Fluid Drain** add a port, and **Fluid Fire** adds a fire.
+
+Pick **Fluid** in the tool mode picker to see them in the level. Bodies show as boxes, ports and fires as rings, and a pump has a line to its target. Select one to get orange dots:
+
+- On a body, drag a side dot to change its **size**, and the bottom dot to change its **depth**. To raise or lower the surface, move the object.
+- On a port or a fire, drag the dot to change its **radius**.
+
+One drag is one undo step, and Escape cancels it.
+
+The mode also shows where the liquid will come to rest, before you play:
+
+- For a body, a light blue line marks the shore. A red line marks where the liquid gets out, for example through a gap in a wall.
+- For a spring, a blue tint marks the hollow that it fills, and the red line is the edge that it spills over.
+
+The preview reads the height of the ground in columns. It can miss a wall that is thinner than a column, and it does not show how long the liquid takes to get there. It has no preview for gases, for planets or for seas.
 
 ## 1. Fill a pond
 
@@ -115,6 +133,10 @@ Lava gives light without a fire. A dark crust covers it and breaks up where it f
 
 You do not need a FluidBodyComponent for a sea or a lake that is a **WaterVolumeComponent**. It takes part by itself when the level plays. A canal that you dig to it fills, a boat makes waves in it, and a bucket can take water from it.
 
+Boats, crates and swimming characters ride the waves of the sea. If they move too much, lower **wave_amplitude** on the WaterVolumeComponent. At 0 the sea is flat.
+
+A cave below the level of the sea is dry unless it is open to the sea. If you dig from the sea into a dry cave, the cave fills through the hole. This needs the Fluids plugin: without it, every cave and basement under the water is full of it, and the Problems panel says so.
+
 The clouds of the sky hold water too. The container methods `fill_from_clouds` and `pour_into_clouds` take water from the clouds over a place and give water back to them. The clouds thin or grow where you do this.
 
 It does not rain until you set **rain_mm_per_hour** on the **AtmosphereComponent**. A shower has about 10 and a downpour about 50. Clouds that were thinned rain less. If you set **Simulated Weather Speed** instead, it rains where the weather of the planet brings rain. See [Lighting and sky](./lighting-and-sky#let-the-weather-change).
@@ -138,6 +160,21 @@ Start from one of the four presets, then change single rules if you need to.
 
 **Column Width** is the size of the smallest piece of fluid that moves by itself. A smaller width shows finer flow and costs more time. A wall that is thinner than the column width still holds the fluid.
 
+The other rules are the following. The defaults are those of the Survival preset.
+
+| Rule | Default | What it does |
+|---|---|---|
+| Show Fluids As Blocks | Off | Draws fluid as blocks |
+| Fluids Flow | On | When off, all fluid lies still and lakes never run out |
+| Lakes Never Run Out | Off | Taking water from a lake does not lower it |
+| Steps A Second | 30 | How often the flow is worked out, from 5 to 120. More is smoother and costs more time |
+| Dries Up | 0 | Millimetres that dry up in an hour of play |
+| Soaks Into The Ground | 12 | Millimetres of a puddle that soak away in a minute. This is why spilled water disappears. Set it to 0 to keep puddles |
+| Rain (The Clouds' Is 1) | 1 | How many times as much it rains as the clouds say |
+| Saved Games Keep Fluids | On | Whether a saved game keeps where the fluid went |
+
+If a fluid component does nothing in the game, open the **Problems** panel. A setting with a number that makes no sense, such as a pond with a depth of zero, is listed there under **Project**, with the values that it can have.
+
 ## 8. Make a fluid of your own
 
 A `.fluid` file describes one fluid. Right-click in the Files drawer and choose **New > Fluid**. The name of the file becomes the name of the fluid.
@@ -145,6 +182,13 @@ A `.fluid` file describes one fluid. Right-click in the Files drawer and choose 
 ![The editor of a fluid file](/docs/assets/fluids/04-fluid-file.png)
 
 Opening the file shows its values in four groups. **Flow** says how heavy and how thick the fluid is, and whether it is a gas. **Look** sets its colour, with a preview for five depths. **Fire** says whether it burns and into which gas. **Game** holds what only your game knows.
+
+**Look** also has settings for special fluids:
+
+- **Glow Color** and **Glow Brightness** make the fluid give light by itself, as lava does.
+- **Crust**, for liquids, covers the glow with dark plates that break up where the liquid flows. It says how much of its glow the crust keeps, from 0 to 1.
+- **Foam** and **Ripples**, for liquids, go from 0 to 1.
+- **Wisps**, for gases, says how torn the gas looks. 0 is as even as fog, and 1 is the most torn.
 
 Two settings under **Game** connect the fluid to your scripts:
 
@@ -163,9 +207,9 @@ In a multiplayer game the server decides where the fluid is. Call the methods th
 
 - A closed door holds gas back, but not water. Use a collider that does not move to hold water.
 - Water that fills a room does not push the gas out of it.
-- The wind does not move gas on a planet.
 - At most 96 blocks of 8 × 8 × 8 m can hold gas at the same time. Gas beyond them goes with the wind.
 - Different liquids mix evenly. Oil does not rise to the top of water.
 - A lake that is a WaterVolumeComponent must reach into the shore on every side. One that ends over open ground stays as you placed it, without waves.
+- Caves below the level of the sea look flooded in the viewport while you edit a level. They are right when the level plays.
 - A script that names a `.fluid` file does not make the build include that file. The file must also be named by a component in the level.
 - The steps of this guide were not followed in the released editor for this page. They describe the components and settings as the source defines them.

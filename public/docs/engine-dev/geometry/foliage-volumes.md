@@ -18,18 +18,31 @@ The goal the stored path was built towards is: full lighting as the project conf
 | Property | Meaning |
 |---|---|
 | `file` | The stored `.foliage` file, or empty |
-| `enabled` | Draw the volume |
+| `enabled` | Draw the volume. Off: its plants are unloaded, so they are not drawn, picked or collided with |
 | `virtual_geometry` | Draw near plants with Clade (virtual geometry) instead of classic meshes |
 | `receives_decals` | Decals apply to the plants |
+| `casts_shadows` | The stored plants cast shadows (on by default) |
+| `wind_strength` | How much the volume's plants move in the wind, from 0 to 4 (1 by default) |
+| `bounds_half_extent` | Half the side, in metres, of the square that holds the volume's plants; 0 for no bounds |
 | `plants` | Up to 8 procedural plant types |
 | `brush_rules` | How the brush scatters each stored mesh |
 | `draw_distances` | Where each stored kind stops being drawn |
+| `solid` | Trunks and rocks are in the way of what moves. On unless you turn it off, also in older levels |
+| `solid_kinds` | Which stored kinds are solid, where not all of them are to be |
 
 ![A FoliageVolume component selected in the editor, with its plant settings in the Properties panel and grass in the viewport](/docs/assets/foliage/05-grass.png)
 
 *A foliage volume and its plant settings.*
 
 Hiding the volume's object, or a parent of it, draws nothing but keeps the layer loaded.
+
+### Wind, shadows and bounds
+
+`wind_strength` multiplies the wind gains of every procedural plant type of the volume. For stored plants it multiplies the project setting `foliage.stored_sway`, which is 0 by default, so stored plants stand still until the project turns that setting on. The most a stored plant leans is the same at any strength.
+
+With `casts_shadows` off, the stored plants are left out of the sun's shadow maps, the sun tracer, the canopy cover grid and the ray-traced scene. Because they are not in the ray-traced scene, traced reflections do not show them either. Procedural plants are not affected.
+
+`bounds_half_extent` is a square around the volume's object, scaled by the object's X and Z scale. A procedural plant type grows in the smaller of this square and its own `layer_extent`, and a type with infinite extent is limited to the square. The brush and spline scattering put no stored plant outside it. Plants that the file already holds outside the square stay and are drawn. The bounds are edited as a number in the Properties panel; there are no handles or wireframe in the viewport. Because the procedural types of a level share their layers, bounds only hold a volume's types in when it is the only volume with procedural plants.
 
 ### Procedural plant types
 
@@ -68,6 +81,66 @@ The shader is `foliage_sway.wgsl` in the foliage plugin's `api` crate. A drawer 
 `draw_distances` is a list of entries `{ "mesh", "fade_start", "draw_distance" }`, in whole metres from the camera to the plant's middle. `mesh` names the plant as the foliage file does (for example `assets/meshes/fern.mesh`). An entry with an empty `mesh` applies to every kind without its own. Without an entry, or with a `draw_distance` of 0, a kind is drawn at any distance. The list belongs to the volume, not the file, so two volumes of one file can end their plants at different distances.
 
 From `fade_start` to `draw_distance` the plants of a kind leave one by one, each at its own distance that every consumer computes the same way (`stored_draw_end`, `plant_draw_end`). A plant's Clade, impostor or point, its shadow and its share of the traced canopy therefore go together. Cached shadow faces and the sun tracer's grid measure from a point that follows the eye in steps of 16 m (`LIMITS_EYE_STEP`) and cast one step farther. They are rebuilt at each step, but only while a shown volume has a draw distance. The statistic `foliage.stored.past_draw_distance` counts plants in view that were left out. Picking ignores draw distance, so a plant beyond it can still be selected.
+
+### Loading by distance
+
+In a packaged game, a volume can keep only the plants near the player in memory. This saves memory when a forest is much larger than what anyone sees at once. It needs no setting, but it depends on the draw distances above: only when **every** kind in the file has one is there a distance beyond which no plant is missed. If one kind has none, all plants are loaded.
+
+A `.foliage` file is divided into square cells, 128 m wide by default. The engine reads the list of cells at once and then reads the plants of a cell when it is needed:
+
+- Around each player, cells load as far as the longest draw distance plus 64 m. A cell leaves when it is 1.15 times that far away.
+- Around moving bodies, such as a vehicle or a rolling stone, the plants within 32 m are loaded, so that trunks are solid there. The same happens where something asks what stands on the ground.
+- A teleport that waits for its destination ([Level streaming](/docs/engine-dev/scene-data/level-streaming)) also waits for the plants there.
+
+One volume holds at most 128 MB of plants, about 8 million. When more than that is in range, the nearest cells are kept and the log says so once.
+
+A plant keeps its number and its volume while its cell leaves and comes back. When a game changes a plant, the whole file is loaded and stays, which takes a moment on a large file.
+
+The editor, Play in the editor, dedicated servers and files older than version 4 always load whole files. A damaged cell is left out with an error in the log, and the rest of the forest loads.
+
+**Cost.** When cells arrive, the engine copies the loaded plants once on the frame's thread, so the cost grows with how many are loaded. On a cloud machine this took about 2 ms for half a million plants, 6 ms for a million and 45 ms for four million. Cells that nobody sees yet are therefore added in groups, at most four times a second. Cached shadows are drawn again after each group. To keep the cost low, choose draw distances that keep fewer than about a million plants in range.
+
+**Limit.** A ray cast far from every player and body does not meet plants that are not loaded.
+
+## Solid plants
+
+Stored trees and rocks stop characters, vehicles, loose bodies and shots, and NPCs walk round them. A collider on every tree would need an object for every tree, which stored plants exist to avoid. Instead, the volume registers as a source of `pulsar_solids`, the contract through which a voxel terrain also says where it is solid. Physics then asks the volume only for what is near something that moves.
+
+Leaves, grass and thin twigs are never solid, and neither are procedural plants.
+
+`solid` turns this on or off for the whole volume. `solid_kinds` is a list of entries `{ "mesh", "solid" }` for single kinds, with `mesh` as in `draw_distances`. An entry with an empty `mesh` applies to every kind without its own.
+
+### What of a mesh is solid
+
+The meshes do not say which part is trunk and which is leaf, so `PlantShape` (`component/src/solid/shape.rs`) works it out once for each kind. It cuts the mesh with 8 to 20 level planes and looks at the outlines that each cut leaves:
+
+- A closed outline at least 8 cm thick is solid, because a trunk or a rock is closed all the way round.
+- An open or thinner outline is not solid. The card that shows a leaf is open.
+
+Closed outlines above each other become a **tube**, a closed shape with 8 sides, or 12 when it is wider than a metre. A trunk that forks becomes one tube for each branch. A plant has at most 8 tubes, and the widest ones are kept. Corners up to 0.2 mm apart count as one place, because an exporter can round the two sides of a texture seam differently.
+
+Each plant uses the shape of its kind at its own place, turn and scale. A mesh that cannot be read gives a warning in the log, and its plants are not solid.
+
+### What it costs
+
+Whenever the file or the settings of a volume change, the volume is read again in the background. Until that is done, it answers as before. A 128 m cell is split into 8 m blocks when something first comes near it, and a block becomes triangles when physics asks for it. The table gives the times on one core of a cloud machine, for 4 million trees 5 m apart (`cargo test --release -p foliage_component --lib forest -- --ignored --nocapture`):
+
+| Question | Time |
+|---|---|
+| Blocks around a body on new ground | 0.18 ms |
+| The same ground again | 0.004 ms |
+| A shot that ends on a trunk within 1 km | 0.08 ms |
+| A shot of 1 km over all the trees | 0.54 ms |
+| One tile of a navigation mesh | 0.07 ms |
+
+### Limits
+
+Solid plants do not do everything that a collider does:
+
+- A game cannot cut a tree down yet.
+- All solid plants have the default friction and no surface type, so a hit does not say whether it met wood or stone.
+- Water, fluids and snow go through them, because the source adds nothing to `columns`, which those simulations read.
+- NPCs on a planet do not know the trees.
 
 ## Editing stored plants
 
@@ -134,4 +207,4 @@ The older classes `FoliageComponent` and `StoredFoliageComponent` were replaced 
 
 ## Not built
 
-Storing plant records inside the level, per-volume bounds, render and wind settings, and the ray scene or selection mask for stored plants are not built.
+Storing plant records inside the level and a per-volume wind direction or speed are not built.

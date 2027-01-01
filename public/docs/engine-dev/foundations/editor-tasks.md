@@ -41,20 +41,27 @@ This is why the rules below leave so little freedom. The list is useful only if 
 5. **Framework paths are enforced.** Building an editor tab and Helio's first-frame initialisation always run as tasks. Plugins cannot opt in or out of this, and you should not add a second way to build an editor or a renderer.
 6. **The UI thread never blocks.** Its job is to build and update views. Disk access, the file index, running a process, the network, a lock held by another thread and heavy parsing each run in a task, which sends its result back with `cx.in_task(desc, work, apply)` (`ui_common::in_task::InTask`). This rule is checked automatically, as described under [The UI thread never blocks](#the-ui-thread-never-blocks).
 
+At most 4096 submitted tasks wait for a worker at once. A task submitted past that is recorded as failed and never runs, and whoever awaits its result is told. Saves go through `editor_task_queue::writes`, which has no such limit, so a save is never refused.
+
 ## Entry points
 
-There are four ways to start a task. A *future* here is Rust's representation of asynchronous work, and an *executor* is the machinery that drives it.
+There are five ways to start a task. A *future* here is Rust's representation of asynchronous work, and an *executor* is the machinery that drives it.
 
 | Call | Use it for | Where it runs |
 |---|---|---|
 | `global().submit_async(desc, \|ctx\| async move { .. })` | Input/output and waiting. This is the default. | A pool worker, as a future (which need not be `Send`) |
 | `global().submit(desc, \|ctx\| { .. })` | Blocking work such as builds, imports and thumbnails | A pool worker, which it blocks by design |
+| `global().submit_in_series(series, desc, \|ctx\| { .. })` | Many blocking jobs of one kind, such as a bulk import. The tasks of one series run one at a time, and a waiting one holds no worker | A pool worker |
 | `editor_task_queue::tracked(desc, future)` | A future that an executor already owns, for example inside `cx.spawn` | That executor |
 | `editor_task_queue::scope(desc, \|ctx\| { .. })` | Work that must stay on the calling thread, such as building a GPUI entity or first-frame GPU setup | Inline |
 
 `scope` and `tracked` return whatever the work returns. If that is a `Result`, an `Err` marks the task as failed, and a panic is recorded with its message and then continues to unwind. For pooled work, describe the task with `TaskDescription::new(title, category, Short | Long)`. For `scope`, use `TaskDescription::foreground(title, category)`.
 
 Short work shares an on-demand pool of workers, while long work uses a dedicated pool, so that a build cannot starve a short interaction. Starring a queued task raises its priority.
+
+## Tasks that start tasks
+
+A task submitted from another task is independent of it. Submit it with `TaskQueue::submit_child` instead, and cancelling the parent cancels it too, and its own children with it. This holds also when the parent has already finished. A child submitted by a cancelled task never runs.
 
 ## How logs belong to tasks
 
@@ -87,6 +94,10 @@ A watchdog thread checks every second. When a stall begins, it writes a `stalled
 
 A future that is dropped before it finishes ends in the `Cancelled` state with the message "dropped before it completed". This is what a `cx.spawn` cancelled by being dropped looks like.
 
+## Why a task started late
+
+`editor_task_queue::timeline` lays the recorded tasks out in the order they were submitted. For each it gives the task that submitted it, how long it waited to start, how long it ran and which tasks ran while it waited. The MCP tool `tasks_timeline` returns the same, and can list only the tasks that waited longer than a time. It covers the tasks still on record. It does not know what a running task is awaiting.
+
 ## The UI thread never blocks
 
 If the UI thread blocks, the whole editor freezes, so three separate checks watch for it. All three report a **failed** task in the category `ui`, which puts them in the Tasks window's Failed tab together with the place to fix.
@@ -115,11 +126,36 @@ The fix for any of these reports is the same: move the work into `cx.in_task`. A
 
 ### Writes, copies and documents
 
-A write that leaves the UI thread still has to happen in order, so it does not go to the task pool. `editor_task_queue::writes` has two threads for it. `write` and `write_to` put a save on the first, `copy` puts long work, such as copying a folder, on the second, so that a save does not wait behind a copy. Order is kept where it matters: a copy starts after every save asked for before it, and `write_to` names the paths it writes, so that a save of a file that is being copied runs after that copy. `wait` blocks until both threads are done, which quitting uses; `wait_for(path)` blocks until what a reader of that path must see is written.
+A write that leaves the UI thread still has to happen in order, so it does not go to the task pool. `editor_task_queue::writes` has two threads for it. `write` and `write_to` put a save on the first, `copy` puts long work, such as copying a folder, on the second, so that a save does not wait behind a copy. Order is kept where it matters: a copy starts after every save asked for before it, and `write_to` names the paths it writes, so that a save of a file that is being copied runs after that copy. `wait` blocks until both threads are done. Quitting uses `wait_timeout`, which gives up after two minutes and logs it, so that a write that never ends cannot keep the editor from closing. `wait_for(path)` blocks until what a reader of that path must see is written.
 
 An editor that holds a file uses `ui_common::document_io`. `read` and `read_in` read off the UI thread, and the editor shows a loading view until the result is there, so nothing can be typed that the read would replace, and nothing half read can be saved. Dropping the returned task, as replacing it with a newer one does, discards the older result. `write` and `write_in` hand the outcome back to the editor, which marks the document saved only if the file holds what the document holds now.
 
 Two things are not covered yet. Observer and subscription callbacks are timed together as one "effects" piece rather than individually. Copies of GPUI inside dynamic plugin libraries have their own static variables, so their work is not measured.
+
+## Locks and blocking on critical threads
+
+A **critical thread** is one whose delay a person sees: the user interface (UI) thread, the threads that draw, the game thread of Play in Editor and the network thread of a game. This section records an audit of the locks and blocking calls on those threads. The audit read the code of `crates/core`, `crates/editor`, `crates/subsystems`, the renderer and the plugins. It was not exhaustive: it did not follow every lock that a called function takes, and it only searched the text of the editor plugins for interfaces.
+
+The check in `editor_task_queue::blocking_call` only sees calls that report themselves, which today are file operations of `engine_fs`. It does not see a wait for a lock or a thread.
+
+On the UI thread, take the renderer with `lock_for_ui` (`ui_level_editor`, `renderer_lock.rs`). It gives up after 100 ms, so a first build of a renderer does not freeze the editor.
+
+### Places that can still make a person wait
+
+| Where | What happens |
+|---|---|
+| `ui_level_editor`, `GameThread::stop` | The UI thread joins the game thread. The game thread reads the stop command only between frames and after it has started, so a long load, or native code that blocks, delays the editor until it returns. A script cannot loop for ever, because each event has an instruction budget. A project can set that budget very high. |
+| `engine_backend`, `pie_host.rs` | The scene stays locked for writing from the time the game library takes the lock until it gives it back. A library that hangs blocks every UI read of the scene. |
+| `ui_level_editor`, after a save and on discard | The UI thread deletes recovery files itself, and can wait for the autosave that holds the same lock. |
+| `ui_level_editor`, `workspace/panels/hierarchy.rs` | A plugin callback that creates an object runs while the shared state is locked for writing. A callback that locks the same state again never returns. No plugin does that today. |
+| Virtual geometry (`meshes`, `vg-shade` and `vg-raster`) | When there is no other way to draw the pixels, the render thread waits for a pipeline to compile. This is on purpose, and shows as a hitch on first use. |
+| Fluids, `Shared::with` | The game thread can wait for one step of the fluid simulation. |
+
+### Lock order
+
+The audit found one pair of locks that two places take in opposite orders. `ui_level_editor`'s `state/scene.rs` takes the collaboration session while it holds the scene for writing, and in other functions reads the scene while it holds the session. The two cannot deadlock today, because every caller first holds the outer editor state, and the first path holds that state exclusively. A new caller that skips the outer state can deadlock, so take the scene before the session in new code.
+
+No other opposite order was found.
 
 ## The Tasks window
 
@@ -173,8 +209,12 @@ The owner is responsible for the task. It beats once per frame with `ctx.tick(wo
 At startup, `engine/src/runtime.rs` calls into `editor_task_queue::pools`, which sets up the shared pools for parallel work (rayon) and asynchronous work (tokio).
 
 - `install_rayon_global(None)` builds rayon's global pool with a `spawn_handler`, so that every worker is registered (role Compute, pool `rayon`). `par_iter`, `rayon::join` and `rayon::spawn` anywhere then run on it. Rayon offers no hook for when a worker parks, so its workers show the state "Not reported".
-- `spawn_background(work)` is for long parallel work that no frame is waiting for. It runs on a second rayon pool (`rayon-background`) with half of the cores and a lower priority, and every `par_iter` inside it runs there too. This matters because a frame waits for each of its own `par_iter` calls, and a worker finishes what it is already doing first, so work lasting many milliseconds on the global pool would hold up every frame until it was done.
+- `spawn_background(work)` is for long parallel work that no frame is waiting for. It runs on a second rayon pool (`rayon-background`) with half of the cores and a lower priority, and every `par_iter` inside it runs there too. This matters because a frame waits for each of its own `par_iter` calls, and a worker finishes what it is already doing first, so work lasting many milliseconds on the global pool would hold up every frame until it was done. `in_background(work)` runs on the same pool and waits for the result, for a thread of its own that loads something while the game plays, such as the thread that reads streamed level cells.
 - `build_tokio_runtime(workers, on_start)` creates the tokio runtime. Its workers register when they start and report parked or running through tokio's park and unpark hooks. `tokio_handle()` returns the engine's runtime for code that needs to do async work and has no runtime of its own, and `tokio_metrics()` gives the number of workers, live tasks and queue depth. Per-task hooks would need `--cfg tokio_unstable`, which is not enabled: it would have to be added to every `[target.*] rustflags` entry in `.cargo/config.toml` (these override `[build]`), and it rebuilds everything.
+
+A job that panics on either rayon pool ends alone. The pool logs which job it was, and the editor [reports it](/docs/engine-dev/foundations/crash-reports) and goes on. Without this handling, rayon would end the whole process. A panic inside `par_iter` or `rayon::join` still reaches the caller, as before.
+
+The code that waits for a job's result must expect that none comes, or it waits for ever. If the job sends its result through a channel, the receiver sees `Disconnected` once the job is gone. Treat that as a failure: let go of the job, and start the work again after a pause or mark it as failed. Do not start it again in the next frame, because whatever made it panic may still be there.
 
 The registry cannot capture a crate that builds its **own** pool or runtime, for example with `ThreadPoolBuilder::new().build()`, `Runtime::new()` or `reqwest::blocking`.
 
@@ -185,7 +225,7 @@ Helio and the plugins' feature and world crates (the voxel world, its residency 
 - `helio_tasks::spawn_service(ServiceSpec::new(title, thread).owner(..), |ctx| ..)` is for a loop. Wait for work inside `ctx.wait(|| inbox.recv())`, so that a host can tell an idle loop from a stalled one.
 - `helio_tasks::submit(JobSpec::new(title), |ctx| ..)` is for one piece of blocking work.
 
-At startup, `engine/src/runtime.rs` calls `editor_task_queue::helio::install()` next to setting up the rayon pool. From then on, each such service is a persistent task in the editor's queue (its thread registered with its role and owner, with a heartbeat, and idle while waiting), and each job is a blocking task on the dedicated pool. A process that installs nothing, such as Helio's own examples and tests or a game, runs them on named standard threads.
+At startup, `engine/src/runtime.rs` calls `editor_task_queue::helio::install()` next to setting up the rayon pool. From then on, each such service is a persistent task in the editor's queue (its thread registered with its role and owner, with a heartbeat, and idle while waiting), and each job is a blocking task on the dedicated pool. A process that installs nothing, such as Helio's own examples and tests, runs them on named standard threads. A game installs `editor_task_queue::helio::install_for_game()`: the same threads, but a job's thread lets all others go first, so that a compile or a mesh load does not take a core from the tick or the render thread.
 
 ### The raw-thread ratchet
 
