@@ -110,6 +110,8 @@ A stored Clade plant casts no geometry shadow. Its sun shadow comes from the imp
 
 A design for geometry shadows was agreed but not built. A second kind of caster would be added to the existing shadow source list (no second shadow drawer). It would reuse the frame's composed instances, cull them against each shadow face with an orthographic error (about two shadow texels) and no depth pyramid, and raster depth only, with leaf cut-outs using a fixed alpha test. Both casters would cast in the hand-over band, and shadows would stay in the cached static layer until wind moves them.
 
+The design has the shadow cut reuse the composed instances of the main view. Those are chosen for the camera: the stored cull lists near plants in view, and the expansion writes only the placements inside the view frustum. A shadow drawn from them alone would lose everything that casts from outside the view, so the caster needs its own expansion of the plants each face reaches.
+
 ## Settings
 
 All `clade.*` settings are in project settings, group Clade (`component/src/clade_settings.rs`). They are all advanced and apply immediately. Sizes are in display pixels. A project normally picks only **Near Tree Detail**, which sets the three main sizes.

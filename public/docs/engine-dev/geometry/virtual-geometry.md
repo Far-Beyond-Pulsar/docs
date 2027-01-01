@@ -67,7 +67,7 @@ The settings are in Project Settings, group `virtual_geometry` (`component/src/v
 | `fallback_largest_error` | 0.02 m | 0.001 to 10 m | Largest error of a simple copy, however large the mesh. |
 | `coarsest_copy_error` | 0 (off) | 0 to 0.25 | Allows rougher copies where they keep at least 80 % of the surface. |
 | `fallback_budget_mb` | 0 (automatic) | 0 to 16,384 | Video memory for all simple copies together. Automatic is what they need at their coarsest, plus an eighth of the card's memory in steps of 256 MiB (at least 256 MiB, at most 2,048 MiB, and 256 MiB where the card cannot be read). |
-| `keep_thin_shapes` | off | | Widens simplified vines, roots and grass so that they do not fade out. Changing it cooks every mesh again. |
+| `keep_thin_shapes` | off | | Widens simplified vines, roots and grass so that they do not fade out. After a restart, every mesh is prepared again as it is used, and packaging prepares the rest. |
 | `two_phase_occlusion` | on | | Leaves out hidden pieces, using last frame's depth and then this frame's. |
 | `fit_cut_outs` | on | | Draws leaf and two-sided clusters with only the triangles they hold. |
 | `compute_edge`, `compute_edge_leaves` | 4 px | 0 to 32 | Longest triangle edge that the compute rasteriser draws, for solid and for cut-out or two-sided surfaces. |

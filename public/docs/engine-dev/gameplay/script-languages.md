@@ -90,7 +90,7 @@ The server process belongs to the host (`pulsar_lsp::LanguageServers`), which ha
 
 ### Settings
 
-The standard settings group for each language with a server is **derived** automatically (`pulsar_settings::plugin::SettingsGroups`, under the owner path `<plugin id>/<server id>`). It contains `enabled`, `path`, `args`, `initialization_options`, `trace`, `start` and `idle_stop_minutes`, and the plugin adds nothing for these. A plugin can add settings of its own with a `PluginSettings { origin, id: "", schema }` (the TypeScript plugin's is `compiler_diagnostics`), read through `pulsar_settings::plugin::handle(origin, "")`. Disabling the plugin withdraws the group.
+The standard settings groups for each language with a server are **derived** automatically, both under the owner path `<plugin id>/<server id>`, and the plugin adds nothing for them. The project's group (`pulsar_settings::plugin::SettingsGroups`) contains `enabled`, `trace`, `start` and `idle_stop_minutes`. The person's group (`pulsar_settings::plugin::EditorSettingsGroups`) contains `path`, `args` and `initialization_options`. These say what is launched, so they are editor settings, and a project cannot set them. A plugin can add settings of its own with a `PluginSettings { origin, id: "", schema }` (the TypeScript plugin's is `compiler_diagnostics`), read through `pulsar_settings::plugin::handle(origin, "")`. Disabling the plugin withdraws the group.
 
 For local projects, the file index watcher observes each running server's `config_files` at its root. The server records their contents after `prepare_workspace`, so a generated file, or a save that changes nothing, does not trigger a restart. When a running server prepares the workspace again for a new file, what that preparation writes is added to the record, while a change made before it still restarts the server. The watches use the watcher of the program image that created `LanguageServers` (the editor), because a plugin library has its own copy of `engine_fs` whose table of watched files no thread serves, and a plugin can be what starts a server.
 
@@ -98,7 +98,7 @@ The service combines changes at the root with notifications of plugin setting ch
 
 ### Alternative servers
 
-A second server for a language is a `ServerAlternative { origin, name, label, description, spec }`, added from the plugin's `build` next to its `Language`, and any server may have any number of them. The server's settings group then gets a `server` dropdown (empty means the language's own server) and `<name>_path`, `<name>_args` and `<name>_initialization_options` for each alternative, while the three unprefixed settings remain those of the language's own server.
+A second server for a language is a `ServerAlternative { origin, name, label, description, spec }`, added from the plugin's `build` next to its `Language`, and any server may have any number of them. The server's project group then gets a `server` dropdown (empty means the language's own server), and its editor group gets `<name>_path`, `<name>_args` and `<name>_initialization_options` for each alternative, while the three unprefixed settings remain those of the language's own server.
 
 A language's server is a slot named by the specification's `id`, which is also the settings group, the `ServerId` and the key of the diagnostics source. The alternative's specification must therefore have the **same `id`**, and one with a different `id` is never offered. Everything else is the alternative's own. `LanguageServers` picks the specification (`ServerSettings::spec_for`), and changing the choice removes the running server and creates the other one with its own `eager`, roots and installer, since a `LanguageServer`'s specification never changes. The Rust plugin's `glancer.rs` (rust-glancer, experimental) is the example to follow.
 
@@ -118,6 +118,8 @@ Semantic tokens, inlay hints, document highlight, rename preview and Tab stops b
 A **breakpoint** pauses a game before an instruction runs. A language gets breakpoints and stepping if its compiler records debug information: which source location each instruction came from. The Blueprint compiler records the graph node, and breakpoints are set by class name and node identifier. The virtual machine resolves them to instruction addresses when an object is spawned or its class is reloaded.
 
 The editor and the game talk over the **game line** (`engine_backend::services::game_line`), the connection on which the editor asks a running game questions. The debugger is the question `script.debug` (`engine_backend::services::script_debug`). A game playing in the editor uses the same connection as a game in a window of its own. The editor keeps every breakpoint and sends them in its greeting, before the first script of the game runs.
+
+While a Blueprint is open, the editor also asks which of its nodes run (`ClassNodes::watch`), and highlights them. The virtual machine records the node of each instruction it runs for a watched object, so such an object is interpreted and ticks one at a time, as one with a breakpoint does.
 
 When a script stops, the tick loop pauses the game. The reply carries the call stack, the values that the node outputs hold and the variables of the object. Going on resumes the stopped call and then the game. If the editor disconnects, the game drops the breakpoints and continues.
 

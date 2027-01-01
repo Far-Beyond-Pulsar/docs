@@ -75,7 +75,7 @@ A finding can offer actions that help its reader respond to it. `Action::OpenFil
 
 A render pass that wants to report something needs only to include a line beginning with `WARNING:` in the text returned by `diagnostics()`. Each line of a pass's text is considered separately, so a pass can report statistics and warnings together.
 
-A plugin check that has nothing to do with rendering is implemented as a `pulsar_findings::FindingSource { origin, id, label, collect }`, registered from the `build` function of the plugin's root crate (see the [plugin system](/docs/engine-dev/foundations/plugin-system)). While the plugin is enabled, the editor runs `collect` on a worker thread about once a second. The plugin can report whatever it knows.
+A plugin check that has nothing to do with rendering is implemented as a `pulsar_findings::FindingSource { origin, id, label, collect, changes, recheck }`, registered from the `build` function of the plugin's root crate (see the [plugin system](/docs/engine-dev/foundations/plugin-system)). While the plugin is enabled, the editor runs `collect` on a worker thread each time the plugin announces a change on `changes`, and also after a change to a setting, the open project, its files or the plugin set. Nothing else runs it, so announce every change to what it reads. For something that nothing can announce, such as a state held outside the process, `recheck` returns how long to wait before `collect` runs again; otherwise it returns `None`. The plugin can report whatever it knows.
 
 ## Who publishes today
 
@@ -101,7 +101,7 @@ The **renderer** publishes from `engine_backend/src/services/renderer_findings.r
 
 Three sources in `helio_component` concern textures. Each is a `FindingSource`.
 
-- `texture_slots.rs` watches the scene's texture table. It has the engine as its origin and is collected about once a second. It raises a Warning when the table is 90 percent full, and an Error for each image that could not get a slot, with the image as the subject and the number of attempts. The count is kept as binds are refused, with no log entry per attempt and a single log line when the table becomes full. The last eight images are named.
+- `texture_slots.rs` watches the scene's texture table. It has the engine as its origin and is collected when a table is seen or an image is refused, and every five seconds while a table has a problem, because freed slots are not announced. It raises a Warning when the table is 90 percent full, and an Error for each image that could not get a slot, with the image as the subject and the number of attempts. The count is kept as binds are refused, with no log entry per attempt and a single log line when the table becomes full. The last eight images are named.
 - `texture_failures.rs` reports a texture file that could not be read, as a Project error. The finding names the file, the loader's reason and the materials that sample it (recorded through `note_user`). It stays listed until the file loads.
 - `texture_groups.rs` reports that the project's texture override file could not be read and is therefore not being used, naming the file and the reason.
 

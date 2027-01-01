@@ -160,7 +160,7 @@ A main menu made in Blueprints uses the nodes of the **Multiplayer** category. S
 | **Get Session State** | `offline`, `hosting`, `joining`, `joined` or `lost`. |
 | **Get Remote Player Count** | On a server, the number of players on other machines. |
 
-Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
+Hosting starts the level over, so that the server has seen everything that happened in it. Joining changes nothing until the server answers. Then your level ends and the server's level loads. The server also sends a number made from what its level file holds, and a player whose file holds something else leaves the session with the kind `version`. Carriage returns are not counted, so a checkout on Windows matches one on Linux. A level that is played from unsaved changes in the editor, or a sublevel, is not compared. Your game instance and its widgets stay, so a "Connecting" screen keeps working.
 
 These events report what happened. Handle them in the game instance, because the level usually changes right after.
 
@@ -183,7 +183,7 @@ The error and the reason are sentences for a player. The **kind** says the same 
 | `no_answer` | Nobody answered. A wrong password looks like this too. |
 | `lost` | A session that was up went quiet. |
 | `closed` | The server ended the session, or left. |
-| `version` | The server runs another version of the game. |
+| `version` | The server runs another version of the game, or its level holds something else than the level of the player. |
 | `full` | The server has no room. |
 | `turned_away` | The server or its moderator turned the player away, in their own words. |
 | `identity` | The player could not be told apart or did not prove who they are. |
@@ -455,6 +455,8 @@ A correction is not seen as a jump: what is shown glides to the corrected positi
 
 Any nine bytes are asks that a player could make. An ask contains no speed or position and does not say which character it is for. Speeds are the server's: a client that changes `walk_speed` itself is corrected. For that reason, sprinting is expressed as `sprint` and a `sprint_speed` on the character.
 
+A character in the air keeps its momentum while up turns under it, as on a jump from one round body to another. What it keeps besides its walking speed is `drift` in `Stand`, the record of how it stood after a step, so that a correction starts from the same speed. It is gone when the character lands or swims. Saved games do not hold this record.
+
 An animation that moves its character (root motion) is part of the same steps: each machine puts what its own animation did into the step it makes, and a correction plays it again. The server's Montages play on every machine. See [networked root motion](/docs/engine-dev/gameplay/animation#networked-root-motion).
 
 Input events run only on the player's own machine. If the server published them again, a Blueprint graph would run its input twice for one key press. What a key does for everyone goes through an event that runs on the server, while walking, looking, jumping, crouching and sprinting travel as asks.
@@ -689,7 +691,7 @@ The command `pulsar package --project DIR --out DIR --server` produces `<project
                   [--zone-secret-file FILE] [--zone-listen ADDRESS] [--metrics ADDRESS]]
 ```
 
-**The program** is `pulsar_game::server`: the game's tick loop at a fixed rate (the `project.multiplayer` setting `tick_rate_hz`, 30 by default), with no window or renderer. It stops cleanly on Ctrl+C or a terminate signal. Windows has no signal that one program can send another for this, so a program that starts the server gives it `--stdin` and writes the line `stop` to its standard input; this works on every system. Told a second time, by either way, the server exits at once. When it falls more than 250 ms behind, it discards that time instead of running a burst of ticks, and says so in its status line once a minute. `--log` writes a log file that never grows beyond `server_log_limit_mb`.
+**The program** is `pulsar_game::server`: the game's tick loop at a fixed rate (the `project.multiplayer` setting `tick_rate_hz`, 30 by default), with no window or renderer. It stops cleanly on Ctrl+C or a terminate signal. Windows has no signal that one program can send another for this, so a program that starts the server gives it `--stdin` and writes the line `stop` to its standard input; this works on every system. Told a second time, by either way, the server exits at once. When it falls more than 250 ms behind, it discards that time instead of running a burst of ticks, and says so in its status line once a minute. That line also has `queued_bytes`, the reliable messages that have not arrived at the players, and `turned_away`, the players it did not let in. A gateway logs the same two. `--log` writes a log file that never grows beyond `server_log_limit_mb`.
 
 **Its role** is `NetRole::DedicatedServer`, started with `TickLoop::serve`. Nobody plays on the server itself: the game mode and game state run, but no player controller or character is spawned. A player who connects gets both, and the game mode receives `on_player_joined`.
 
@@ -739,6 +741,12 @@ scripts/local-zones.sh --seconds 60                      stop after a minute; fa
 ```
 
 The zones are cut across x, 200 m apart, so the script is for trying a deployment, not for a level with its own zones file.
+
+### Seeing the zones in the editor
+
+Put the zones file at the root of the project as `zones.json`, open a level and turn on **Server Zones** in the viewport's **Overlays** menu. The viewport draws the part that each zone has, in a colour of its own with its name over it, for the ground of the level and for every moving frame that the file cuts. The parts of a frame turn and stand with it.
+
+A zone's part has no end on some sides. The viewport cuts it off 64 m past the cuts and the objects of the level, and 256 m either side where neither gives it a size. The overlay reads the file when it is turned on and after each save. Press **Read again** after you edit the file.
 
 ### How zones work
 
@@ -851,7 +859,7 @@ The `--host` option is the address at which the other servers reach this one. In
 - **A server that stops unexpectedly** is replaced as soon as its connection breaks. One that is told to stop (Ctrl+C, a terminate signal, or `stop` with `--stdin`) asks to be replaced first and exits when another server has its zone, which is how to take a machine out of service.
 - **If the director stops**, the world continues with the current borders and servers. Only a server that stops in the meantime is not replaced until the director restarts. The director remembers its decisions, waits 7 seconds for the existing servers and continues.
 - **The first zone**, `zone-0`, begins with the level, receives new players and never gives its ground away.
-- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_zone_logs_wait` is 1 for a zone that would close, but whose logs the first zone has not stored yet. If it stays at 1, look at the server and the store of `zone-0`. `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
+- **Monitoring.** The `--metrics` address reports the number of zones, waiting servers, splits and joins, each zone's server, load, players and objects, in the format Prometheus reads. It also reports, for each zone, the parcels that wait for other zones (`pulsar_zone_waiting_parcels` and `pulsar_zone_waiting_bytes`), how many zones have reached the limit for waiting parcels (`pulsar_zone_full_neighbours`) and how many sent something that cannot be read (`pulsar_zone_unread_neighbours`). `pulsar_zone_lost_parcels_total` counts the parcels for a zone that never came, for example because another zone went on from an older copy of its store. `pulsar_zone_refused_connections_total` counts the connections that a zone's server refused. Both start again at zero when another server takes the zone. For each gateway, `pulsar_gateway_queued_bytes` is the replication queue, the bytes of reliable messages that have not arrived at its players, `pulsar_gateway_most_queued_bytes` is the same for the player with the most, and `pulsar_gateway_turned_away_players_total` counts the players it did not let in. A queue that keeps growing means that connections cannot take what is sent to them. `pulsar_zone_logs_wait` is 1 for a zone that would close, but whose logs the first zone has not stored yet. If it stays at 1, look at the server and the store of `zone-0`. `pulsar_refused_connections_total` counts the connections that the director refused, for example from a server of another version. The numbers have no password and name the address of each server, so do not open them to the internet. Use `127.0.0.1` when Prometheus runs on the same machine, or an address that only your own network can reach. The director logs a warning for any address that other machines can reach.
 
 The code is `zones/directory.rs` (the borders and how they may change), `zones/director.rs` (the decisions, with no knowledge of clock, network or disk), `zones/{office,desk}.rs` (the director's and servers' ends of their connections) and `server/{host,direct}.rs` (the two programs).
 
@@ -1034,7 +1042,7 @@ The test `wire_bytes_are_those_of_this_protocol` keeps the bytes of one sample o
 PULSAR_WRITE_WIRE=1 cargo test -p pulsar_game --lib wire_bytes
 ```
 
-The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`.
+The test does not cover the messages between the servers of a world in zones, which have their own number in `zones/links.rs`. Raise that one too when what a server hands to another changes. A server with another number is refused with the reason "it runs another version of the game".
 
 ## Project settings
 

@@ -2,7 +2,7 @@
 title: "Saved games"
 description: "This page explains how games are saved and loaded, what a server keeps, and how the saving system works."
 order: 5
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 This page explains the engine's saved game system: how a script saves and loads a game, how levels the player has left are remembered, how multiplayer players and dedicated servers keep their state, how a save is stored, and what is not saved. Read it if your game needs saving, or if you are changing the code that does it.
@@ -143,7 +143,9 @@ A variable whose name starts with `__` is never saved. A compiler records the ot
 
 1. `ChangeTracker` (`save/track.rs`) follows changes as they happen. SceneDB journals every write to a component type that somebody reads, and the tracker reads the journals once per tick before the change window closes. The cost therefore follows what changes, not what the level holds. A journal that overflows marks the whole class as changed, which makes the save slower to produce but still exact.
 2. After the script phase, `capture` clones the changed objects and script variables. This is the only part that runs on the tick; nothing is encoded or compared there.
-3. The `save-game` thread reads the level file again, builds what the level and its classes say (`encode`), keeps only the fields that differ and writes the slot. One job runs at a time, in the order requested. A load waits for the saves before it, and the end of the session waits for all of them.
+3. The `save-game` thread reads the level file again, builds what the level and its classes say (`encode`), keeps only the fields that differ and writes the slot. One job runs at a time, in the order requested. A load waits for the saves before it, and the end of the session waits for them for 30 seconds at most. A save that is not written by then is given up, and its slot keeps what it held.
+
+A game that runs as its own program also ends its session when the system tells it to stop, with Ctrl+C or a terminate signal. It therefore finishes its saves as it does when the player quits. A second signal ends the program at once. A dedicated server does the same. A game that plays inside the editor leaves signals to the editor.
 
 ### Loading
 
@@ -154,7 +156,17 @@ A variable whose name starts with `__` is never saved. A compiler records the ot
 
 ### Animation
 
-An **animator** (`AnimationComponent`) keeps two parts of its running state in the component, so they are saved like any other field. The first is every parameter of its Animation Graph that a script or Rust code wrote. The second is the time of its single sequence, when it plays one without a graph. The time is copied into the component immediately before a capture. After a load, the animator applies both as soon as the assets that it plays have loaded. A door that a script opened with a parameter therefore stays open. The rest of the running state is not saved; see [What is not saved](#what-is-not-saved).
+An **animator** (`AnimationComponent`) keeps three parts of its running state in the component, so they are saved like any other field. The first is every parameter of its Animation Graph that a script or Rust code wrote. The second is the time of its single sequence, when it plays one without a graph. The third is the state that each state machine of its graph is in. The time and the states are copied into the component immediately before a capture. After a load, the animator applies all three as soon as the assets that it plays have loaded. A door that a script opened with a parameter therefore stays open. The rest of the running state is not saved; see [What is not saved](#what-is-not-saved).
+
+### NPCs
+
+A save keeps the part of an NPC (a character the computer plays) that you would miss after a load:
+
+- where each NPC is,
+- what its behavior tree remembers, such as the target it chases,
+- how many NPCs a spawner has made, so that a destroyed one does not come back.
+
+A patrol goes on around the place where it began, not around the place where the game was saved. Two things do not survive a load. A wait inside a behavior tree starts over. An NPC that only a script sent somewhere, without a behavior tree, stays where it stands. The test `a_saved_game_keeps_npcs_mid_patrol_and_mid_chase` in `plugins/installed/tests/integration/npcs_level.rs` checks these rules. [NPCs](/docs/engine-dev/gameplay/npcs) explains behavior trees and spawners.
 
 ### State that is not in a component
 
@@ -221,13 +233,13 @@ The format is 3 when the save or the kept world contains [a log that is saved in
 | Game | Folder |
 |---|---|
 | Packaged | `saves/` in the player's data folder for the project's name |
-| Play in the editor, `cargo run` | `<project>/.pulsar/saves/` (declared in `engine_fs::disk_budget`) |
+| Play in the editor, `cargo run` | `<project>/.pulsar/saves/` (declared in `disk_locations`) |
 
 A plugin can copy the save files elsewhere through `SaveFilesRegistration` (see the [plugin system page](/docs/engine-dev/foundations/plugin-system)). The Steam plugin keeps them in Steam Cloud in this way. It also moves the saves of a Steam account into a folder of their own, `steam-<account>` inside the saves folder, while another account plays.
 
 The project's name is `name` in `Pulsar/project.json`, or else `name` under `[project]` in `Pulsar.toml`, or else the name of the project's folder. Choose it before you ship: a game that is packaged under another name looks in another folder and does not find the player's saves.
 
-There is one exception. The packager used to skip `Pulsar.toml`, so older packages of a project without a name in `Pulsar/project.json` kept their saves under the folder's name. The packager writes that name into the settings of such a game as `earlier_name`. On its first start, the game copies the player's saves, language, player key and graphics options from the old folder (`save/earlier.rs`). It does so only while its own folder has no `saves/`, and it deletes nothing.
+There is one exception. The packager used to skip `Pulsar.toml`, so older packages of a project without a name in `Pulsar/project.json` kept their saves under the folder's name. The packager writes that name into the settings of such a game as `earlier_name`. On its first start, the game copies the player's saves, language, player key, chosen key bindings and graphics options from the old folder (`save/earlier.rs`). It does so only while its own folder has no `saves/`, and it deletes nothing.
 
 Games made in folders with the same name shared that old folder, so the game leaves behind a save that belongs to another one. That is a save whose level the game does not have, or a save that names objects of the level when the game's own level has none of them. A save that names no object of the level is copied, because nothing tells whose it is. A damaged save is left behind.
 
@@ -257,8 +269,8 @@ The following was measured on a 4-core cloud machine with a release build and no
 - An object of the level that is not replicated and that a returning player brings back exists on the server but not on the players' machines.
 - **Timers of global scripts** that were set with `timer::set`. Their waiting calls and `schedule` timers are saved.
 - **Variables that are left out** (see "Leave a variable out").
-- **Animation state machines and Montages.** A graph starts in its first state again, and a Montage that was playing does not go on. Saved parameters can move a state machine back to where it was, through its transitions.
-- **The animation time on a server with several zones**, because no capture hook runs there. Parameters are saved.
+- **The rest of a state machine, and Montages.** A saved state is entered from its start, and a transition that was under way is not resumed: the machine is in the state it was moving to. A state machine inside a state of another one starts in its first state. A Montage that was playing does not go on.
+- **The animation time and states on a server with several zones**, because no capture hook runs there. Parameters are saved.
 - **What physics keeps for itself**: contacts, stored joint impulses and sleep state. A rigid body's velocity is a field of its component and is saved, so a falling body keeps falling.
 - Fields of a **Rust class** that are not `#[property]` and not serialized.
 - The position in the component tree of a component **added during play**. It comes back on its object.
