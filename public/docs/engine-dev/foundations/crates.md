@@ -474,11 +474,10 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | Path | Plugin | What it provides |
 |---|---|---|
 | [`materials`](https://github.com/Far-Beyond-Pulsar/Plugin_Materials) | `pulsar.materials` | Material assets and instances, the material table, templates, the graph compiler and graph editor |
-| [`meshes`](https://github.com/Far-Beyond-Pulsar/Plugin_Meshes) | `pulsar.meshes` | Static, skeletal and virtual-geometry meshes, their drawers, culling, import and levels of detail |
-| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows and lighting models ([Shadows](/docs/engine-dev/rendering/shadows)) |
+| [`meshes`](https://github.com/Far-Beyond-Pulsar/Plugin_Meshes) | `pulsar.meshes` | Static, skeletal and virtual-geometry meshes, their drawers, culling, baked visibility, import and levels of detail |
+| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows, lighting models and baked lightmaps and probes ([Shadows](/docs/engine-dev/rendering/shadows), [Baked lighting](/docs/engine-dev/rendering/baked-lighting)) |
 | [`sky`](https://github.com/Far-Beyond-Pulsar/Plugin_Sky) | `pulsar.sky` | The atmosphere, clouds and the sky's lighting inputs (see [sky](/docs/engine-dev/rendering/sky)) |
 | [`gi`](https://github.com/Far-Beyond-Pulsar/Plugin_GI) | `pulsar.gi` | Global illumination: the probe clipmap and the frame's radiance cache (publishing Helio's `rays::radiance_cache`), traced through the frame's ray streams ([Bounced light](/docs/engine-dev/rendering/bounced-light)) |
-| [`bake`](https://github.com/Far-Beyond-Pulsar/Plugin_Bake) | `pulsar.bake` | Baked lighting (indirect lightmaps, reflection probes, potentially visible sets) through the frame's contracts; bakes with [Nebula](/docs/engine-dev/foundations/nebula) |
 | [`fog`](https://github.com/Far-Beyond-Pulsar/Plugin_Fog) | `pulsar.fog` | Global and local fog, volumetric fog, and the smoke and flames that other plugins simulate (`helio-fog-api`) |
 | [`water`](https://github.com/Far-Beyond-Pulsar/Plugin_Water) | `pulsar.water` | Water volumes, their simulation and caustics |
 | [`fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_Fluids) | `pulsar.fluids` | Water, lava, smoke and fire in one fluid world with exact amounts, its components and the `.fluid` editor (`fluids_editor`) (see [fluids](/docs/engine-dev/gameplay/fluids)) |
