@@ -119,6 +119,8 @@ A **breakpoint** pauses a game before an instruction runs. A language gets break
 
 The editor and the game talk over the **game line** (`engine_backend::services::game_line`), the connection on which the editor asks a running game questions. The debugger is the question `script.debug` (`engine_backend::services::script_debug`). A game playing in the editor uses the same connection as a game in a window of its own. The editor keeps every breakpoint and sends them in its greeting, before the first script of the game runs.
 
+While a Blueprint is open, the editor also asks which of its nodes run (`ClassNodes::watch`), and highlights them. The virtual machine records the node of each instruction it runs for a watched object, so such an object is interpreted and ticks one at a time, as one with a breakpoint does.
+
 When a script stops, the tick loop pauses the game. The reply carries the call stack, the values that the node outputs hold and the variables of the object. Going on resumes the stopped call and then the game. If the editor disconnects, the game drops the breakpoints and continues.
 
 Only interpreted bytecode stops. A class compiled to native code has no instruction stream to stop in. A game on another device has no game line, so it cannot be debugged.
