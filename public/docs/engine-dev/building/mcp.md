@@ -304,7 +304,7 @@ A screenshot shows what the game draws, but not what it holds. `level_editor_pla
 
 `level_editor_play_call` takes an `object`. Without `method`, it lists the object's components and the methods that scripts can call, with their parameters. With `component`, `method` and `args`, it calls the method as a script would and returns what the method returned. A wrong object, component, method or argument is refused before anything runs. The tool is marked destructive, because the effect of a method is not known. A paused game, also one stopped at a breakpoint, runs the call at once. Stopping Play restores the level, and the saved level is not changed.
 
-Both tools cut long lists and strings and leave out values that are too big, and the answer says so. The list of methods does not include those that a component offers only through SceneDB's own method list. Components that are not in the object's component list are not reached either.
+Both tools cut long lists and strings and leave out values that are too big, and the answer says so. A method that answers through one of its arguments is not in the list. Components that are not in the object's component list are not reached either, and an object's transform is one of those.
 
 ## Editing widgets
 
