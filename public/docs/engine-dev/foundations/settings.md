@@ -114,6 +114,14 @@ When Project Settings saves, only values that differ from their registered defau
 
 For a local project, the file index watcher reloads each registered `plugin` group's TOML file after it is saved by another program, including when it is replaced by a rename. The project's override wins over the default, and removing a key or deleting the file restores the defaults for the removed values. An unsaved edit in the editor takes precedence for that group. If the TOML is malformed, or fails validation (such as invalid JSON in a language server's `initialization_options`), the previous values are kept. The group's listeners are notified only when an effective value changes.
 
+### Secret settings
+
+A **secret setting** is an editor setting that must not be readable on disk, such as a key. `pulsar_settings::editor::is_secret` lists them. The only one today is the submit key of the [build cluster](/docs/engine-dev/foundations/nebula).
+
+The Editor Settings window masks a secret. `GlobalSettings` never writes a secret to a settings file. It keeps the value in the `SecretStore` that the program installs with `engine_state::set_secret_store`. The editor installs the credential store of the operating system (`pulsar_secrets`) before it loads the settings. A program that installs no store neither writes nor removes a secret.
+
+When `GlobalSettings` finds a secret in a settings file, it moves the value to the store and removes it from the file. The value stays in the file if the store cannot take it. Read a secret as you read any other setting, and never log its value.
+
 ## Reading a setting
 
 How you read a setting depends on what kind it is:

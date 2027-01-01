@@ -94,15 +94,13 @@ A cluster is useful when a machine is too slow or too busy for a build. The clus
 
 ### Connect the editor
 
-The engine needs the addresses of the coordinators and the **submit key**, which allows a program to send builds. In the editor, open **Editor Settings > Build Cluster** and fill in **Coordinators** and **Submit Key**. The settings are saved in the editor's configuration folder as plain text. Pulsar never writes the key into a project.
+The engine needs the addresses of the coordinators and the **submit key**, which allows a program to send builds. In the editor, open **Editor Settings > Build Cluster** and fill in **Coordinators** and **Submit Key**. The **Submit Key** field is masked. The editor keeps the key in the credential store of your operating system: Windows Credential Manager, the macOS Keychain or the Linux Secret Service. The other settings are saved in the editor's configuration folder. Pulsar never writes the key into a project.
+
+An earlier build of the editor saved the key as plain text in `editor/nebula.toml`. The editor moves such a key to the credential store when it starts and removes it from the file. Without a credential store, for example on a Linux machine with no Secret Service, the save reports an error and the key lasts until the editor closes. Set `NEBULA_SUBMIT_KEY` instead on such a machine.
 
 A program without those settings reads `NEBULA_COORDINATORS` (addresses separated by commas) and `NEBULA_SUBMIT_KEY`.
 
-The networking code is not linked by default. Build the editor with the feature `nebula-cluster`, or `pulsar_package` with the feature `cluster`:
-
-```text
-cargo build -p pulsar_engine --features nebula-cluster
-```
+The editor is built with cluster support, which is the `nebula-cluster` feature of `pulsar_engine`. Until a cluster is configured it uses the network for nothing. `pulsar_package` takes the same support with its feature `cluster`.
 
 A game never links that code.
 
@@ -154,7 +152,6 @@ The **host version** in a manifest names the compiler, the builder ABI (the layo
 - A package cooks its assets one job at a time, so a cluster does not make many small cooks faster.
 - The NPC behaviour builder compiles graphs with the Blueprint plugin, so its agent needs that plugin too.
 - The cook builders, the Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
-- The submit key is not hidden in the settings window.
 - The builder host is tried on Linux only. On Windows it does not yet keep the printed text of a plugin out of its replies.
 - `just nebula-plugins` makes a manifest for the platform of the machine that runs it.
 
@@ -190,7 +187,9 @@ A recording view shows only what the recording holds. It does not show the proce
 
 ### Watch a cluster
 
-The window can also show a running cluster, so you can see why a build waits or fails on another machine. The view needs an editor built with the `cluster` feature and a [configured cluster](#connect-the-editor). The start screen then has a **Connect to Cluster** button. Without both, the window has no cluster controls.
+The window can also show a running cluster, so you can see why a build waits or fails on another machine. The view needs an editor built with the `cluster` feature and a [configured cluster](#connect-the-editor). The start screen then has a **Connect to Cluster** button.
+
+With the feature but no configured cluster, the start screen says what to enter. Its **Open Settings** button opens **Editor Settings > Build Cluster**. An editor built without the feature shows a warning there only when a cluster is configured.
 
 The window asks the cluster for news in the background, so a slow coordinator does not block the editor. The cluster view has these tabs:
 
