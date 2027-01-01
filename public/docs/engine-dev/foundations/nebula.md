@@ -43,7 +43,23 @@ When the engine cooks and packs a project, most parts of the work are jobs of on
 | `Asset: <id>` | Running the cook handler of one asset. An asset that did not change since the last cook has no job |
 | `Pack: content` | Writing the pak set on your machine |
 
-Textures are cooked in a build of their own, and so is the pack when it runs on a cluster. The `cargo` build and the platform's packaging are not jobs.
+Textures are cooked in a build of their own, and so is the pack when it runs on a cluster. The platform's packaging is not a job.
+
+## The units of a cargo build
+
+When the editor runs `cargo`, the command is a build that grows, and everything that it compiles is a job of that build:
+
+| Title | Job |
+|---|---|
+| `Crate: <package> <version>` | One library |
+| `Proc macro: <package> <version>` | One procedural macro |
+| `Build script: <package> <version>` | Compiling a build script |
+| `Run build script: <package> <version>` | Running it, with the time that it waited to start |
+| `Link: <program>` | Compiling and linking a program |
+
+A crate is the smallest part of a compile that can go to another machine. Crates that `cargo` found up to date have no job.
+
+On a cluster, `nebula-rustc` writes one line for each compile into a temporary file (`NEBULA_RUSTC_REPORT`), and the editor tells each line as a job with `Live::tell`. A job therefore appears when its compile ends. A job that ran on your machine has a log line that starts with `Kept on this PC:` and gives the reason. Without a cluster, the editor knows only when `cargo` began a package and when each part was done, so the start of such a job is an estimate.
 
 ## Builders
 
@@ -150,13 +166,38 @@ A builder reads only its input and the outputs of the jobs that it needs. A text
 
 ### Compiles
 
-For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. A release has it beside the editor. A build of the engine from source does not make it, so run `cargo build --release -p nebula-rustc` in `crates/external/nebula` and set `NEBULA_RUSTC` to the program. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. A release has it beside the editor, and `just build`, `just release` and `just build-linked` put it there. **Editor Settings > Build Cluster > nebula-rustc** names another one, and it comes before all of these. The program must be of the same Nebula version as the agents. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+
+When compiles that were meant for the cluster stay on your machine, the build window says how many and why, both while the build runs and when it ends.
 
 A compile runs only on an agent with the operating system, processor and compiler version of your machine. A Windows editor therefore needs an agent on Windows, and with Linux agents alone its Rust code compiles on your machine. The **Alerts** tab of the cluster view says so. A cluster of cells does not, because the window is not told every agent.
 
 ### When the cluster cannot run a build
 
-The build runs on your machine instead, and the log says why. That happens when no coordinator answers within 15 seconds, when the cluster does not have a builder or has another version of it, or when it refuses the submission.
+The work runs on your machine instead, or the build fails if its configuration says so. The log of each job says why. That happens when no coordinator answers, when the cluster does not have a builder or has another version of it, or when no agent is free in time. The engine first offers the work again, as many times as the configuration says.
+
+### Choose what a build sends
+
+Each build configuration has a **Build cluster** section. Its settings are saved with the project, so they never hold an address, a key or the path of a program.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Place | **Cluster** | **Cluster** sends everything that can run on another machine. **Mixed** lets you choose for compiling, linking, cooking and packing. **This PC** sends nothing |
+| When the cluster cannot do a job | **Run it on this PC** | Runs the job on your machine or fails the build |
+| Minutes to wait for a free machine | 10 | How long a job waits before it counts as one that the cluster cannot do |
+| Times to offer work to the cluster | 3 | How often a job is tried there |
+| Compiles at once | 0 | How many compiles `cargo` starts at the same time. 0 takes the lanes of the cluster or the threads of your machine, whichever is more |
+| Largest compile to send | 4096 MB | A compile that reads more runs on your machine |
+| Smallest crate to send | 0 KB | A crate with less Rust source is compiled on your machine |
+| Machines that may do the work | Any | The names of agents, separated by commas |
+| Priority | **Normal** | The jobs of a build with a higher priority start first |
+| Use results the cluster has kept | On | Off runs every job again |
+
+Work that is sent is compiled without incremental compiling, so a small edit compiles whole crates again. A cluster whose agents all run on one machine is no faster than that machine.
+
+Some work always stays on your machine: running build scripts and the C and C++ compiles inside them, `cargo` itself, and compiles with options such as `target-cpu=native`.
+
+In code, the choice is a `BuildPolicy`. Whoever runs a build holds `pulsar_nebula::set_policy` for its length.
 
 ### Offer your builders to the cluster
 
