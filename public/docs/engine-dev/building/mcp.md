@@ -265,6 +265,7 @@ The result also records what decides whether two flights can be compared:
 
 | Field | Meaning |
 |---|---|
+| `environment` | What the flight was measured on: the graphics card, its backend and driver, the operating system and processor architecture, whether the editor is a debug or release build, and the frame generation in use, which is `none` because the engine has none. |
 | `resolution` | The internal size, output size and upscaling preset when the path began |
 | `render_scale` | For each frame, the share of the output's width and height the scene was drawn at, and for each leg its minimum and maximum. Under dynamic resolution it changes, and two runs with different scales drew different pixel counts. |
 | `present_mode` | How the editor's window presents (`fifo`, `mailbox`, `immediate` or `other`), or `uncapped` while a profiling recording lifts the frame-rate cap |
