@@ -2,7 +2,7 @@
 title: "Saved games"
 description: "This page explains how games are saved and loaded, what a server keeps, and how the saving system works."
 order: 5
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 This page explains the engine's saved game system: how a script saves and loads a game, how levels the player has left are remembered, how multiplayer players and dedicated servers keep their state, how a save is stored, and what is not saved. Read it if your game needs saving, or if you are changing the code that does it.
@@ -143,7 +143,9 @@ A variable whose name starts with `__` is never saved. A compiler records the ot
 
 1. `ChangeTracker` (`save/track.rs`) follows changes as they happen. SceneDB journals every write to a component type that somebody reads, and the tracker reads the journals once per tick before the change window closes. The cost therefore follows what changes, not what the level holds. A journal that overflows marks the whole class as changed, which makes the save slower to produce but still exact.
 2. After the script phase, `capture` clones the changed objects and script variables. This is the only part that runs on the tick; nothing is encoded or compared there.
-3. The `save-game` thread reads the level file again, builds what the level and its classes say (`encode`), keeps only the fields that differ and writes the slot. One job runs at a time, in the order requested. A load waits for the saves before it, and the end of the session waits for all of them.
+3. The `save-game` thread reads the level file again, builds what the level and its classes say (`encode`), keeps only the fields that differ and writes the slot. One job runs at a time, in the order requested. A load waits for the saves before it, and the end of the session waits for them for 30 seconds at most. A save that is not written by then is given up, and its slot keeps what it held.
+
+A game that runs as its own program also ends its session when the system tells it to stop, with Ctrl+C or a terminate signal. It therefore finishes its saves as it does when the player quits. A second signal ends the program at once. A dedicated server does the same. A game that plays inside the editor leaves signals to the editor.
 
 ### Loading
 
