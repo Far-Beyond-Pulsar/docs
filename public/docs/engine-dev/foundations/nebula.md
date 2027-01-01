@@ -219,7 +219,7 @@ The window opens on the recording of the current session if it has built somethi
 | Tab | What it shows |
 |---|---|
 | **Overview** | Every build with its progress, the jobs that are running now and each machine that ran jobs |
-| **Build lanes** | Each lane of each machine on a timeline, with how busy the lane is in the visible time. Each bar says the unit that the job built. The timeline opens on the last 30 minutes of the recording, and **Fit** shows all of it |
+| **Build lanes** | Each lane of each machine on a timeline, with how busy the lane is in the visible time. Each bar says the unit that the job built. The timeline opens on the last 30 minutes of the recording, and **Fit** shows all of it. While the editor records the session and has a cluster, the tab shows [the lanes of this machine and the cluster](#the-build-lanes-of-a-cluster) instead |
 | **Statistics** | The scheduling efficiency, how busy the CPU and GPU lanes were, the time for each kind of job and the slowest jobs |
 | **Alerts** | Jobs that failed, and jobs that were skipped because a job they need failed |
 | **Log** | The lines that jobs wrote |
@@ -239,7 +239,7 @@ The window asks the cluster for news in the background, so a slow coordinator do
 | Tab | What it shows |
 |---|---|
 | **Overview** | The coordinators and which one leads, the builds, and each agent with its lanes, memory and graphics cards. With cells, the agents are grouped by cell |
-| **Build lanes** | The jobs of the last 30 minutes and the running jobs, by cell, machine and lane. A closed group shows one load bar |
+| **Build lanes** | [The lanes of this machine and of every agent](#the-build-lanes-of-a-cluster), with the jobs of the last 30 minutes |
 | **Statistics** | Counts of agents, lanes, jobs and builds, and the lanes and memory in use for each platform |
 | **Plugins** | The cluster's plugin set, how many agents have each plugin, why an agent refused one, whether signatures are required and the build check |
 | **Alerts** | Coordinators, cells and agents that are gone, lost quorum, agents that cannot take the plugin set, refused plugins, plugins still being fetched and failed builds |
@@ -249,17 +249,28 @@ An agent that cannot fetch a plugin tries again, and jobs that need the plugin w
 
 The **build check** asks the cluster whether it can run the builders of this editor. The answer says that the builders run, run slowly or do not run, and names what is missing.
 
-In **Build lanes** of the cluster view, each job is a bar that says the unit it builds, such as the crate name. A name that does not fit is cut short, and pointing at a bar shows the full title, how long the job took and whether it failed. The lanes span the last 30 minutes, with now at the right. To see short jobs, choose the **1 min** or **5 min** span: in 30 minutes, a job of a few seconds is too thin to hold a name.
-
-The window asks for job details only for the machines that are open. It opens the first 16 machines by itself, and you can close any of them. A large cluster therefore costs little beyond those.
-
 The cluster view has these limits:
 
-- A coordinator remembers only its last 128 finished builds, and each compiled crate is one build. A window that you open after a large compile cannot show the jobs that were forgotten before then. The window keeps the jobs that it has seen for 30 minutes.
+- The cluster keeps the last 20,000 jobs that ran on its lanes, for every window to read. It does not say when a job had fetched its inputs.
 - A job that the cache answered runs in no lane, so it has no bar.
 - Only the lanes have a history. The other tabs show the present state.
 - A cell can borrow jobs from another cell. The window is not told which lane runs a borrowed job until the job ends.
 - A coordinator stops listing an agent that it loses. The window reports the agent as lost only if it saw the agent while it was open.
+
+### The build lanes of a cluster
+
+The lanes show this machine first and then the agents, each in a panel with one line for each lane. The time runs from left to right and ends now. The buttons above choose how far back the left edge is, from 30 seconds to 30 minutes.
+
+- **Each bar is a job**, and it says the unit that the job builds, such as a crate. Pointing at a bar shows its full title, its build, its lane, how long it took and, if it was not given to the cluster, why.
+- **Short jobs that follow one another share a paler bar.** It says the names of the longest ones and how many more there are, and a line along its foot shows each job. To zoom in until they have bars of their own, click it.
+- **The colour of a bar is its build.** To point a build out, click it in the legend, or choose it in the menu of the session. The line below the legend then says how many of its jobs have ended, how many ran on each machine and what kept jobs on this machine. Red is a job that failed, grey is the time a job spent fetching its inputs, and an outline is a job that still runs.
+- **The number of a lane is coloured by the load of the core with that number**, from blue for idle to red for full. Jobs are not tied to cores, so it is the load of the machine's core and not that of the job beside it. A number without a colour has no core, because the machine has more lanes than cores. The number of a GPU lane has the load of its graphics card, when the machine tells it.
+
+Agents that were started together on one computer, such as `windows-1` to `windows-4`, are one panel, with their lanes numbered straight through. The window takes agents for one computer when their names differ only in the number at the end and their platform, memory, disk and number of cores are the same. Two equal computers with such names therefore share a panel too. Give them different names to keep them apart.
+
+A compile that Cargo asked for reaches the cluster as a build of its own, so the cluster alone cannot say which build it is part of. Those that this editor asked for are shown as part of its build. The others are together under **Rust compiles**.
+
+The window asks for jobs only for the cells with an open machine. It opens the first 16 agents by itself, and you can close any of them.
 
 ### Long recordings
 
