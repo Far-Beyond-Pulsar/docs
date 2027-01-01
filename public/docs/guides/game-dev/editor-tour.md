@@ -213,7 +213,7 @@ With several objects selected, the pivot button chooses where the handles stand:
 
 Three more tools put an object exactly where it belongs without typing numbers.
 
-- **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely.
+- **Snap to surfaces** is a checkbox under the location snap value in the viewport toolbar. While it is on, moving an object along the ground rests its lowest point on whatever is under it. Dragging the vertical handle still moves it freely. An asset you drag into the level while the box is checked also tilts to stand on the surface where you release it.
 - **Vertex snapping** works while you hold V during a move. Grab the object near one of its corners and move the pointer to a corner of another object, and the two corners meet. It works with static meshes.
 - **Drop to floor** (the End key, or `Edit > Drop to floor`) lowers each selected object until it stands on what is below it. One undo puts them back.
 
