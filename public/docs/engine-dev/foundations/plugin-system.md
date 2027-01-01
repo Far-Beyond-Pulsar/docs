@@ -500,7 +500,7 @@ notices = "NOTICES.txt"                    # optional, in the plugin's folder
 
 ## Credits
 
-A `[[credits]]` entry (`name`, with optional `text` and an optional `logo`, which is a PNG, JPEG, WebP or SVG file in the plugin's folder) is shown in the About window and on the project's loading screen while the plugin is in the project (`pulsar_project::credits`, drawn by `ui_common::credits`). An engine plugin, or one that a game is to credit itself, also compiles the image in from its root `build` function (`pulsar_plugins::CreditLogo`). A project plugin's image is read from its folder, so the loading screen has it before any of the project's libraries are loaded.
+A `[[credits]]` entry (`name`, with optional `text` and an optional `logo`, which is a PNG, JPEG, WebP or SVG file in the plugin's folder) is shown in the About window and on the project's loading screen while the plugin is in the project (`pulsar_project::credits`, drawn by `ui_about::credits`). An engine plugin, or one that a game is to credit itself, also compiles the image in from its root `build` function (`pulsar_plugins::CreditLogo`). A project plugin's image is read from its folder, so the loading screen has it before any of the project's libraries are loaded.
 
 A vendor's logo is the vendor's property and is not covered by the repository's licence. The plugin's repository says so beside the file, and a logo is added only where the vendor's terms allow it.
 
