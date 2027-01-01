@@ -75,7 +75,7 @@ Put the missing texture beside the model, or in a folder named `textures` there,
 
 A texture packed inside a `.usdz` file is written to a folder named after the model, such as `crate_images`, so that the materials can use it.
 
-A USD file with a skeleton comes in as a still mesh, and the list says so: skeletons and their animations are read from glTF and FBX, not from USD. Export an animated character as `.glb` or `.fbx`.
+A rigged character in a glTF, FBX or USD file comes in with its skeleton, skinned mesh and animations. In USD, blend shapes (shapes that move single points, often used for faces) are not read, and the list says so. Export a character that needs them as `.glb` or `.fbx`.
 
 ### If the import fails
 
