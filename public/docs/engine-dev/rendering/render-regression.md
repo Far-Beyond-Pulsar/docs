@@ -70,7 +70,7 @@ Because the tool names the cases' executables, the recipe builds the tool first 
 
 ### Choosing cases
 
-A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing, see section 7 of `rendering.md`; and `lens_reference` and `portal_showcase`, whose reference pictures are not stored yet) and those marked `reference_only` (the path tracer's image).
+A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing, see section 7 of `rendering.md`; and `portal_showcase`, whose reference pictures are not stored yet) and those marked `reference_only` (the path tracer's image).
 
 When you name cases, the name is a prefix: `run voxel_craft` runs every case whose name starts with it. Pass `--exact` to match names exactly, so that sibling variants and `*_reference` or `*_path_traced` cases are not picked up.
 
