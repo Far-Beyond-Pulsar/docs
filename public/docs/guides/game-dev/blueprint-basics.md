@@ -149,6 +149,8 @@ Click **Play in Editor**, or use **Build and Run**. When the node is about to ru
 
 A class can have many objects in a level. The toolbar button with the bug icon chooses which object stops. **All objects** stops in any of them.
 
+While the game plays with a Blueprint open, the nodes that run are highlighted on its graph. A node that runs once stays highlighted for half a second.
+
 The editor must have the Blueprint of the class open, because the breakpoints belong to the open editor. A game that was built to Rust code instead of VM bytecode cannot stop. This feature was not tried in a running editor when the page was written.
 
 ## Known limits
