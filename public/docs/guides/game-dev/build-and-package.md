@@ -61,7 +61,7 @@ The **build mode** trades the time it takes to compile against the speed of the 
 | Release | Testing real performance |
 | Shipping | Release with fat LTO, one codegen unit and no symbols in the program |
 
-Choose Shipping for a game that you give to players. A Shipping build for a computer also converts your textures to the form that the graphics card reads. In the other modes the game converts them itself, which makes its first start longer. The converted textures are stored beside the originals, so the package is larger.
+Choose Shipping for a game that you give to players. The command `pulsar package` builds Shipping unless you give `--profile`, with the same settings as the editor. A Shipping build for a computer also converts your textures to the form that the graphics card reads. In the other modes the game converts them itself, which makes its first start longer. The converted textures are stored beside the originals, so the package is larger.
 
 Fat link-time optimisation (LTO) and one codegen unit both let the compiler optimise across more of the program at once, which makes compiling slower. **Symbols** are the names used for debugging. On Windows they are in a separate `.pdb` file, which you need to read a crash report.
 
