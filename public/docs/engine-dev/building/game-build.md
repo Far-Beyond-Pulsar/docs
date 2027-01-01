@@ -168,6 +168,16 @@ Game code asks with `pulsar_game::capabilities::report()`, and a tool runs the g
 
 The card's part says its name, backend, kind and driver, whether shaders can trace rays, whether the card's time can be measured, and the longest side of a texture. Inside a game it describes the device that the game draws with, so it is empty until there is one. With `--capabilities` no game starts, so it describes the card that the system offers by itself.
 
+## Run the runtime inside your own program
+
+A packaged game lets `pulsar_game::standalone::run` own the program and its loop. A program that wants to own them, such as a tool or a test bench, calls the runtime itself. The example `crates/core/pulsar_game/examples/embed_runtime.rs` is the smallest such host, and it draws nothing:
+
+```text
+cargo run -p pulsar_game --example embed_runtime -- <project folder> [frames]
+```
+
+Its comment says what the host owns and in which order: install the content and prepare the engine once for the process, make and start a `TickLoop`, call `tick_once` for each frame, and call `end_session` before you drop the loop. Without `end_session`, components and scripts do not hear that they end, and saves that are being written are not waited for. The test `tests/embed_example.rs` runs the example.
+
 ## Content: cook and pack
 
 The build step `BuildSteps::pack_content` is on by default, shown in the configurator, and runs as `Step::PackContent` before each platform's build. The runner calls the host's `pulsar_content::ContentPacker`, which `pulsar_package` registers and the editor binary links. It cooks and then packs into a `Content/` folder beside the program in Cargo's own output folder, where both `cargo run` and the built program find it (`ContentRoot::discover`). The log appears under the `pack` target in the build's task, so it shows in the build dashboard. `pulsar package` uses the same cook and writer, and writes the same set into `<out>/Content`.
