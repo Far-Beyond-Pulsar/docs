@@ -133,6 +133,8 @@ The two rain settings describe rain that depends only on the cover. When the wea
 
 Scripts call `cloud_cover`, `cloud_litres`, `rain_at`, `thin_clouds` and `seed_clouds`. Another plugin calls `pulsar_air::clouds`, which does not name the sky. A change reaches at least 200 m around its place, because the weather has no finer detail. Rain is an amount of water that falls. The particles plugin draws the drops, as [Rain and snow that you see](/docs/engine-dev/rendering/weather#rain-and-snow-that-you-see) describes. See [fluids](/docs/engine-dev/gameplay/fluids) for how a pond collects it.
 
+A change is a column, so it clears the cloud at every height of the layer. A hole is for the look alone, for example where a ship flies through a cloud. A `Hole` is round, sits at its own height, and holes that go on to each other make a tube. A game passes all the holes of a frame to `CloudsInPlay::cut`, which replaces the ones before. Holes take no water, leave `cloud_cover` and the rain as they are, and are neither saved nor sent to other players. The wind carries them. Changes and storms come first in a sky's rows, so the last holes past the limit are not drawn.
+
 ## Clouds at night
 
 The moon is not part of the sky component. It is a directional `LightComponent` with an emitter disk. The clouds add up every directional light, each with its own direction and radiance (`cloud_directional_radiance`), and use the air's irradiance (`sky_table_eval`, also per light) as their ambient light.
