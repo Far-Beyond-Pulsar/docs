@@ -24,4 +24,5 @@ Several pages cover particular kinds of game content. [NPCs](/docs/engine-dev/ga
 
 These pages go deeper into individual systems, including their limits and the choices behind them.
 
+- [Generated models and rigs](/docs/engine-dev/gameplay/generated-models-and-rigging): A feasibility study of making rigged characters with generative models. Nothing in it is built.
 - [Performance of a built game](/docs/engine-dev/gameplay/performance): Where a packaged game spends its frame, how to measure it, what was fixed and why, and what is still open.
