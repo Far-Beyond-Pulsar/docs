@@ -4,7 +4,7 @@ description: "Play three small finished games, read how they work and start your
 category: "game-dev"
 position: 3
 icon: "Gamepad2"
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 # Sample games
@@ -29,10 +29,10 @@ The editor writes into a project that it opens, so copy the sample to a folder o
 ./pulsar_engine --project-path <your copy of examples/first_person>
 ```
 
-From a source checkout, the samples are in `assets/examples`. In the folder of the repository, run this command and press **Play**.
+From a source checkout, the samples are in `assets/examples`. In the folder of the repository, run this command and press **Play**. It builds the editor with every plugin linked into it, so it needs [`just`](https://github.com/casey/just). A plain `cargo run` does not build the plugins.
 
 ```bash
-cargo run --release -p pulsar_engine -- --project-path assets/examples/first_person
+just run-linked --project-path assets/examples/first_person
 ```
 
 To start your own game, copy the folder of a sample somewhere else and open the copy. Coin Run describes itself in the `README.md` file in its folder.
@@ -54,6 +54,12 @@ Two components make a switch work. The engine's default character has an **Inter
 The door moves, so its rigid body is **Kinematic**. A kinematic body follows the position that a script writes, and its collider goes with it. A **Static** body does not move.
 
 To try a change, add a fourth switch. Duplicate one in the level and set `needed` to 4 in both `Rules` and `Door`.
+
+## First Person in Blueprint
+
+This sample is the First Person game with its four classes made as visual scripts instead of TypeScript. It does not come with the editor yet. It is in the `assets/examples/first_person_blueprint` folder of the [engine's repository](https://github.com/Far-Beyond-Pulsar/Pulsar-Native). Open a class in its `classes` folder to see the graph.
+
+The folder also holds the same four classes written in Rust, in `rust_reference/classes.rs`, and its `README.md` file lists the Rust call for each node.
 
 ## 2D Platformer
 
