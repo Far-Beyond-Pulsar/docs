@@ -122,7 +122,9 @@ A builder reads only its input and the outputs of the jobs that it needs. A text
 
 ### Compiles
 
-For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. A release has it beside the editor. A build of the engine from source does not make it, so run `cargo build --release -p nebula-rustc` in `crates/external/nebula` and set `NEBULA_RUSTC` to the program. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+
+A compile runs only on an agent with the operating system, processor and compiler version of your machine. A Windows editor therefore needs an agent on Windows, and with Linux agents alone its Rust code compiles on your machine. The **Alerts** tab of the cluster view says so. A cluster of cells does not, because the window is not told every agent.
 
 ### When the cluster cannot run a build
 
