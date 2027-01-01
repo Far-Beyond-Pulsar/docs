@@ -189,6 +189,10 @@ The editor also saves pictures of whole trees (`clade_editor::pictures`): the pl
 
 A packaged game unpacks its assets once for the loaders that open files by path (`ContentRoot::asset_root`). On Linux they go to `~/.cache/pulsar-asset-cache`, one folder for each build of each game. That directory is not emptied at a restart, so a game removes all but the four used last as it starts. On Windows and macOS they stay in the system temporary directory.
 
+## Build recordings
+
+The editor records what its builds do in `.pulsar/nebula/`, as described on the [Nebula](/docs/engine-dev/foundations/nebula) page. The sweep holds the folder to 1 GiB and 64 files. It keeps the three newest recordings, and it does not delete a file that was written in the last hour. The folder is also swept before each new recording. The recorder starts a new file when one passes 128 MiB. Without a project, the recordings go to the temporary folder, which is swept only before each new recording.
+
 ## Limits not yet covered
 
 The folder `.pulsar/profiling/` is only warned about, because the recordings in it belong to the user. Older SQLite recordings (`.db`) are far larger than the current `.pprec` format.

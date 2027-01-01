@@ -47,7 +47,7 @@ The central design rule is that the core and the editor know nothing about any p
 | Layer | What belongs to it |
 |---|---|
 | Kernel | `crates/core`, `crates/editor`, `crates/subsystems`, and the chat's `agent_chat_core` and `agent_chat_tools` |
-| Tool | The optional editor tools: `ui_git_manager`, `ui_live_edit`, `ui_flamegraph`, `ui_log_viewer`, `ui_fab_search` |
+| Tool | The optional editor tools: `ui_git_manager`, `ui_live_edit`, `ui_flamegraph`, `ui_nebula`, `ui_log_viewer`, `ui_fab_search` |
 | Plugin | `plugins/vendor` |
 | Host | The `engine` binary, `plugins/installed`, `plugins/linked` (what the editor links: `render_bps`, and every installed plugin with `--features link-plugins`), `pulsar_package`, `level_migrate`, `scene_inventory` |
 | Foundation | The UI crates, vendored and external crates, and Helio |
@@ -370,6 +370,7 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 | `ui_git_manager` | Git integration: a status bar button, sync state in the title bar, Git Settings and syncing of hooks on load |
 | `ui_live_edit` | The Reload Code button for `just live` |
 | `ui_flamegraph` | The [profiler](/docs/engine-dev/editor/profiler): recorder, session screen and MCP tools |
+| `ui_nebula` | The [Nebula window](/docs/engine-dev/foundations/nebula#the-nebula-window): the recorder of the editor's builds and the view of their recordings |
 | `ui_log_viewer` | Mission Control, the editor's log and memory tracking, the Tasks window (`components/task_panel.rs`) and `LogDrawer::for_task` |
 | `ui_fab_search` | The Sketchfab viewer for discovery and the account's library |
 
@@ -571,7 +572,7 @@ All of these are marked `editor_only`.
 
 ### The installed set and continuous integration
 
-`plugins/installed`, the generated installed set, is part of this repository. Its tests are the editor's and the game's tests run with every plugin. The editor-tool plugins (the asset viewer, the render graph, trait and Blueprint editors, the code, matter and table editors, and TypeScript) remain plugins of their own. The optional editor tools under `crates/` (git, flamegraph, Mission Control, the Sketchfab viewer and the chat's providers) are tools that the editor binary links, as described under [The layers](#the-layers).
+`plugins/installed`, the generated installed set, is part of this repository. Its tests are the editor's and the game's tests run with every plugin. The editor-tool plugins (the asset viewer, the render graph, trait and Blueprint editors, the code, matter and table editors, and TypeScript) remain plugins of their own. The optional editor tools under `crates/` (git, flamegraph, Nebula, Mission Control, the Sketchfab viewer and the chat's providers) are tools that the editor binary links, as described under [The layers](#the-layers).
 
 A change to a plugin is committed in its own repository and then pinned here, like any submodule. The plugin repository's CI (continuous integration) checks it inside a Pulsar-Native checkout, running rustfmt, clippy and nextest's `ci` profile. Pulsar's CI does not check the formatting of submodules (`scripts/fmt-check.sh`) but still lints and tests them as workspace members. The rules for object kinds come from Helio's `helio-architecture` skill (`AGENTS.md`). The one-owner check (`crates/core/one_owner`), the installed set, `absent_plugins` and the `scene_inventory` ledger all read the checked-out plugins at these paths.
 
