@@ -33,6 +33,8 @@ A platform is a kind of device that a game runs on. [Platform support status](/d
 
 The rows below are shipped unless the status says otherwise.
 
+Automated tests on Linux run games without a window, with graphics drawn in software. They exercise scripts, Blueprints, physics, vehicles, voxel worlds, animation, save games and multiplayer. They do not show how a game looks or how fast it runs on a graphics card, and they do not try the level editor by hand or a game on Windows.
+
 | Part | Status | Page |
 |---|---|---|
 | Level editor and Play in the editor | Shipped | [Editor tour](/docs/guides/game-dev/editor-tour) |
@@ -44,8 +46,8 @@ The rows below are shipped unless the status says otherwise.
 | Voxel worlds | Shipped. Their drawing on macOS, which is experimental, was checked on an Apple M4. | [Voxel worlds](/docs/guides/game-dev/voxel-worlds) |
 | Animation | Shipped | [Animation](/docs/guides/game-dev/animation) |
 | Save games | Shipped | [Save games](/docs/guides/game-dev/save-games) |
-| Building and packaging a game | Shipped for Windows | [Build and package](/docs/guides/game-dev/build-and-package) |
-| Multiplayer with a server, and worlds split into zones | Shipped, with the gaps that its page lists | [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game) |
+| Building and packaging a game | Shipped for Windows. A package made by the current version has not been tried on a second computer. | [Build and package](/docs/guides/game-dev/build-and-package) |
+| Multiplayer with a server, and worlds split into zones | Shipped, with the gaps that its page lists. It has not been tried over home routers or mobile networks. | [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game) |
 | Moving the host of a multiplayer game to another player | Not supported | [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game) |
 | Touch controls for walking | Experimental. The default character draws a move stick and buttons on Android and iOS, which have not been tried on a device. | [Game UI](/docs/guides/game-dev/game-ui) |
 
