@@ -71,7 +71,7 @@ The following table lists the builders. A **cook handler** is the function of a 
 
 | Builder | Registered by | What it makes |
 |---|---|---|
-| `cook.texture`, `pack.content` | The engine | Cooked textures and the final pack |
+| `cook.texture`, `pack.compress` | The engine | Cooked textures and the compressed blocks of the final pack |
 | The lightmap and probe bakes | Lights plugin | [Baked lighting](/docs/engine-dev/rendering/baked-lighting) |
 | The visibility bake | Meshes plugin | Baked visibility |
 | `mesh.virtual_geometry` | Meshes plugin | [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry) of a mesh |
@@ -108,6 +108,14 @@ The merged result is the same, byte for byte, as the result of one job on the sa
 
 A split bake that fails runs again as one job. The output is stored once, as for one job, and a stored output is not baked again. In a cluster of cells the engine is not told which cards there are, so a lightmap stays one job, and the other bakes are cut for eight cards.
 
+## Splitting the pack
+
+Compression is most of the work of a pack, and a block of a file compresses the same wherever it is done. `pulsar_cook_builders::pack` therefore cuts the content into **shards**, which are `pack.compress` jobs. One more job, `Pack: assemble`, runs on your machine. It puts the blocks in place, encrypts them and writes the table of contents. The pak set is the same, byte for byte, as the set that one job writes into an empty folder. A test compares the two.
+
+A shard holds about 32 MiB of files, and more when the content is over 16 GiB, so that a large game does not become thousands of jobs. A file over 64 blocks (8 MiB) is cut into pieces, which can go to different shards. The bounds of a shard depend on the bytes near them. After an edit, the cluster therefore compresses only the shards near the change, and answers the others from its cache.
+
+The engine still builds the whole set on each cluster pack, and downloads all of the compressed blocks. Every input is uploaded before the first job starts.
+
 ## Running builds on a cluster
 
 A cluster is useful when a machine is too slow or too busy for a build. The cluster software is Nebula's own: `nebula-coordinator`, `nebula-agent` and the `nebula` command. This section says how the engine uses a cluster that already runs.
@@ -133,12 +141,12 @@ The following table shows what goes to the cluster.
 | A builder job, such as a bake, a texture or virtual geometry | On an agent |
 | A job that is a closure | On your machine, after the jobs that it needs |
 | A builder job that needs a closure job | On your machine |
-| The final pack, when you package with a cluster | On an agent, as one job |
+| The compression of the final pack, when you package with a cluster | On agents, as one job for each shard |
 | The compiles of `cargo` | On agents, through `nebula-rustc` |
 
 The engine uploads the input of each builder job, follows the events of the build and downloads the outputs. The events go to the same observers as local ones, so the Nebula window and recordings show the machine that ran each job.
 
-A builder reads only its input and the outputs of the jobs that it needs. A texture job therefore carries the image file, an impostor job carries the mesh, its materials and its textures, and the pack job carries every file of the game and the project's content key. Use a cluster only if you trust its machines with them.
+A builder reads only its input and the outputs of the jobs that it needs. A texture job therefore carries the image file, an impostor job carries the mesh, its materials and its textures, and the pack jobs together carry every file of the game. The project's content key stays on your machine. Use a cluster only if you trust its machines with them.
 
 ### Compiles
 
@@ -210,6 +218,7 @@ To stop the cluster, run `docker compose -f tools/pulsar_builder_host/cluster/co
 - An agent cannot bake an impostor whose files are outside the project folder. The job fails and names the files.
 - An agent bakes an impostor with the default device settings and no user settings, and it keeps no checkpoint. The tasks window shows no progress bar for it.
 - A pack on a cluster writes the whole pak set. A pack on your machine keeps what did not change.
+- The split pack has no measurement on a real cluster. Its tests run a coordinator and an agent in one process.
 - Some cook handlers stay on your machine because they only copy bytes or list dependencies. These are the handlers of navigation meshes, NPC types, skeletal meshes, sprites, material graphs and mesh assets. A job would send the bytes to an agent and receive the same bytes.
 - The render graph rewrite in `pulsar_package` is not a job.
 - The jobs of a package build run on the machine that packages. Only the builds of their own that they start go to a cluster.
