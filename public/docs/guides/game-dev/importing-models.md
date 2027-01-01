@@ -73,6 +73,10 @@ A model can name a texture that is not there, or use a kind of surface that the 
 
 Put the missing texture beside the model, or in a folder named `textures` there, and import the model again.
 
+A texture packed inside a `.usdz` file is written to a folder named after the model, such as `crate_images`, so that the materials can use it.
+
+A rigged character in a glTF, FBX or USD file comes in with its skeleton, skinned mesh and animations. In USD, blend shapes (shapes that move single points, often used for faces) are not read, and the list says so. Export a character that needs them as `.glb` or `.fbx`.
+
 ### If the import fails
 
 The message of a failed import names the file, says what is wrong with it and says what you can do, for example to export the meshes of a model that holds only cameras and lights. Change what the message names and import the file again.

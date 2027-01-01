@@ -156,7 +156,7 @@ A game that runs as its own program also ends its session when the system tells 
 
 ### Animation
 
-An **animator** (`AnimationComponent`) keeps two parts of its running state in the component, so they are saved like any other field. The first is every parameter of its Animation Graph that a script or Rust code wrote. The second is the time of its single sequence, when it plays one without a graph. The time is copied into the component immediately before a capture. After a load, the animator applies both as soon as the assets that it plays have loaded. A door that a script opened with a parameter therefore stays open. The rest of the running state is not saved; see [What is not saved](#what-is-not-saved).
+An **animator** (`AnimationComponent`) keeps three parts of its running state in the component, so they are saved like any other field. The first is every parameter of its Animation Graph that a script or Rust code wrote. The second is the time of its single sequence, when it plays one without a graph. The third is the state that each state machine of its graph is in. The time and the states are copied into the component immediately before a capture. After a load, the animator applies all three as soon as the assets that it plays have loaded. A door that a script opened with a parameter therefore stays open. The rest of the running state is not saved; see [What is not saved](#what-is-not-saved).
 
 ### NPCs
 
@@ -233,7 +233,7 @@ The format is 3 when the save or the kept world contains [a log that is saved in
 | Game | Folder |
 |---|---|
 | Packaged | `saves/` in the player's data folder for the project's name |
-| Play in the editor, `cargo run` | `<project>/.pulsar/saves/` (declared in `engine_fs::disk_budget`) |
+| Play in the editor, `cargo run` | `<project>/.pulsar/saves/` (declared in `disk_locations`) |
 
 A plugin can copy the save files elsewhere through `SaveFilesRegistration` (see the [plugin system page](/docs/engine-dev/foundations/plugin-system)). The Steam plugin keeps them in Steam Cloud in this way. It also moves the saves of a Steam account into a folder of their own, `steam-<account>` inside the saves folder, while another account plays.
 
@@ -269,8 +269,8 @@ The following was measured on a 4-core cloud machine with a release build and no
 - An object of the level that is not replicated and that a returning player brings back exists on the server but not on the players' machines.
 - **Timers of global scripts** that were set with `timer::set`. Their waiting calls and `schedule` timers are saved.
 - **Variables that are left out** (see "Leave a variable out").
-- **Animation state machines and Montages.** A graph starts in its first state again, and a Montage that was playing does not go on. Saved parameters can move a state machine back to where it was, through its transitions.
-- **The animation time on a server with several zones**, because no capture hook runs there. Parameters are saved.
+- **The rest of a state machine, and Montages.** A saved state is entered from its start, and a transition that was under way is not resumed: the machine is in the state it was moving to. A state machine inside a state of another one starts in its first state. A Montage that was playing does not go on.
+- **The animation time and states on a server with several zones**, because no capture hook runs there. Parameters are saved.
 - **What physics keeps for itself**: contacts, stored joint impulses and sleep state. A rigid body's velocity is a field of its component and is saved, so a falling body keeps falling.
 - Fields of a **Rust class** that are not `#[property]` and not serialized.
 - The position in the component tree of a component **added during play**. It comes back on its object.

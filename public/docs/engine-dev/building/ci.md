@@ -24,10 +24,12 @@ A fix for that version is a pull request into `staging`. When you mark it as rea
 | `live-edit.yml` | Pull requests into `staging` and pushes to it that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
 | `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `staging` and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
 | `security.yml` | Weekly and manually | `cargo audit` |
+| `coverage.yml` | Manually | Runs the tests of this repository's crates instrumented (`cargo llvm-cov`), prints the lines each crate's tests never run and uploads the HTML report. There is no required percentage. Libraries loaded at run time are counted |
 | `release.yml` | A push to `staging`, and a tag `v<version>` on `prod` | The full release gate, then `package-engine.yml`. For a tag also signing and publishing. The release stays a draft without the Windows x64 editor. |
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
 | `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
 | `comment-guard.yml` | Each new or edited issue, comment, discussion or review, every 15 minutes, and manually | Hides comments from outsiders that contain a command which downloads and runs code, and warns the owners. It uses the organisation's own action, `Far-Beyond-Pulsar/comment-guard` |
+| `bench.yml` | Manually only | Counts the instructions that the script VM's and Graphy's benchmarks execute (see "Benchmarks") |
 | `welcome.yml` | A first issue or pull request | Greets a new contributor |
 
 Windows builds use the release profile in `ci.yml` and `release.yml`. A debug build of `wgpui_dylib` exceeds the linker's limit of 65535 exports (error LNK1189), and even `cargo check` links it, because some build scripts do.
@@ -56,7 +58,7 @@ A new test of this kind passes the adapter it asked for through `gpu_test::adapt
 
 ### Shader checks
 
-A shader is compiled only when a program creates its pipeline, so three tests look for broken ones. Helio's `wgsl_validation` reads and validates every `.wgsl` file in Helio's crates. `plugins/installed/tests/plugin_shaders.rs` does the same for `plugins/vendor/`, with the snippets the plugins and Helio declare. `plugins/installed/tests/pipelines_on_device.rs` creates every shipped pipeline file on a device, as the editor does, also without hardware ray queries and with the temporal upscaler.
+A shader is compiled only when a program creates its pipeline, so three tests look for broken ones. Helio's `wgsl_validation` reads and validates every `.wgsl` file in Helio's crates, and translates each to HLSL and MSL. `plugins/installed/tests/plugin_shaders.rs` does the same for `plugins/vendor/`, with the snippets the plugins and Helio declare, and also translates each module to HLSL and MSL, which finds shaders that only DirectX or Metal would refuse. It does not run the DirectX or Metal compilers, and it skips modules with pipeline overrides. `plugins/installed/tests/pipelines_on_device.rs` creates every shipped pipeline file on a device, as the editor does, also without hardware ray queries and with the temporal upscaler.
 
 Many plugin shaders are pieces that their crate assembles in Rust, and the text of one does not validate on its own. `plugins/installed/tests/plugin_shaders/composed.txt` names them. A shader that is on the list is checked only where its pipeline is created. Add a new assembled shader to the list. Remove a line when its shader validates on its own or is gone.
 
@@ -132,6 +134,10 @@ Two more tests make up the job `plugin-costs`, which runs on `staging` and by ha
 
 The second is `crates/core/pulsar_project/tests/integration/server_build.rs`. It makes a project with every plugin, and fails when the project's dedicated server would be built from anything that draws, or does not compile (see "What a dedicated server leaves out" in [Plugin system](/docs/engine-dev/foundations/plugin-system)).
 
+### Tests for one change
+
+`just test-affected` runs only the tests that your change can affect. It compares your checkout with `origin/main`, submodules and uncommitted work included, and tests the crates that have a changed file and the crates that use them directly, in one `cargo build` and one test run. `just test-affected --dry-run` names those crates, and also the ones further away that it leaves out. The editor binary, `installed_plugins` and the load tester use nearly every crate, so they are tested only when their own files change. A change to `Cargo.toml`, `Cargo.lock`, `.cargo/` or the toolchain can reach every crate, and the command says that it needs the full run. What goes to `staging` gets the full run, `scripts/run-tests.sh --all`.
+
 ### Test results
 
 `scripts/run-tests.sh` writes two files to `target/nextest/ci/`. `junit.xml` holds the result of every test. `run-info.json` says what produced them: the commit, the target, the command with its cargo and `PULSAR_` settings, and the versions of nextest, cargo and rustc. `ci.yml` keeps both for 14 days as the artifact `test-results-<job>`, also when tests fail.
@@ -168,6 +174,19 @@ Coverage says which lines the tests run. CI does not measure it. These are one m
 The least covered parts are `asset_ids.rs`, `packer.rs` and `path_files.rs` of `pulsar_content`, which no test of that crate runs, and the native script values in `save/natives.rs`. Damaged pak, save and level files and damaged network messages are also fuzzed from a seed (see above). The model file parsers (glTF, OBJ, FBX, USD) live in the Solid3D repository and are not measured here.
 
 Differential fuzzing compares two implementations of one format. Each of these formats has one reader and one writer, so it would compare them only with each other, which the round-trip tests already do. It is not worth adding until a second implementation exists.
+
+## Benchmarks
+
+Time measured on a shared runner varies too much to show that something became slower. `scripts/bench-count.py` therefore runs the benchmarks of the script VM and of Graphy under callgrind, a tool of valgrind that counts the instructions a program executes. Two runs of one build differ by less than 1%. The script needs Linux and valgrind. It does not run the GPU benchmarks or the other benchmarks of the repository.
+
+To compare two commits on your own machine, save the counts of the old one and compare them with the new one:
+
+```bash
+python3 scripts/bench-count.py --save before.json
+python3 scripts/bench-count.py --compare before.json
+```
+
+The second command fails when a count grows by more than 3%. `bench.yml` runs the script on GitHub when someone starts it. It puts the counts in the run's summary and in the artifact `bench-counts`. It has no schedule and does not compare runs by itself.
 
 ## Features
 

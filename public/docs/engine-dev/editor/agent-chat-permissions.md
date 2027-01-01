@@ -85,7 +85,7 @@ The approval card (`DisplayItem::ToolApproval`, drawn in `render_items.rs`) show
 
 ## How rules are saved
 
-The rules file `.pulsar/agent_permissions.json` is declared in `engine_fs::disk_budget::locations` as a setting that is rewritten in place, in the same way as `keybindings.json`. Without an open project a rule cannot be saved. The editor logs this and the tool asks again next time, and it is never allowed silently. If the file is missing, corrupt or unreadable, the editor assumes there are no rules, so every Mutating tool asks. It never guesses at the contents.
+The rules file `.pulsar/agent_permissions.json` is declared in the `disk_locations` crate as a setting that is rewritten in place, in the same way as `keybindings.json`. Without an open project a rule cannot be saved. The editor logs this and the tool asks again next time, and it is never allowed silently. If the file is missing, corrupt or unreadable, the editor assumes there are no rules, so every Mutating tool asks. It never guesses at the contents.
 
 ## Plan mode
 

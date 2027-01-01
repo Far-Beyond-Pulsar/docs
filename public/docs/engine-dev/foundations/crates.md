@@ -92,12 +92,15 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `pulsar_download` | The single HTTPS downloader for things the engine installs on request, such as language servers and platform tools, checking each against a pinned size and SHA-256 hash |
 | `asset_preparation` | Making what an asset needs before it can be used, such as impostors (see [Preparing assets](/docs/engine-dev/rendering/asset-preparation)) |
 | `level_files` | A level as one file or as one file for each object (see [level files](/docs/engine-dev/scene-data/level-files)) |
+| `pulsar_fuzz` | Damaged copies of a valid file, for tests that a reader refuses them without crashing; a dev-dependency only |
 | `pulsar_content` | The content of a packaged game: pak files, the provider that serves them and the project settings that a game reads |
 | `pulsar_localization` | A game's translation files, its language, and the fonts of its languages (see [Translated games](/docs/engine-dev/gameplay/localization)) |
 | `pulsar_project` | Every file that the engine generates in a game project (see [Building a game](/docs/engine-dev/building/game-build)) |
 | `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
 | `pulsar_project_trust` | Which projects' own native code the user allowed on this machine: their plugins and their native extension crates (see [plugins in a project](/docs/engine-dev/foundations/plugin-system)) |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
+| `package_interface` | The data and operations of `package_manager` that `pulsar_project` uses without depending on it; `package_manager` submits the operations. A program that does not link it reports an error for a project with a `Pulsar.lock` |
+| `disk_locations` | Every folder the engine writes to, with [what bounds it](/docs/engine-dev/foundations/disk-usage). Only the program's top level depends on it |
 
 `engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
 
