@@ -66,7 +66,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 |---|---|
 | `engine` | The program's entry point, the startup graph and creation of the GPUI application |
 | `engine_backend` | The window and rendering backend, and the points where plugins hook into the engine (render features, scene rows, game hooks, level rules) |
-| `helio_textures` | Textures: decoding, cooking, texture assets and their residency, texture groups and streaming tiles. `helio_component` re-exports its modules under the old paths |
+| `helio_textures` | Textures: decoding, cooking, texture assets and their residency, texture groups and streaming tiles. It depends on `helio_component`, which does not depend on it, so a texture change does not rebuild what only wants the basic component types |
 | `engine_state` | The typed resource system: `StateStore`, `ResourceHandle` and `EngineContext` (see [engine lifecycle](/docs/engine-dev/foundations/engine-lifecycle)) |
 | `window_manager` | Management of multiple windows and window definitions |
 | `editor_task_queue` | The editor's [task system](/docs/engine-dev/foundations/editor-tasks) |
@@ -462,6 +462,8 @@ Helio knows nothing about any kind (see Helio's `docs/architecture/plugin-migrat
 ### The example plugin
 
 `plugins/examples/tint` is the plugin to copy when you start your own. It is in this repository, the workspace builds it, and the test host links it, but it is not in the installed set, so no editor or game has it. A test also gives a copy of it to a project as the project's own plugin.
+
+`plugins/examples/example_scene` is the scene setup that plugins' standalone Helio examples share: a SceneDB world with its GPU mirror, a renderer for a preset, meshes, materials, objects, lights and an offscreen capture. A plugin's `examples/common.rs` adds the columns, features and preset of its own kinds. The fog examples use it; the other plugins' examples still have their own copies.
 
 ### Repositories and the workspace
 
