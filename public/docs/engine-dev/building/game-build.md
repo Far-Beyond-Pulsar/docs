@@ -236,7 +236,7 @@ If you copy the folder itself instead, mark the program first with `chmod +x "My
 
 ## What makes a build a Shipping one
 
-Build & Run and `pulsar package` both build Shipping as the release profile plus the variables of `BuildProfile::cargo_env_for` (`engine_state::build_config`): fat LTO, one codegen unit, and stripped symbols. A program built for an MSVC target is not stripped, because its symbols are in a `.pdb` file beside it, which a crash report needs. Change these settings there, so that the two builds stay the same.
+Build & Run and `pulsar package` both build Shipping as the release profile plus the variables of `BuildProfile::cargo_env_for` (`engine_state::build_config`): fat LTO, one codegen unit, and stripped symbols. A program built for an MSVC target is not stripped, because its symbols are in a `.pdb` file beside it, which a crash report needs, and it is built without LTO: a game links libraries that stay separate files, and with LTO the link fails there with unresolved external symbols (LNK2019). Change these settings there, so that the two builds stay the same.
 
 ## Folders of the maker's machine
 
