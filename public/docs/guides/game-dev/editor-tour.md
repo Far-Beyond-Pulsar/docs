@@ -173,6 +173,8 @@ Saved layouts are yours, so every project offers them. A layout does not hold th
 
 An **overlay** is information or a control drawn on top of the 3D view. The **Overlays** menu turns on readouts such as performance, render statistics and warnings, and the camera controls bar.
 
+The same menu sets how sharply that viewport draws. **Resolution: 100%**, **75%**, **67%**, **50%** and **33%** draw the picture at that share of the viewport's width and height and scale it up. A split viewport has its own choice, so a large view can stay sharp while small ones draw fast. With none checked, the viewport follows the project's graphics settings.
+
 ![The Overlays menu](/docs/assets/editor-tour/08-overlays-menu.png)
 
 ## Moving the camera
