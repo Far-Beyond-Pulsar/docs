@@ -29,10 +29,10 @@ The editor writes into a project that it opens, so copy the sample to a folder o
 ./pulsar_engine --project-path <your copy of examples/first_person>
 ```
 
-From a source checkout, the samples are in `assets/examples`. In the folder of the repository, run this command and press **Play**.
+From a source checkout, the samples are in `assets/examples`. In the folder of the repository, run this command and press **Play**. It builds the editor with every plugin linked into it, so it needs [`just`](https://github.com/casey/just). A plain `cargo run` does not build the plugins.
 
 ```bash
-cargo run --release -p pulsar_engine -- --project-path assets/examples/first_person
+just run-linked --project-path assets/examples/first_person
 ```
 
 To start your own game, copy the folder of a sample somewhere else and open the copy. Coin Run describes itself in the `README.md` file in its folder.
