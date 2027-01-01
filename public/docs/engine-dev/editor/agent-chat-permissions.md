@@ -2,7 +2,7 @@
 title: "Agent chat tool permissions"
 description: "The rules that decide what the agent chat may do without asking you first."
 order: 14
-lastUpdated: "2026-12-29"
+lastUpdated: "2027-01-01"
 ---
 
 The agent chat is the AI assistant built into the editor. It has no general access to your filesystem and no shell. Everything it can do is a tool call, where a tool is one named operation such as listing files or committing to git. Changes to files always end in an inline review, which is described in [Code editor AI integration](/docs/engine-dev/editor/code-editor-ai).
@@ -99,4 +99,4 @@ The read-only mark is positive, which means that anything nobody has marked is w
 
 ## What is not built
 
-A plugin cannot yet declare the risk of a tool on `DynamicTool` itself; that change would live in the toolbelt submodule. Today the curated table, router resolution and the catalogue annotations cover every shipped tool, and unknown tools ask. There is also no screen for browsing or editing permission rules outside the approval cards.
+A tool declares its effect on `DynamicTool`, and that effect becomes its MCP annotation. For a name that the curated table lists, the table decides first. Router resolution and the catalogue annotations cover the other shipped tools, and unknown tools ask. There is no screen for browsing or editing permission rules outside the approval cards.
