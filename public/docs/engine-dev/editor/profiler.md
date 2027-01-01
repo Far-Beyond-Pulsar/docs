@@ -191,6 +191,12 @@ The measured cost, by number of live allocations, is:
 
 The report takes the allocator's lock, so with 20,000 allocations, a thread that allocates while the report is being taken can wait up to 1.7 ms. This has not been measured in a real editor session.
 
+## Peak memory
+
+The GPU memory report in the editor's log, the `GPU_MEMORY` line of a game's frame report and the `memory_process` agent tool give the most memory the process has held (`services/memory_peaks.rs` in `engine_backend`).
+
+The resident peak is the operating system's own high-water mark, so a short spike is not missed. The two GPU peaks, allocated and reserved, are the largest values of the allocator reports that were read, so an allocation made and freed between two reports is not in them. The GPU peaks count what the engine's devices allocate through `wgpu`, not what the driver holds for itself. A profiler recording with memory capture follows every frame instead.
+
 ## GPU clock calibration
 
 Calibration lets GPU times be placed on the same timeline as CPU times. It was checked on an RTX 4090 through both graphics backends (the ignored tests of `gpu_clock`): a timestamp written on the GPU falls between the CPU's submission and completion readings. The uncertainty was 2.5 to 4 µs on DX12 and about 1.7 µs on Vulkan, and Vulkan drift between readings 250 ms apart was about 12 parts per million. Metal, and Vulkan devices that the engine does not open itself, have no calibration.
