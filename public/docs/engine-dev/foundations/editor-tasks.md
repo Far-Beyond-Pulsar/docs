@@ -2,7 +2,7 @@
 title: "Editor tasks"
 description: "This page explains how the editor runs background work as tasks, threads and services, and what to use before you spawn anything yourself."
 order: 7
-lastUpdated: "2026-12-29"
+lastUpdated: "2027-01-01"
 ---
 
 An editor constantly does work that takes longer than a single moment: loading levels, building projects, importing assets, watching files. When one of these goes wrong, someone needs to be able to find out what happened. Pulsar therefore runs everything that is more than one callback of GPUI (the user interface framework) as a **task** in the `editor_task_queue` crate. A task can be listed, logged, audited, cancelled and diagnosed when it stalls.
@@ -98,6 +98,16 @@ A future that is dropped before it finishes ends in the `Cancelled` state with t
 
 `editor_task_queue::timeline` lays the recorded tasks out in the order they were submitted. For each it gives the task that submitted it, how long it waited to start, how long it ran and which tasks ran while it waited. The MCP tool `tasks_timeline` returns the same, and can list only the tasks that waited longer than a time. It covers the tasks still on record. It does not know what a running task is awaiting.
 
+### Queue waits in a profile
+
+A profiler recording shows how long jobs waited for a worker, in the editor and in a game. As a worker takes a job, these counter lanes get a value:
+
+- `task queue: waiting` is the number of jobs still waiting.
+- `task queue wait: <category>` is how long that job waited, in milliseconds.
+- `task queue bottleneck: <category>` gets the same value when the wait was 100 ms or more, so that long waits stand out by themselves.
+
+The category is the one in the job's `TaskDescription`. Nothing is recorded while no profiler records. The values come from `engine_backend::services::task_counters`, which a host sets up once.
+
 ## The UI thread never blocks
 
 If the UI thread blocks, the whole editor freezes, so three separate checks watch for it. All three report a **failed** task in the category `ui`, which puts them in the Tasks window's Failed tab together with the place to fix.
@@ -123,6 +133,12 @@ Away from the UI thread, `blocking_call` costs one thread-local read. Before `ui
 Setting `PULSAR_STRICT_UI_THREAD=1` makes a blocking call on the UI thread panic at the call, which is useful in tests and debugging. By default the call is only reported, while existing call sites are being migrated. For a call that truly must block, such as a modal native dialog, `allow_blocking(reason, || ..)` provides a scoped and named exception. Keep its use rare.
 
 The fix for any of these reports is the same: move the work into `cx.in_task`. A view that needs "latest request wins" behaviour, where a refresh is requested while one is already running, keeps the task and a stale flag, as `refresh_folder_tree` in `ui_file_manager` does.
+
+### A task that does not finish
+
+A task can end without a result. It can panic, and the user can cancel it while it is still queued, which drops the work without running it. `cx.in_task` calls `apply` only when there is a result. If the view raises a flag or shows a spinner before it starts the task, use `cx.try_in_task` instead. It calls `apply` with an error in both cases, so the view can lower the flag and say what happened.
+
+Work that is submitted to the queue directly holds an `editor_task_queue::OnDrop` for each flag it raised. Move the guard into the closure. Its release runs when the work returns, when it panics and when the task is dropped unrun.
 
 ### Writes, copies and documents
 
@@ -195,6 +211,18 @@ Inside the loop, call `ctx.heartbeat()` (or `ctx.tick(work_time)`) once per pass
 Some things live as long as what they serve but are driven by another loop. A render runtime is drawn by the runtimes' scheduler, and a game window's renderer is driven by the window's event loop. These are registered as a `PersistentTask` with `global().persistent_task(TaskDescription::persistent(title, category), heartbeat)`.
 
 The owner is responsible for the task. It beats once per frame with `ctx.tick(work)`, names phases to report its state, marks itself idle while it is doing nothing on purpose, enters `ctx.span()` around its work so that its logs are its own, and publishes `ctx.set_details(vec![(label, value), ..])`, which a view that lists one category as a table reads. Dropping the object ends the task. Categories that a view lists on their own are constants in `editor_task_queue::categories`.
+
+### Stalls in a game
+
+The watchdog runs in a game too, as soon as the game has a task, and it writes a stall into the game's log and again when the work moves on. Three things are watched:
+
+| What hangs | Task | Reported after |
+|---|---|---|
+| A tick of the game loop, in a window, a headset or a dedicated server | "Game tick" (`pulsar_game::tick`) | 5 s |
+| Drawing a frame | "Helio runtimes", the scheduler that draws every renderer | 3 s |
+| A network thread: a server's delivery, its gateway, the post to another zone, the zones' desk | one service each (`pulsar_game::net`, `pulsar_game::zones`) | 5 s |
+
+Jobs are tasks, so the same rules as in the editor report them. A report is a warning in the log and nothing else: the game is not stopped and no crash report is written. A headless test run (`--headless --frames N`) does not watch its ticks, because it loads levels inside the tick that asks for them.
 
 ### Plain threads
 

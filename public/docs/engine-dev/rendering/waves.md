@@ -1,6 +1,6 @@
 ---
 title: "Waves and the wind"
-description: "How the wind raises waves on an ocean, a lake or a pond, how they calm down in shallow water and break on the shores of a planet, how gusts and whitecaps show, how boats ride the waves, and which settings change them."
+description: "How the wind raises waves on an ocean, a lake or a pond, how they calm down in shallow water and break on a shore, how gusts and whitecaps show, how boats ride the waves, and which settings change them."
 order: 5
 lastUpdated: "2026-12-31"
 ---
@@ -56,15 +56,29 @@ A game can ask how deep a water is at a place with `water_component::depths::dep
 
 ## Waves that break on a shore
 
-On the shores of a planet, the waves also roll over. A **breaker** is a wave that has become too high for the water under it. It rises towards the beach, turns white at its crest, and leaves a trail of foam behind it.
+On a shore, the waves also roll over. This is the same on a planet and on flat ground. A **breaker** is a wave that has become too high for the water under it. It rises towards the beach, turns white at its crest, and leaves a trail of foam behind it.
 
 The breakers belong to the sea that the wind has raised. They are as high as its waves are, they come as often, and a shore that faces away from the wind gets a quarter of their height. A calm sea has none that you can see. There is nothing to set, and they follow the ground: a few seconds after somebody digs at the beach, the waves break where it is shallow now.
 
 A wave runs slower the shallower the water is. For each place near a shore, the engine therefore works out how many seconds a wave still needs to reach the beach, and which way it goes. All places with the same number of seconds are on one crest, so the crests bend along the coast.
 
-The engine works this out from the same map of the ground that calms the waves down, which reaches at least 384 m from the camera on each side. The breakers therefore fade with distance: they are whole up to 240 m from the camera and gone at 370 m. Beyond that, the sea only calms down towards its shores.
+The engine works this out from the same maps of the ground that calm the waves down. The narrowest map tells of the coast near the camera. Between 190 m and 290 m from the camera, a wider and coarser map takes over. The two maps differ by about a second in when a wave arrives. The engine therefore takes the mean of both where they meet, so that a crest continues from one map into the other. The breakers are whole up to about 1 km from the camera and gone at 1.5 km. Beyond that, the sea only calms down towards its shores.
 
-Flat water calms down, and it breaks only where the level's code gives it a map of its shore with `set_shore_map`. The page `feature/SHORELINE.md` in the water plugin describes that map, and the breakers of round water.
+From far away one pixel can be wider than a wave. Single crests would then flicker as the camera moves. There the engine draws no crests. It makes the sea as rough and as white as the crests would make it on the whole.
+
+The level's code can give flat water a map of its shore with `set_shore_map`. That water then has the breakers of that map instead. The page `feature/SHORELINE.md` in the water plugin describes that map, and the breakers that the engine makes itself.
+
+### Crests that curl
+
+Near the camera a high crest curls over. Its top is thrown forward as a **lip**, which arches over the hollow front of the wave and falls into the water before it. The curl begins where the water is three to five times as deep as the crest is high. Waves lower than about 65 cm from the rest to the crest do not curl fully, and those below 20 cm do not curl at all.
+
+Only the picture has the lip. Under it there is water over water, so "how high is the water here" would have two answers. The camera, the sand and everything else that asks for the height get the wave without its lip.
+
+### Spray and wet ground
+
+A crest that breaks throws **spray**: droplets that leave the lip about as fast as the wave runs, slow down in the air and fall back. The engine draws spray up to 350 m from the camera, which code can change in `WaterSpraySettings`. The engine draws it after the fog, so that a droplet is seen through the fog at its own distance.
+
+A wave that has broken runs up the beach. It leaves a film of water with foam at its front, which drains until the next wave comes. The ground it leaves is dark, and it loses its shine within some seconds. Higher and longer waves run up farther. How high they can get follows the formula of Stockdon and others (2006) for a beach that rises 1 in 20. On a flat beach the water turns sooner, because it has only a part of the wave's time to run up. Not every wave comes as far as the one before it. The engine wets whatever stands there, such as sand, rocks and objects, because it changes the surface after all of them are drawn and before they are lit.
 
 ## What a gust does
 
@@ -132,7 +146,7 @@ The field is flat, and a planet is round. A planet's sea is therefore divided in
 
 While hills hide a water, its waves rest. The graphics card reports whether any pixel of the surface was in front, and while the answer is no, the field moves in one frame of eight. On a planet the sea lies under all of the land, so this saves about half a millisecond a frame inland. The waves never rest while the camera is under water, or beside a tank whose side is made of glass.
 
-The renderer needs the depth of all of the water that it shows. It keeps two square maps of the ground around the camera, which are 1 km and 8 km wide. A background task makes them, and from the narrower one also how the waves run to the shore. When the camera moves on, only the new part is asked for, and where the ground changes, only that part is made again. Beyond the wider map all water counts as deep. A wave of 5 m is about a pixel high from there. A map is dropped while the camera is higher above the water than the map is wide. At most four waters have maps at a time.
+The renderer needs the depth of all of the water that it shows. It keeps three square maps of the ground around the camera, which are 1 km, 4 km and 8 km wide. A background task makes them, and from the two narrower ones also how the waves run to the shore. When the camera moves on, only the new part is asked for, and where the ground changes, only that part is made again. Beyond the widest map all water counts as deep. A wave of 5 m is about a pixel high from there. A map is dropped while the camera is higher above the water than the map is wide. At most four waters have maps at a time.
 
 From far away one pixel covers more of a beach than the waves run up. The ground is then drawn as it is, until the water over it is deeper than the waves are high. Without this rule, low land behind a distant coast is covered in white specks.
 
@@ -147,6 +161,9 @@ From far away one pixel covers more of a beach than the waves run up. The ground
 | What shallow ground leaves of the waves | `helio_water_api::shallow`, and `water_waves_kept` in `water_surface_shared.wgsl` |
 | How deep the water is | `water_component::depths` |
 | How waves run to a shore, and break there | `helio_pass_water_sim::surf`, and `shore_wave` in `water_surface_shared.wgsl` |
+| The curl of a crest | `shore_curl` in `water_surface_shared.wgsl` |
+| Spray | `helio_pass_water_sim::spray` and `WaterSprayPass` |
+| Wet ground | `WetShorePass`, in `wet.rs` |
 | Gusts, ripples and whitecaps | `water_blow` and `water_breaking` in `surface.wgsl` |
 | Whether anybody sees the water | `helio_pass_water_sim::surface_seen` |
 | The shore from far away | `water_shown` in `surface.wgsl` |
@@ -162,8 +179,10 @@ From far away one pixel covers more of a beach than the waves run up. The ground
 - At the border between two cells of a planet's sea the pattern of the waves changes at once. Somebody who looks at a boat in the next cell sees it on other waves than those that carry it.
 - In an online world of several zones, each zone's server has its own time and its own waves.
 - The breakers on a shore keep a time of their own on each machine, so two players see them roll in at different moments.
-- Only breakers become shorter, turn towards the beach and rise before they roll over. Farther from a planet's shore than about 180 m, and near the shores of flat water without a shore map, waves only become lower.
-- Breakers near a planet's shore throw no spray, and do not wet the sand.
+- Only breakers become shorter, turn towards the beach and rise before they roll over. Farther from a shore than about 180 m, waves only become lower.
+- The water does not splash up again where a lip lands. The spray stands for that.
+- Breakers end at 370 m from the camera where the ground is not loaded farther. On a planet with a radius below about 20 km the maps are narrower, and the breakers end nearer to the camera.
+- The wider map has a point every 32 m, so an islet or a gap that is narrower than that has no breakers of its own far away.
 - A water whose surface is a mesh, such as a river, does not feel its ground.
 - The narrowest map has a point every 8 m, so the waves do not feel a rock or a pier that is narrower than that.
 - Waves behave as they do under the gravity of the Earth, on every planet.

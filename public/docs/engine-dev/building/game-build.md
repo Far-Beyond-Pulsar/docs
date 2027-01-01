@@ -2,7 +2,7 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [Rust game code](/docs/guides/rust-game-code) instead.
@@ -162,6 +162,22 @@ The editor never unloads a game library it has loaded (`pie_host/loaded.rs`). Th
 
 **A generated project must not build into the engine's target directory.** It compiles the engine from the copy, and the shared libraries have the same names, so each build would overwrite the other's libraries. Play and the tests set their own target directories. Build & Run and `pulsar package` honour `CARGO_TARGET_DIR`, so an editor started with that variable pointing at the engine's target would damage the engine's build.
 
+## Ask what the game can do
+
+Game code asks with `pulsar_game::capabilities::report()`, and a tool runs the game with `--capabilities`, which prints the same report as JSON and exits. The report names the operating system and processor, how many threads run at once, whether the build draws, whether it takes hot reloads, and the graphics card.
+
+The card's part says its name, backend, kind and driver, whether shaders can trace rays, whether the card's time can be measured, and the longest side of a texture. Inside a game it describes the device that the game draws with, so it is empty until there is one. With `--capabilities` no game starts, so it describes the card that the system offers by itself.
+
+## Run the runtime inside your own program
+
+A packaged game lets `pulsar_game::standalone::run` own the program and its loop. A program that wants to own them, such as a tool or a test bench, calls the runtime itself. The example `crates/core/pulsar_game/examples/embed_runtime.rs` is the smallest such host, and it draws nothing:
+
+```text
+cargo run -p pulsar_game --example embed_runtime -- <project folder> [frames]
+```
+
+Its comment says what the host owns and in which order: install the content and prepare the engine once for the process, make and start a `TickLoop`, call `tick_once` for each frame, and call `end_session` before you drop the loop. Without `end_session`, components and scripts do not hear that they end, and saves that are being written are not waited for. The test `tests/embed_example.rs` runs the example.
+
 ## Content: cook and pack
 
 The build step `BuildSteps::pack_content` is on by default, shown in the configurator, and runs as `Step::PackContent` before each platform's build. The runner calls the host's `pulsar_content::ContentPacker`, which `pulsar_package` registers and the editor binary links. It cooks and then packs into a `Content/` folder beside the program in Cargo's own output folder, where both `cargo run` and the built program find it (`ContentRoot::discover`). The log appears under the `pack` target in the build's task, so it shows in the build dashboard. `pulsar package` uses the same cook and writer, and writes the same set into `<out>/Content`.
@@ -175,6 +191,8 @@ The format is defined in `pulsar_content::pak`. A set consists of `Content/game.
 - Every entry carries an XXH3-128 hash, which every read checks. A key check in the header distinguishes a wrong key from corrupted data.
 - **Updating.** `write_pak_set` reuses every entry whose hash is unchanged. Changed and new entries go into new containers numbered after every existing one. The table of contents is replaced with a single rename, and only then are containers that nothing references deleted. When dead bytes would exceed 35% of the set (0% for shipping), the whole set is rewritten. An interrupted or cancelled write leaves the previous set working.
 - **Key.** There is one key per project, `.pulsar/content.key`, created on first use. The platform's entry program (`pulsar_platforms::entry`) compiles it in and installs it (`pulsar_game::standalone::install_content_key`) before content is found. `ContentRoot::packaged` refuses a pak set without it.
+
+The same project packages into the same bytes, wherever the project is and whenever it is built: the table of contents and the containers of a pak set, and the files of a loose `Content/`. A test in `pulsar_package` (`tests/smoke.rs`) packages one project twice and compares them, so a cook handler or an export that writes things in the order of a hash set fails it. The copies have to share the project's content key, which encrypts the pak. The compiled programs and libraries have not been compared in this way.
 
 ### What the cook reads
 
@@ -215,6 +233,10 @@ tar -xzf "My Game.tar.gz"
 ```
 
 If you copy the folder itself instead, mark the program first with `chmod +x "My Game"`.
+
+## What makes a build a Shipping one
+
+Build & Run and `pulsar package` both build Shipping as the release profile plus the variables of `BuildProfile::cargo_env_for` (`engine_state::build_config`): fat LTO, one codegen unit, and stripped symbols. A program built for an MSVC target is not stripped, because its symbols are in a `.pdb` file beside it, which a crash report needs. Change these settings there, so that the two builds stay the same.
 
 ## Folders of the maker's machine
 

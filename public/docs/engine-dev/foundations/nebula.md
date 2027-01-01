@@ -23,6 +23,26 @@ Create a `Build` with a `BuildId`, add each job with a `JobSpec` and a closure, 
 
 Among the jobs that are ready, the executor starts the one with the longest chain of work waiting behind it. It judges that from `JobSpec::expected_ms`. A job that fails skips the jobs that need it, and the other jobs still run. If you run a `BuildId` a second time, the work does not run again and you receive the first report.
 
+## Builders
+
+A builder is a kind of work that a plugin registers, and it turns input bytes into output bytes. Because a builder reads only its input and what its host lends it, such as a graphics device, the same job can run on any machine that has the same builder. Register one from your plugin's root crate:
+
+```rust
+pulsar_nebula::inventory::submit! {
+    pulsar_nebula::Builder {
+        origin: pulsar_plugins::origin!(),
+        id: "plant.clade",
+        version: 1,
+        lane: LaneKind::Cpu,
+        build: build_clade,
+    }
+}
+```
+
+Raise `version` whenever the same input may give a different output. Add a job with `Build::builder_job`, and pass a `ResultStore` if the output should be kept. Outputs are stored under a hash of the builder, its version and the input, so a job whose output is already there ends as cached without running. Give the store a size limit.
+
+`pulsar_nebula::installed()` lists the builders of this machine as a `PluginSet`, and `Build::check` reports what a set cannot run: a builder that is missing or has a different version. A cluster's leaders will publish their set in this form. No plugin registers a builder yet.
+
 ## Following a build
 
 Every change is an `Event` with a sequence number that starts at 1 for each build. `Local::events` returns the events after a number you give, so a reader that stopped can carry on. An `Observer` receives each event as it happens. It is called while the executor holds its lock, so it must return quickly and must not call the executor.
