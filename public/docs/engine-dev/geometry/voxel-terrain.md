@@ -67,7 +67,7 @@ Each biome has a moisture, from 0 for dry to 1 for wet, and a temperature at sea
 - At most 4 material rules, with the same conditions as the rules of the terrain. If none of them holds, the terrain's own materials apply, so cliffs and shores need no rule in every biome.
 - A strength from 0 to 4 for any layer of the stack, named by its place from 0. A layer that you do not name stays as you made it. Give the Dunes layer a strength of 0 in every biome but the sand desert, and only that desert has dunes. **Warp**, **Continents** and **Rivers** shape the whole world and ignore the strength.
 
-**Material blend** and **Shape blend** set how wide a border is, and **Border noise** moves it. Their unit is the whole range of moisture, and 50 °C of temperature counts as much. Where materials blend, each cell takes one of the two biomes.
+**Material blend** and **Shape blend** set how wide a border is, and **Border noise** moves it. Their unit is the whole range of moisture, and 50 °C of temperature counts as much. Where materials blend, the ground of the two biomes mingles in patches with ragged edges, and **Patch size** sets how large the patches are.
 
 The preset `biomes` is a sample planet with 20 biomes. A terrain without a table is made as before. The table cannot be painted by hand.
 
