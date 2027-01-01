@@ -196,6 +196,18 @@ Some things live as long as what they serve but are driven by another loop. A re
 
 The owner is responsible for the task. It beats once per frame with `ctx.tick(work)`, names phases to report its state, marks itself idle while it is doing nothing on purpose, enters `ctx.span()` around its work so that its logs are its own, and publishes `ctx.set_details(vec![(label, value), ..])`, which a view that lists one category as a table reads. Dropping the object ends the task. Categories that a view lists on their own are constants in `editor_task_queue::categories`.
 
+### Stalls in a game
+
+The watchdog runs in a game too, as soon as the game has a task, and it writes a stall into the game's log and again when the work moves on. Three things are watched:
+
+| What hangs | Task | Reported after |
+|---|---|---|
+| A tick of the game loop, in a window, a headset or a dedicated server | "Game tick" (`pulsar_game::tick`) | 5 s |
+| Drawing a frame | "Helio runtimes", the scheduler that draws every renderer | 3 s |
+| A network thread: a server's delivery, its gateway, the post to another zone, the zones' desk | one service each (`pulsar_game::net`, `pulsar_game::zones`) | 5 s |
+
+Jobs are tasks, so the same rules as in the editor report them. A report is a warning in the log and nothing else: the game is not stopped and no crash report is written. A headless test run (`--headless --frames N`) does not watch its ticks, because it loads levels inside the tick that asks for them.
+
 ### Plain threads
 
 `spawn_thread(ThreadSpec::new(name, role).pool(..).owner(..), f)` returns the same `io::Result<JoinHandle>` as `thread::Builder::spawn`, and `spawn_named` panics on failure like `std::thread::spawn`. Use these for helper threads that are not a loop worth a heartbeat. A thread created by someone else can join the registry with `register_current_thread(spec)`, for as long as the returned guard is held, and `current_thread()` returns a handle for `set_phase`, `mark_running` and `mark_parked`. The state lives in atomic variables that the thread writes itself, so reading the registry never has to sample the operating system.
