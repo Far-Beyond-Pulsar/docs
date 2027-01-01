@@ -66,7 +66,7 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 |---|---|
 | `engine` | The program's entry point, the startup graph and creation of the GPUI application |
 | `engine_backend` | The window and rendering backend, and the points where plugins hook into the engine (render features, scene rows, game hooks, level rules) |
-| `helio_textures` | Textures: decoding, cooking, texture assets and their residency, texture groups and streaming tiles. `helio_component` re-exports its modules under the old paths |
+| `helio_textures` | Textures: decoding, cooking, texture assets and their residency, texture groups and streaming tiles. It depends on `helio_component`, which does not depend on it, so a texture change does not rebuild what only wants the basic component types |
 | `engine_state` | The typed resource system: `StateStore`, `ResourceHandle` and `EngineContext` (see [engine lifecycle](/docs/engine-dev/foundations/engine-lifecycle)) |
 | `window_manager` | Management of multiple windows and window definitions |
 | `editor_task_queue` | The editor's [task system](/docs/engine-dev/foundations/editor-tasks) |
@@ -463,6 +463,8 @@ Helio knows nothing about any kind (see Helio's `docs/architecture/plugin-migrat
 
 `plugins/examples/tint` is the plugin to copy when you start your own. It is in this repository, the workspace builds it, and the test host links it, but it is not in the installed set, so no editor or game has it. A test also gives a copy of it to a project as the project's own plugin.
 
+`plugins/examples/example_scene` is the scene setup that plugins' standalone Helio examples share: a SceneDB world with its GPU mirror, a renderer for a preset, meshes, materials, objects, lights and an offscreen capture. A plugin's `examples/common.rs` adds the columns, features and preset of its own kinds. The fog examples use it; the other plugins' examples still have their own copies.
+
 ### Repositories and the workspace
 
 Every plugin except two editor tools is its own repository, embedded as a git submodule at the same path. The plugins' crates are still members of this workspace, using `workspace = true` dependencies. The root `Cargo.toml` names each one by path and never by a glob pattern, so they can only be built inside a Pulsar-Native checkout. The crates of [Nebula](/docs/engine-dev/foundations/nebula), in `crates/external/nebula`, are members as well, so that its bakers build with the engine's `wgpu`. Clone with `--recursive`, or run `just submodule-init`, because Cargo cannot load the workspace without the submodules.
@@ -472,11 +474,10 @@ Every plugin except two editor tools is its own repository, embedded as a git su
 | Path | Plugin | What it provides |
 |---|---|---|
 | [`materials`](https://github.com/Far-Beyond-Pulsar/Plugin_Materials) | `pulsar.materials` | Material assets and instances, the material table, templates, the graph compiler and graph editor |
-| [`meshes`](https://github.com/Far-Beyond-Pulsar/Plugin_Meshes) | `pulsar.meshes` | Static, skeletal and virtual-geometry meshes, their drawers, culling, import and levels of detail |
-| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows and lighting models ([Shadows](/docs/engine-dev/rendering/shadows)) |
+| [`meshes`](https://github.com/Far-Beyond-Pulsar/Plugin_Meshes) | `pulsar.meshes` | Static, skeletal and virtual-geometry meshes, their drawers, culling, baked visibility, import and levels of detail |
+| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows, lighting models and baked lightmaps and probes ([Shadows](/docs/engine-dev/rendering/shadows), [Baked lighting](/docs/engine-dev/rendering/baked-lighting)) |
 | [`sky`](https://github.com/Far-Beyond-Pulsar/Plugin_Sky) | `pulsar.sky` | The atmosphere, clouds and the sky's lighting inputs (see [sky](/docs/engine-dev/rendering/sky)) |
 | [`gi`](https://github.com/Far-Beyond-Pulsar/Plugin_GI) | `pulsar.gi` | Global illumination: the probe clipmap and the frame's radiance cache (publishing Helio's `rays::radiance_cache`), traced through the frame's ray streams ([Bounced light](/docs/engine-dev/rendering/bounced-light)) |
-| [`bake`](https://github.com/Far-Beyond-Pulsar/Plugin_Bake) | `pulsar.bake` | Baked lighting (indirect lightmaps, reflection probes, potentially visible sets) through the frame's contracts; bakes with [Nebula](/docs/engine-dev/foundations/nebula) |
 | [`fog`](https://github.com/Far-Beyond-Pulsar/Plugin_Fog) | `pulsar.fog` | Global and local fog, volumetric fog, and the smoke and flames that other plugins simulate (`helio-fog-api`) |
 | [`water`](https://github.com/Far-Beyond-Pulsar/Plugin_Water) | `pulsar.water` | Water volumes, their simulation and caustics |
 | [`fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_Fluids) | `pulsar.fluids` | Water, lava, smoke and fire in one fluid world with exact amounts, its components and the `.fluid` editor (`fluids_editor`) (see [fluids](/docs/engine-dev/gameplay/fluids)) |
