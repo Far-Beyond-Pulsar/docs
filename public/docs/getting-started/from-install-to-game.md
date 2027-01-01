@@ -104,7 +104,7 @@ The table lists problems that you may meet and what to do about each.
 | "no engine SDK" | Use an engine newer than 0.3.3, or [run the engine from source](../engine-dev/building-from-source). |
 | A window says that something is missing | Press **Install** where there is one, or follow the instruction in the window. |
 | The build fails early and mentions `cargo`, `rustc` or `link.exe` | Check both rows under **Dependencies** in the Hub. |
-| The build reports compiler errors in `scripts/test_scripts` | The project comes from the **Blank Project** template. Close the editor, delete the folder `scripts/test_scripts` and build again. |
+| The build reports compiler errors in `test_scripts` | The project comes from the **Blank Project** template. Close the editor, delete the folder `test_scripts` inside the project's `scripts` folder and build again. |
 | Your change is missing from the game | Save the level, and check that it is the **Default Level** or listed under **Included Levels**. |
 | The build fails for another reason | Read the log in the **Build Dashboard**. |
 
