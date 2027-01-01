@@ -139,7 +139,13 @@ To go back to a backup, close Pulsar and copy the files from the backup folder o
 
 ## The View menu of the level toolbar
 
-The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back. **Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
+The level toolbar has a **View** menu of its own. It turns the grid, bloom and the performance overlay on and off. **Toggle Wireframe** shows only the edges of objects, and **Toggle Lighting** shows their colours without light. Choose the same item again to go back.
+
+**Toggle Bounds** draws a box around each selected object and the objects under it. The box turns and stretches with the object.
+
+**Isolate Selection** shows the selected objects, and the objects under them, without the rest of the level. Lights, the sky and other objects that draw no shape of their own stay, so that what you look at is still lit. The level itself does not change: nothing is marked as unsaved, and a game you play shows everything. Choose the item again, or press **Isolated view: show everything** at the top of the viewport, to come back.
+
+**Viewport controls** and **Camera controls** show or hide the small toolbars in the viewport.
 
 ## Panel layouts
 
