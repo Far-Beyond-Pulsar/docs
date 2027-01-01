@@ -1,25 +1,27 @@
 ---
 title: "Nebula, the build system"
-description: "How Pulsar runs builds as jobs in CPU and GPU lanes, records what they do and shows it in the Nebula window."
+description: "How Pulsar runs builds as jobs in CPU and GPU lanes, on this machine or on a cluster, records what they do and shows it in the Nebula window."
 ---
 
 Nebula is Pulsar's build system. A build is a set of jobs, and a job that needs another one waits for it. Each job runs in a lane: a CPU lane is one compile slot of a processor, and a GPU lane is one graphics card. A lane runs one job at a time.
 
-At present Nebula runs builds on your own machine, and the only builds that go through it are lighting bakes. A cluster of several machines with redundant coordinators is planned but not built.
+Lighting bakes, texture cooking, packing and the editor's `cargo` builds go through Nebula. They run on your own machine unless you configure a **cluster**. A cluster is a group of machines with coordinators that hand out jobs and agents that run them.
 
 ## Where the code is
 
 | Place | What it holds |
 |---|---|
 | [`Far-Beyond-Pulsar/Nebula`](https://github.com/Far-Beyond-Pulsar/Nebula), in `crates/external/nebula` | `nebula-proto`, which defines jobs, graphs, lanes and events, and the bakers |
-| `crates/core/pulsar_nebula` | The executor, the recorder and the re-exports that the rest of the engine uses |
+| `crates/core/pulsar_nebula` | The executor, the cluster client, the recorder and the re-exports that the rest of the engine uses |
+| `crates/core/pulsar_cook_builders` | The engine's own builders, for textures and the final pack |
+| `tools/pulsar_builder_host` | The program that a cluster agent starts to run builders |
 | `crates/editor/ui_nebula` | The Nebula window of the editor |
 
 Engine code and plugins depend on `pulsar_nebula` and never on a Nebula crate directly. `pulsar_nebula` knows no kind of object. Whoever owns a kind of work names it and supplies the function that does it.
 
 ## Running a build
 
-Create a `Build` with a `BuildId`, add each job with a `JobSpec` and a closure, and call `run` on an executor. `pulsar_nebula::local()` is the executor that the whole process shares, and you should use it so that two builds do not use the graphics card at the same moment. `run` returns when every job has ended. It blocks the calling thread, so do not call it on the thread that draws the editor.
+Create a `Build` with a `BuildId`, add each job with a `JobSpec` and a closure, and call `pulsar_nebula::run`. It runs the build on the cluster when one is configured, and otherwise on `pulsar_nebula::local()`. The local executor is the one that the whole process shares, so that two builds do not use the graphics card at the same moment. A plugin library uses the executor of the program that loaded it. `run` returns when every job has ended. It blocks the calling thread, so do not call it on the thread that draws the editor.
 
 Among the jobs that are ready, the executor starts the one with the longest chain of work waiting behind it. It judges that from `JobSpec::expected_ms`. A job that fails skips the jobs that need it, and the other jobs still run. If you run a `BuildId` a second time, the work does not run again and you receive the first report.
 
@@ -28,22 +30,87 @@ Among the jobs that are ready, the executor starts the one with the longest chai
 A builder is a kind of work that a plugin registers, and it turns input bytes into output bytes. Because a builder reads only its input and what its host lends it, such as a graphics device, the same job can run on any machine that has the same builder. Register one from your plugin's root crate:
 
 ```rust
-pulsar_nebula::inventory::submit! {
-    pulsar_nebula::Builder {
-        origin: pulsar_plugins::origin!(),
+pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
+    p.add(pulsar_nebula::Builder {
+        origin: p.origin(),
         id: "plant.clade",
         version: 1,
         lane: LaneKind::Cpu,
         build: build_clade,
-    }
+    });
 }
 ```
 
+Add the builder through `p.add` and not through `inventory::submit!`. A plugin library has its own `inventory` lists, which the editor and a builder host do not see. A crate that is linked into a program, and belongs to no plugin, can use `inventory::submit!`.
+
 Raise `version` whenever the same input may give a different output. Add a job with `Build::builder_job`, and pass a `ResultStore` if the output should be kept. Outputs are stored under a hash of the builder, its version and the input, so a job whose output is already there ends as cached without running. Give the store a size limit.
 
-`pulsar_nebula::installed()` lists the builders of this machine as a `PluginSet`, and `Build::check` reports what a set cannot run: a builder that is missing or has a different version. A cluster's leaders will publish their set in this form.
+`pulsar_nebula::installed()` lists the builders of this machine as a `PluginSet`, and `Build::check` reports what a set cannot run: a builder that is missing or has a different version. A cluster publishes its set of builders too, and `pulsar_nebula::cluster::check_build` asks it whether it can run a list of them.
 
 The lights plugin registers `bake.lightmap` and `bake.probes`, and the meshes plugin registers `bake.visibility` (see [baked lighting](/docs/engine-dev/rendering/baked-lighting)). A `NamedOutput` is a `ResultStore` that keeps one output under one name of a `ByteStore`, so that the store stays small when inputs change.
+
+## Running builds on a cluster
+
+A cluster is useful when a machine is too slow or too busy for a build. The cluster software is Nebula's own: `nebula-coordinator`, `nebula-agent` and the `nebula` command. This section says how the engine uses a cluster that already runs.
+
+### Connect the editor
+
+The engine needs the addresses of the coordinators and the **submit key**, which allows a program to send builds. In the editor, open **Editor Settings > Build Cluster** and fill in **Coordinators** and **Submit Key**. The settings are saved in the editor's configuration folder as plain text. Pulsar never writes the key into a project.
+
+A program without those settings reads `NEBULA_COORDINATORS` (addresses separated by commas) and `NEBULA_SUBMIT_KEY`.
+
+The networking code is not linked by default. Build the editor with the feature `nebula-cluster`, or `pulsar_package` with the feature `cluster`:
+
+```text
+cargo build -p pulsar_engine --features nebula-cluster
+```
+
+A game never links that code.
+
+### What runs where
+
+The following table shows what goes to the cluster.
+
+| Work | Where it runs |
+|---|---|
+| A builder job, such as a bake or a texture | On an agent |
+| A job that is a closure | On your machine, after the jobs that it needs |
+| A builder job that needs a closure job | On your machine |
+| The final pack, when you package with a cluster | On an agent, as one job |
+| The compiles of `cargo` | On agents, through `nebula-rustc` |
+
+The engine uploads the input of each builder job, follows the events of the build and downloads the outputs. The events go to the same observers as local ones, so the Nebula window and recordings show the machine that ran each job.
+
+A builder reads only its input and the outputs of the jobs that it needs. A texture job therefore carries the image file, and the pack job carries every file of the game and the project's content key. Use a cluster only if you trust its machines with them.
+
+### Compiles
+
+For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+
+### When the cluster cannot run a build
+
+The build runs on your machine instead, and the log says why. That happens when no coordinator answers within 15 seconds, when the cluster does not have a builder or has another version of it, or when it refuses the submission.
+
+### Offer your builders to the cluster
+
+An agent runs builders through a **builder host**, a program that loads the plugin libraries the way the editor does. The host and the plugins must come from one build, so make them together:
+
+```text
+just nebula-plugins <folder> --release
+```
+
+The command writes the host and the libraries into `<folder>`. It writes one manifest for each plugin that has builders, and one for the engine's builders, into `<folder>/nebula`. Add each manifest with `nebula plugins add <manifest> --sign-key-file <file>`. Then start the agents with `--host <folder>/pulsar_builder_host`, and on Linux set `LD_LIBRARY_PATH` to `<folder>`. A GPU builder needs an agent with a `--gpu` lane.
+
+The **host version** in a manifest names the compiler, the builder ABI (the layout that a plugin and the host share) and the versions of the dependencies. A cluster does not give a plugin to a host of another version. Add the plugins again after you update the engine.
+
+### Known limits
+
+- The outputs of a cluster build are held in memory until the build ends.
+- A pack on a cluster writes the whole pak set. A pack on your machine keeps what did not change.
+- Only textures and the final pack are cooking jobs. The cook handlers of plugins run on your machine.
+- The submit key is not hidden in the settings window.
+- The builder host is tried on Linux only. On Windows it does not yet keep the printed text of a plugin out of its replies.
+- `just nebula-plugins` makes a manifest for the platform of the machine that runs it.
 
 ## Following a build
 
