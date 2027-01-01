@@ -41,7 +41,9 @@ pulsar_nebula::inventory::submit! {
 
 Raise `version` whenever the same input may give a different output. Add a job with `Build::builder_job`, and pass a `ResultStore` if the output should be kept. Outputs are stored under a hash of the builder, its version and the input, so a job whose output is already there ends as cached without running. Give the store a size limit.
 
-`pulsar_nebula::installed()` lists the builders of this machine as a `PluginSet`, and `Build::check` reports what a set cannot run: a builder that is missing or has a different version. A cluster's leaders will publish their set in this form. No plugin registers a builder yet.
+`pulsar_nebula::installed()` lists the builders of this machine as a `PluginSet`, and `Build::check` reports what a set cannot run: a builder that is missing or has a different version. A cluster's leaders will publish their set in this form.
+
+The lights plugin registers `bake.lightmap` and `bake.probes`, and the meshes plugin registers `bake.visibility` (see [baked lighting](/docs/engine-dev/rendering/baked-lighting)). A `NamedOutput` is a `ResultStore` that keeps one output under one name of a `ByteStore`, so that the store stays small when inputs change.
 
 ## Following a build
 
