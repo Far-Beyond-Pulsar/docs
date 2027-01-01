@@ -710,7 +710,7 @@ When restoring a layout, each tab is resolved as a live singleton by `panel_name
 
 ### Status bar
 
-Plugins add nothing to the status bar. Editor tools do, through `EditorToolRegistration` and `StatusBarItemRegistration`. `EditorPluginStatusbar` is an empty trait that plugin repositories still implement, until their `impl` blocks are gone. Removing the buttons changed the plugin interface, so a plugin library built before that change must be rebuilt.
+Plugins add nothing to the status bar. Editor tools do, through `EditorToolRegistration` and `StatusBarItemRegistration`.
 
 ### AI tool bridge
 
