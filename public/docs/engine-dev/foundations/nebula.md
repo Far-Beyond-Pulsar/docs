@@ -263,12 +263,14 @@ The lanes show this machine first and then the agents, each in a panel with one 
 
 - **Each bar is a job**, and it says the unit that the job builds, such as a crate. Pointing at a bar shows its full title, its build, its lane, how long it took and, if it was not given to the cluster, why.
 - **Short jobs that follow one another share a paler bar.** It says the names of the longest ones and how many more there are, and a line along its foot shows each job. To zoom in until they have bars of their own, click it.
-- **The colour of a bar is its build.** To point a build out, click it in the legend, or choose it in the menu of the session. The line below the legend then says how many of its jobs have ended, how many ran on each machine and what kept jobs on this machine. Red is a job that failed, grey is the time a job spent fetching its inputs, and an outline is a job that still runs.
+- **The colour of a bar is its build and the kind of work.** The legend names every build and gives its compiling, build scripts, macros, linking, cooking and packing a colour each, as far as it has them. To point a build out, click it in the legend, or choose it in the menu of the session. The line below the legend then says how many of its jobs have ended, how many ran on each machine and what kept jobs on this machine. Red is a job that failed, grey is the time a job spent fetching its inputs, and an outline is a job that still runs.
 - **The number of a lane is coloured by the load of the core with that number**, from blue for idle to red for full. Jobs are not tied to cores, so it is the load of the machine's core and not that of the job beside it. A number without a colour has no core, because the machine has more lanes than cores. The number of a GPU lane has the load of its graphics card, when the machine tells it.
 
 Agents that were started together on one computer, such as `windows-1` to `windows-4`, are one panel, with their lanes numbered straight through. The window takes agents for one computer when their names differ only in the number at the end and their platform, memory, disk and number of cores are the same. Two equal computers with such names therefore share a panel too. Give them different names to keep them apart.
 
 A compile that Cargo asked for reaches the cluster as a build of its own, so the cluster alone cannot say which build it is part of. Those that this editor asked for are shown as part of its build. The others are together under **Rust compiles**.
+
+The line at the bottom says how many agents are online, how many lanes are building and how many jobs wait for a lane. Once this editor has built something, it also says how many of its jobs the cache answered. The title shows the number of errors, which are listed under **Alerts**.
 
 The window asks for jobs only for the cells with an open machine. It opens the first 16 agents by itself, and you can close any of them.
 
