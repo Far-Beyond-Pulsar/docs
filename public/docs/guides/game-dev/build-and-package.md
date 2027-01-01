@@ -4,7 +4,7 @@ description: "Build your game, run it and find the files to share"
 category: "game-dev"
 position: 24
 icon: "Package"
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 # Build and package
@@ -91,7 +91,7 @@ Then the game runs.
 
 ## 4. Find the package
 
-The **package** is the folder that holds the finished game. It is in your project under this path, where `<project>` is the name of your project:
+The **package** is the folder that holds the finished game. It is in your project under this path, where `<project>` is the name of your project in lowercase, with `_` in place of spaces and other characters:
 
 ```
 target/release/package/<project>_entry/

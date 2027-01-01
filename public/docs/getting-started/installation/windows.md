@@ -3,7 +3,7 @@ title: Windows
 description: Download and install Pulsar Hub on Windows.
 order: 1
 icon: MonitorSmartphone
-lastUpdated: "2026-12-30"
+lastUpdated: "2027-01-01"
 ---
 
 Pulsar Hub is the launcher for Pulsar. It keeps your projects in one place, installs engine versions and starts the editor for you. The engine program does not open on its own without a project, so the Hub is the normal way into the editor. This page shows how to download and install the Hub on Windows.
@@ -26,6 +26,6 @@ The Hub updates itself when a new version ships. It keeps the previous program n
 
 ## Install the build tools
 
-The editor runs without other tools, but packaging a game compiles Rust code on your computer. Open **Dependencies** in the Hub's sidebar to see whether Rust and the C/C++ build tools are there. [From install to a packaged game](../from-install-to-game#3-install-the-build-tools) explains what to do when one is missing.
+You can edit a project without other tools, but packaging a game compiles Rust code on your computer. Open **Dependencies** in the Hub's sidebar to see whether Rust and the C/C++ build tools are there. [From install to a packaged game](../from-install-to-game#3-install-the-build-tools) explains what to do when one is missing.
 
 Next, [create your first project](../first-project).
