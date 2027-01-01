@@ -34,6 +34,10 @@ picker. The banks of the river are shown along the curve. Set its width and dept
 at its middle, and press **Make River**. The object gets a water volume that draws the river. After moving the
 spline's points, press **Rebuild River**.
 
+Water shows only where its surface is above what is under it. A spline drawn on flat ground makes a river that is
+level with the ground, and none of it can be seen. The toolbar then says so. Raise the object or the spline, or put the
+river in ground that is lower than the spline.
+
 With a water volume that has a box (a lake or pool), the same tool shows handles on the box to size it and one on the
 surface to raise or lower the water.
 

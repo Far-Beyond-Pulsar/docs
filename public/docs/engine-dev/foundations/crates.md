@@ -410,7 +410,7 @@ These are kernel crates for scene management. There is no subsystem registry any
 
 `agent_chat_core` (the contract for AI providers: `ProviderCrate`, `ChatProvider`, `AgentProviderRegistration`) and `agent_chat_tools` (tool execution) belong to the editor's kernel. The chat panel is built in and names no provider.
 
-The providers come from the `pulsar.ai` plugin (`plugins/vendor/ai`), which has one crate for each provider under `providers/`, all registered by the root `ai_plugin`. An editor without this plugin, because its library was not built or it is disabled, offers no providers. The providers are anthropic, aws_bedrock, demo_random, docker_model_runner, gemini, github_copilot, openai, opencode and vertex_ai. `providers/openai_wire` (`agent_openai_wire`) is not a provider: it holds the OpenAI message format, the event stream and the HTTP client, which the providers that speak that format share.
+The providers come from the `pulsar.ai` plugin (`plugins/vendor/ai`), which has one crate for each provider under `providers/`, all registered by the root `ai_plugin`. An editor without this plugin, because its library was not built or it is disabled, offers no providers. The providers are anthropic, demo_random, docker_model_runner, gemini, github_copilot, openai and opencode. `providers/openai_wire` (`agent_openai_wire`) is not a provider: it holds the OpenAI message format, the event stream and the HTTP client, which the providers that speak that format share.
 
 ### The user interface framework
 
