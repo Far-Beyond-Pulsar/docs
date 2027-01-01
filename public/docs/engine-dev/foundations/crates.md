@@ -463,6 +463,8 @@ Helio knows nothing about any kind (see Helio's `docs/architecture/plugin-migrat
 
 `plugins/examples/tint` is the plugin to copy when you start your own. It is in this repository, the workspace builds it, and the test host links it, but it is not in the installed set, so no editor or game has it. A test also gives a copy of it to a project as the project's own plugin.
 
+`plugins/examples/example_scene` is the scene setup that plugins' standalone Helio examples share: a SceneDB world with its GPU mirror, a renderer for a preset, meshes, materials, objects, lights and an offscreen capture. A plugin's `examples/common.rs` adds the columns, features and preset of its own kinds. The fog examples use it; the other plugins' examples still have their own copies.
+
 ### Repositories and the workspace
 
 Every plugin except two editor tools is its own repository, embedded as a git submodule at the same path. The plugins' crates are still members of this workspace, using `workspace = true` dependencies. The root `Cargo.toml` names each one by path and never by a glob pattern, so they can only be built inside a Pulsar-Native checkout. The crates of [Nebula](/docs/engine-dev/foundations/nebula), in `crates/external/nebula`, are members as well, so that its bakers build with the engine's `wgpu`. Clone with `--recursive`, or run `just submodule-init`, because Cargo cannot load the workspace without the submodules.
