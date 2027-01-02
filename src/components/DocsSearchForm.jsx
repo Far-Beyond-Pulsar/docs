@@ -8,15 +8,24 @@ export default function DocsSearchForm({ query = "" }) {
     <form
       action={`${process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || ""}/search`}
       className="docs-search-form"
-      onSubmit={event => {
+      onSubmit={(event) => {
         event.preventDefault();
         const value = String(new FormData(event.currentTarget).get("q") || "").trim();
         openSearch(value);
       }}
     >
       <Search size={20} aria-hidden="true" />
-      <input key={query} type="search" name="q" defaultValue={query} placeholder="Search the documentation" aria-label="Search documentation" />
-      <button type="submit">Search <ArrowRight size={16} /></button>
+      <input
+        key={query}
+        type="search"
+        name="q"
+        defaultValue={query}
+        placeholder="Search the documentation"
+        aria-label="Search documentation"
+      />
+      <button type="submit">
+        Search <ArrowRight size={16} />
+      </button>
     </form>
   );
 }

@@ -8,13 +8,13 @@ import { DevModeProvider } from "../components/DevMode";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { usePathname } from "next/navigation";
 
-
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 const metadata = {
   title: "Pulsar Docs",
-  description: "Documentation for the Pulsar game engine — a high-performance, open-source engine built entirely in Rust.",
+  description:
+    "Documentation for the Pulsar game engine — a high-performance, open-source engine built entirely in Rust.",
 };
 
 // -----------------------------------------------------------------------------
@@ -92,10 +92,8 @@ function NoticeBanner({ visible, headerHeight }: { visible?: boolean; headerHeig
       className="fixed w-full z-40 bg-yellow-500/10 border-b border-yellow-500/20"
       style={{
         top: `${headerHeight}px`,
-        transform: visible
-          ? 'translateY(0)'
-          : `translateY(calc(-100% - ${headerHeight}px))`,
-        transition: 'transform 300ms ease-out',
+        transform: visible ? "translateY(0)" : `translateY(calc(-100% - ${headerHeight}px))`,
+        transition: "transform 300ms ease-out",
       }}
     >
       <div className="max-w-7xl mx-auto px-6 py-3">
@@ -115,13 +113,10 @@ function NoticeBanner({ visible, headerHeight }: { visible?: boolean; headerHeig
           </svg>
           <div className="flex-1">
             <p className="text-sm text-yellow-200">
-              <strong className="font-semibold">
-                Documentation Under Active Development:
-              </strong>{" "}
-              Many sections of this documentation are being updated to
-              reflect the current state of Pulsar Engine. Information may be
-              incomplete or not yet accurate. Thank you for your patience as we
-              improve the docs.
+              <strong className="font-semibold">Documentation Under Active Development:</strong>{" "}
+              Many sections of this documentation are being updated to reflect the current state of
+              Pulsar Engine. Information may be incomplete or not yet accurate. Thank you for your
+              patience as we improve the docs.
             </p>
           </div>
         </div>
@@ -134,11 +129,7 @@ function NoticeBanner({ visible, headerHeight }: { visible?: boolean; headerHeig
 // Root layout component
 // -----------------------------------------------------------------------------
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isDocsPage = pathname !== "/" && pathname !== "" && pathname !== "/search";
 
@@ -148,7 +139,6 @@ export default function RootLayout({
 
   useEffect(() => {
     document.documentElement.classList.add("dark");
-
   }, []);
 
   return (
@@ -160,29 +150,29 @@ export default function RootLayout({
         <title>{metadata.title}</title>
       </head>
 
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-gray-100`}>
+      <body
+        className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-gray-100`}
+      >
         <DevModeProvider>
-        <Header />
-        <NoticeBanner visible={bannerVisible} headerHeight={headerHeight} />
+          <Header />
+          <NoticeBanner visible={bannerVisible} headerHeight={headerHeight} />
 
-        {isDocsPage ? (
-          <div
-            style={{ paddingTop: `${offsetTop}px` }}
-            className="transition-all duration-300 ease-out"
-          >
-            {children}
-          </div>
-        ) : (
-          <div
-            style={{ paddingTop: `${offsetTop}px` }}
-            className="transition-all duration-300 ease-out"
-          >
-            <main className="grow w-full">
+          {isDocsPage ? (
+            <div
+              style={{ paddingTop: `${offsetTop}px` }}
+              className="transition-all duration-300 ease-out"
+            >
               {children}
-            </main>
-            <Footer />
-          </div>
-        )}
+            </div>
+          ) : (
+            <div
+              style={{ paddingTop: `${offsetTop}px` }}
+              className="transition-all duration-300 ease-out"
+            >
+              <main className="grow w-full">{children}</main>
+              <Footer />
+            </div>
+          )}
         </DevModeProvider>
       </body>
     </html>

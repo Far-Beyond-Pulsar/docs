@@ -8,14 +8,23 @@ const SECTIONS = [
       { label: "Documentation", href: "/docs" },
       { label: "Getting Started", href: "/docs/getting-started" },
       { label: "Engine Reference", href: "/docs/core-concepts" },
-      { label: "Examples", href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/tree/main/examples" },
+      {
+        label: "Examples",
+        href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/tree/main/examples",
+      },
     ],
   },
   {
     title: "Community",
     links: [
-      { label: "GitHub Discussions", href: "https://github.com/orgs/Far-Beyond-Pulsar/discussions" },
-      { label: "Contribute", href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/CONTRIBUTING.md" },
+      {
+        label: "GitHub Discussions",
+        href: "https://github.com/orgs/Far-Beyond-Pulsar/discussions",
+      },
+      {
+        label: "Contribute",
+        href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/CONTRIBUTING.md",
+      },
       { label: "Roadmap", href: "https://github.com/orgs/Far-Beyond-Pulsar/projects" },
       { label: "Releases", href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/releases" },
     ],
@@ -26,12 +35,15 @@ const SECTIONS = [
       { label: "GitHub", href: "https://github.com/Far-Beyond-Pulsar" },
       { label: "Issues", href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues" },
       { label: "Security", href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/security" },
-      { label: "License", href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/LICENSE" },
+      {
+        label: "License",
+        href: "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/LICENSE",
+      },
     ],
   },
 ];
 
-const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || '';
+const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
 
 function PulsarMark() {
   return (
@@ -40,7 +52,7 @@ function PulsarMark() {
       alt="Pulsar"
       width={20}
       height={20}
-      style={{ objectFit: 'contain', width: 20, height: 20 }}
+      style={{ objectFit: "contain", width: 20, height: 20 }}
     />
   );
 }
@@ -79,7 +91,8 @@ export const Footer = () => {
               <span className="text-sm font-semibold text-white">Pulsar</span>
             </a>
             <p className="text-sm text-muted leading-relaxed max-w-[220px]">
-              A high-performance game engine built entirely in Rust — custom GPU-driven renderer, ECS core, visual scripting. Open source.
+              A high-performance game engine built entirely in Rust — custom GPU-driven renderer,
+              ECS core, visual scripting. Open source.
             </p>
             <div className="flex items-center gap-3 mt-5">
               <a
@@ -104,7 +117,8 @@ export const Footer = () => {
           className="mb-8"
           style={{
             height: "1px",
-            background: "linear-gradient(90deg, transparent 0%, rgba(14,165,233,0.2) 30%, rgba(14,165,233,0.2) 70%, transparent 100%)",
+            background:
+              "linear-gradient(90deg, transparent 0%, rgba(14,165,233,0.2) 30%, rgba(14,165,233,0.2) 70%, transparent 100%)",
           }}
         />
 

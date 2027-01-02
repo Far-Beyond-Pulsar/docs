@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { docRoute } from '@/utils/doc-routes';
-import { formatDate } from '@/utils/date-formatter';
-import * as LucideIcons from 'lucide-react';
+import Link from "next/link";
+import { docRoute } from "@/utils/doc-routes";
+import { formatDate } from "@/utils/date-formatter";
+import * as LucideIcons from "lucide-react";
 
 interface DocCardProps {
   doc: {
@@ -22,9 +22,10 @@ interface DocCardProps {
 
 export default function DocCard({ doc }: DocCardProps) {
   // Get the icon component
-  const IconComponent = doc.icon && (LucideIcons as any)[doc.icon]
-    ? (LucideIcons as any)[doc.icon]
-    : LucideIcons.FileText;
+  const IconComponent =
+    doc.icon && (LucideIcons as any)[doc.icon]
+      ? (LucideIcons as any)[doc.icon]
+      : LucideIcons.FileText;
 
   // Determine the link href
   const href = doc.path || doc.url || `/docs/${doc.slug}`;
@@ -47,25 +48,18 @@ export default function DocCard({ doc }: DocCardProps) {
       </div>
 
       {/* Description */}
-      <p className="text-muted mb-4 line-clamp-2">
-        {doc.description}
-      </p>
+      <p className="text-muted mb-4 line-clamp-2">{doc.description}</p>
 
       {/* Tags */}
       {doc.tags && doc.tags.length > 0 && (
         <div className="flex flex-wrap gap-2 mb-4">
-          {doc.tags.slice(0, 3).map(tag => (
-            <span
-              key={tag}
-              className="px-2 py-1 bg-panel rounded text-xs text-muted"
-            >
+          {doc.tags.slice(0, 3).map((tag) => (
+            <span key={tag} className="px-2 py-1 bg-panel rounded text-xs text-muted">
               {tag}
             </span>
           ))}
           {doc.tags.length > 3 && (
-            <span className="px-2 py-1 text-xs text-muted">
-              +{doc.tags.length - 3} more
-            </span>
+            <span className="px-2 py-1 text-xs text-muted">+{doc.tags.length - 3} more</span>
           )}
         </div>
       )}
@@ -78,9 +72,7 @@ export default function DocCard({ doc }: DocCardProps) {
             <span>•</span>
           </>
         )}
-        {doc.lastUpdated && (
-          <span>Updated {formatDate(doc.lastUpdated)}</span>
-        )}
+        {doc.lastUpdated && <span>Updated {formatDate(doc.lastUpdated)}</span>}
       </div>
 
       {/* Arrow indicator */}

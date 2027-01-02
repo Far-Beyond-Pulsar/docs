@@ -1,10 +1,10 @@
 // src/utils/docs.js
-import fs from 'fs/promises';
-import { isDevDoc } from './audience';
-import path from 'path';
-import matter from 'gray-matter';
+import fs from "fs/promises";
+import { isDevDoc } from "./audience";
+import path from "path";
+import matter from "gray-matter";
 
-const docsDirectory = path.join(process.cwd(), 'public/docs');
+const docsDirectory = path.join(process.cwd(), "public/docs");
 
 /**
  * Get all markdown files recursively from a directory
@@ -12,7 +12,7 @@ const docsDirectory = path.join(process.cwd(), 'public/docs');
  * @param {string} basePath - Base path for URL generation
  * @returns {Promise<Array>} Array of file paths
  */
-async function getAllMarkdownFiles(dir, basePath = '') {
+async function getAllMarkdownFiles(dir, basePath = "") {
   const files = [];
 
   try {
@@ -25,11 +25,11 @@ async function getAllMarkdownFiles(dir, basePath = '') {
       if (entry.isDirectory()) {
         const subFiles = await getAllMarkdownFiles(fullPath, relativePath);
         files.push(...subFiles);
-      } else if (entry.name.endsWith('.md')) {
+      } else if (entry.name.endsWith(".md")) {
         files.push({
           fullPath,
-          relativePath: relativePath.replace(/\\/g, '/'),
-          fileName: entry.name
+          relativePath: relativePath.replace(/\\/g, "/"),
+          fileName: entry.name,
         });
       }
     }
@@ -50,32 +50,30 @@ function parsePath(pathInput) {
 
   if (Array.isArray(pathInput)) {
     pathArray = pathInput;
-  } else if (typeof pathInput === 'string') {
-    pathArray = pathInput.split('/').filter(Boolean);
+  } else if (typeof pathInput === "string") {
+    pathArray = pathInput.split("/").filter(Boolean);
   } else {
     pathArray = [];
   }
 
   // Handle index files
   const fileName = pathArray[pathArray.length - 1];
-  const isIndex = fileName === 'index' || !fileName;
+  const isIndex = fileName === "index" || !fileName;
 
   // Build file path
   const filePath = isIndex
-    ? path.join(docsDirectory, ...pathArray.slice(0, -1), 'index.md')
-    : path.join(docsDirectory, ...pathArray) + '.md';
+    ? path.join(docsDirectory, ...pathArray.slice(0, -1), "index.md")
+    : path.join(docsDirectory, ...pathArray) + ".md";
 
   // Build category path
-  const category = isIndex
-    ? pathArray.slice(0, -1).join('/')
-    : pathArray.slice(0, -1).join('/');
+  const category = isIndex ? pathArray.slice(0, -1).join("/") : pathArray.slice(0, -1).join("/");
 
   return {
     pathArray,
     filePath,
     category,
-    slug: pathArray.join('/'),
-    isIndex
+    slug: pathArray.join("/"),
+    isIndex,
   };
 }
 
@@ -93,20 +91,20 @@ export async function getDocByPath(pathInput) {
       await fs.access(filePath);
     } catch {
       // Try without .md extension if it's a directory with index
-      const indexPath = path.join(docsDirectory, ...pathArray, 'index.md');
+      const indexPath = path.join(docsDirectory, ...pathArray, "index.md");
       try {
         await fs.access(indexPath);
-        return getDocByPath([...pathArray, 'index']);
+        return getDocByPath([...pathArray, "index"]);
       } catch {
         return null;
       }
     }
 
     // Read and parse the file
-    const fileContents = await fs.readFile(filePath, 'utf8');
+    const fileContents = await fs.readFile(filePath, "utf8");
     const { data, content, excerpt } = matter(fileContents, {
       excerpt: true,
-      excerpt_separator: '<!-- excerpt -->'
+      excerpt_separator: "<!-- excerpt -->",
     });
 
     // Generate excerpt if not explicitly provided
@@ -116,8 +114,8 @@ export async function getDocByPath(pathInput) {
         docExcerpt = excerpt.trim();
       } else {
         // Take first paragraph or first 200 chars
-        const firstPara = content.split('\n\n')[0];
-        docExcerpt = (firstPara || content).slice(0, 200).trim() + '...';
+        const firstPara = content.split("\n\n")[0];
+        docExcerpt = (firstPara || content).slice(0, 200).trim() + "...";
       }
     }
 
@@ -134,7 +132,7 @@ export async function getDocByPath(pathInput) {
       sourceFile: path.relative(process.cwd(), filePath),
       category,
       content,
-      title: data.title || 'Untitled',
+      title: data.title || "Untitled",
       description: data.description || docExcerpt,
       date: data.date || stats.birthtime.toISOString(),
       lastUpdated: data.lastUpdated || stats.mtime.toISOString(),
@@ -158,7 +156,7 @@ export async function getDocByPath(pathInput) {
  */
 export async function getDocsInCategory(category) {
   try {
-    const categoryPath = path.join(docsDirectory, ...category.split('/'));
+    const categoryPath = path.join(docsDirectory, ...category.split("/"));
 
     // Check if category exists
     try {
@@ -171,9 +169,11 @@ export async function getDocsInCategory(category) {
     const entries = await fs.readdir(categoryPath, { withFileTypes: true });
     const docs = [];
 
-    const candidates = entries.flatMap(entry => {
-      if (entry.name.endsWith('.md')) return [[...category.split('/'), entry.name.replace('.md', '')]];
-      if (entry.isDirectory() && !entry.name.startsWith('_')) return [[...category.split('/'), entry.name, 'index']];
+    const candidates = entries.flatMap((entry) => {
+      if (entry.name.endsWith(".md"))
+        return [[...category.split("/"), entry.name.replace(".md", "")]];
+      if (entry.isDirectory() && !entry.name.startsWith("_"))
+        return [[...category.split("/"), entry.name, "index"]];
       return [];
     });
     docs.push(...(await Promise.all(candidates.map(getDocByPath))).filter(Boolean));
@@ -192,18 +192,18 @@ export async function getDocsInCategory(category) {
  */
 export async function getNavigationTree() {
   try {
-    const structurePath = path.join(process.cwd(), 'public/docs-structure.json');
+    const structurePath = path.join(process.cwd(), "public/docs-structure.json");
 
     try {
-      const structureData = await fs.readFile(structurePath, 'utf8');
+      const structureData = await fs.readFile(structurePath, "utf8");
       return JSON.parse(structureData);
     } catch {
       // If structure file doesn't exist, return empty structure
-      console.warn('docs-structure.json not found. Run generate:docs script.');
+      console.warn("docs-structure.json not found. Run generate:docs script.");
       return { navigation: [], lastGenerated: null };
     }
   } catch (error) {
-    console.error('Error reading navigation tree:', error);
+    console.error("Error reading navigation tree:", error);
     return { navigation: [], lastGenerated: null };
   }
 }
@@ -219,8 +219,8 @@ export async function getAllDocs() {
 
     for (const file of files) {
       // Convert file path to doc path array
-      const relativePath = file.relativePath.replace('.md', '');
-      const pathArray = relativePath.split('/').filter(Boolean);
+      const relativePath = file.relativePath.replace(".md", "");
+      const pathArray = relativePath.split("/").filter(Boolean);
 
       const doc = await getDocByPath(pathArray);
       if (doc) {
@@ -236,7 +236,7 @@ export async function getAllDocs() {
       return a.order - b.order;
     });
   } catch (error) {
-    console.error('Error getting all docs:', error);
+    console.error("Error getting all docs:", error);
     return [];
   }
 }
@@ -257,7 +257,7 @@ export async function getAdjacentDocs(currentPath) {
     const categoryDocs = await getDocsInCategory(current.category);
 
     // Find current doc index
-    const currentIndex = categoryDocs.findIndex(doc => doc.slug === current.slug);
+    const currentIndex = categoryDocs.findIndex((doc) => doc.slug === current.slug);
 
     if (currentIndex === -1) {
       return { prev: null, next: null };
@@ -265,10 +265,10 @@ export async function getAdjacentDocs(currentPath) {
 
     return {
       prev: currentIndex > 0 ? categoryDocs[currentIndex - 1] : null,
-      next: currentIndex < categoryDocs.length - 1 ? categoryDocs[currentIndex + 1] : null
+      next: currentIndex < categoryDocs.length - 1 ? categoryDocs[currentIndex + 1] : null,
     };
   } catch (error) {
-    console.error('Error getting adjacent docs:', error);
+    console.error("Error getting adjacent docs:", error);
     return { prev: null, next: null };
   }
 }
@@ -285,7 +285,7 @@ export async function getRelatedDocs(doc, limit = 5) {
     const explicitRelated = [];
     if (doc.related && doc.related.length > 0) {
       for (const relatedPath of doc.related) {
-        const relatedDoc = await getDocByPath(relatedPath.split('/'));
+        const relatedDoc = await getDocByPath(relatedPath.split("/"));
         if (relatedDoc) {
           explicitRelated.push({ ...relatedDoc, relevance: 100 });
         }
@@ -297,12 +297,14 @@ export async function getRelatedDocs(doc, limit = 5) {
     // Avoid opening and parsing every Markdown file for each article.
     let allDocs;
     try {
-      const index = JSON.parse(await fs.readFile(path.join(process.cwd(), 'public/search-index.json'), 'utf8'));
+      const index = JSON.parse(
+        await fs.readFile(path.join(process.cwd(), "public/search-index.json"), "utf8"),
+      );
       allDocs = index.docs;
     } catch {
       allDocs = await getAllDocs();
     }
-    const normalizedSlug = value => value.replace(/\/index$/, '');
+    const normalizedSlug = (value) => value.replace(/\/index$/, "");
     const scoredDocs = [];
 
     for (const otherDoc of allDocs) {
@@ -310,10 +312,11 @@ export async function getRelatedDocs(doc, limit = 5) {
       if (isDevDoc(otherDoc.slug) !== isDevDoc(doc.slug)) continue;
       // Skip self and explicit related
       if (normalizedSlug(otherDoc.slug) === normalizedSlug(doc.slug)) continue;
-      if (explicitRelated.some(d => normalizedSlug(d.slug) === normalizedSlug(otherDoc.slug))) continue;
+      if (explicitRelated.some((d) => normalizedSlug(d.slug) === normalizedSlug(otherDoc.slug)))
+        continue;
 
       // Calculate tag overlap
-      const commonTags = doc.tags.filter(tag => otherDoc.tags.includes(tag));
+      const commonTags = doc.tags.filter((tag) => otherDoc.tags.includes(tag));
       const tagScore = commonTags.length * 10;
 
       // Boost docs in same category
@@ -335,7 +338,7 @@ export async function getRelatedDocs(doc, limit = 5) {
 
     return related;
   } catch (error) {
-    console.error('Error getting related docs:', error);
+    console.error("Error getting related docs:", error);
     return [];
   }
 }
@@ -349,15 +352,15 @@ export async function getAllTags() {
     const docs = await getAllDocs();
     const tags = new Set();
 
-    docs.forEach(doc => {
+    docs.forEach((doc) => {
       if (doc.tags) {
-        doc.tags.forEach(tag => tags.add(tag));
+        doc.tags.forEach((tag) => tags.add(tag));
       }
     });
 
     return Array.from(tags).sort();
   } catch (error) {
-    console.error('Error getting all tags:', error);
+    console.error("Error getting all tags:", error);
     return [];
   }
 }
@@ -371,7 +374,7 @@ export async function getAllCategories() {
     const structure = await getNavigationTree();
     return structure.navigation || [];
   } catch (error) {
-    console.error('Error getting categories:', error);
+    console.error("Error getting categories:", error);
     return [];
   }
 }
@@ -388,7 +391,7 @@ export async function searchDocs(query) {
     const lowerQuery = query.toLowerCase();
 
     return allDocs
-      .map(doc => {
+      .map((doc) => {
         let score = 0;
 
         // Title match
@@ -407,16 +410,16 @@ export async function searchDocs(query) {
         }
 
         // Tag match
-        if (doc.tags?.some(tag => tag.toLowerCase().includes(lowerQuery))) {
+        if (doc.tags?.some((tag) => tag.toLowerCase().includes(lowerQuery))) {
           score += 75;
         }
 
         return { ...doc, searchScore: score };
       })
-      .filter(doc => doc.searchScore > 0)
+      .filter((doc) => doc.searchScore > 0)
       .sort((a, b) => b.searchScore - a.searchScore);
   } catch (error) {
-    console.error('Error searching docs:', error);
+    console.error("Error searching docs:", error);
     return [];
   }
 }
@@ -429,17 +432,17 @@ export async function getDocSlugs() {
   try {
     const files = await getAllMarkdownFiles(docsDirectory);
 
-    return files.map(file => {
+    return files.map((file) => {
       // Convert file path to slug array
-      const relativePath = file.relativePath.replace('.md', '');
-      const slug = relativePath.split('/').filter(Boolean);
+      const relativePath = file.relativePath.replace(".md", "");
+      const slug = relativePath.split("/").filter(Boolean);
 
       // Keep 'index' in the slug for Next.js static generation
       // The parsePath function in getDocByPath will handle it correctly
       return slug;
     });
   } catch (error) {
-    console.error('Error getting doc slugs:', error);
+    console.error("Error getting doc slugs:", error);
     return [];
   }
 }

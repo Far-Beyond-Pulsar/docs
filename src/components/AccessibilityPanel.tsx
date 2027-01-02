@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Accessibility, X, Type, Eye, Zap, AlignJustify } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { Accessibility, X, Type, Eye, Zap, AlignJustify } from "lucide-react";
 
 export interface AccessibilitySettings {
   dyslexiaFont: boolean;
-  fontSize: 'normal' | 'large' | 'larger';
+  fontSize: "normal" | "large" | "larger";
   highContrast: boolean;
   increaseSpacing: boolean;
   reduceMotion: boolean;
@@ -13,7 +13,7 @@ export interface AccessibilitySettings {
 
 const defaultSettings: AccessibilitySettings = {
   dyslexiaFont: false,
-  fontSize: 'large',
+  fontSize: "large",
   highContrast: false,
   increaseSpacing: false,
   reduceMotion: false,
@@ -21,12 +21,12 @@ const defaultSettings: AccessibilitySettings = {
 
 function applySettings(s: AccessibilitySettings) {
   const html = document.documentElement;
-  html.classList.toggle('dyslexia-font', s.dyslexiaFont);
-  html.classList.toggle('high-contrast', s.highContrast);
-  html.classList.toggle('increase-spacing', s.increaseSpacing);
-  html.classList.toggle('reduce-motion', s.reduceMotion);
-  html.classList.remove('text-size-large', 'text-size-larger');
-  if (s.fontSize !== 'normal') {
+  html.classList.toggle("dyslexia-font", s.dyslexiaFont);
+  html.classList.toggle("high-contrast", s.highContrast);
+  html.classList.toggle("increase-spacing", s.increaseSpacing);
+  html.classList.toggle("reduce-motion", s.reduceMotion);
+  html.classList.remove("text-size-large", "text-size-larger");
+  if (s.fontSize !== "normal") {
     html.classList.add(`text-size-${s.fontSize}`);
   }
 }
@@ -45,18 +45,16 @@ function ToggleRow({ icon, label, description, checked, onChange }: ToggleRowPro
       onClick={() => onChange(!checked)}
       className={`w-full flex items-center gap-3 p-2 rounded-lg transition-colors text-left ${
         checked
-          ? 'bg-white/[0.07] border border-divider'
-          : 'hover:bg-panel border border-transparent'
+          ? "bg-white/[0.07] border border-divider"
+          : "hover:bg-panel border border-transparent"
       }`}
       role="switch"
       aria-checked={checked}
-      aria-label={`${label}: ${checked ? 'on' : 'off'}`}
+      aria-label={`${label}: ${checked ? "on" : "off"}`}
     >
-      <div className={`flex-shrink-0 ${checked ? 'text-accent' : 'text-muted'}`}>
-        {icon}
-      </div>
+      <div className={`flex-shrink-0 ${checked ? "text-accent" : "text-muted"}`}>{icon}</div>
       <div className="flex-1 min-w-0">
-        <div className={`text-sm font-semibold ${checked ? 'text-accent' : 'text-gray-200'}`}>
+        <div className={`text-sm font-semibold ${checked ? "text-accent" : "text-gray-200"}`}>
           {label}
         </div>
         <div className="text-xs text-muted truncate">{description}</div>
@@ -64,13 +62,13 @@ function ToggleRow({ icon, label, description, checked, onChange }: ToggleRowPro
       {/* Toggle switch */}
       <div
         className={`relative flex-shrink-0 w-9 h-5 rounded-full transition-colors ${
-          checked ? 'bg-blue-600' : 'bg-gray-700'
+          checked ? "bg-blue-600" : "bg-gray-700"
         }`}
         aria-hidden="true"
       >
         <div
           className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
-            checked ? 'translate-x-4' : 'translate-x-0.5'
+            checked ? "translate-x-4" : "translate-x-0.5"
           }`}
         />
       </div>
@@ -87,7 +85,7 @@ export default function AccessibilityPanel() {
     // The default text size is a class too, so it must be applied without saved settings.
     applySettings(defaultSettings);
     try {
-      const saved = localStorage.getItem('accessibility-settings');
+      const saved = localStorage.getItem("accessibility-settings");
       if (saved) {
         const parsed: AccessibilitySettings = { ...defaultSettings, ...JSON.parse(saved) };
         setSettings(parsed);
@@ -98,12 +96,15 @@ export default function AccessibilityPanel() {
     }
   }, []);
 
-  const update = <K extends keyof AccessibilitySettings>(key: K, value: AccessibilitySettings[K]) => {
+  const update = <K extends keyof AccessibilitySettings>(
+    key: K,
+    value: AccessibilitySettings[K],
+  ) => {
     const next = { ...settings, [key]: value };
     setSettings(next);
     applySettings(next);
     try {
-      localStorage.setItem('accessibility-settings', JSON.stringify(next));
+      localStorage.setItem("accessibility-settings", JSON.stringify(next));
     } catch {
       // ignore
     }
@@ -113,7 +114,7 @@ export default function AccessibilityPanel() {
     setSettings(defaultSettings);
     applySettings(defaultSettings);
     try {
-      localStorage.removeItem('accessibility-settings');
+      localStorage.removeItem("accessibility-settings");
     } catch {
       // ignore
     }
@@ -123,11 +124,11 @@ export default function AccessibilityPanel() {
     <>
       {/* Floating toggle button */}
       <button
-        onClick={() => setIsOpen(prev => !prev)}
+        onClick={() => setIsOpen((prev) => !prev)}
         className={`fixed bottom-[76px] right-4 z-50 w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-black ${
-          isOpen ? 'bg-blue-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'
+          isOpen ? "bg-blue-700 text-white" : "bg-blue-600 hover:bg-blue-700 text-white"
         }`}
-        aria-label={isOpen ? 'Close accessibility panel' : 'Open accessibility panel'}
+        aria-label={isOpen ? "Close accessibility panel" : "Open accessibility panel"}
         aria-expanded={isOpen}
         title="Accessibility options"
       >
@@ -173,7 +174,7 @@ export default function AccessibilityPanel() {
               label="Dyslexia-friendly font"
               description="OpenDyslexic typeface"
               checked={settings.dyslexiaFont}
-              onChange={v => update('dyslexiaFont', v)}
+              onChange={(v) => update("dyslexiaFont", v)}
             />
 
             {/* High contrast */}
@@ -182,7 +183,7 @@ export default function AccessibilityPanel() {
               label="High contrast"
               description="Increase color contrast"
               checked={settings.highContrast}
-              onChange={v => update('highContrast', v)}
+              onChange={(v) => update("highContrast", v)}
             />
 
             {/* Increase spacing */}
@@ -191,7 +192,7 @@ export default function AccessibilityPanel() {
               label="Increase spacing"
               description="More line & letter spacing"
               checked={settings.increaseSpacing}
-              onChange={v => update('increaseSpacing', v)}
+              onChange={(v) => update("increaseSpacing", v)}
             />
 
             {/* Reduce motion */}
@@ -200,7 +201,7 @@ export default function AccessibilityPanel() {
               label="Reduce motion"
               description="Minimise animations"
               checked={settings.reduceMotion}
-              onChange={v => update('reduceMotion', v)}
+              onChange={(v) => update("reduceMotion", v)}
             />
 
             {/* Text size */}
@@ -215,18 +216,28 @@ export default function AccessibilityPanel() {
               <div className="flex items-center gap-1" role="group" aria-label="Text size options">
                 {(
                   [
-                    { value: 'normal', label: 'A', title: 'Small text size', className: 'text-xs' },
-                    { value: 'large', label: 'A', title: 'Default text size', className: 'text-sm' },
-                    { value: 'larger', label: 'A', title: 'Large text size', className: 'text-base' },
+                    { value: "normal", label: "A", title: "Small text size", className: "text-xs" },
+                    {
+                      value: "large",
+                      label: "A",
+                      title: "Default text size",
+                      className: "text-sm",
+                    },
+                    {
+                      value: "larger",
+                      label: "A",
+                      title: "Large text size",
+                      className: "text-base",
+                    },
                   ] as const
                 ).map(({ value, label, title, className }) => (
                   <button
                     key={value}
-                    onClick={() => update('fontSize', value)}
+                    onClick={() => update("fontSize", value)}
                     className={`w-8 h-8 rounded flex items-center justify-center transition-colors focus:outline-none focus:ring-1 focus:ring-blue-400 ${className} ${
                       settings.fontSize === value
-                        ? 'bg-panel text-accent'
-                        : 'bg-panel text-muted hover:bg-gray-700'
+                        ? "bg-panel text-accent"
+                        : "bg-panel text-muted hover:bg-gray-700"
                     }`}
                     aria-label={title}
                     aria-pressed={settings.fontSize === value}
@@ -239,9 +250,7 @@ export default function AccessibilityPanel() {
             </div>
           </div>
 
-          <p className="mt-3 text-xs text-muted text-center">
-            Settings saved automatically
-          </p>
+          <p className="mt-3 text-xs text-muted text-center">Settings saved automatically</p>
         </div>
       )}
     </>
