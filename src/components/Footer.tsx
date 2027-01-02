@@ -79,7 +79,7 @@ function FooterCol({ title, links }: { title: string; links: { label: string; hr
   );
 }
 
-export const Footer = () => {
+const Footer = () => {
   return (
     <footer className="border-t border-white/[0.07] bg-background">
       <div className="max-w-7xl mx-auto px-5 pt-16 pb-10">
