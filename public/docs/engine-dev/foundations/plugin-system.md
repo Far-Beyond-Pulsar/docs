@@ -806,6 +806,70 @@ icon = "icon.png"
 
 A plugin can still register an icon from its root `build` with `pulsar_plugins::PluginIcon { origin, format, bytes }` (`bytes: include_bytes!("../icon.png")`); plugins move to the descriptor one repository at a time.
 
+### Version, author and links
+
+A person who meets a plugin wants to know who made it, where its documentation is and where to report a problem. The plugin's page in the Extensions window shows these, with the same names in the same order for every plugin. A plugin is a Rust crate, so most of them come from the `Cargo.toml` of its root crate. You write in `pulsar-plugin.toml` only what Cargo cannot say, or what should differ.
+
+The following table shows where each value comes from.
+
+| Shown as | Key in `pulsar-plugin.toml` | If the key is left out | If that is missing too |
+|---|---|---|---|
+| Version | none | `version` in `Cargo.toml` | Not shown |
+| Author | none | `authors` in `Cargo.toml`, without email addresses | Not shown |
+| License | none | `license` in `Cargo.toml` | Not shown |
+| Homepage | `homepage` | `homepage` in `Cargo.toml` | Not shown |
+| Repository | `repository` | `repository` in `Cargo.toml` | Not shown |
+| Documentation | `documentation` | none | Not shown |
+| Report a problem | `issues` | none | Not shown |
+
+For most plugins one line in `Cargo.toml` gives **Repository**:
+
+```toml
+repository = "https://github.com/Far-Beyond-Pulsar/Plugin_Fog"
+```
+
+**Report a problem** needs its own line in `pulsar-plugin.toml`. Give the page that lists the issues, so that a person sees whether a problem is known before writing a new one. Pulsar does not guess it from the repository, whose issues can be elsewhere or turned off.
+
+```toml
+issues = "https://github.com/Far-Beyond-Pulsar/Plugin_Fog/issues"
+```
+
+`documentation` is only in `pulsar-plugin.toml`, because Cargo does not pass that value to a crate while it builds. Every address must start with `https://`. As in Cargo, `homepage` is for a site of its own: it is not shown when it is the same as the repository. A plugin without an address for problems shows no link to report one.
+
+A project plugin that is not built yet is not compiled, so the editor reads its `Cargo.toml` as text. A value that the crate inherits from a workspace is then not shown until the plugin is built.
+
+### Plugin README
+
+The page of a plugin in the Extensions window shows the plugin's README, so that a person can learn what the plugin is for without leaving the editor. By default it is the file that Cargo finds for the root crate, such as `README.md` beside `Cargo.toml`. To show another file, name it in `pulsar-plugin.toml`, relative to that file:
+
+```toml
+readme = "docs/page.md"
+```
+
+`pulsar_plugins::installed!` compiles the text in, because a packaged editor has no plugin source folders. The file can be at most 64 KB, and a larger one fails the build.
+
+Opening a page must not contact another server, so the page changes a few things:
+
+- An image is replaced by its description.
+- HTML is left out, together with the text inside an HTML block.
+- A relative link, such as `docs/setup.md`, goes to that file in the plugin's repository on GitHub. Without a GitHub repository it is plain text.
+- A link to a heading of the same page is plain text.
+- A part that would still load something after these changes, such as HTML mixed with a formula, is shown as its source.
+
+### The page's tabs and the changelog
+
+A page that lists every registration is useful to the author of a plugin and hides the rest from everyone else. The page therefore has tabs:
+
+- **Details** shows the README, with the links and facts beside it.
+- **Features** says what the plugin adds: the files it opens, its languages, components, asset types, editors, settings and AI tools. Contracts and registrations are in the closed section **For developers**.
+- **Changelog** shows the file that `pulsar-plugin.toml` names, and is there only if it names one.
+
+To give a plugin a **Changelog** tab, name the file relative to `pulsar-plugin.toml`. It is compiled in and changed like the README, with the same limit of 64 KB.
+
+```toml
+changelog = "CHANGELOG.md"
+```
+
 ### Plugin settings
 
 A plugin (or an engine crate standing in for one) lets people configure it by adding a `pulsar_settings::plugin::PluginSettings { origin, id, schema }` from its root `build` with `p.add(..)`. The `id` is `""` for the plugin's main group, or otherwise a key such as `"rust-analyzer"`, and `schema` is a `fn() -> NamespaceSchema`. The [settings page](/docs/engine-dev/foundations/settings) explains the settings system as a whole.
