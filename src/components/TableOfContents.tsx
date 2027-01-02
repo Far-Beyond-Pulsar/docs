@@ -176,8 +176,8 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
                 title={heading.text}
                 className={`flex items-center gap-1.5 text-sm py-1 border-l-2 pl-3 transition-colors ${
                   isActive
-                    ? "border-accent text-accent font-semibold"
-                    : "border-divider text-muted hover:border-divider-strong hover:text-foreground"
+                    ? "border-primary text-primary font-semibold"
+                    : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
                 }`}
               >
                 <span className="flex-1 min-w-0 truncate">{heading.text}</span>

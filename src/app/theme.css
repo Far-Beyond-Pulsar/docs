@@ -1,16 +1,17 @@
-/* The only colors of the site. Use them by name: `text-muted`, `bg-accent/10`, `var(--color-divider)`. */
+/* The only colors of the site. Use them by name: `text-muted-foreground`, `bg-primary/10`, `var(--color-border)`. */
 @theme {
   --color-*: initial;
   --color-background: #080a0d;
-  --color-panel: #101419;
-  --color-selected: rgb(255 255 255 / 0.07);
-  --color-divider: rgb(255 255 255 / 0.13);
-  --color-divider-strong: rgb(255 255 255 / 0.24);
+  --color-card: #101419;
+  --color-accent: rgb(255 255 255 / 0.07);
+  --color-border: rgb(255 255 255 / 0.13);
+  --color-border-strong: rgb(255 255 255 / 0.24);
   --color-foreground: #f5f7fa;
-  --color-muted: #b3bdc8;
-  --color-accent: #91d7ff;
+  --color-muted-foreground: #b3bdc8;
+  --color-primary: #91d7ff;
+  --color-primary-foreground: #080a0d;
   --color-warning: #fbbf24;
-  --color-danger: #f87171;
+  --color-destructive: #f87171;
   /* For SiteHeader, which is the same file on every Pulsar site. */
   --color-white: #fff;
   --color-black: #000;
@@ -21,14 +22,14 @@
 }
 
 .dev-mode {
-  --color-accent: #f5a524;
+  --color-primary: #f5a524;
 }
 
 .high-contrast {
   --color-background: #000;
-  --color-panel: #111;
-  --color-divider: #fff;
+  --color-card: #111;
+  --color-border: #fff;
   --color-foreground: #fff;
-  --color-muted: #fff;
-  --color-accent: #ff0;
+  --color-muted-foreground: #fff;
+  --color-primary: #ff0;
 }

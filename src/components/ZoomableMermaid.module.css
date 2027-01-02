@@ -2,19 +2,19 @@
 .modal {
   --pele-bg: #0c1015;
   --pele-fg: #e7ecf2;
-  --pele-muted: var(--color-muted);
+  --pele-muted: var(--color-muted-foreground);
   --pele-line: #8294a7;
   --pele-surface: #141b23;
-  --pele-surface-alt: var(--color-panel);
+  --pele-surface-alt: var(--color-card);
   --pele-border: #526273;
-  --pele-accent: var(--color-accent);
+  --pele-accent: var(--color-primary);
   --pele-font: var(--font-inter), Inter, system-ui, sans-serif;
   --pele-radius: 6px;
 }
 
 .wrapper {
   margin: 1.75rem 0;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   overflow: hidden;
   background: var(--color-background);
@@ -28,8 +28,8 @@
   justify-content: flex-end;
   gap: 4px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--color-divider);
-  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-card);
   position: relative;
   z-index: 2;
 }
@@ -39,7 +39,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  color: var(--color-muted);
+  color: var(--color-muted-foreground);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -50,14 +50,14 @@
 }
 .btn:hover,
 .btn:focus-visible {
-  background: var(--color-selected);
-  color: var(--color-accent);
-  border-color: var(--color-divider);
+  background: var(--color-accent);
+  color: var(--color-primary);
+  border-color: var(--color-border);
 }
 .zoomLevel {
   min-width: 56px;
   text-align: center;
-  color: var(--color-muted);
+  color: var(--color-muted-foreground);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
@@ -68,7 +68,7 @@
   overflow: auto;
   padding: 24px;
   background-color: var(--color-background);
-  background-image: radial-gradient(var(--color-selected) 1px, transparent 1px);
+  background-image: radial-gradient(var(--color-accent) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -107,7 +107,7 @@
   height: 95vh;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   overflow: hidden;
   background: var(--color-background);
@@ -117,7 +117,7 @@
   min-height: 0;
   padding: 24px;
   overflow: auto;
-  background-image: radial-gradient(var(--color-selected) 1px, transparent 1px);
+  background-image: radial-gradient(var(--color-accent) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 @media (max-width: 600px) {
@@ -145,7 +145,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   background: #101419d9;
   backdrop-filter: blur(16px);

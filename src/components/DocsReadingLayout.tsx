@@ -143,7 +143,7 @@ export default function DocsReadingLayout({
       {/* Mobile Menu Button */}
       <button
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        className="lg:hidden fixed z-50 p-2 bg-panel border border-divider rounded-lg hover:bg-panel transition-colors"
+        className="lg:hidden fixed z-50 p-2 bg-card border border-border rounded-lg hover:bg-card transition-colors"
         style={{ top: `${topOffset - 48}px`, left: "1rem" }}
         aria-label="Toggle menu"
       >
@@ -159,7 +159,7 @@ export default function DocsReadingLayout({
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside
-            className="lg:hidden fixed left-0 bottom-0 w-80 max-w-[85vw] border-r border-divider bg-background z-50 overflow-y-scroll"
+            className="lg:hidden fixed left-0 bottom-0 w-80 max-w-[85vw] border-r border-border bg-background z-50 overflow-y-scroll"
             style={{ top: `${topOffset}px` }}
           >
             <DocsSidebar navigation={navigation} />
@@ -177,19 +177,19 @@ export default function DocsReadingLayout({
           } as React.CSSProperties
         }
       >
-        <aside className="hidden lg:block border-r border-divider bg-background h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
+        <aside className="hidden lg:block border-r border-border bg-background h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
           <DocsSidebar navigation={navigation} />
         </aside>
 
         <div
-          className="hidden lg:flex group relative items-center justify-center cursor-col-resize z-10 bg-transparent hover:bg-accent/10 transition-colors"
+          className="hidden lg:flex group relative items-center justify-center cursor-col-resize z-10 bg-transparent hover:bg-primary/10 transition-colors"
           onPointerDown={(e) => handleResizeStart(e)}
           aria-label="Resize left sidebar"
           role="separator"
           aria-orientation="vertical"
         >
           <div
-            className="w-0.5 h-10 bg-divider-strong rounded group-hover:bg-accent transition-colors"
+            className="w-0.5 h-10 bg-border-strong rounded group-hover:bg-primary transition-colors"
             aria-hidden="true"
           />
         </div>
