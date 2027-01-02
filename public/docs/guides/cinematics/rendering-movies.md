@@ -16,7 +16,7 @@ Save the sequence first, because the render reads the saved files.
 1. Open the **Render Queue** panel.
 2. Click **Add this sequence**.
 
-![The Render Queue](/docs/assets/cinematics/render-queue.png)
+![The Render Queue](/docs/assets/cinematics/render-queue.webp)
 
 Each movie has these settings. Click a button to change its value.
 

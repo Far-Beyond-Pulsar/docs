@@ -254,7 +254,7 @@ engine_fs::events::emit(path, kind) / emit_remote(path, kind) / emit_move(from, 
 
 For local projects, `engine_fs::open_project_file_index(project_root)` returns a `ProjectFileIndex`, a disposable SQLite database at `.pulsar/cache/files.db` that is shared by the whole process. The loading screen fills it and reconciles it from `virtual_fs::manifest`, including the mounts.
 
-![The Files drawer listing the top folder of a project](/docs/assets/editor-tour/06-files.png)
+![The Files drawer listing the top folder of a project](/docs/assets/editor-tour/06-files.webp)
 
 *The Files drawer of a project.*
 
@@ -263,6 +263,8 @@ For each file the index stores the project-relative path, name, extension, regis
 The index also maps stable asset IDs to paths. `record_asset_id` and `paths_for_asset_id` store IDs that plugins define, and `.pulsar/asset_ids.json` is the durable record of them. Runtime component crates resolve asset GUIDs (globally unique identifiers) through this mechanism. A single resolver for packaged games is tracked as Pulsar-Native#1601. A manifest entry for a file that the index does not list (such as one under `target/`, which the manifest skips) is not restored when the project opens, because `asset_ids.path` refers to `files.path`. A failed attempt to open the index is remembered for 30 seconds, so that callers on rendering paths do not rescan the project every frame.
 
 An ID finds a file only when one file claims it. When two do, the lookup returns nothing and the log names both. Files under `.pulsar/trash/` claim no ID: the sources a convert-in-place import replaced and the files a deletion or a session sync kept there often carry the ID of a file that is still in use. The index keeps their rows, so a file moved back out of the trash has its ID again.
+
+A project's own file also takes an ID over from a file under `plugins/` with the same ID and kind. A copy of a plugin's or package's asset in the project therefore stands in for the original: everything that names the asset gets the copy, and removing the copy gives the ID back to the original.
 
 ### The watcher
 

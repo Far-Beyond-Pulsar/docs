@@ -8,7 +8,7 @@ collapsed: true
 
 Everything in an open level, from a lamp's brightness to a tree's position, lives in one in-memory database. This section explains that database and the systems built directly on it. If you write components, load assets or read the scene from any other part of the engine, these are the pages you need.
 
-![A live scene shown in the SceneDB Inspector](/docs/assets/scene-data-index/01-inspector.png)
+![A live scene shown in the SceneDB Inspector](/docs/assets/scene-data-index/01-inspector.webp)
 
 *A live scene in the SceneDB Inspector.*
 

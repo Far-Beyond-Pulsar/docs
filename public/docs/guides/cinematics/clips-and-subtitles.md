@@ -21,9 +21,9 @@ Each kind of clip accepts certain files.
 
 The quickest way is to drag a file from the Files drawer onto the timeline. Drop it on the row of an object to play it on that object. You can also add an empty track with **+ Track**. That menu adds to the whole sequence, or to the selected object.
 
-![The Track menu](/docs/assets/cinematics/track-menu.png)
+![The Track menu](/docs/assets/cinematics/track-menu.webp)
 
-![Audio and subtitle clips on the timeline](/docs/assets/cinematics/clip-lanes.png)
+![Audio and subtitle clips on the timeline](/docs/assets/cinematics/clip-lanes.webp)
 
 ## Change a clip
 
@@ -37,7 +37,7 @@ Edit a clip with the mouse.
 
 Two clips that overlap on a track fade from one into the other. The Details panel sets the **Rate** and can loop the asset to fill a longer clip.
 
-![The details of a clip](/docs/assets/cinematics/clip-details.png)
+![The details of a clip](/docs/assets/cinematics/clip-details.webp)
 
 The first time you add a sound file, its clip can be two seconds long although the file is longer. Drag the right edge to show the rest.
 
@@ -48,11 +48,11 @@ The first time you add a sound file, its clip can be two seconds long although t
 3. Click **+** on the subtitle row.
 4. Select the line and type its **Text** and **Speaker** in the Details panel.
 
-![The details of a subtitle](/docs/assets/cinematics/subtitle-details.png)
+![The details of a subtitle](/docs/assets/cinematics/subtitle-details.webp)
 
 **Safe area** keeps the text away from the edges of the screen, by 0, 5 or 10 percent. The Program panel shows the subtitle as you scrub.
 
-![A subtitle in the Program panel](/docs/assets/cinematics/subtitle-preview.png)
+![A subtitle in the Program panel](/docs/assets/cinematics/subtitle-preview.webp)
 
 ## Known limits
 

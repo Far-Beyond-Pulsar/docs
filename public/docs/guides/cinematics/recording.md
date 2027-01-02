@@ -15,7 +15,7 @@ Typing values key by key is slow for movement that should feel hand made. **Auto
 2. Click **Auto key** in the toolbar. **Preview** turns on as well.
 3. In the level editor, move or change an object of the sequence.
 
-![Auto key turned on](/docs/assets/cinematics/auto-key-toolbar.png)
+![Auto key turned on](/docs/assets/cinematics/auto-key-toolbar.webp)
 
 Each change sets a key at the playhead and leaves the level itself as it was. Locked tracks do not take keys. Each change is one step of undo in the sequence.
 
@@ -30,11 +30,11 @@ A **take** here is one recorded run.
 
 A countdown runs, and the status line says `Recording in` with the seconds left.
 
-![The countdown in the status line](/docs/assets/cinematics/countdown-status.png)
+![The countdown in the status line](/docs/assets/cinematics/countdown-status.webp)
 
 Then the sequence plays from the playhead. An armed camera follows the view of the level viewport, so you fly the camera yourself. Only one camera follows at a time. You record other armed objects by dragging them in the level.
 
-![The Stop and Discard buttons during a recording](/docs/assets/cinematics/recording-toolbar.png)
+![The Stop and Discard buttons during a recording](/docs/assets/cinematics/recording-toolbar.webp)
 
 - **Stop** turns the take into keys. The editor keeps only the keys that are needed to describe the movement.
 - **Discard** drops the take.

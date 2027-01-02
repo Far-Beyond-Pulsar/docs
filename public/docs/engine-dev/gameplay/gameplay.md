@@ -2,7 +2,7 @@
 title: "Gameplay: Build & Run, role spawning, the player character"
 description: "This page explains how a game is built and launched, how a level's roles become actors, how the game instance and level switching work, and how the default player character and input latency behave."
 order: 3
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 This page follows a game from the editor's Build & Run button to a character walking around in a level. It explains how the editor packages and launches a game, how the gameplay roles that a level names become actors and what their scripts hear, how the game instance persists across levels, how the default player character works, and how long it takes for input to appear on screen. It ends with the problems that are known and not fixed.
@@ -26,7 +26,7 @@ Play in the editor does steps 4 to 6 in the same way, on the level that is open.
 
 The toolbar's Build split button runs the selected build configuration, which is defined in `.pulsar/build_configurations.toml` (`engine_state::build_config`; `Build & Run` is one of the defaults), through `ui_build::run_configuration`. The whole run is one editor task named `Build: <name>`, whose log is the build output, shown live in the Build Dashboard. It has four steps.
 
-![The Build Dashboard during a Build and Run, with the Cargo log, the progress bar and the build processes](/docs/assets/build-and-package/06-building.png)
+![The Build Dashboard during a Build and Run, with the Cargo log, the progress bar and the build processes](/docs/assets/build-and-package/06-building.webp)
 
 *The Build Dashboard while a game builds.*
 
@@ -194,6 +194,8 @@ Two cases are not reported, just as for the collider events: two shapes that nev
 
 The collider component events (`On Trigger Enter (ColliderComponent)` and the others) still exist. They say which component was involved, and in 3D `trigger_enter` is heard only by the trigger.
 
+To act on everything that is inside a trigger, you do not have to record the enter and exit events yourself. The **In Trigger** node (`physics::in_trigger`, in Rust `Physics::inside`) returns the objects that are in a trigger collider of an object now, each object once. A trigger is filtered by its collision layer as a solid collider is, so an object whose layer does not collide with the layer of the trigger is never in the list. There is no event that repeats while an object stays inside.
+
 ## The game instance and level switching
 
 ### What a project declares
@@ -253,6 +255,8 @@ These nodes are available to every Blueprint, in the palette category Game, and 
 | Set Spectating | `game::set_spectating` | `spectating` (a boolean): the free camera takes over from the player's view and the character hears no input, until it is set off or a level loads. A headset view keeps following the player |
 | Set Cursor Held | `game::set_cursor_held` | `held` (a boolean) |
 | Set Frame Rate Cap | `game::set_frame_rate_cap` | `fps` (an integer; 0 removes the cap) |
+| Set Time Scale | `game::set_time_scale` | `scale` (a number; 1 is normal speed). See [Change the speed of game time](/docs/engine-dev/gameplay/gameplay-framework#change-the-speed-of-game-time-from-a-script) |
+| Get Time Scale | `game::time_scale` | Result: the factor that Set Time Scale set, 1 until then |
 | Quit Game | `game::quit` | None |
 | Get Game Instance | `game::instance` | Result: the game instance's entity (null without one) |
 | Get Load Progress | `game::load_progress` | Result: how much of the level on its way is loaded, from 0 to 1. It is 1 while no level is on its way |
@@ -307,6 +311,8 @@ The input plugin keeps the keys that a player chose over those of the mappings (
 The choices are saved in `player_keys.json` in the player's folder, beside the folder of the saves: the player's data folder for a packaged game, and `.pulsar/` for a game run from its project, Play-in-Editor included. The host tells component systems where that folder is through the session resource `PlayerFolder`. A server that keeps its world publishes none, so nothing is saved there. The file is read and written off the tick, and each change is saved at once. A choice made before the file has been read wins over the one in the file.
 
 Scripts use the `input::` functions (`input::binding_slots`, `bound_key`, `key_label`, `pressed_key`, `bind_key`, `reset_binding` and `reset_all_bindings`). `pressed_key` reads the devices beside the game's own key state, because that state reads nothing in `UI` mode. When no active mapping binds the action, as in a main menu, the slots are those of the project's mappings. The event `input::RebindAction` binds the slot on the key's device. It is refused with a warning for an action whose keys there give different directions, because it names no slot.
+
+A rebind binds the key even where another action uses it, and reports the conflict. `rebind_action` and `Driver::bind` return the names of the other actions on that key, and `input::bind_key` and `input::RebindAction` log a warning. The rule is the one the mapping editor warns by (`model::validate`): two actions of one mapping on one key conflict unless an entry is off or has its own trigger or chord. To ask at any time, use `input::key_users` (the actions on a key) and `input::binding_conflicts` (the actions that conflict with an action). `key_users` answers from the active mappings, or from those of the project when none is active. In Rust, `key_users` in `input_plugin::runtime` does the same.
 
 #### Pointing with the mouse
 
@@ -432,6 +438,8 @@ Rapier has no ellipsoid and no slanted box, so each shape stays the kind it is. 
 
 The scale is that of the object in the world, so the scales of its parents count too.
 
+A parent with a scale of 0 on any axis leaves no way back from the world to the objects under it. The 3D physics plugin therefore ignores an object under such a parent. It also ignores an object whose `Transform`, or that of a parent, has a value that is not finite, and a collider whose sizes are not finite. The log names the object, and physics takes it once you correct the value.
+
 A new scale makes the Rapier collider again, so scaling an object every frame costs more than moving it. For the graphics card, a [collision source row](/docs/engine-dev/scene-data/collision-sources) says that it follows the scale, and the placement applies it.
 
 ### Colliders under other objects
@@ -554,14 +562,12 @@ These problems have been found and not fixed.
 - **Compiling a class takes 10 seconds or more per Blueprint** in the pack step (the project's world generation class), which blocks the first minute of the build.
 - **Only one local player has a view target** (`pulsar_game::view_target`, `camera_selection`). The state is keyed by player, but the hosts read only `LOCAL_PLAYER`, so there is no split screen. There is also no node that gives the camera shown now.
 - **A view that blends takes its camera post-process and the elements and flare of its lens from the nearer camera**, so those change at once halfway through the blend (see "The view target"). The rest of the lens moves smoothly.
-- **There is no MCP tool to focus an object** in the viewport, although camera and screenshot tools exist (see the [MCP page](/docs/engine-dev/building/mcp)).
 
 The following problems were found while making a small game with Blueprints only, and have not been checked again since, so some may already be fixed.
 
 - Play-in-Editor crashed once with `HLSL: MissingValue("STAT_BATCHES")` while building the Deferred pipeline, although the packaged game built the same pipeline.
 - `Send <Event> to Class` goes nowhere, with no warning, unless a handler has the `class` scope.
 - When two MCP tools have the same name, only the first is offered: the engine's own, then those of the plugin whose id sorts first. The log names both (`plugin_manager/src/tool_bridge.rs`).
-- Over MCP you cannot create a class, add variables, events or event nodes, compile a single class, or send input to the game.
 - The packer may leave out assets referenced by id or by type: skeletal meshes, animation graphs, and sky and cable textures.
 - The `SM_Torus` shape is about 100 times too large.
 - A reflected property write of the wrong type is ignored but reports success.

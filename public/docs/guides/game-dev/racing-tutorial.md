@@ -46,19 +46,19 @@ The table below gives the position and size of each wall.
 
 The finish line is only a marking. Give it no collider.
 
-![The finished loop from above](/docs/assets/racing-tutorial/01-track.png)
+![The finished loop from above](/docs/assets/racing-tutorial/01-track.webp)
 
 ## 3. The chase camera
 
 A **chase camera** follows the car from behind. Add a **CameraComponent** to `car` and set **Arm Length** to 7. **Arm Length** is how far behind the eye point the camera stands, in metres. At 0, you would see from the eye point itself. The pictures also use an eye offset 1.5 m up, a pitch of −12° and a field of view of 55°.
 
-![Arm Length on the camera](/docs/assets/racing-tutorial/03-camera-arm.png)
+![Arm Length on the camera](/docs/assets/racing-tutorial/03-camera-arm.webp)
 
 ## 4. Drive
 
 Press **Play in Editor**, click the game view and hold **W**. Steer with **A** and **D**.
 
-![Driving toward the walls](/docs/assets/racing-tutorial/02-drive-track.png)
+![Driving toward the walls](/docs/assets/racing-tutorial/02-drive-track.webp)
 
 ## 5. The lap widget
 
@@ -83,7 +83,7 @@ The lap counter is an object that notices when the car crosses the finish line a
 | second **Set Text** | runs after the first. **name** is `speed` |
 | speed value | **other** of the overlap event, then **Cast To VehicleComponent**, **Get Forward Speed**, **Floor**, **number_to_string** |
 
-![The graph of the lap counter](/docs/assets/racing-tutorial/04-lap-graph.png)
+![The graph of the lap counter](/docs/assets/racing-tutorial/04-lap-graph.webp)
 
 Read the graph from left to right: when the car touches the line, add one point, write the number of points into the widget, then write the speed into it.
 
@@ -101,13 +101,13 @@ A **trigger** is a collider that reports what enters it but does not block it. T
 | **ScoreComponent** | none; its score is the lap count |
 | **WidgetComponent** | **Widget Asset** `LapHud`, **Enabled** on |
 
-![The lap counter and its components](/docs/assets/racing-tutorial/05-lap-object.png)
+![The lap counter and its components](/docs/assets/racing-tutorial/05-lap-object.webp)
 
 ## 8. Cross the line
 
 Press **Play in Editor** and drive over the line. The counter goes to **1** and the speed appears. The first crossing starts lap 1.
 
-![Lap 1 and the speed, with the car stopped at the far wall](/docs/assets/racing-tutorial/06-lap-hud.png)
+![Lap 1 and the speed, with the car stopped at the far wall](/docs/assets/racing-tutorial/06-lap-hud.webp)
 
 To test without driving, set **Throttle** to 0.4 on the car's **VehicleComponent** before you play. The car then drives forward by itself. Set **Throttle** back to 0 afterwards. The picture above was made this way.
 

@@ -32,7 +32,7 @@ The design also leaves room for server authority later. Health changes from dama
 
 `HealthComponent`, from the gameplay plugin, holds `max_health`, `health` and `can_be_damaged`, and has `damage`, `heal`, `revive` and `is_alive`. It listens for `Damage` on its object. A project that has no instance of it pays no cost.
 
-![A Blueprint with Health and Score components and an On Died event wired to Respawn Player](/docs/assets/blueprint-gameplay/06-wired.png)
+![A Blueprint with Health and Score components and an On Died event wired to Respawn Player](/docs/assets/blueprint-gameplay/06-wired.webp)
 
 *Death and respawn wired in a Blueprint. The gameplay components are listed on the left.*
 
@@ -135,6 +135,25 @@ While the game is paused, the tick still runs and game time does not move. The t
 The pause of **Play in Editor** is a different thing. It stops the tick itself (`TickLoop::set_paused`), so no script runs.
 
 The script does not change the input mode or show a menu. Call **Set Input Mode** with `UI` when you pause, and with `Game` when you resume. The Coin Run sample does this in `src/classes/Menu/class.ts`.
+
+## Change the speed of game time from a script
+
+Slow motion is a factor on game time. `game::set_time_scale` (**Set Time Scale**) sets it, and `game::time_scale` (**Get Time Scale**) reads it. A factor of 1 is normal speed, 0.5 is half speed and 2 is twice as fast. The tick multiplies its delta by the factor from the next tick on.
+
+| Follows the factor | Does not follow it |
+|---|---|
+| Physics, animation and movement that use game time | Voice chat |
+| `Delay`, waits for a time, `schedule` timers and `timer::set` timers | Play time in saves and level streaming |
+| The delta that `tick` gets | Widget animations that use the real-time clock |
+| Cutscenes and widget animations that use the game clock | `wait::frames`, which counts ticks |
+| The speed and pitch of sounds, within the range a voice can play (0.05 to 4) | |
+| The renderer's clock (wind, particles and shader time) | |
+
+The engine limits the factor to the range 0.0001 to 100. A value of 0 or less therefore leaves the game nearly still. To stop it, use `game::set_paused`. A value that is not a finite number gives 1. A level load sets the factor back to 1, and so does the end of the session.
+
+The factor of a script and the [time dilation](/docs/engine-dev/gameplay/cutscenes#time-dilation) of a cutscene multiply. `game::time_scale` returns only what a script set.
+
+Only the server can set the factor in a multiplayer game. A client that calls `game::set_time_scale` changes nothing, and a warning goes to the log. The server does not send the factor to clients.
 
 ## Variables, protection, line of sight and multiple players
 

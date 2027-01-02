@@ -25,29 +25,29 @@ A new object has no physics. You can see it, but it hangs in the air and everyth
 
 Open **Create > Cube** in the Level Editor.
 
-![The Create menu](/docs/assets/physics/01-create-cube.png)
+![The Create menu](/docs/assets/physics/01-create-cube.webp)
 
 ## 2. Make it 1 m
 
 The built-in cube mesh is 200 m at scale 1, so a scale of 0.005 makes it 1 m wide. Check that **Scale** is 0.005 on X, Y and Z, and set it if it is not. Editors up to version 0.3.3 create the cube at scale 1. Then set **Position Y** to 4, so that the cube starts above the floor.
 
-![The cube scaled to one metre](/docs/assets/physics/02-cube-scaled.png)
+![The cube scaled to one metre](/docs/assets/physics/02-cube-scaled.webp)
 
 ## 3. Add a rigid body
 
 Press **+** beside **Components**, search for `rigid` and pick **RigidBodyComponent**. The list also shows `RigidbodyComponent` (lower-case b) and `RigidBody2DComponent`. Neither is the one used here, so check the spelling.
 
-![Searching for the component](/docs/assets/physics/03-add-component.png)
+![Searching for the component](/docs/assets/physics/03-add-component.webp)
 
 The component then appears on the cube.
 
-![RigidBodyComponent added](/docs/assets/physics/04-rigidbody-added.png)
+![RigidBodyComponent added](/docs/assets/physics/04-rigidbody-added.webp)
 
 ## 4. Add a collider
 
 The body needs a shape to touch the floor with. Press **+** again and add **ColliderComponent**. Its default is a box with half extents 0.5, which matches the 1 m cube.
 
-![Collider added](/docs/assets/physics/05-collider-added.png)
+![Collider added](/docs/assets/physics/05-collider-added.webp)
 
 > **Object scale does not change a box, sphere, capsule, cylinder or cone collider unless you turn on Scale With Object.** While it is off, set the size of the collider in metres to match what you see. A convex hull or triangle mesh collider always takes the scale of its object.
 
@@ -63,19 +63,19 @@ A scale that differs between X, Y and Z can stretch a box, but a sphere stays a 
 
 The setting is off in every collider that you add and in levels saved before it existed, so nothing in them changes.
 
-To change a size by eye, choose **Colliders** in the tool mode picker. The selected object's colliders get dots that you drag: each face of a box, the radius of a sphere, and the radius and length of a capsule, cylinder or cone. Dragging a face of a box leaves the opposite face where it is. Each drag is one undo step, and Escape cancels it. A mesh collider has no dots, because its size is that of its mesh.
+To change a size by eye, select the object in **Level Edit**. Its colliders have dots that you drag: each face of a box, the radius of a sphere, and the radius and length of a capsule, cylinder or cone. Dragging a face of a box leaves the opposite face where it is. Each drag is one undo step, and Escape cancels it. A mesh collider has no dots, because its size is that of its mesh.
 
 You cannot judge the size of a collider from the object alone, so the editor draws it. Select an object and its collider appears in the viewport as orange lines. A selected object also shows the capsule of its CharacterControllerComponent, and its joints. A joint shows its two anchors (the points it holds together) and its axis in magenta. A hinge or a slider with limits shows in yellow how far the object can travel.
 
 To draw the colliders and joints of every object, open **Project Settings**, choose **Physics** and then **Viewport**, and turn on **Show All Colliders**. Other solid colliders are then green, and **triggers** (colliders that report what enters them but block nothing) are blue. A mesh collider of more than 20,000 triangles is drawn as a box around it. You cannot drag the lines to resize a shape.
 
-To see what the simulation is doing while the game runs, turn on **Show Physics Debug** on the same page. It draws a box around the bounds of every collider: green while its body is awake, blue once it is asleep, and grey if it never moves. Each point where two colliders touch is drawn as a red cross with a short line along the contact's normal, the direction in which the two push apart. The lines show in Play in Editor, in a running game and in a rendered movie, so turn the setting off before you package.
+To see what the simulation is doing while the game runs, turn on **Show Physics Debug** on the same page. It draws a box around the bounds of every collider: green while its body is awake, blue once it is asleep, and grey if it never moves. Each point where two colliders touch is drawn as a red cross with a short line along the contact's normal, the direction in which the two push apart. The lines show in Play in Editor, in a running game and in a rendered movie, so turn the setting off before you package. At most 4,000 colliders and 4,000 contacts are drawn, and the log says once when some are left out.
 
 ## 5. Play
 
 Press **Play in Editor**. The cube falls and rests with its centre at Y 0.5.
 
-![The cube resting on the floor](/docs/assets/physics/06-play-cube-landed.png)
+![The cube resting on the floor](/docs/assets/physics/06-play-cube-landed.webp)
 
 Y 0.5 is half the height of the cube, so its underside is exactly on the floor. If the cube falls through the floor instead, the floor has no collider. If the cube does not fall, it has no rigid body.
 
@@ -85,7 +85,7 @@ How a surface slides and bounces is stored in a **physics material**, a `.physma
 
 Double-click a `.physmat` file in the Files panel to open its editor. Start from a preset, then set **Friction** (how much the surface resists sliding), **Restitution** (bounce) and **Density** (mass for a given volume). Rubber, for example, has high friction and high restitution, so it grips a slope and jumps back when it lands. Ice has almost no friction. Watch the Bounce and Slope previews, then press **Save**. To use the material, select the cube and choose the file under **Physics Material** of its collider.
 
-![The physics material editor with asphalt](/docs/assets/physics/07-physics-material.png)
+![The physics material editor with asphalt](/docs/assets/physics/07-physics-material.webp)
 
 ## 7. Set a speed from a script
 
@@ -158,6 +158,8 @@ The table lists the physics components.
 | CharacterControllerComponent | A capsule that walks, with step height and slope limit, and pushes dynamic bodies it walks into |
 | ForceFieldComponent | Pushes bodies in a volume |
 | RagdollComponent | Turns a skeletal mesh's ragdoll on and off, and blends it back to its animation |
+
+The capsule of a CharacterControllerComponent is centred on its object's origin. A character model usually has its origin at its feet, so it would be drawn half the capsule's height above the floor. Turn on **Feet At Origin** for such a model: the capsule then stands on the origin. Raise the camera's **eye_offset** by the same half height (0.9 m for the default capsule).
 
 A **convex hull** is the smallest solid without hollows around a model, and a moving body can use it. A **triangle mesh** follows every face of the model and is meant for ground and walls that do not move under free physics. Both are made from what the object and the objects under it show. To use a simpler model instead, choose a `.mesh` file in **Mesh**.
 

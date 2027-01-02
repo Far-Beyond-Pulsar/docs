@@ -17,11 +17,11 @@ This guide makes a score label. You design the widget, give it a value that the 
 
 In **Files**, right-click and choose **New > UI > Widget**.
 
-![The New menu with Widget](/docs/assets/game-ui/01-new-widget-menu.png)
+![The New menu with Widget](/docs/assets/game-ui/01-new-widget-menu.webp)
 
 The editor creates the file in the `ui` folder. Double-click it.
 
-![The widget file](/docs/assets/game-ui/02-widget-file.png)
+![The widget file](/docs/assets/game-ui/02-widget-file.webp)
 
 The widget editor has these areas:
 
@@ -34,47 +34,47 @@ The widget editor has these areas:
 | **Issues** | Problems with the widget |
 | **Details** | Settings of the selected part |
 
-![The widget editor](/docs/assets/game-ui/03-widget-editor.png)
+![The widget editor](/docs/assets/game-ui/03-widget-editor.webp)
 
 ## 2. Add text
 
 Drag **Text** from the Palette onto the Designer.
 
-![Text on the designer](/docs/assets/game-ui/04-text-added.png)
+![Text on the designer](/docs/assets/game-ui/04-text-added.webp)
 
 In **Details**, set **Content > Text** to `score 0` and **Font > Size** to `64`.
 
-![Styled text](/docs/assets/game-ui/05-text-styled.png)
+![Styled text](/docs/assets/game-ui/05-text-styled.webp)
 
 ## 3. Add a parameter
 
 Text that you type into the widget is fixed. A **parameter** is a value that the game can change while it runs, so the label can show the latest score. In **Parameters**, click **+ Add** and choose **Text**.
 
-![Parameter types](/docs/assets/game-ui/06-add-parameter.png)
+![Parameter types](/docs/assets/game-ui/06-add-parameter.webp)
 
 A parameter does nothing until a property is linked to it. Open the menu (three dots) beside **Content > Text**, choose **Link to parameter** and then your parameter.
 
-![The property menu](/docs/assets/game-ui/07-property-menu.png)
+![The property menu](/docs/assets/game-ui/07-property-menu.webp)
 
-![Linking to the parameter](/docs/assets/game-ui/08-link-to-parameter.png)
+![Linking to the parameter](/docs/assets/game-ui/08-link-to-parameter.webp)
 
 Name the parameter `score`, set its default value to `score 0` and click **Save**. The parameter's **Drives** list shows the property that the parameter controls.
 
-![Linked and saved](/docs/assets/game-ui/09-linked-and-saved.png)
+![Linked and saved](/docs/assets/game-ui/09-linked-and-saved.webp)
 
 ## 4. Put it on screen
 
 Go back to the level, select any object and add a **WidgetComponent** with the **+** on Components.
 
-![WidgetComponent](/docs/assets/game-ui/10-widget-component.png)
+![WidgetComponent](/docs/assets/game-ui/10-widget-component.webp)
 
 Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin, among them a pause menu (`PauseMenu`) and an inventory (`Inventory`). Both work with a keyboard and a gamepad.
 
-![Choosing the widget](/docs/assets/game-ui/11-choose-widget.png)
+![Choosing the widget](/docs/assets/game-ui/11-choose-widget.webp)
 
 Tick **Enabled**, which is off on a new component. The label appears in the viewport. Save the level.
 
-![The label in the viewport](/docs/assets/game-ui/12-hud-in-viewport.png)
+![The label in the viewport](/docs/assets/game-ui/12-hud-in-viewport.webp)
 
 ## Sticks and buttons for touch screens
 
@@ -341,6 +341,12 @@ The event **On Show Finished** runs when the animation comes to its end. To reac
 
 From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`. `pause_animation`, `stop_animation`, `seek_animation` and `set_animation_speed` work in the same way.
 
+### Animations of widgets placed inside
+
+A badge that pulses, or a button with its own opening movement, keeps its animations when you place it inside another widget. Those with **Autoplay** ticked start together with the outer widget, once for each place the inner widget is used.
+
+The outer widget's Blueprint palette offers the others too, under the name of the placed widget. For a badge named `Left` with an animation `Show`, the nodes are **Play Left/Show**, **Stop Left/Show** and so on, and the event is **On Left/Show Finished**. Each placed widget is played on its own. From Rust, name it the same way: `WidgetComponent::play_animation(world, entity, "Left/Show".into())`. A widget placed deeper is named by every step down to it, as `Panel/Left/Show`.
+
 ### Export an animation as a picture or a video
 
 A trailer, a store page or a web site often needs a menu or a logo that you have already animated in the engine. Recording the screen loses the sharp edges and shows what is behind the widget. The Timeline can instead write each frame at the exact size and time you ask for.
@@ -401,7 +407,7 @@ To read the pause key, use a raw key event such as **On KeyDown**. Input actions
 - Text that needs an input method editor (IME), such as Chinese or Japanese, cannot be typed into a text input.
 - Copy and paste work on Windows, macOS and Linux only.
 - The **Set** node of a slider does not limit the value to **Minimum** and **Maximum**. The handle stops at the end, but **Get** returns the number that you set.
-- A widget cannot play the animations of a widget that is placed inside it. Animate the parameters of the inner widget instead.
+- The Designer shows only the animations of the open widget. The animations of a widget placed inside it are seen in the game and in an export.
 - An exported video has no sound, and a Blueprint does not run while it is made. The widget has the values of its parameters that are set in the widget editor.
 - When two animations change the same property, the one that started last is seen.
 - **Get** returns the value that was set, not the one an animation shows.

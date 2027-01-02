@@ -7,7 +7,7 @@ lastUpdated: "2026-12-29"
 
 The level viewport, the 3D view in which you build a level, can be driven with a game controller. You can fly the camera, select objects at a crosshair and move the selection. The mouse and keyboard work as before and can be mixed with the controller. This page describes the controls, the behaviour behind them and the code.
 
-![The level viewport of a cathedral scene with its camera toolbar](/docs/assets/viewport-controller/01-viewport.png)
+![The level viewport of a cathedral scene with its camera toolbar](/docs/assets/hierarchy-performance/01-hierarchy.webp)
 
 *The level viewport that the controller flies through.*
 

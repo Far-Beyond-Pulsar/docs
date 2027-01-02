@@ -2,7 +2,7 @@
 title: "Hot reload of a game's Rust code"
 description: "How to change a game's Rust code while the game is running, and how patches are built."
 order: 4
-lastUpdated: "2026-12-30"
+lastUpdated: "2027-01-01"
 ---
 
 **Hot reload** lets you change a game's Rust code while the game runs. A game started with Build & Run can be set up so that you save a file in `src/`, and about two seconds later the running game does the new thing, with every object where it was. This is a switch in the build configuration ("Hot reload"), off by default. A **Shipping** build never has it.
@@ -121,6 +121,14 @@ The next table is the same project in release on Windows 11, on a computer that 
 A debug build on that machine took 15 edits in a row with a median of 52 seconds; its new start after a changed class was not followed to the end. In one edit that took 47 seconds, Cargo spent 34 seconds before it began to compile, using 5 seconds of processor time. How long an edit takes on an idle Windows computer has not been measured.
 
 Most of the time for a patch is Cargo examining about 700 crates and compiling the one that changed. The game itself stops for less than a millisecond.
+
+## The automated test
+
+The test `tools/hot_reload/tests/patch_running_game.rs` gives the tool a small project and changes its code while the game runs. It checks that a changed function is patched in with the memory untouched, that code that does not compile leaves the old code running, and that a new field starts the game again with the saved values kept. It builds a whole game, which takes about five minutes and several gigabytes on 4 cores, so it runs only when you ask for it. It passed on Linux. It has not run on Windows.
+
+```bash
+cargo test -p hot_reload --test patch_running_game -- --ignored --nocapture
+```
 
 ## Limits
 

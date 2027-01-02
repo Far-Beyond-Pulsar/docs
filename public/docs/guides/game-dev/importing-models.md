@@ -14,7 +14,7 @@ A model file from a 3D tool has to be turned into engine assets before you can u
 
 A glTF model can keep its data in separate files. Copy the model, with its `.bin` and textures, into your project, for example into `assets/models`. The editor notices the file and offers to import it. Keep the `.bin` files in the folder of the model or in a folder inside it, because the editor does not read them from anywhere else.
 
-![The import notification](/docs/assets/importing-models/01-import-toast.png)
+![The import notification](/docs/assets/importing-models/01-import-toast.webp)
 
 To choose settings, click **Import...**. To skip the import window, click **Import with last settings**.
 
@@ -22,13 +22,14 @@ To choose settings, click **Import...**. To skip the import window, click **Impo
 
 The import window holds the settings.
 
-![The import window](/docs/assets/importing-models/02-import-window.png)
+![The import window](/docs/assets/importing-models/02-import-window.webp)
 
 3D tools do not all use the same units and directions, so a model can arrive at the wrong size or lying down. The table lists the settings you are most likely to change.
 
 | Setting | What it does |
 |---|---|
-| Scale | Multiplies the size. Use `0.01` for a file made in centimetres. |
+| File units | FBX and USD only. Whether the unit the file states (for example centimetres) applies. See [Units](#units). |
+| Scale | Multiplies the size, after the file unit. Use `0.01` for a glTF or OBJ made in centimetres. |
 | Up axis | Which way is up in the file. A model that arrives lying down is Z up. |
 | Combine meshes | One mesh asset for the whole file, instead of one per mesh. |
 | Normal maps | Which way green points. A normal map is a texture that fakes small bumps and dents. If dents look like bumps, choose the other. |
@@ -38,6 +39,18 @@ The import window holds the settings.
 | Create lights | Creates a light for each lamp in the file. See [Models with lamps](#models-with-lamps). |
 | Keep the source files / Convert once | Keep the originals so you can import again after changing them, or convert them one time. |
 
+### Units
+
+Pulsar measures in metres. An FBX or USD file usually says which unit it was made in, and **File units** decides what happens with that.
+
+| Choice | What it does |
+|---|---|
+| Automatic | A new import uses the unit in the file, so a model made in centimetres arrives at its real size. A model imported before keeps the size it had. |
+| As the file says | Uses the unit in the file. |
+| Ignore | Reads the numbers in the file as metres. |
+
+**Scale** applies on top of the unit. A file that states no unit is read as metres. If you had set **Scale** to `0.01` for a model imported earlier and you now choose **As the file says**, set **Scale** back to `1`, or the model shrinks twice.
+
 To check the settings before you import, click **Show what these settings make** below them. The window then shows how many mesh assets, triangles, vertices and materials the first checked file gives, and how large the model is in metres. Nothing is written. Change a setting and click the button again to compare.
 
 Click **Import 1 file**.
@@ -46,11 +59,11 @@ Click **Import 1 file**.
 
 The window lists the assets it made.
 
-![The import result](/docs/assets/importing-models/03-import-done.png)
+![The import result](/docs/assets/importing-models/03-import-done.webp)
 
 Open **Files** and go to the folder. You see the `.mesh` and `.material` files next to the source files.
 
-![The imported assets](/docs/assets/importing-models/04-files-models.png)
+![The imported assets](/docs/assets/importing-models/04-files-models.webp)
 
 The screenshot also shows a second copy of the model, `crate_small`, which was imported separately.
 
@@ -59,6 +72,10 @@ The screenshot also shows a second copy of the model, `crate_small`, which was i
 A model can name a texture that is not there, or use a kind of surface that the engine does not have. The import then still finishes, and the result shows a warning sign with a list of what is missing. Rest the pointer on the line to read the whole list.
 
 Put the missing texture beside the model, or in a folder named `textures` there, and import the model again.
+
+A texture packed inside a `.usdz` file is written to a folder named after the model, such as `crate_images`, so that the materials can use it.
+
+A rigged character in a glTF, FBX or USD file comes in with its skeleton, skinned mesh and animations. In USD, blend shapes (shapes that move single points, often used for faces) are not read, and the list says so. Export a character that needs them as `.glb` or `.fbx`.
 
 ### If the import fails
 
@@ -72,7 +89,7 @@ When you save a new version of the source file, right-click it in Files and reim
 
 Drag the `.mesh` from Files into the viewport and release it where you want it. An object appears with a **StaticMeshComponent**, the part that shows a mesh which does not bend. Set its Position in Properties. Here the crate is at X `1.5`, Y `0.5`, Z `0`.
 
-![The crate in the level](/docs/assets/importing-models/05-crate-placed.png)
+![The crate in the level](/docs/assets/importing-models/05-crate-placed.webp)
 
 The component shows the **Mesh Asset** and one **Material Slots** entry per surface.
 

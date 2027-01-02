@@ -29,7 +29,7 @@ The `.mesh` keeps the file's own answers as well. You can therefore replace a ma
 
 A material graph can sample as many textures as it likes. Each graph material keeps its textures as a list of slots in the texture table, in the graph's own order (`materials_component::graph::texture_assets`). The list is stored in an interned variable-length pool called `material_graph_textures` (`helio_mats::MATERIAL_GRAPH_TEXTURES`). The material's texture data holds the offset of the list (`MaterialTextureData::graph_textures`), and the bind group of the texture table carries the pool after the entry buffer. In WGSL, `//!declare scene_texture_table` emits the function `material_graph_texture(list, ordinal)` to read it.
 
-![The material editor with a texture sample node wired to the base colour of the output](/docs/assets/materials/01-material-editor.png)
+![The material editor with a texture sample node wired to the base colour of the output](/docs/assets/materials/01-material-editor.webp)
 
 *A material graph that samples a texture.*
 
@@ -74,7 +74,7 @@ In USD, `doubleSided` is an attribute of the mesh. It is false when not authored
 
 ## What the importer writes
 
-![The import window for a glTF file, with scale, up axis, normal map and material generation settings](/docs/assets/importing-models/02-import-window.png)
+![The import window for a glTF file, with scale, up axis, normal map and material generation settings](/docs/assets/importing-models/02-import-window.webp)
 
 *The import settings of a glTF file. Generate materials is at the bottom.*
 

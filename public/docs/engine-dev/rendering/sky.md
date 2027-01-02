@@ -44,7 +44,7 @@ Each layer has its own switch on the component (`sky_texture_enabled`, `night_sk
 
 The following properties are in the **Sky Texture** category, except for the sky rotation angles, which are in the **Night Sky** category.
 
-![The World panel showing the settings of the Sky atmosphere component next to a sky in the viewport](/docs/assets/lighting-and-sky/02-create-sky-button.png)
+![The World panel showing the settings of the Sky atmosphere component next to a sky in the viewport](/docs/assets/lighting-and-sky/02-create-sky-button.webp)
 
 *The sky settings in the World panel.*
 
@@ -120,6 +120,8 @@ The networks are generated shader functions, `cloud_sun_network.wgsl`, `cloud_sk
 
 The clouds drift with the wind of the level, which is a `WindComponent` of the foliage plugin. They move at four times the speed that the wind has near the ground. To give the clouds a wind of their own, turn off `cloud_use_global_wind` and set `cloud_wind`. A level without a wind uses `cloud_wind` as well.
 
+The clouds of a planet that is an object of the level turn with that object, and so do their holes, their storms and `cloud_pole`. The level's wind keeps its direction in the world. `cloud_wind` is a direction over the planet, and turns with it.
+
 Clouds hold water that a game can take, add to and rain out. The settings below are in the Clouds category of the `AtmosphereComponent`.
 
 | Setting | Meaning |
@@ -132,6 +134,8 @@ Clouds hold water that a game can take, add to and rain out. The settings below 
 The two rain settings describe rain that depends only on the cover. When the weather is simulated, the rain comes from the simulation instead. See [Simulated weather](/docs/engine-dev/rendering/weather).
 
 Scripts call `cloud_cover`, `cloud_litres`, `rain_at`, `thin_clouds` and `seed_clouds`. Another plugin calls `pulsar_air::clouds`, which does not name the sky. A change reaches at least 200 m around its place, because the weather has no finer detail. Rain is an amount of water that falls. The particles plugin draws the drops, as [Rain and snow that you see](/docs/engine-dev/rendering/weather#rain-and-snow-that-you-see) describes. See [fluids](/docs/engine-dev/gameplay/fluids) for how a pond collects it.
+
+A change is a column, so it clears the cloud at every height of the layer. A hole is for the look alone, for example where a ship flies through a cloud. A `Hole` is round, sits at its own height, and holes that go on to each other make a tube. A game passes all the holes of a frame to `CloudsInPlay::cut`, which replaces the ones before. Holes take no water, leave `cloud_cover` and the rain as they are, and are neither saved nor sent to other players. The wind carries them. Changes and storms come first in a sky's rows, so the last holes past the limit are not drawn.
 
 ## Clouds at night
 
@@ -251,7 +255,7 @@ When the setting is off, it costs one branch. When it is on, every visible night
 
 A level has one sky over its ground (`AtmospherePlacement::GroundAtOrigin`, enforced by the level rule `ONE_GROUND_SKY`) and any number of planets with air (`PlanetAtOwner`). Each frame, `resolve` chooses the frame's sky: the atmosphere the camera is inside, or, from space, the one that looks largest. The tables, clouds and aerial volume, and everything that fog, global illumination, water and materials read, come from that sky. A camera that is in a coordinate space sees only the atmospheres whose owners are in the same space (see [Portals as coordinate spaces](/docs/engine-dev/scene-data/portals)). If there is none, that camera has no sky.
 
-The next four largest atmospheres are drawn as shells (`SkyAir` in `sky_layers.wgsl`). The composite marches each one over the pixels it covers (`vs_shell`, `fs_shell`), farthest first, with its own transmittance and multiple scattering tables, behind or in front of the frame's sky as the ray meets them. From space, the frame's sky is marched the same way, so nothing visibly changes when two of them swap places. The clouds of the frame's sky fade out as another atmosphere comes to look as large, because a shell has no clouds. A level with a single atmosphere draws no extra pixels. The stars and panorama belong to the level, and the first row that has either one brings them. Tables are rebuilt when a medium changes, not when its planet moves. Clouds turn with the world's axes and not with a spinning planet.
+The next four largest atmospheres are drawn as shells (`SkyAir` in `sky_layers.wgsl`). The composite marches each one over the pixels it covers (`vs_shell`, `fs_shell`), farthest first, with its own transmittance and multiple scattering tables, behind or in front of the frame's sky as the ray meets them. From space, the frame's sky is marched the same way, so nothing visibly changes when two of them swap places. The clouds of the frame's sky fade out as another atmosphere comes to look as large, because a shell has no clouds. A level with a single atmosphere draws no extra pixels. The stars and panorama belong to the level, and the first row that has either one brings them. Tables are rebuilt when a medium changes, not when its planet moves. The clouds of a planet turn with it: its turn is in its atmosphere row (`planet_turn`), and `cloud_planet_frame` in `clouds_common.wgsl` turns every place the clouds are asked about into the planet's axes.
 
 ## Data flow
 

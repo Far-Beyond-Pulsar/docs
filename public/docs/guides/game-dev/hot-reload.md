@@ -48,17 +48,17 @@ impl Class for Spinner {
 
 Hot reload is a step of a **build configuration**, which is a saved list of what the editor does when you build and run. The step is off by default. Open the list next to the play button and choose **Edit Configurations…**.
 
-![The list of build configurations with Edit Configurations at the bottom](/docs/assets/hot-reload/01-play-menu.png)
+![The list of build configurations with Edit Configurations at the bottom](/docs/assets/hot-reload/01-play-menu.webp)
 
 Select **Build & Run**, scroll to **Build steps** and switch on **Hot reload**. The line under the configuration's name now ends in **Hot reload**.
 
-![The Build Configurations window with the Hot reload step switched on](/docs/assets/hot-reload/02-build-steps.png)
+![The Build Configurations window with the Hot reload step switched on](/docs/assets/hot-reload/02-build-steps.webp)
 
 ## Run the game
 
 Press **Build & Run**. The first build takes longer than the ones without hot reload that you made before, because the game is compiled with its extra feature. The game opens in its own window.
 
-![The running game with the cube on its floor](/docs/assets/hot-reload/03-game.png)
+![The running game with the cube on its floor](/docs/assets/hot-reload/03-game.webp)
 
 ## Change the code
 
@@ -72,13 +72,13 @@ Save the file. A few seconds later the cube turns faster, from the angle it was 
 
 The **Build Dashboard** shows the game's log, which ends with the time the change took. On the computer these pictures were made on, it was a little over two seconds.
 
-![The Build Dashboard, whose last lines say that the game runs the new code](/docs/assets/hot-reload/04-game-log.png)
+![The Build Dashboard, whose last lines say that the game runs the new code](/docs/assets/hot-reload/04-game-log.webp)
 
 ## When the code does not compile
 
 A mistake does not stop the game. To try it, save a misspelling, for example `self.turnd`. The game goes on with the code it had. The compiler's message is in the **Problems** panel, under **Project**.
 
-![The Problems panel with the compiler error of a misspelled field](/docs/assets/hot-reload/05-compile-error.png)
+![The Problems panel with the compiler error of a misspelled field](/docs/assets/hot-reload/05-compile-error.webp)
 
 Fix the line and save again.
 

@@ -18,7 +18,7 @@ The goal the stored path was built towards is: full lighting as the project conf
 | Property | Meaning |
 |---|---|
 | `file` | The stored `.foliage` file, or empty |
-| `enabled` | Draw the volume |
+| `enabled` | Draw the volume. Off: its plants are unloaded, so they are not drawn, picked or collided with |
 | `virtual_geometry` | Draw near plants with Clade (virtual geometry) instead of classic meshes |
 | `receives_decals` | Decals apply to the plants |
 | `casts_shadows` | The stored plants cast shadows (on by default) |
@@ -30,7 +30,7 @@ The goal the stored path was built towards is: full lighting as the project conf
 | `solid` | Trunks and rocks are in the way of what moves. On unless you turn it off, also in older levels |
 | `solid_kinds` | Which stored kinds are solid, where not all of them are to be |
 
-![A FoliageVolume component selected in the editor, with its plant settings in the Properties panel and grass in the viewport](/docs/assets/foliage/05-grass.png)
+![A FoliageVolume component selected in the editor, with its plant settings in the Properties panel and grass in the viewport](/docs/assets/foliage/05-grass.webp)
 
 *A foliage volume and its plant settings.*
 
@@ -47,6 +47,8 @@ With `casts_shadows` off, the stored plants are left out of the sun's shadow map
 ### Procedural plant types
 
 Each entry in `plants` has a name, a registered plant kind (`PlantKindRegistration`), and its own general, placement, tufts, wind, interaction and rendering settings. The registered kinds are `blades` (smooth strips) and `blocks` (stacks of cubes on voxel ground, with the edge set by the minimum width). `mesh` is the kind of the stored plants. Wind is per type and placement, while the `WindComponent` stays one per level because the water reads it too.
+
+The tufts settings include `patch_growth`, which is off by default. When it is on, a noise field over the ground makes the type stand taller and darker on rich ground and shorter and paler on poor ground, without changing its mean height. Two types with the setting read the same field, so neighbouring kinds grow tall in the same places. The meadow that the editor adds to a voxel world, and the shipped voxel example levels, have it on.
 
 ### How far procedural plants reach
 

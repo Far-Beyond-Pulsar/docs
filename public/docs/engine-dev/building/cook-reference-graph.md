@@ -13,7 +13,7 @@ For example, your project has 3 GB of assets, and the game uses 800 MB of them. 
 
 **Levels** are selected by reference. `pulsar_package` cooks the levels that the project lists (Project Settings > Game), the startup level, and then every level that those levels or their classes show through a level display (sublevel) component, at any depth. A listed level that does not exist is reported and left out. A startup level that does not exist is an error, and a project with no startup level gets a warning.
 
-![The Game page of Project Settings with the Default Level and Included Levels settings](/docs/assets/project-settings/02-game-page.png)
+![The Game page of Project Settings with the Default Level and Included Levels settings](/docs/assets/project-settings/02-game-page.webp)
 
 *The default level and the included levels decide what is packed.*
 

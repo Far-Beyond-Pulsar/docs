@@ -19,7 +19,7 @@ A short guide to reading the numbers: at 60 frames per second a frame may take 1
 - `RUST_LOG=pulsar_game::latency=debug` shows the input latency probe.
 - The profiler's `uncap_frame_rate` does nothing to a game; set `window.present_mode` to `immediate` to turn vsync off.
 
-![The profiler listing a running game that can be recorded](/docs/assets/profiling-and-problems/06-profiler-targets.png)
+![The profiler listing a running game that can be recorded](/docs/assets/profiling-and-problems/06-profiler-targets.webp)
 
 *A running game listed in the profiler, ready to record.*
 
@@ -64,7 +64,7 @@ What still costs time: `create_window_renderer` builds device-side state on the 
 
 A material or pipeline compiled on first use caused hitches of 60 to 140 ms. Material variants now compile on the task system and draw with the default material until ready. The render graph is built off the frame thread (`Renderer::set_pipeline`); while it builds, the renderer either keeps drawing the previous pipeline or shows "Building the render pipeline". The windowed game and the editor viewport use `PipelineBuildMode::Background`; tools and tests block, because they read the first frame.
 
-![A game window showing the progress of building its render pipeline](/docs/assets/build-and-package/07-game-loading.png)
+![A game window showing the progress of building its render pipeline](/docs/assets/build-and-package/07-game-loading.webp)
 
 *A game reports the progress of the pipeline build before it draws the scene.*
 

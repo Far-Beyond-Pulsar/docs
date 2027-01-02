@@ -8,7 +8,7 @@ collapsed: true
 
 The editor is the program in which you build a Pulsar game. This section explains how it works for people who want to change it or extend it.
 
-![The level editor with its viewport, Hierarchy, Properties panel and status bar](/docs/assets/editor-tour/01-overview.png)
+![The level editor with its viewport, Hierarchy, Properties panel and status bar](/docs/assets/editor-tour/01-overview.webp)
 
 *The level editor. The menus and Play controls are at the top, the viewport fills the middle and the Hierarchy and Properties panels are on the right.*
 

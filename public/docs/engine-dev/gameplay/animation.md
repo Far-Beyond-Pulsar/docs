@@ -39,7 +39,7 @@ Several rules apply everywhere, and knowing them up front explains much of what 
 
 ## Assets
 
-![The Files drawer showing a robot model imported into a skeletal mesh, a skeleton and animation sequences](/docs/assets/animation/03-imported-files.png)
+![The Files drawer showing a robot model imported into a skeletal mesh, a skeleton and animation sequences](/docs/assets/animation/03-imported-files.webp)
 
 *The assets made by importing one rigged model: the skeletal mesh, the skeleton and its sequences.*
 
@@ -122,6 +122,8 @@ The mesh asset names its targets once (`SkeletalMeshAsset::morph_targets`), and 
 
 **An animation curve with the name of a morph target is its weight.** There is no second kind of track. Curves already blend, layer, retarget and bake with the pose, so a face does all of that too. A target that no curve names is at 0, which is also what blending assumes for a curve that one side lacks.
 
+Skeletons come from all three rigged formats. For USD the reader (`solid-usd`, in the Solid3D repository) turns a `Skeleton` into joint nodes posed by `restTransforms`, moves the points of a bound mesh to skeleton space by `geomBindTransform`, keeps the four strongest weights of each point, and turns the `SkelAnimation` named by `skel:animationSource` into one clip. Characters whose clips share a name share the clip. Dual quaternion skinning is read as linear, and layer time offsets are not applied.
+
 The importer reads morph targets from glTF and FBX (in `helio_asset_compat`'s `rig_morphs.rs`):
 
 - Meshes of one skin that have a target of the same name, such as a head and its lashes, share that target.
@@ -146,7 +148,7 @@ The script methods `anim_attach_to_socket` and `anim_detach_from_socket` on `Ani
 
 The file `anim_graph/catalogue.rs` lists the nodes and pins that the editor profile draws and the compiler lowers. It has 48 node types, each with pins, typed properties (`PropKind`), the kinds of graph it may appear in, and an `EvalContract` (an evaluation summary, how root motion and curves flow, the source of notifies, whether it keeps state, and whether it needs a skeleton).
 
-![An animation graph in which a parameter drives a Blend Space Player that feeds the Output Pose](/docs/assets/animation/12-anim-graph.png)
+![An animation graph in which a parameter drives a Blend Space Player that feeds the Output Pose](/docs/assets/animation/12-anim-graph.webp)
 
 *A small animation graph. The parameter on the left drives the blend space.*
 
@@ -467,7 +469,7 @@ The mesh holds whatever it showed when a rig first drove it: the skeleton's rest
 
 - A mesh with morph targets is drawn as an ordinary mesh with levels of detail, and never as virtual geometry.
 - The default weights that a source file gives its morph targets are not kept. The import logs a warning when it has any that are not 0.
-- An FBX in-between shape is not kept: only the last shape of its channel is. Morph targets are not read from USD.
+- An FBX in-between shape is not kept: only the last shape of its channel is. Morph targets (blend shapes) are not read from USD.
 - Characters that share a pose in a crowd are told apart by their clips and by the weights held on them, but not by a curve that only a **Modify Curve** node sets.
 - Notify state ticks happen once per update, not once per `tick_interval` sub-step inside an update, so a large step gives one tick with the whole `delta`.
 - In a looping Montage segment, a notify state that covers the whole trimmed range keeps running across each loop seam as one activation (ticks continue), while states that do not span the seam begin and end each cycle as authored. A segment can opt out (`restart_states_on_loop`, the inspector toggle *Notify states on loop*) to end and begin every state each cycle. An instant notify exactly at the cycle start is still not fired again at the restart.
@@ -477,11 +479,11 @@ The mesh holds whatever it showed when a rig first drove it: the skeleton's rest
 
 All ten animation editors are in `plugins/vendor/skm_editor/editor/src/` and are built into the editor application. They were rebuilt in December 2026 on one shared framework called the **animation studio**, so every editor has the same command row, docks, transport controls, 3D stage, property rows and status bar. The rules and open issues are in the plugin's `docs/STUDIO.md`, and the approved look is in `docs/mockups/`.
 
-![The blend space editor with an Idle and a Walk sample on a speed axis and a preview of the blended pose](/docs/assets/animation/09-blend-space-preview.png)
+![The blend space editor with an Idle and a Walk sample on a speed axis and a preview of the blended pose](/docs/assets/animation/09-blend-space-preview.webp)
 
 *The blend space editor.*
 
-![The sequence editor with the bone list, a preview of the walking robot and the key timeline](/docs/assets/animation/04-sequence-editor.png)
+![The sequence editor with the bone list, a preview of the walking robot and the key timeline](/docs/assets/animation/04-sequence-editor.webp)
 
 *The sequence editor.*
 

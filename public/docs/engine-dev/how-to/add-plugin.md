@@ -7,7 +7,7 @@ lastUpdated: "2026-12-31"
 
 Almost everything that is a kind of thing in Pulsar is a *plugin*: every object kind, physics, animation, input and the editor tools. A project plugin is a directory under `plugins/vendor/<dir>` with a descriptor file and a *root crate*, which is the one place where the plugin registers what it offers. This page explains how to create one.
 
-![Project Settings listing a page for each plugin](/docs/assets/project-settings/07-plugin-page.png)
+![Project Settings listing a page for each plugin](/docs/assets/project-settings/07-plugin-page.webp)
 
 *An installed plugin with settings gets its own page under Plugins.*
 

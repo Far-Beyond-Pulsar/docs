@@ -70,7 +70,7 @@ Because the tool names the cases' executables, the recipe builds the tool first 
 
 ### Choosing cases
 
-A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing, see section 7 of `rendering.md`; and `lens_reference` and `portal_showcase`, whose reference pictures are not stored yet) and those marked `reference_only` (the path tracer's image).
+A run without case names runs the **gate** cases. Some cases run only when named: those marked `gate = false` (the two cathedral cases, whose spread follows the machine's timing, see section 7 of `rendering.md`; and `portal_showcase`, whose reference pictures are not stored yet) and those marked `reference_only` (the path tracer's image).
 
 When you name cases, the name is a prefix: `run voxel_craft` runs every case whose name starts with it. Pass `--exact` to match names exactly, so that sibling variants and `*_reference` or `*_path_traced` cases are not picked up.
 
@@ -185,6 +185,8 @@ To add a case:
 3. Bless it and check the noise column. A case whose noise is a large share of the change a fault would cause is not useful.
 
 A standalone example captures frames through Helio's `helio_capture::SurfaceCapture` (controlled by `HELIO_CAPTURE` and the `_FRAME`, `_FRAMES`, `_EVERY` and `_TIMINGS` variables). It takes the reference path tracer's settings for a run through `helio_capture::reference_settings`; for example, `HELIO_REFERENCE_MAX_DEPTH=1` gives a direct-light reference for view 22 of a lighting model.
+
+An example that renders offscreen and saves the picture itself, such as `lens_reference`, calls `helio_capture::settle` before each picture. Pipelines compile off the frame, and until one is ready the renderer leaves out what it draws. On a first run a fixed number of frames can end before the compiles do, and the picture is then black. `settle` waits for the compiles and the GPU and returns after a few frames in a row that asked for nothing more.
 
 A captured picture has only 8 bits per channel, which is too coarse to compare dark parts of a scene. The global illumination examples `indoor_cathedral_gi` and `interior_walk` can also write the path tracer's raw values. Set `HELIO_REFERENCE_DUMP` to a file prefix and show the path tracer with `HELIO_DEBUG_MODE=62` (all light) or `63` (indirect diffuse light). At the captured frame, the example writes `<prefix>_reference.f32` (all light), `<prefix>_diffuse.f32` (the indirect diffuse part) and `<prefix>_realtime.f32` (the real-time picture). Each file starts with the width and height as 32-bit integers, followed by four 32-bit floats per pixel. The path tracer's files hold sums, so divide the colour by the fourth value, which is the number of paths.
 

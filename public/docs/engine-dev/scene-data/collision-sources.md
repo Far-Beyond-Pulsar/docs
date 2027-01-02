@@ -7,7 +7,7 @@ lastUpdated: "2026-12-30"
 
 Several visual effects need to know where the solid objects in a scene are. Smoke has to flow around a wall, and sparks should land on the floor instead of falling through it. Rather than give each effect its own private copy of the colliders, Pulsar publishes them once, in one format that says nothing about what kind of effect will read it. The physics plugin produces this data, and any plugin may consume it. This is called a *contract*: a named, typed piece of data that one side publishes and another reads.
 
-![A cube with a StaticMeshComponent, a RigidBodyComponent and a ColliderComponent listed in the Properties panel](/docs/assets/physics/05-collider-added.png)
+![A cube with a StaticMeshComponent, a RigidBodyComponent and a ColliderComponent listed in the Properties panel](/docs/assets/physics/05-collider-added.webp)
 
 *A cube with a collider, the component that makes it a collision source.*
 

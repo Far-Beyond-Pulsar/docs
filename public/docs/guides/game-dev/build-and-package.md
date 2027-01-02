@@ -4,7 +4,7 @@ description: "Build your game, run it and find the files to share"
 category: "game-dev"
 position: 24
 icon: "Package"
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 # Build and package
@@ -25,7 +25,9 @@ The build compiles your game from source code, so your machine needs two things:
 - A working Rust toolchain, which is the Rust compiler and its tools, and your system's C++ build tools. If something is missing, Build and Play open a window that names it, and an **Install** button gets it where the editor can. The first build compiles a lot and takes a while.
 - The engine software development kit (SDK), which is the copy of the engine source that your game is built with. If the editor cannot find one, the build fails with "no engine SDK". Set the `PULSAR_SDK` environment variable to an SDK and start the editor again.
 
-![The missing SDK error](/docs/assets/build-and-package/04-build-error-dialog.png)
+![The missing SDK error](/docs/assets/build-and-package/04-build-error-dialog.webp)
+
+Engine releases up to 0.3.3 do not include an SDK, so packaging needs a newer engine or an engine run from source. [From install to a packaged game](/docs/getting-started/from-install-to-game) lists the tools to install and the steps in order.
 
 > **Running the engine from a source checkout?** That is, did you download the engine's source code and run it from there? With the default plugins, the build can fail because the example levels of the voxel plugin are missing from the copied SDK. If you do not use voxels, add `"pulsar.voxel" = false` under `[plugins]` in `Pulsar.toml`.
 
@@ -45,11 +47,11 @@ Plan to release on Windows x64. If you try another platform, test on a real devi
 
 A **build configuration** is a saved choice of how and for what to build. Open the arrow beside the build button to see them.
 
-![The build menu](/docs/assets/build-and-package/01-build-configurations.png)
+![The build menu](/docs/assets/build-and-package/01-build-configurations.webp)
 
 Start with **Build & Run**. **Edit Configurations...** opens the list, where you can change the build mode, the platforms and the steps.
 
-![Build configurations](/docs/assets/build-and-package/02-configuration-editor.png)
+![Build configurations](/docs/assets/build-and-package/02-configuration-editor.webp)
 
 The **build mode** trades the time it takes to compile against the speed of the finished game.
 
@@ -59,7 +61,7 @@ The **build mode** trades the time it takes to compile against the speed of the 
 | Release | Testing real performance |
 | Shipping | Release with fat LTO, one codegen unit and no symbols in the program |
 
-Choose Shipping for a game that you give to players. A Shipping build for a computer also converts your textures to the form that the graphics card reads. In the other modes the game converts them itself, which makes its first start longer. The converted textures are stored beside the originals, so the package is larger.
+Choose Shipping for a game that you give to players. The command `pulsar package` builds Shipping unless you give `--profile`, with the same settings as the editor. A Shipping build for a computer also converts your textures to the form that the graphics card reads. In the other modes the game converts them itself, which makes its first start longer. The converted textures are stored beside the originals, so the package is larger.
 
 Fat link-time optimisation (LTO) and one codegen unit both let the compiler optimise across more of the program at once, which makes compiling slower. **Symbols** are the names used for debugging. On Windows they are in a separate `.pdb` file, which you need to read a crash report.
 
@@ -67,29 +69,29 @@ Fat link-time optimisation (LTO) and one codegen unit both let the compiler opti
 
 Select **Build & Run** and press the button.
 
-![Build & Run selected](/docs/assets/build-and-package/03-build-and-run-selected.png)
+![Build & Run selected](/docs/assets/build-and-package/03-build-and-run-selected.webp)
 
 The **Build Dashboard** shows the log, the progress and the processes. **Cancel Build** stops the build.
 
-![Building](/docs/assets/build-and-package/06-building.png)
+![Building](/docs/assets/build-and-package/06-building.webp)
 
 If the build fails, the status says **Failed** and the log says why.
 
-![A failed build](/docs/assets/build-and-package/05-build-dashboard.png)
+![A failed build](/docs/assets/build-and-package/05-build-dashboard.webp)
 
 ## 3. Run
 
 The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a dark picture with a bar. Then it loads the first level behind a progress bar.
 
-![The game loading](/docs/assets/build-and-package/07-game-loading.png)
+![The game loading](/docs/assets/build-and-package/07-game-loading.webp)
 
 Then the game runs.
 
-![The running game](/docs/assets/build-and-package/08-packaged-game.png)
+![The running game](/docs/assets/build-and-package/08-packaged-game.webp)
 
 ## 4. Find the package
 
-The **package** is the folder that holds the finished game. It is in your project under this path, where `<project>` is the name of your project:
+The **package** is the folder that holds the finished game. It is in your project under this path, where `<project>` is the name of your project in lowercase, with `_` in place of spaces and other characters:
 
 ```
 target/release/package/<project>_entry/
@@ -99,7 +101,7 @@ The folder holds the `.exe`, the DLLs that it needs and a `Content` folder with 
 
 The build packs only the default level and the levels under **Included Levels**. A level that is not listed is missing from the game. See [Project settings](./project-settings).
 
-If a picture, sound or other file works in the editor but not in the finished game, read the warnings of the build first. A file that a script finds by a name it puts together has no warning, because the build cannot see it. Add such files to **Always Include** in the project settings.
+If a picture, sound or other file works in the editor but not in the finished game, read the warnings of the build first. A script may play a Montage or an animation clip by its file name, and the build finds those. A script written in Rust is compiled, so the build cannot read the names in it. A file that a script finds by a name it puts together has no warning, because the build cannot see it. Add such files to **Always Include** in the project settings. A plugin's `examples` folder ships only the files that your game names, and what those name.
 
 ## 5. Prepare for crash reports
 

@@ -26,12 +26,12 @@ Raise a platform's level only after a build of a real project has run on it. Cha
 | Android | Entry point, APK, install, launch, logs, backgrounding, exit reason, icon, target SDK | Built, installed and started from the editor on a Galaxy S25, and its log arrived. Android killed the game 38 seconds after its content loaded because it ran out of memory. | The game's memory use |
 | Windows | Entry point, package folder with the C++ runtime, console setting, signing, launch, logs | A package folder was built from the editor (before the runtime, console and signing work) | Verification |
 | Linux | Entry point, link flags, package folder, launch, logs | `pulsar package` built the example Two Zones on Linux, and the game ran on a virtual screen with a software graphics adapter and joined a server. Nothing has been started from the editor. | Verification from the editor and on a graphics card |
-| macOS | Entry point, link flags, `.app` bundle, signing, notarisation, launch, logs | `pulsar package` built the example Coin Run on a Mac. The program loaded its level there, built the default render pipeline and ran for 100 seconds without a rendering error. Nobody has compared the picture in its window yet, and voxel worlds do not draw. | The picture, voxel worlds, the `.app` bundle, signing, and launch and logs from the editor |
+| macOS | Entry point, link flags, `.app` bundle, signing, notarisation, launch, logs | `pulsar package` built the example Coin Run on a Mac. The program loaded its level there, built the default render pipeline and ran for 100 seconds without a rendering error. Nobody has compared the picture in its window yet. Voxel worlds did not draw in that run and have since passed their drawing tests on an Apple M4. | The picture, voxel worlds in a packaged game, the `.app` bundle, signing, and launch and logs from the editor |
 | iOS | Entry point, `.app` bundle, signing settings, install, launch, console | None; it has never been built on a Mac | All verification, touch input and the app lifecycle |
 | Meta Quest | The Android APK under Quest's name; with the OpenXR loader it becomes a VR app | None; never compiled or run in VR | Verification and an in-headset UI |
 | Web | The plugin reports the tools a build needs and then refuses the build before Cargo runs; a content provider exists | None | The engine's renderer does not run in a browser |
 
-![The Platforms list of a build configuration, grouped by operating system](/docs/assets/build-and-package/02-configuration-editor.png)
+![The Platforms list of a build configuration, grouped by operating system](/docs/assets/build-and-package/02-configuration-editor.webp)
 
 *The platforms a build configuration can name.*
 
@@ -54,7 +54,7 @@ The crashes and black screen seen on the phone came from the pak containers bein
 
 Backgrounding is written: the surface is recreated on return (and retried if that fails), the simulation pauses, and on a low-memory callback the asset budgets are halved and unused payloads are dropped. Audio is held 500 milliseconds after ticks stop, including the voice chat microphone. These need checking on a device.
 
-Touch input is limited. The first finger acts as the pointer (`pulsar_game::touch`), so menus and buttons work, a drag looks around and a press is the primary button. There is no way to walk yet, which needs either on-screen sticks or raw touch events that the input plugin can bind.
+Touch input is limited. The first finger acts as the pointer (`pulsar_game::touch`), so menus and buttons work, a drag looks around and a press is the primary button. The default character draws a move stick and buttons for walking on Android and iOS, which have not been tried on a device.
 
 For release, a release keystore is required for Shipping builds. An `.aab` bundle for store upload is not produced. The target SDK stays at 30 unless the project says otherwise.
 

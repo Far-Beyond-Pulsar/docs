@@ -47,7 +47,7 @@ The list comes from a static reading of the `.wgsl` files under `crates/` and `p
 
 | Loop | Why it is left |
 |---|---|
-| Lightmap bake (`bake/.../nebula-light/.../lightmap.wgsl`): every texel tests every triangle in one dispatch. | Any cap would drop geometry from the bake. The fix is a BVH or splitting the dispatch. |
+| Lightmap bake (`nebula/.../nebula-light/.../lightmap.wgsl`): every texel tests every triangle in one dispatch. | Any cap would drop geometry from the bake. The fix is a BVH or splitting the dispatch. |
 | Volumetric fog media (`volumetric_fog.wgsl`, `global_count()` and `local_count()` past 64): scans every entity row. | Rows are indexed by entity, so a row cap would drop real media. It needs compact lists, as lights have. |
 | Voxel chunk generation (`chunk_generate.wgsl`): every unbaked brush that touches the chunk. | Cutting the list changes the terrain. The CPU would need to split or bake the list. |
 

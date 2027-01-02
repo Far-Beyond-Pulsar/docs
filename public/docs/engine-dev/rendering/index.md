@@ -9,7 +9,7 @@ lastUpdated: "2026-12-30"
 
 Rendering is the part of the engine that turns a scene into the picture you see. Pulsar renders with Helio, a rendering library that the engine drives and that plugins extend with new passes. This section introduces the main ideas and the pages that explain each of them.
 
-![A candle-lit cathedral with stained glass windows drawn in the level viewport](/docs/assets/rendering-index/01-viewport.png)
+![A candle-lit cathedral with stained glass windows drawn in the level viewport](/docs/assets/hierarchy-performance/01-hierarchy.webp)
 
 *A level drawn by the deferred pipeline in the editor viewport.*
 
@@ -27,5 +27,6 @@ These pages go deeper into individual systems, including their limits and the ch
 - [Shader loop safety](/docs/engine-dev/rendering/shader-loop-safety): Why every shader loop must be bounded by a constant, how to do it and which loops are still data-bounded.
 - [Ray fog](/docs/engine-dev/rendering/ray-fog): A fog that is seen only where light crosses it, used for shafts under foliage and light beams, with its components, settings and limits.
 - [Baked lighting](/docs/engine-dev/rendering/baked-lighting): How bounced light, reflections and visibility are computed in advance, how to run a bake and what it cannot do.
+- [What a frame costs as a scene grows](/docs/engine-dev/rendering/cpu-cost-scaling): How the frame time changes with objects, lights, entities and triangles, each varied on its own, and how to measure it.
 - [Small networks in shaders](/docs/engine-dev/rendering/small-networks): How a few hundred fitted numbers replace a slow function, which networks exist and how a plugin adds one.
 - [Texture and buffer compression](/docs/engine-dev/rendering/data-compression): The rules for compressing textures and packing GPU buffers, what exists today and why neural texture compression is not built.

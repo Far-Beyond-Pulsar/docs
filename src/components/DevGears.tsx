@@ -14,10 +14,24 @@ type Train = { style: React.CSSProperties; teeth: number; links: Link[] };
 type Gear = { x: number; y: number; teeth: number; phase: number; turn: 1 | -1 };
 
 const TRAINS: Train[] = [
-  { style: { top: '17%', right: '4%' }, teeth: 26, links: [{ from: 0, angle: 148, teeth: 13 }, { from: 1, angle: 82, teeth: 18 }] },
-  { style: { bottom: '2%', left: '1%' }, teeth: 30, links: [{ from: 0, angle: -28, teeth: 14 }, { from: 1, angle: -74, teeth: 10 }] },
-  { style: { bottom: '9%', right: '19%' }, teeth: 12, links: [{ from: 0, angle: 24, teeth: 20 }] },
-  { style: { top: '44%', left: '17%' }, teeth: 11, links: [{ from: 0, angle: -40, teeth: 16 }] },
+  {
+    style: { top: "17%", right: "4%" },
+    teeth: 26,
+    links: [
+      { from: 0, angle: 148, teeth: 13 },
+      { from: 1, angle: 82, teeth: 18 },
+    ],
+  },
+  {
+    style: { bottom: "2%", left: "1%" },
+    teeth: 30,
+    links: [
+      { from: 0, angle: -28, teeth: 14 },
+      { from: 1, angle: -74, teeth: 10 },
+    ],
+  },
+  { style: { bottom: "9%", right: "19%" }, teeth: 12, links: [{ from: 0, angle: 24, teeth: 20 }] },
+  { style: { top: "44%", left: "17%" }, teeth: 11, links: [{ from: 0, angle: -40, teeth: 16 }] },
 ];
 
 function place(train: Train): Gear[] {
@@ -45,7 +59,8 @@ function outline(teeth: number, phase: number) {
   const radius = (MODULE * teeth) / 2;
   const tip = radius + MODULE * 0.9;
   const root = radius - MODULE * 1.15;
-  const at = (r: number, a: number) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
+  const at = (r: number, a: number) =>
+    `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
   let path = `M ${at(root, phase - 0.32 * pitch)}`;
   for (let i = 0; i < teeth; i++) {
     const c = phase + i * pitch;
@@ -66,17 +81,26 @@ function GearShape({ gear }: { gear: Gear }) {
         className="dev-gear"
         style={{
           animationDuration: `${gear.teeth * SECONDS_PER_TOOTH}s`,
-          animationDirection: gear.turn === 1 ? 'normal' : 'reverse',
+          animationDirection: gear.turn === 1 ? "normal" : "reverse",
         }}
       >
         <path d={outline(gear.teeth, gear.phase)} />
         {rim > hub + 8 && <circle r={rim} />}
         <circle r={hub} />
         <circle r={hub * 0.4} />
-        {rim > hub + 8 && Array.from({ length: spokes }, (_, i) => {
-          const a = (i * 2 * Math.PI) / spokes;
-          return <line key={i} x1={hub * Math.cos(a)} y1={hub * Math.sin(a)} x2={rim * Math.cos(a)} y2={rim * Math.sin(a)} />;
-        })}
+        {rim > hub + 8 &&
+          Array.from({ length: spokes }, (_, i) => {
+            const a = (i * 2 * Math.PI) / spokes;
+            return (
+              <line
+                key={i}
+                x1={hub * Math.cos(a)}
+                y1={hub * Math.sin(a)}
+                x2={rim * Math.cos(a)}
+                y2={rim * Math.sin(a)}
+              />
+            );
+          })}
       </g>
     </g>
   );
@@ -87,7 +111,9 @@ export default function DevGears() {
     <div className="dev-gears" aria-hidden="true">
       {TRAINS.map((train, i) => (
         <svg key={i} width="1" height="1" style={train.style}>
-          {place(train).map((gear, j) => <GearShape key={j} gear={gear} />)}
+          {place(train).map((gear, j) => (
+            <GearShape key={j} gear={gear} />
+          ))}
         </svg>
       ))}
     </div>

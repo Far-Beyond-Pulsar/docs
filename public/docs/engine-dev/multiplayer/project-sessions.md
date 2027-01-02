@@ -7,7 +7,7 @@ lastUpdated: "2026-12-31"
 
 An editing session lets several people work in one project at once, in the editor. It is not the multiplayer of a running game, which is described in [Multiplayer in a game](/docs/engine-dev/multiplayer/multiplayer-game). Joining a session is all a person has to do: there is no "share this level" step and no sharing panel. Every participant can open any file of the project in any editor, sees who is working on what, and receives missing or different files automatically. The live editing inside documents is described in [Live shared editing](/docs/engine-dev/multiplayer/shared-editing).
 
-![The Collaboration window with cards to host directly, join directly or use a relay server](/docs/assets/project-sessions/01-collaboration.png)
+![The Collaboration window with cards to host directly, join directly or use a relay server](/docs/assets/project-sessions/01-collaboration.webp)
 
 *The Collaboration window, opened with **Tools > Multiplayer**.*
 
@@ -29,7 +29,7 @@ If the connection fails in step 4, Ben can look around but not edit. Otherwise h
 
 Participants in an editing session are **trusted**, so no edit is checked for permission or plausibility and none is rejected for one. This applies to editing only; game multiplayer still validates everything. What protects a session is protection against outsiders and faults: the join credential and encryption, bounds on every decoded length, no path outside the project, secrets and ignored files are never sent, and concurrent writes are detected so that no work is lost.
 
-A relay server is part of that trust. It makes the password of the session and passes on everything that is sent, so use a relay that is run by you or by someone you would give the project to. A direct connection needs no relay.
+**You must trust a relay server with your project.** The traffic through it is encrypted between the editors, but with keys made with the help of the join token, and the relay is what creates that token. A relay that is dishonest or broken into could therefore put itself between the host and a participant, and read and change everything they send, including project files. Encryption does protect the session from others who only see the traffic. Use a relay that is run by you or by someone you would give the project to. A direct connection needs no relay.
 
 ### Participants who may only look
 
@@ -55,6 +55,8 @@ The Collaboration window says on each participant's row how their connection to 
 | **Connected** | Nothing is measured yet. The host's own row always reads like this while the host answers. |
 
 The host asks each participant once a second and times the answer. The question goes the way edits go, so the time includes waiting behind a large transfer. The figure is shown again only when it moved by 20 ms and by a quarter. Over MCP, `session_status` shows `lag_ms` and `stalled` for each person. Everyone in a session needs the same version of the editor.
+
+The status bar at the bottom of the editor shows the session too: whether it is connected, whether this editor hosts it or joined it, the number of members and, for a participant, the lag.
 
 ## File status
 

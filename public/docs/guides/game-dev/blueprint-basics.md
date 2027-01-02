@@ -17,11 +17,11 @@ It helps to know these words before you start. A class has **components**, the p
 
 Click **Files** at the bottom left. Right-click an empty area and choose **New > Blueprints > Blueprint Class**.
 
-![The New menu with Blueprint Class](/docs/assets/blueprint-basics/01-new-class.png)
+![The New menu with Blueprint Class](/docs/assets/blueprint-basics/01-new-class.webp)
 
 A file named `NewBlueprintClass.class` appears. Double-click it to open it.
 
-![The new class in Files](/docs/assets/blueprint-basics/02-class-file.png)
+![The new class in Files](/docs/assets/blueprint-basics/02-class-file.webp)
 
 ## 2. Look around the editor
 
@@ -34,7 +34,7 @@ The class editor has these areas:
 - **Properties, Compiler, Save Data** (right).
 - **Compile** (toolbar).
 
-![The empty Blueprint editor](/docs/assets/blueprint-basics/03-blueprint-editor.png)
+![The empty Blueprint editor](/docs/assets/blueprint-basics/03-blueprint-editor.webp)
 
 ## 3. Add an event
 
@@ -42,21 +42,21 @@ A graph does nothing until something starts it. You read it like a sentence: *wh
 
 Right-click the graph to open the **Palette**, the searchable list of nodes.
 
-![The node palette](/docs/assets/blueprint-basics/04-palette.png)
+![The node palette](/docs/assets/blueprint-basics/04-palette.webp)
 
 Type `beginplay` and click **On BeginPlay**. This event runs when the object starts playing. Type it as one word, because `begin play` with a space finds nothing.
 
-![Searching for On BeginPlay](/docs/assets/blueprint-basics/05-find-beginplay.png)
+![Searching for On BeginPlay](/docs/assets/blueprint-basics/05-find-beginplay.webp)
 
 ## 4. Add a print node
 
 The second node does the work. Right-click the graph again, search for `print` and click **print_string**.
 
-![Searching for print_string](/docs/assets/blueprint-basics/06-find-print.png)
+![Searching for print_string](/docs/assets/blueprint-basics/06-find-print.webp)
 
 The graph now holds both nodes.
 
-![Both nodes on the graph](/docs/assets/blueprint-basics/07-two-nodes.png)
+![Both nodes on the graph](/docs/assets/blueprint-basics/07-two-nodes.webp)
 
 ## 5. Wire them
 
@@ -64,21 +64,21 @@ The two nodes are not connected, so the event does not yet lead to the print. Dr
 
 A **pin** is a connection point on a node. White triangle pins carry the order of execution, which is what runs after what. Round pins carry values. The editor refuses a connection when the two types differ. For example, a `String` output does not connect to the `&str` input of print_string, although both hold text.
 
-![The two nodes connected](/docs/assets/blueprint-basics/08-wired.png)
+![The two nodes connected](/docs/assets/blueprint-basics/08-wired.webp)
 
 ## 6. Add a variable
 
 A variable lets the class keep a value, such as a score or a name. In the **Variables** tab click **+**.
 
-![The New Variable form](/docs/assets/blueprint-basics/09-new-variable.png)
+![The New Variable form](/docs/assets/blueprint-basics/09-new-variable.webp)
 
 Enter a name, keep the type and click **Create**.
 
-![Naming the variable](/docs/assets/blueprint-basics/10-variable-name.png)
+![Naming the variable](/docs/assets/blueprint-basics/10-variable-name.webp)
 
 The variable appears in the list.
 
-![The variable in the list](/docs/assets/blueprint-basics/11-variable-listed.png)
+![The variable in the list](/docs/assets/blueprint-basics/11-variable-listed.webp)
 
 A variable is a box with a name. A treasure chest could have a variable `opened` that starts as false. When the player opens the chest, the graph sets it to true, and the next time it looks at the variable first. Each instance has its own box, so opening one chest does not open the others.
 
@@ -88,11 +88,11 @@ To **compile** a class is to turn its graph into a form that the engine can run.
 
 Click the gear button next to **Compile**. If it says **Compile Mode: Rust**, click it so that it says **Compile Mode: VM**.
 
-![The gear menu with Compile Mode VM](/docs/assets/blueprint-basics/12-compile-mode-vm.png)
+![The gear menu with Compile Mode VM](/docs/assets/blueprint-basics/12-compile-mode-vm.webp)
 
 Then click **Compile**. The **Compiler** tab ends with **COMPLETE**.
 
-![A successful compile](/docs/assets/blueprint-basics/13-compile-complete.png)
+![A successful compile](/docs/assets/blueprint-basics/13-compile-complete.webp)
 
 Save with the disk button next to Compile, or press **Ctrl+S**.
 
@@ -116,7 +116,7 @@ The nodes after On Construct change the components of that instance. When you ch
 
 A class does nothing on its own. It runs through its instances, so place an instance of the class in the level. The instance appears in the Hierarchy with the tag **class**.
 
-![The class instance in the Hierarchy](/docs/assets/blueprint-basics/14-class-in-level.png)
+![The class instance in the Hierarchy](/docs/assets/blueprint-basics/14-class-in-level.webp)
 
 The usual way is to drag the class file from Files into the viewport. That drag was not verified for this page. The instance in the picture was placed through the editor's Model Context Protocol (MCP) server, which lets outside tools control the editor.
 
@@ -132,7 +132,7 @@ This happens only in a level that streams, and only to objects of a class that h
 
 Click **Play in Editor**. A **Game** tab opens. Click the view to control the game, press **Esc** to release it and use the stop button to end.
 
-![Playing in the editor](/docs/assets/blueprint-basics/15-playing.png)
+![Playing in the editor](/docs/assets/blueprint-basics/15-playing.webp)
 
 The test project has no visible scene, so the view is black. The printed output of this run was not checked.
 
@@ -148,6 +148,8 @@ Click **Play in Editor**, or use **Build and Run**. When the node is about to ru
 - **Step Out** runs until the current function returns.
 
 A class can have many objects in a level. The toolbar button with the bug icon chooses which object stops. **All objects** stops in any of them.
+
+While the game plays with a Blueprint open, the nodes that run are highlighted on its graph. A node that runs once stays highlighted for half a second.
 
 The editor must have the Blueprint of the class open, because the breakpoints belong to the open editor. A game that was built to Rust code instead of VM bytecode cannot stop. This feature was not tried in a running editor when the page was written.
 

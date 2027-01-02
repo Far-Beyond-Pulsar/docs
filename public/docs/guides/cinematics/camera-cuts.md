@@ -13,7 +13,7 @@ The camera cuts of a sequence decide which camera the player looks through at ea
 
 The **Camera output** row is a filmstrip. It shows each shot with its name, such as `SH010`, and its length in frames. The **Camera cuts** row below names the camera of each shot.
 
-![The filmstrip and the camera cuts](/docs/assets/cinematics/filmstrip.png)
+![The filmstrip and the camera cuts](/docs/assets/cinematics/filmstrip.webp)
 
 The pictures in the filmstrip show the level as it is posed at that moment. They fill in as you move the playhead.
 
@@ -21,13 +21,13 @@ The pictures in the filmstrip show the level as it is posed at that moment. They
 
 The Cameras panel shows each camera of the sequence with a number. The camera that is on air has a red border.
 
-![The Cameras panel](/docs/assets/cinematics/cameras-panel.png)
+![The Cameras panel](/docs/assets/cinematics/cameras-panel.webp)
 
 To cut at the playhead, click a camera picture or press its number from `1` to `9`.
 
 The Program panel shows the picture that the sequence gives at the playhead.
 
-![The Program panel](/docs/assets/cinematics/program-monitor.png)
+![The Program panel](/docs/assets/cinematics/program-monitor.webp)
 
 ## Change a shot
 
@@ -40,17 +40,17 @@ You can change shots directly on the timeline.
 
 Select a shot to see its details. Choose another camera there, or click **Delete cut**.
 
-![The details of a camera cut](/docs/assets/cinematics/cut-details.png)
+![The details of a camera cut](/docs/assets/cinematics/cut-details.webp)
 
 ## Dissolve between shots
 
 A **dissolve** fades from one shot into the next instead of switching at once. Drag the small handle on a cut to the right. The longer you drag, the longer the dissolve.
 
-![A dissolve on the Camera cuts row](/docs/assets/cinematics/dissolve-cut-lane.png)
+![A dissolve on the Camera cuts row](/docs/assets/cinematics/dissolve-cut-lane.webp)
 
 During the dissolve, the last picture of the old shot holds still while the new shot fades in over it.
 
-![Two shots mixed during a dissolve](/docs/assets/cinematics/dissolve-program.png)
+![Two shots mixed during a dissolve](/docs/assets/cinematics/dissolve-program.webp)
 
 A dissolve is never longer than its shot. A dissolve on the first shot fades from the view the player had before the sequence.
 
@@ -58,4 +58,4 @@ A dissolve is never longer than its shot. A dissolve on the first shot fades fro
 
 Click **Look through cuts** in the toolbar to make the level viewport show the camera that is on air. Click it again to get your own view back.
 
-![The level viewport looking through a cut camera](/docs/assets/cinematics/look-through.png)
+![The level viewport looking through a cut camera](/docs/assets/cinematics/look-through.webp)

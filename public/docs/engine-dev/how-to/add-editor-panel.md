@@ -11,7 +11,7 @@ The Pulsar editor is extended by registering new pieces of interface, not by edi
 
 Each kind of addition has its own way in, and none of them is a line added to the `ui_core` crate.
 
-![The View menu of the editor listing File Explorer, Problems, Agent Chat and the Command Palette](/docs/assets/editor-tour/05-view-menu.png)
+![The View menu of the editor listing File Explorer, Problems, Agent Chat and the Command Palette](/docs/assets/editor-tour/05-view-menu.webp)
 
 *The View menu, which opens panels of the editor.*
 

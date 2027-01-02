@@ -7,7 +7,7 @@ lastUpdated: "2026-12-29"
 
 A profiler records how long the parts of a program take, so that you can find out what makes it slow. Pulsar has one profiler for every kind of profiling: the editor, a running game and VR. It records events with the `profiling` library (Pulsar-Profiling, in `crates/external/pulsar-profiling`), stores them with `profiling_store` (in the same submodule) and shows them in the `ui_flamegraph` window.
 
-![The profiler window showing a recording of a game, with a frame strip, CPU and GPU lanes and a table of scopes](/docs/assets/profiling-and-problems/08-recording-timeline.png)
+![The profiler window showing a recording of a game, with a frame strip, CPU and GPU lanes and a table of scopes](/docs/assets/profiling-and-problems/08-recording-timeline.webp)
 
 *A recording of a game opened in the profiler.*
 
@@ -59,7 +59,7 @@ flowchart TB
 
 **Scopes** are `ProfileEvent` values.
 
-![The list of processes the profiler can record, with the recording options of the selected game](/docs/assets/profiling-and-problems/06-profiler-targets.png)
+![The list of processes the profiler can record, with the recording options of the selected game](/docs/assets/profiling-and-problems/06-profiler-targets.webp)
 
 *The processes that can be recorded, and the options for the selected one.*
 
@@ -97,7 +97,7 @@ For queries, `sql::open` presents a `.pprec` file as the old `profile_events` ta
 
 The viewer (`ui_flamegraph::view`) stays fast by reading only what it needs.
 
-![The profiler viewer on a slow frame, with the Call tree tab open under the timeline](/docs/assets/profiling-and-problems/09-next-spike-call-tree.png)
+![The profiler viewer on a slow frame, with the Call tree tab open under the timeline](/docs/assets/profiling-and-problems/09-next-spike-call-tree.webp)
 
 *The viewer on one frame, with the call tree below the timeline.*
 
@@ -191,6 +191,12 @@ The measured cost, by number of live allocations, is:
 
 The report takes the allocator's lock, so with 20,000 allocations, a thread that allocates while the report is being taken can wait up to 1.7 ms. This has not been measured in a real editor session.
 
+## Peak memory
+
+The GPU memory report in the editor's log, the `GPU_MEMORY` line of a game's frame report and the `memory_process` agent tool give the most memory the process has held (`services/memory_peaks.rs` in `engine_backend`).
+
+The resident peak is the operating system's own high-water mark, so a short spike is not missed. The two GPU peaks, allocated and reserved, are the largest values of the allocator reports that were read, so an allocation made and freed between two reports is not in them. The GPU peaks count what the engine's devices allocate through `wgpu`, not what the driver holds for itself. A profiler recording with memory capture follows every frame instead.
+
 ## GPU clock calibration
 
 Calibration lets GPU times be placed on the same timeline as CPU times. It was checked on an RTX 4090 through both graphics backends (the ignored tests of `gpu_clock`): a timestamp written on the GPU falls between the CPU's submission and completion readings. The uncertainty was 2.5 to 4 µs on DX12 and about 1.7 µs on Vulkan, and Vulkan drift between readings 250 ms apart was about 12 parts per million. Metal, and Vulkan devices that the engine does not open itself, have no calibration.
@@ -228,6 +234,39 @@ If a frame hangs the GPU, its timestamps never come back, so the profiler cannot
 The entry `work submitted outside this graph` covers whatever the queue already held: uploads, scene copies, acceleration structure builds and other renderers. Because this mode stalls every frame, its times are not frame rate measurements, and a hang that needs two passes running at the same time may not appear.
 
 While the setting is on, the Problems panel lists a Performance finding called "GPU pass stepping is on" (`services/renderer_findings.rs` in `engine_backend`), and the viewport's performance overlay marks its Rendering card **Pass stepping on**. Both read `RendererDetails::pass_stepping`, the value that the frame actually applied (`SceneRenderer::pass_stepping`).
+
+## Copies and queue work in the render graph
+
+The render timing snapshot (`Renderer::timing_snapshot`, which the viewport's performance figures and a game's frame report read) lists these beside the passes:
+
+| Entry | Time | What it covers |
+|---|---|---|
+| `__graph_uploads` | GPU | The copies of the buffer writes that passes hand to `write_buffer`. They run ahead of every pass and are not part of the graph's total. |
+| `__graph_finish` | CPU | Finishing the command encoders, including the wait for the threads that finish them. |
+| `__graph_submit` | CPU | Handing the command buffers to the queue. |
+
+The two CPU entries are not part of the CPU total, which is the sum over the passes. When a view renders in the middle of a frame, its extra finish and submit count in these entries and also in the CPU time of the pass that asked for it.
+
+Three things are not timed on their own. A copy that a pass records itself is part of that pass's GPU time. Resource transitions are inserted by `wgpu` between and inside passes, and it offers no place to take a timestamp around them, so measuring them needs a graphics vendor's capture tool. On Apple's chips a timestamp can only be taken at the start and end of a pass, so `__graph_uploads` has no time there. The wait for the GPU happens where the host acquires the next image, which the game's frame report lists as `acquire`.
+
+## Occupancy, bandwidth and cache counters
+
+The profiler records times. It records no hardware counters: how busy the shader units are (occupancy), how much memory the GPU moves, or how often its caches hit. Those come from the tool of the card's vendor, which captures the running editor or game from outside.
+
+| Card and system | Tool | Graphics API |
+|---|---|---|
+| NVIDIA, Windows or Linux | [Nsight Graphics, GPU Trace](https://docs.nvidia.com/nsight-graphics/UserGuide/gpu-trace-ui.html) | Direct3D 12 or Vulkan |
+| AMD, Windows or Linux | [Radeon GPU Profiler](https://gpuopen.com/manuals/rgp_manual/), with captures taken from the Radeon Developer Panel | Direct3D 12 or Vulkan |
+| Any vendor, Windows | [PIX](https://devblogs.microsoft.com/pix/hardware-counters-in-gpu-captures/), which offers the counters that the card's driver reports | Direct3D 12 only |
+
+To take a capture that can be compared with another:
+
+1. Pick the API with the **Graphics Backend** setting and start the editor again. The automatic choice prefers Vulkan, so PIX needs the setting at Direct3D 12.
+2. Use a release build. Open the same level and place the camera the same way, for example with the camera path of `assets/examples/planet_tour`.
+3. Start the editor or the game from the vendor's tool, wait until loading and shader compilation have ended, and capture one to three frames.
+4. Find the pass you care about by its name, and read its occupancy, memory throughput and cache hit rates there. Note the card, the driver, the resolution and the commit with the numbers.
+
+The same capture shows the resource transitions that `wgpu` inserts (see above). This procedure has not yet been run on a PC for this page.
 
 ## Tracy and the interface's own counters
 
