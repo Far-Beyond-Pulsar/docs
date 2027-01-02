@@ -443,31 +443,6 @@ code {
   margin: 3em 0;
 }
 
-/* Add to your globals.css */
-.katex {
-  font-size: 1.1em !important;
-  /* prevent formulas from forcing container width */
-  max-width: 100%;
-  word-break: break-word;
-  overflow-wrap: break-word;
-}
-
-.math-inline .katex {
-  padding: 0 0.2em;
-}
-
-.math-display {
-  /* horizontal overflow can cause scrollbars which shift layout; hide them and allow clipping */
-  overflow-x: clip;
-  margin: 1em 0;
-  padding: 0.5em 0;
-}
-
-/* Dark mode support for math */
-.dark-theme .katex {
-  color: #e4e4e7;
-}
-
 .markdown-content p {
   margin-top: 1rem;
   margin-bottom: 1rem;

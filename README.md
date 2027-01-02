@@ -238,19 +238,6 @@ flowchart LR
 ```
 ````
 
-### Math Equations
-
-Need to share some math? LaTeX equations work too:
-
-```markdown
-Inline equation: $E = mc^2$
-
-Block equation:
-$$
-f(x) = \int_{-\infty}^{\infty} \hat{f}(\xi) e^{2\pi i \xi x} d\xi
-$$
-```
-
 ### Custom Containers
 
 Create special highlighted sections:
