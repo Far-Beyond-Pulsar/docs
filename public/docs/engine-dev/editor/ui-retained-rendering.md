@@ -64,7 +64,7 @@ These were recorded as open and have not been rechecked against the current code
 
 - Ordinary (non-isolated) views still cannot update without their parent's `render`.
 - The Agents section reads the OS keyring inside `NavSidebar` rendering, and `PluginManagerWindow::new_embedded` loads its catalogue inside `render`.
-- The `wgpui-base` resize handle's active highlight appears never to persist, and an element removed mid-animation in the motion framework seems to stay registered with its ticker.
+- An element removed mid-animation in the motion framework seems to stay registered with its ticker.
 - Some framework examples (`gif_viewer`, `svg`, `image_loading`) look for assets in an old folder.
 
 Several stale-content bugs found by the oracle and stress shell have been fixed, including lost clicks on composited layers, stale hover after content moved under a still pointer and dropped layer texture bakes. Framework DLL tests abort under `-C prefer-dynamic` because `std.dll` allocates without the tests' global allocator, so they are compiled out in that configuration.
