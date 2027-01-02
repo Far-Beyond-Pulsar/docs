@@ -174,7 +174,7 @@ A compile runs only on an agent with the operating system, processor and compile
 
 ### When the cluster cannot run a build
 
-The work runs on your machine instead, or the build fails if its configuration says so. The log of each job says why. That happens when no coordinator answers, when the cluster does not have a builder or has another version of it, or when no agent is free in time. The engine first offers the work again, as many times as the configuration says.
+The work runs on your machine instead, or the build fails if its configuration says so. The log of each job says why. That happens when no coordinator takes a connection within 3 seconds, when the cluster does not have a builder or has another version of it, or when no agent is free in time. The engine first offers the work again, as many times as the configuration says.
 
 ### Choose what a build sends
 
