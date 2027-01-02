@@ -158,6 +158,8 @@ The tree on the left is at most four levels deep: the Plugins folder, a plugin's
 
 The tree is drawn with a `uniform_list` over the flattened visible rows (`utils::model::tree_rows`). The page itself is a `gpui::list` with `measure_all`, so every row (page header, section heading or setting) is measured. A long description therefore makes its row taller instead of overlapping the next one, and jumping to a section scrolls to the measured heading (on another page, this happens after that page's first layout). As you scroll, the section in view is highlighted.
 
+A page can have tabs. A setting tagged `tab:<name>` (`pulsar_settings::project::TAB_PREFIX`) stands on the tab with that name, and settings without the tag share the first tab, **General**. Tabs appear only when a page has more than one. Choosing a section in the tree opens its tab. A search shows what it finds on every tab, without the tab bar. Language server pages use this: the server's own settings come first, and the settings that Pulsar gives every server, such as the executable path, are on **Language server**.
+
 When something in the open scene takes the place of a setting, the row says so underneath. Whoever applies the override publishes it to `pulsar_settings::overrides` (the setting, the object's name and the value in effect), and the Project Settings window reads it.
 
 ### Searching, filtering and resetting
