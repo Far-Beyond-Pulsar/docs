@@ -61,6 +61,8 @@ A crate is the smallest part of a compile that can go to another machine. Crates
 
 On a cluster, `nebula-rustc` writes one line for each compile into a temporary file (`NEBULA_RUSTC_REPORT`), and the editor tells each line as a job with `Live::tell`. A job therefore appears when its compile ends. A job that ran on your machine has a log line that starts with `Kept on this PC:` and gives the reason. Without a cluster, the editor knows only when `cargo` began a package and when each part was done, so the start of such a job is an estimate.
 
+The library that Play builds for a project with Rust code, and a project's plugins that the editor builds, compile on the cluster in the same way. The plugin builder starts `cargo` itself, so the jobs of a plugin build appear when it ends.
+
 ## Builders
 
 A builder is a kind of work that a plugin registers, and it turns input bytes into output bytes. Because a builder reads only its input and what its host lends it, such as a graphics device, the same job can run on any machine that has the same builder. Register one from your plugin's root crate:
@@ -207,7 +209,7 @@ An agent runs builders through a **builder host**, a program that loads the plug
 just nebula-plugins <folder> --release
 ```
 
-The command writes the host and the libraries into `<folder>`. It writes one manifest for each plugin that has builders, and one for the engine's builders, into `<folder>/nebula`. Add each manifest with `nebula plugins add <manifest> --sign-key-file <file>`. Then start the agents with `--host <folder>/pulsar_builder_host`, and on Linux set `LD_LIBRARY_PATH` to `<folder>`. A GPU builder needs an agent with a `--gpu` lane. The editor, the coordinators and the agents must speak the same protocol version of Nebula, so update them together.
+The command writes the host and the libraries into `<folder>`. It writes one manifest for each plugin that has builders, and one for the engine's builders, into `<folder>/nebula`. Add each manifest with `nebula plugins add <manifest> --sign-key-file <file>`. Then start the agents with `--host <folder>/pulsar_builder_host`, and on Linux set `LD_LIBRARY_PATH` to `<folder>`. A GPU builder needs an agent with a `--gpu` lane. The host runs such a job on the best kind of graphics card that the machine has, through one graphics API, and uses a software renderer only when there is no card. The editor, the coordinators and the agents must speak the same protocol version of Nebula, so update them together.
 
 The **host version** in a manifest names the compiler, the builder ABI (the layout that a plugin and the host share) and the versions of the dependencies. A cluster does not give a plugin to a host of another version. Add the plugins again after you update the engine.
 
@@ -269,8 +271,8 @@ To stop the cluster, run `docker compose -f tools/pulsar_builder_host/cluster/co
 - The jobs of a package build run on the machine that packages. Only the builds of their own that they start go to a cluster.
 - A package cooks its assets one job at a time, so a cluster does not make many small cooks faster.
 - The NPC behaviour builder compiles graphs with the Blueprint plugin, so its agent needs that plugin too.
-- The texture and pack builders are tested on a cluster with a builder host. The Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
-- The builder host is tried on Linux only. On Windows it does not yet keep the printed text of a plugin out of its replies.
+- The texture and pack builders are tested on a cluster with a builder host. The lightmap, probe and Clade builders have also run on a cluster agent on Linux, on a software graphics device. The visibility, virtual geometry and impostor builders were not run through a cluster agent. Their tests run the builder in this process or in a second process.
+- The builder host is tried on Linux only.
 - `just nebula-plugins` makes a manifest for the platform of the machine that runs it.
 
 ## Following a build
