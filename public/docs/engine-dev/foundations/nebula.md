@@ -228,7 +228,7 @@ In **Editor Settings > Build Cluster**, set **Coordinators** to `127.0.0.1:7440,
 
 ### Windows agents
 
-The containers run Linux, so they cannot compile for Windows. After `up.ps1`, `windows.ps1` beside it runs four agents on the Windows machine itself, and passes their ports on to the containers:
+The containers run Linux, so they cannot compile for Windows. After `up.ps1`, `windows.ps1` beside it runs one agent on the Windows machine itself, passes its port on to the containers and stops the two Linux agents:
 
 ```text
 powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 start
@@ -237,7 +237,11 @@ powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windo
 powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 stop
 ```
 
-`check` builds a few small libraries on the agents, which shows within minutes whether they work. `build` builds the editor from nothing on them, as a release build. The agents use the processors of the same machine, so that build is not faster than a local one.
+`check` builds a few small libraries on the agent, which shows within minutes whether it works. `build` builds the editor from nothing on it, with the packages and features of `just build-linked`, as a release build. The agent uses the processors of the same machine, so that build is not faster than a local one.
+
+`start -LinuxAgents` keeps the Linux agents running. They cannot compile for Windows, but the cluster keeps copies of files on them, which writes each file to the disk again. `-StoreGiB` sets the most that an agent stores, 50 by default. A whole engine build needs more than the 10 GiB default of `nebula-agent`.
+
+A file that an agent was asked for in the last 15 minutes is not removed, even over the limit, until the store holds twice its limit.
 
 Set these variables before you run the script to change its limits:
 
@@ -331,6 +335,10 @@ The cluster view has these limits:
 - Only the lanes have a history. The other tabs show the present state.
 - A cell can borrow jobs from another cell. The window is not told which lane runs a borrowed job until the job ends.
 - A coordinator stops listing an agent that it loses. The window reports the agent as lost only if it saw the agent while it was open.
+
+### Watch a cluster in a browser
+
+Every coordinator can serve the cluster view as a web page, so you can watch a build without the editor. Start it with `--web 127.0.0.1:7480` (`NEBULA_WEB`) and open <http://127.0.0.1:7480/>. The page only reads the cluster. A browser on the same machine is let in, and any other needs the view key, `NEBULA_VIEW_KEY`. A coordinator in a container also needs `--web-published-locally`, with its port published on the host's 127.0.0.1. [Its README](https://github.com/Far-Beyond-Pulsar/Nebula/blob/main/crates/nebula-web/README.md) says what it shows.
 
 ### Long recordings
 
