@@ -15,7 +15,7 @@ Rigs run while the game plays. The sequence editor preview does not run them.
 
 A **CameraShakeComponent** shakes the picture, for example after an explosion. It changes only what you see and not the position of the object.
 
-![The shake settings](/docs/assets/cinematics/camera-shake.png)
+![The shake settings](/docs/assets/cinematics/camera-shake.webp)
 
 | Setting | Meaning |
 | --- | --- |
@@ -44,7 +44,7 @@ The camera moves in and out at once. The object that the camera is on never bloc
 
 A **CameraLookAtComponent** turns the camera towards an object.
 
-![The look at settings](/docs/assets/cinematics/camera-look-at.png)
+![The look at settings](/docs/assets/cinematics/camera-look-at.webp)
 
 Set **Target** to the name of the object. **Offset** aims beside its centre. The yaw and pitch limits stop the camera from turning too far. **Damping** delays the turn, in seconds, so the camera follows softly.
 
@@ -52,7 +52,7 @@ Set **Target** to the name of the object. **Offset** aims beside its centre. The
 
 A **CameraRailComponent** moves the camera along a spline, which is a smooth path that you draw in the level. It needs the splines plugin.
 
-![The rail settings](/docs/assets/cinematics/camera-rail.png)
+![The rail settings](/docs/assets/cinematics/camera-rail.webp)
 
 Set **Spline** to the object that holds the path. **Distance** is the place along the path in metres. **Speed** moves the camera by itself, in metres per second. **Orient** is **Keep** to leave the direction, **Forward** to look along the path or **Level** to do so without tilting with the spline's object.
 
@@ -60,7 +60,7 @@ Set **Spline** to the object that holds the path. **Distance** is the place alon
 
 A **CameraCraneComponent** places a camera at the end of an arm that turns around a pivot.
 
-![The crane settings](/docs/assets/cinematics/camera-crane.png)
+![The crane settings](/docs/assets/cinematics/camera-crane.webp)
 
 **Head** is the object at the end of the arm. Without it, the first child object is used. **Arm Length** is in metres. **Swing** turns the arm and **Elevation** raises it, both in degrees. **Level Head** keeps the camera level.
 

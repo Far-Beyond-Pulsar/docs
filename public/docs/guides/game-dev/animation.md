@@ -20,15 +20,15 @@ A `.glb` file holds the mesh, the skeleton and the clips together. Importing spl
 
 Copy the `.glb` into your project's `assets` folder. When the editor offers to import it, click **Import...**.
 
-![The import window](/docs/assets/animation/01-import-dialog.png)
+![The import window](/docs/assets/animation/01-import-dialog.webp)
 
 Keep **Import animations** on, then click **Import 1 file**. A message says what was made.
 
-![Import finished](/docs/assets/animation/02-imported.png)
+![Import finished](/docs/assets/animation/02-imported.webp)
 
 Leave **Import animations** off only when you want the model without its clips. For this robot the import made a `.skmesh`, a `.skeleton`, `robot_Idle.animseq` and `robot_Walk.animseq`.
 
-![The imported files](/docs/assets/animation/03-imported-files.png)
+![The imported files](/docs/assets/animation/03-imported-files.webp)
 
 ## 2. Look at a clip and add a notify
 
@@ -36,11 +36,11 @@ Open `robot_Walk.animseq`. The **Bones** list on the left shows the skeleton, th
 
 Press the play button on the timeline, or drag along it, to check that the clip looks right before you build anything on top of it.
 
-![The sequence editor](/docs/assets/animation/04-sequence-editor.png)
+![The sequence editor](/docs/assets/animation/04-sequence-editor.webp)
 
 A **notify** is an event at a point in the clip, such as a footstep. It lets the game react at exactly the right moment of the movement, for instance by playing a sound when a foot touches the ground. Without it you would have to time the sound by hand, and it would drift as soon as the animation played faster or slower. Move the playhead, then click **+** on the **Notifies** lane. Set its **Name**, **Time** and **Payload**, and save.
 
-![A notify at 0.4 seconds](/docs/assets/animation/05-notify.png)
+![A notify at 0.4 seconds](/docs/assets/animation/05-notify.webp)
 
 A notify fires as a Blueprint event on every character that plays the asset. You add it once to the clip, not once for each character. **Payload** is extra data that travels with the event, such as which foot it was.
 
@@ -52,21 +52,21 @@ Switching straight from the Idle clip to the Walk clip would make the character 
 
 In the Files drawer, right-click and choose **New > Animation > Blend Space**.
 
-![The New Animation menu](/docs/assets/animation/06-new-animation-menu.png)
+![The New Animation menu](/docs/assets/animation/06-new-animation-menu.webp)
 
 The new asset reports problems until it has a skeleton and samples.
 
-![An empty blend space](/docs/assets/animation/07-new-blend-space.png)
+![An empty blend space](/docs/assets/animation/07-new-blend-space.webp)
 
 The blend space needs to know which skeleton it is for, because it only accepts clips made for that skeleton. Set **Skeleton** to `robot`. Then right-click the map and choose **Add Idle here** at the left end, and **Add Walk here** at the right end.
 
-![Adding a sample](/docs/assets/animation/08-add-sample-menu.png)
+![Adding a sample](/docs/assets/animation/08-add-sample-menu.webp)
 
 The horizontal line in the map is the axis, named **Speed** here and running from 0 to 1. The list on the left shows each sample and where it sits. Move the preview point along the line and watch the viewport. The percentages beside the two clips show how much each one counts. Halfway between the two, the pose is 50% Idle and 50% Walk.
 
 A blend space with one axis is enough here. The **2D** button adds a second axis, for mixes that depend on two numbers, such as speed and direction.
 
-![The blend preview](/docs/assets/animation/09-blend-space-preview.png)
+![The blend preview](/docs/assets/animation/09-blend-space-preview.webp)
 
 Save.
 
@@ -76,11 +76,11 @@ The blend space says how to mix clips. The **animation graph** says what the cha
 
 Create **New > Animation > Animation Graph** and set its skeleton. A new graph has only **Output Pose**.
 
-![A new animation graph](/docs/assets/animation/10-new-anim-graph.png)
+![A new animation graph](/docs/assets/animation/10-new-anim-graph.webp)
 
 Press **Tab** or click **+ Node** to add nodes.
 
-![The node list](/docs/assets/animation/11-node-palette.png)
+![The node list](/docs/assets/animation/11-node-palette.webp)
 
 A **parameter** is a named value that the graph reads and the game changes while it runs. It is the handle the rest of your game uses: a script does not need to know which clips exist, it only sets a number.
 
@@ -90,7 +90,7 @@ Then:
 2. Add a **Blend Space Player** and choose your blend space.
 3. Connect the parameter to the player's **X**, and the player's **Pose** to **Output Pose**.
 
-![The finished graph](/docs/assets/animation/12-anim-graph.png)
+![The finished graph](/docs/assets/animation/12-anim-graph.webp)
 
 Drag the slider under **Live preview** to see the character go from standing to walking. The slider changes the preview only. In the game, scripts set the parameter. Save.
 
@@ -102,13 +102,13 @@ An object in the level becomes an animated character through two components. **S
 
 Add an empty object, then **Add component** and search for "skeletal".
 
-![Adding the skeletal mesh component](/docs/assets/animation/13-add-skeletal-mesh.png)
+![Adding the skeletal mesh component](/docs/assets/animation/13-add-skeletal-mesh.webp)
 
 Choose the robot's mesh on **SkeletalMeshComponent**.
 
-![Choosing the mesh](/docs/assets/animation/14-pick-mesh.png)
+![Choosing the mesh](/docs/assets/animation/14-pick-mesh.webp)
 
-![The robot in the level](/docs/assets/animation/15-robot-in-level.png)
+![The robot in the level](/docs/assets/animation/15-robot-in-level.webp)
 
 Add **AnimationComponent** to the same object and set:
 
@@ -118,7 +118,7 @@ Add **AnimationComponent** to the same object and set:
 | Playing | on | Off by default |
 | Playback Rate | 1.000 | Starts at 0, which does not advance |
 
-![The animation component](/docs/assets/animation/16-animation-component.png)
+![The animation component](/docs/assets/animation/16-animation-component.webp)
 
 Set both **Playing** and **Playback Rate**, or nothing moves. **Playing** pauses or resumes the whole animation. **Playback Rate** scales its speed: 2 is twice as fast, 0.5 is half, and a negative number plays backwards.
 
@@ -130,7 +130,7 @@ For attacks and dodges you can let a Montage move the character: choose **RootMo
 
 Press Play. The character is in the **Game** tab, using the graph.
 
-![Playing](/docs/assets/animation/17-playing.png)
+![Playing](/docs/assets/animation/17-playing.webp)
 
 The parameter's **Default** is 0 here, which is the Idle end of the blend space, so the robot stands and idles. To make the character walk, set the parameter from a script, or change its default. A script does this with `anim_set_float` on the **AnimationComponent**, giving the parameter's name and the new value. A rename of `Param1` to something like `Speed` makes that script easier to read.
 

@@ -7,7 +7,7 @@ lastUpdated: "2027-01-01"
 
 An editor constantly does work that takes longer than a single moment: loading levels, building projects, importing assets, watching files. When one of these goes wrong, someone needs to be able to find out what happened. Pulsar therefore runs everything that is more than one callback of GPUI (the user interface framework) as a **task** in the `editor_task_queue` crate. A task can be listed, logged, audited, cancelled and diagnosed when it stalls.
 
-![The Editor Tasks window listing tasks with their state, and tabs for threads, services and renderers](/docs/assets/editor-tasks/01-tasks-window.png)
+![The Editor Tasks window listing tasks with their state, and tabs for threads, services and renderers](/docs/assets/editor-tasks/01-tasks-window.webp)
 
 *The **Editor Tasks** window: every task with its state, and tabs for threads, services and renderers.*
 

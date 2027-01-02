@@ -17,11 +17,11 @@ A **FoliageVolume** component holds up to 8 **plant types**, each describing one
 
 A **tool mode** changes what your mouse does in the viewport. Open the tool mode menu and choose **Foliage**.
 
-![Choosing the Foliage mode](/docs/assets/foliage/01-tool-mode.png)
+![Choosing the Foliage mode](/docs/assets/foliage/01-tool-mode.webp)
 
 The panel on the left has the brushes **Paint**, **Scatter**, **Replace type** and **Erase**, their radius and density, and **Convert trees to foliage volumes**. In a level with no plants, the panel says that there is nothing to paint yet.
 
-![The Foliage mode](/docs/assets/foliage/02-foliage-mode.png)
+![The Foliage mode](/docs/assets/foliage/02-foliage-mode.webp)
 
 These brushes place **stored** plants, such as trees, one by one. The panel can also place them along a spline (see [Paths and splines](./splines#plant-trees-and-rocks-along-it)). To paint in a new level, save the level once, click **New foliage volume** and then **Add mesh…**, and choose a `.mesh` file. Painting itself is not covered here. Procedural grass needs no painting, so switch back to **Level Edit** for the next steps.
 
@@ -32,21 +32,21 @@ To grow grass, you need an object that holds the FoliageVolume component.
 1. Choose **Create > Empty**.
 2. In Properties, click **+** next to **Components**, click in the search box, type `foliage` and choose **FoliageVolume**.
 
-![Adding the component](/docs/assets/foliage/03-add-component.png)
+![Adding the component](/docs/assets/foliage/03-add-component.webp)
 
 3. **Enabled** starts as false, and a volume that is not enabled draws nothing. Turn it on.
 
-![The new foliage volume, not yet enabled](/docs/assets/foliage/04-foliage-volume.png)
+![The new foliage volume, not yet enabled](/docs/assets/foliage/04-foliage-volume.webp)
 
 4. Click **+** next to **Plants (0/8)**. A type called **Blades 1** is added and grass appears.
 
-![Grass across the level](/docs/assets/foliage/05-grass.png)
+![Grass across the level](/docs/assets/foliage/05-grass.webp)
 
 ## Change the look
 
 To make the grass taller and wider, set **Height Max** to `0.9` and **Width Max** to `0.08` under **Blades 1**.
 
-![Taller, wider grass](/docs/assets/foliage/06-taller.png)
+![Taller, wider grass](/docs/assets/foliage/06-taller.webp)
 
 A **Min** and a **Max** belong together. Each blade gets a height somewhere between the two, so the grass looks natural. If both have the same value, it looks like a mown lawn.
 

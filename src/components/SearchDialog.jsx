@@ -34,7 +34,7 @@ export default function SearchDialog() {
     };
     // Ctrl+K anywhere; "/" when the reader is not typing somewhere.
     const keys = (event) => {
-      const typing = event.target.closest?.("input, textarea, select, [contenteditable], .monaco-editor");
+      const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
       if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") || (event.key === "/" && !typing)) {
         event.preventDefault();
         setOpen(true);

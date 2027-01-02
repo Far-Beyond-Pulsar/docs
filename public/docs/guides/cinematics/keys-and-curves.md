@@ -13,7 +13,7 @@ Keys say what a value is at a given time. The shape of a key says how the value 
 
 You can set a key in three ways. Drag a number on a track row, click the diamond on the row, or turn on [Auto key](./recording).
 
-![Keys in the timeline](/docs/assets/cinematics/keys.png)
+![Keys in the timeline](/docs/assets/cinematics/keys.webp)
 
 To edit keys, select them first.
 
@@ -25,7 +25,7 @@ To edit keys, select them first.
 
 When you select several keys, a bar appears on each side. Drag a bar to stretch or squeeze the keys in time, which changes the speed of the movement.
 
-![Bars beside the selected keys](/docs/assets/cinematics/retime.png)
+![Bars beside the selected keys](/docs/assets/cinematics/retime.webp)
 
 **Snap** in the toolbar, or `N`, makes keys land on whole frames.
 
@@ -33,7 +33,7 @@ When you select several keys, a bar appears on each side. Drag a bar to stretch 
 
 Select keys, then choose a shape in the Details panel.
 
-![The shapes of keys](/docs/assets/cinematics/key-details.png)
+![The shapes of keys](/docs/assets/cinematics/key-details.webp)
 
 | Shape | What the value does |
 | --- | --- |
@@ -48,10 +48,10 @@ Select keys, then choose a shape in the Details panel.
 
 A **curve** is the line that the value of a track draws over time. Click the curve button on a track row, or press `C`, to see the curve inside the timeline.
 
-![A curve inside the timeline](/docs/assets/cinematics/curve-lane.png)
+![A curve inside the timeline](/docs/assets/cinematics/curve-lane.webp)
 
 For more room, open the **Curves** panel.
 
-![The curve editor](/docs/assets/cinematics/curves.png)
+![The curve editor](/docs/assets/cinematics/curves.webp)
 
 Drag a key to change its time and value. Drag a handle of a key to change its slope. Hold `Shift` to move along one axis only. The buttons **Free**, **Time only** and **Value only** also limit the direction. Click **Frame**, or press `F`, to fit the view to your keys.

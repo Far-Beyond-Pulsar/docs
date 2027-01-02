@@ -2,22 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import Editor from '@monaco-editor/react';
 import { Rnd } from 'react-rnd';
-
-// CSS to isolate Monaco editor from global styles
-const monacoStyles = `
-  .monaco-editor-container .monaco-editor .line-numbers {
-    all: unset !important;
-    color: #858585 !important;
-    font-family: 'Consolas', 'Courier New', monospace !important;
-    font-size: 14px !important;
-    line-height: 19px !important;
-    text-align: right !important;
-    padding-right: 10px !important;
-    display: block !important;
-  }
-`;
+import CodeBlock from './CodeBlock';
 
 const FilePreviewModal = React.memo(function FilePreviewModal({ fileUrl, fileName, onClose, zIndex, onBringToFront, initialPosition }) {
   const [content, setContent] = useState('');
@@ -91,7 +77,6 @@ const FilePreviewModal = React.memo(function FilePreviewModal({ fileUrl, fileNam
 
   return (
     <>
-      <style>{monacoStyles}</style>
       <Rnd
         position={position}
         size={size}
@@ -176,10 +161,9 @@ const FilePreviewModal = React.memo(function FilePreviewModal({ fileUrl, fileNam
         {/* Content */}
         <div style={{ 
           flex: 1, 
-          overflow: 'hidden',
+          overflow: 'auto',
           position: 'relative',
         }}
-        className="monaco-editor-container"
         >
           {loading && (
             <div style={{ 
@@ -206,46 +190,7 @@ const FilePreviewModal = React.memo(function FilePreviewModal({ fileUrl, fileNam
             </div>
           )}
           {!loading && !error && (
-            <Editor
-              height="100%"
-              width="100%"
-              language={getLanguage(fileName)}
-              value={content}
-              theme="vs-dark"
-              options={{
-                readOnly: true,
-                minimap: { enabled: true },
-                scrollBeyondLastLine: false,
-                fontSize: 14,
-                lineNumbers: 'on',
-                renderWhitespace: 'selection',
-                automaticLayout: true,
-                wordWrap: 'off',
-                folding: true,
-                matchBrackets: 'always',
-                bracketPairColorization: {
-                  enabled: true,
-                },
-                semanticHighlighting: {
-                  enabled: true,
-                },
-                glyphMargin: false,
-                lineDecorationsWidth: 0,
-                lineNumbersMinChars: 4,
-                renderLineHighlight: 'all',
-                scrollbar: {
-                  vertical: 'visible',
-                  horizontal: 'visible',
-                },
-                fixedOverflowWidgets: true,
-              }}
-              onMount={(editor) => {
-                // Force layout after mount
-                setTimeout(() => {
-                  editor.layout();
-                }, 100);
-              }}
-            />
+            <CodeBlock language={getLanguage(fileName)} code={content} />
           )}
         </div>
       </div>

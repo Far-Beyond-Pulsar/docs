@@ -19,7 +19,7 @@ flowchart LR
   A --> B --> C --> D --> E
 ```
 
-![The Build Configurations window with the list of configurations and the settings of the Build configuration](/docs/assets/build-and-package/02-configuration-editor.png)
+![The Build Configurations window with the list of configurations and the settings of the Build configuration](/docs/assets/build-and-package/02-configuration-editor.webp)
 
 *The build configurations of a project.*
 

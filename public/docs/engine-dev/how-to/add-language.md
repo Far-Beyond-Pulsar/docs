@@ -7,7 +7,7 @@ lastUpdated: "2027-01-02"
 
 Pulsar can run classes written in more than one scripting language. Each language is added as a single plugin whose root registers one `Language`. Its *front end* compiles a class's source code into a script `Module` (the bytecode the virtual machine runs) using `ModuleBuilder`. A language may also come with a *language server*, a separate program that gives the editor completions and diagnostics.
 
-![The compile mode setting in the Blueprint editor menu](/docs/assets/blueprint-basics/12-compile-mode-vm.png)
+![The compile mode setting in the Blueprint editor menu](/docs/assets/blueprint-basics/12-compile-mode-vm.webp)
 
 *Where a user picks how a class is compiled.*
 

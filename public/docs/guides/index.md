@@ -17,7 +17,7 @@ If you are new to the engine, take these four in order. Each one uses what you m
 
 After that, choose what your game needs from the [list of all guides](./game-dev/index). If you prefer to write code, read [Writing game code in Rust](./rust-game-code).
 
-![A cube on a lit ground plane in the level editor](/docs/assets/first-level/08-cube-placed.png)
+![A cube on a lit ground plane in the level editor](/docs/assets/first-level/08-cube-placed.webp)
 
 *A first level built by following the guides.*
 

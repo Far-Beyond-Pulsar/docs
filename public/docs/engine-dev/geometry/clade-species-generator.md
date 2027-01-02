@@ -6,7 +6,7 @@ order: 55
 
 The species generator grows new plants that are already in the repeated-part form that [Clade](/docs/engine-dev/geometry/clade) needs. It exists because some species in the reference forest have no source asset at all, so scenes had to use stand-ins (an aspen for a pine, for example). Imported library plants can replace generated ones later through the same cook.
 
-![The Plant Species window with a Norway spruce preview and its growth parameters](/docs/assets/clade-species-generator/01-window.png)
+![The Plant Species window with a Norway spruce preview and its growth parameters](/docs/assets/clade-species-generator/01-window.webp)
 
 *The **Plant Species** window, opened from the Tools menu.*
 

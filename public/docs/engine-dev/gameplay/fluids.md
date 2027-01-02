@@ -8,7 +8,7 @@ lastUpdated: "2026-12-31"
 
 A game that lets a player dig a canal, fill a bucket, flood a mine and smoke out a room needs all of these to agree on how much water and smoke there is. Pulsar keeps every liquid and gas of a level in one **fluid world**, in which a litre is never made or lost by accident. This page explains how that world is built, how it runs beside the game, how it meets the rest of the engine and what it costs. To use fluids in a game, read the [fluids guide](/docs/guides/game-dev/fluids).
 
-![Oil that burns at night and lights a wall, with the shadow of a pillar on it](/docs/assets/fluids/02-fire-at-night.png)
+![Oil that burns at night and lights a wall, with the shadow of a pillar on it](/docs/assets/fluids/02-fire-at-night.webp)
 
 *Oil that burns at night. The fluid world gives the flames and the light, and the fog and lights plugins draw them.*
 

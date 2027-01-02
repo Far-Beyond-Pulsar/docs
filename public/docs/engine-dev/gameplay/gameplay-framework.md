@@ -32,7 +32,7 @@ The design also leaves room for server authority later. Health changes from dama
 
 `HealthComponent`, from the gameplay plugin, holds `max_health`, `health` and `can_be_damaged`, and has `damage`, `heal`, `revive` and `is_alive`. It listens for `Damage` on its object. A project that has no instance of it pays no cost.
 
-![A Blueprint with Health and Score components and an On Died event wired to Respawn Player](/docs/assets/blueprint-gameplay/06-wired.png)
+![A Blueprint with Health and Score components and an On Died event wired to Respawn Player](/docs/assets/blueprint-gameplay/06-wired.webp)
 
 *Death and respawn wired in a Blueprint. The gameplay components are listed on the left.*
 

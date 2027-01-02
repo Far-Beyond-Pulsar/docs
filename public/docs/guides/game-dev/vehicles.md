@@ -23,25 +23,25 @@ Each of the three parts has its own job:
 
 Add an empty object (**Create > Empty**) and set its **Name** to `car`. Set **Position Y** to 0.05.
 
-![An empty object](/docs/assets/vehicles/01-empty-object.png)
+![An empty object](/docs/assets/vehicles/01-empty-object.webp)
 
 ## 2. Add the VehicleComponent
 
 Press **+** beside **Components**, search `vehicle` and pick **VehicleComponent**.
 
-![Searching for the vehicle component](/docs/assets/vehicles/02-add-vehicle-component.png)
+![Searching for the vehicle component](/docs/assets/vehicles/02-add-vehicle-component.webp)
 
 It brings a rigid body, a mesh, an audio source and a player input with it, so you do not add those yourself. A **rigid body** is what lets physics move the object.
 
-![The component added](/docs/assets/vehicles/03-vehicle-added.png)
+![The component added](/docs/assets/vehicles/03-vehicle-added.webp)
 
 ## 3. Choose a vehicle file
 
 The vehicle file decides how the car is set up. Open **Vehicle Asset**. The plugin ships a hatchback, a sports car, an off-roader, a six-wheel truck and an electric car. Pick `plugins/Vehicles/examples/vehicles/hatchback.vehicle`.
 
-![The vehicle list](/docs/assets/vehicles/04-vehicle-asset-list.png)
+![The vehicle list](/docs/assets/vehicles/04-vehicle-asset-list.webp)
 
-![Hatchback chosen](/docs/assets/vehicles/05-asset-chosen.png)
+![Hatchback chosen](/docs/assets/vehicles/05-asset-chosen.webp)
 
 ## 4. Add the body and wheels
 
@@ -60,13 +60,13 @@ The table below places each object relative to the car.
 | Wheel_RL | −0.74, 0.31, 1.25 | 0, 0, 90 | same |
 | Wheel_RR | 0.74, 0.31, 1.25 | 0, 0, 90 | same |
 
-![A wheel as a child of the car](/docs/assets/vehicles/06-wheel-child.png)
+![A wheel as a child of the car](/docs/assets/vehicles/06-wheel-child.webp)
 
 ## 5. Set the controls
 
 An input mapping says which keys and buttons drive the car. On the car's **PlayerInputComponent**, set **Mapping** to `plugins/Vehicles/input/mappings/IMC_Vehicle.inputmap`.
 
-![The Mapping field](/docs/assets/vehicles/10-input-mapping.png)
+![The Mapping field](/docs/assets/vehicles/10-input-mapping.webp)
 
 That mapping gives you the controls below.
 
@@ -90,7 +90,7 @@ Without a camera on the car, the car drives away and you stay behind.
 
 Save, press **Play in Editor**, click the game view so it takes input, and hold **W**. Press **Esc** to release the mouse.
 
-![Driving](/docs/assets/vehicles/07-driving.png)
+![Driving](/docs/assets/vehicles/07-driving.webp)
 
 ## Let an NPC drive
 
@@ -134,11 +134,11 @@ A `.vwheel` file describes one kind of wheel, including its **grip curve**, whic
 
 The strip at the bottom drives a test car and says what changed. It offers the tests **Corner**, **Jump**, **Brake**, **0 to 100** and **Hill**. To edit your own copy of a wheel, put the file in your project.
 
-![The wheel editor](/docs/assets/vehicles/08-wheel-editor.png)
+![The wheel editor](/docs/assets/vehicles/08-wheel-editor.webp)
 
 A `.vengine` file describes an engine and its gearbox. Its editor has the torque curve, gear ratios and shift points. The **torque curve** is how much turning force the engine gives at each engine speed. A **shift point** is the engine speed at which the gearbox changes gear.
 
-![The engine editor](/docs/assets/vehicles/09-engine-editor.png)
+![The engine editor](/docs/assets/vehicles/09-engine-editor.webp)
 
 **Project Settings > Vehicles** sets the wheel contact type (how the simulation finds where a wheel touches the ground), the simulation rate (how often vehicles are calculated) and km/h or mph.
 

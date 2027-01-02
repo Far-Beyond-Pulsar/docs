@@ -33,7 +33,7 @@ flowchart TB
   store -->|"class set to #quot;Rust#quot;"| rust
 ```
 
-![A Blueprint graph with two wired nodes in the Blueprint editor](/docs/assets/blueprint-basics/08-wired.png)
+![A Blueprint graph with two wired nodes in the Blueprint editor](/docs/assets/blueprint-basics/08-wired.webp)
 
 *The graph that is saved and compiled.*
 

@@ -8,7 +8,7 @@ collapsed: true
 
 A game engine can use memory very quickly: a few hundred large textures are enough to fill a graphics card. This section explains how Pulsar keeps memory under control and how you can see where it has gone.
 
-![The VRAM Map showing video memory as nested blocks grouped by owner](/docs/assets/memory-index/01-vram-map.png)
+![The VRAM Map showing video memory as nested blocks grouped by owner](/docs/assets/memory-index/01-vram-map.webp)
 
 *The VRAM Map, one of the tools for seeing where memory is.*
 

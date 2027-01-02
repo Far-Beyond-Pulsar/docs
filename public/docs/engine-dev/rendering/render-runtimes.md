@@ -180,7 +180,7 @@ A game that runs in the editor lives on a thread of its own, called `pie-game` (
 
 A game library (native gameplay) has its own copy of the engine, so it draws inside its tick with a `DrivenRuntime`, and the game's thread copies its texture into the surface. An editor built on shared libraries, which is the default build, runs such a project in a window of its own instead (see [Building a game](/docs/engine-dev/building/game-build)).
 
-![The Renderers tab of the Editor Tasks window listing two level viewport runtimes](/docs/assets/render-runtimes/01-renderers-tab.png)
+![The Renderers tab of the Editor Tasks window listing two level viewport runtimes](/docs/assets/render-runtimes/01-renderers-tab.webp)
 
 *The **Renderers** tab of the Tasks window, one row per render runtime.*
 

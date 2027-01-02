@@ -7,7 +7,7 @@ icon: FolderOpen
 
 A **project** is the folder that holds your game's settings, assets and code. An **asset** is a file your game uses, such as a model or a sound. You can open a project through Pulsar Hub, or start the editor directly with the path of the project folder.
 
-![The level editor just after a project is opened](/docs/assets/editor-tour/01-overview.png)
+![The level editor just after a project is opened](/docs/assets/editor-tour/01-overview.webp)
 
 *An opened project. The status bar shows the project name in the bottom right corner.*
 

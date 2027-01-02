@@ -15,11 +15,11 @@ The steps go in this order for a reason. A sequence needs a level before it can 
 
 In the Files drawer, right-click and choose **New > Animation > Sequence**.
 
-![The New Animation menu with Sequence](/docs/assets/cinematics/new-sequence-menu.png)
+![The New Animation menu with Sequence](/docs/assets/cinematics/new-sequence-menu.webp)
 
 Open the new file. The timeline is empty, and the Program panel asks you to add a camera.
 
-![An empty sequence](/docs/assets/cinematics/empty-sequence.png)
+![An empty sequence](/docs/assets/cinematics/empty-sequence.webp)
 
 A new sequence lasts ten seconds and runs at 24 frames per second. To change the length, click **−1s** or **+1s** in the toolbar.
 
@@ -30,7 +30,7 @@ A sequence belongs to one level, because it refers to objects in that level.
 1. Click **Pick level** at the left of the toolbar.
 2. Choose your level.
 
-![The list of levels](/docs/assets/cinematics/pick-level.png)
+![The list of levels](/docs/assets/cinematics/pick-level.webp)
 
 The editor opens the level in its own tab. Click the tab of your sequence to come back. After the sequence has content, you cannot choose a different level.
 
@@ -40,7 +40,7 @@ The editor opens the level in its own tab. Click the tab of your sequence to com
 2. Choose `CamWide`.
 3. Click **+ Object** again and choose `CamMouth`.
 
-![The object menu](/docs/assets/cinematics/object-menu.png)
+![The object menu](/docs/assets/cinematics/object-menu.webp)
 
 Each camera appears as a row on the timeline and as a numbered picture in the Cameras panel.
 
@@ -52,7 +52,7 @@ A **cut** is the point where the picture changes to another camera. The part bet
 2. Click the ruler at five seconds.
 3. Press `2`. The sequence looks through `CamMouth` from here.
 
-![Two shots on the timeline](/docs/assets/cinematics/two-shots.png)
+![Two shots on the timeline](/docs/assets/cinematics/two-shots.webp)
 
 ## 5. Move the first camera
 
@@ -63,7 +63,7 @@ A **track** controls one value of one object, such as its position. A **key** is
 3. Click the ruler at four seconds.
 4. Drag one of the three numbers on the track row left or right. A second key appears.
 
-![Keys on the tracks of a camera](/docs/assets/cinematics/track-rows.png)
+![Keys on the tracks of a camera](/docs/assets/cinematics/track-rows.webp)
 
 Press `Home`, then `Space`, to play. The camera moves during the first shot, and the picture changes to `CamMouth` at five seconds. If **Preview** is not on, click it, so that the level follows the playhead.
 

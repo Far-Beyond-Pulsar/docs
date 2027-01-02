@@ -91,16 +91,6 @@ jobs:
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-
       - name: Install dependencies
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
-      # The compiled diagrams of every version. A run adds the new ones.
-      - name: Restore compiled diagrams
-        uses: actions/cache@v4
-        with:
-          path: .generated/mermaid.json
-          key: mermaid-versions-${{ hashFiles('src/components/mermaidTheme.js', 'src/utils/diagram-hash.js', 'scripts/compile-mermaid.mjs', 'package-lock.json') }}-${{ github.run_id }}
-          restore-keys: |
-            mermaid-versions-${{ hashFiles('src/components/mermaidTheme.js', 'src/utils/diagram-hash.js', 'scripts/compile-mermaid.mjs', 'package-lock.json') }}-
-      - name: Install diagram compiler browser
-        run: npx playwright install --with-deps chromium
       - name: Build every version
         env:
           GH_TOKEN: ${{ github.token }}

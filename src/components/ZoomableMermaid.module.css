@@ -1,3 +1,16 @@
+.wrapper, .modal {
+  --pele-bg: #0c1015;
+  --pele-fg: #e7ecf2;
+  --pele-muted: #b3bdc8;
+  --pele-line: #8294a7;
+  --pele-surface: #141b23;
+  --pele-surface-alt: #101419;
+  --pele-border: #526273;
+  --pele-accent: #91d7ff;
+  --pele-font: var(--font-inter), Inter, system-ui, sans-serif;
+  --pele-radius: 6px;
+}
+
 .wrapper {
   margin: 1.75rem 0;
   border: 1px solid var(--border, #ffffff21);
@@ -71,14 +84,9 @@
   margin: 0 auto;
   overflow: visible;
 }
-.content :global(.label) {
-  font-family: var(--font-inter), Inter, system-ui, sans-serif !important;
+.content :global(.pele-cluster-label) {
+  font-weight: 600;
 }
-.content :global(.nodeLabel) p {
-  margin: 0 !important;
-  line-height: 1.45 !important;
-}
-.content :global(.cluster-label) p { margin: 0 !important; }
 
 .modalOverlay {
   position: fixed;

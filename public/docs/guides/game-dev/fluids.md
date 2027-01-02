@@ -119,7 +119,7 @@ Oil and methane burn. A fire makes smoke and warms the air, and its smoke rises.
 
 The oil burns until it is used up. The flames light the walls and the ground around them, and the smoke shades the ground from the sun.
 
-![A fire at night that lights a wall, with the shadow of a pillar on it](/docs/assets/fluids/02-fire-at-night.png)
+![A fire at night that lights a wall, with the shadow of a pillar on it](/docs/assets/fluids/02-fire-at-night.webp)
 
 Smoke fills a room, goes under the lintel of an open door into the next one and leaves through a window. A closed door that is a solid object stops it. A fire in a closed room puts itself out, because its own smoke leaves it no air.
 
@@ -127,7 +127,7 @@ A script lights and puts out fires with `ignite_at` and `put_out_at`. Clear **bu
 
 Lava gives light without a fire. A dark crust covers it and breaks up where it flows.
 
-![A pool of lava at night with a dark crust and a red glow on the wall](/docs/assets/fluids/05-lava-at-night.png)
+![A pool of lava at night with a dark crust and a red glow on the wall](/docs/assets/fluids/05-lava-at-night.webp)
 
 ## 6. Use the sea, the clouds and the rain
 
@@ -147,7 +147,7 @@ It does not rain until you set **rain_mm_per_hour** on the **AtmosphereComponent
 
 Open **World Settings > Fluids**. The rules say how fluids behave in this level.
 
-![The Fluids section of World Settings](/docs/assets/fluids/03-world-settings.png)
+![The Fluids section of World Settings](/docs/assets/fluids/03-world-settings.webp)
 
 Start from one of the four presets, then change single rules if you need to.
 
@@ -179,7 +179,7 @@ If a fluid component does nothing in the game, open the **Problems** panel. A se
 
 A `.fluid` file describes one fluid. Right-click in the Files drawer and choose **New > Fluid**. The name of the file becomes the name of the fluid.
 
-![The editor of a fluid file](/docs/assets/fluids/04-fluid-file.png)
+![The editor of a fluid file](/docs/assets/fluids/04-fluid-file.webp)
 
 Opening the file shows its values in four groups. **Flow** says how heavy and how thick the fluid is, and whether it is a gas. **Look** sets its colour, with a preview for five depths. **Fire** says whether it burns and into which gas. **Game** holds what only your game knows.
 

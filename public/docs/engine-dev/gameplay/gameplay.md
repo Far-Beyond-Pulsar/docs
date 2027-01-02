@@ -26,7 +26,7 @@ Play in the editor does steps 4 to 6 in the same way, on the level that is open.
 
 The toolbar's Build split button runs the selected build configuration, which is defined in `.pulsar/build_configurations.toml` (`engine_state::build_config`; `Build & Run` is one of the defaults), through `ui_build::run_configuration`. The whole run is one editor task named `Build: <name>`, whose log is the build output, shown live in the Build Dashboard. It has four steps.
 
-![The Build Dashboard during a Build and Run, with the Cargo log, the progress bar and the build processes](/docs/assets/build-and-package/06-building.png)
+![The Build Dashboard during a Build and Run, with the Cargo log, the progress bar and the build processes](/docs/assets/build-and-package/06-building.webp)
 
 *The Build Dashboard while a game builds.*
 

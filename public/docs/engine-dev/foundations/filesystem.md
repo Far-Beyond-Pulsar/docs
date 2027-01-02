@@ -254,7 +254,7 @@ engine_fs::events::emit(path, kind) / emit_remote(path, kind) / emit_move(from, 
 
 For local projects, `engine_fs::open_project_file_index(project_root)` returns a `ProjectFileIndex`, a disposable SQLite database at `.pulsar/cache/files.db` that is shared by the whole process. The loading screen fills it and reconciles it from `virtual_fs::manifest`, including the mounts.
 
-![The Files drawer listing the top folder of a project](/docs/assets/editor-tour/06-files.png)
+![The Files drawer listing the top folder of a project](/docs/assets/editor-tour/06-files.webp)
 
 *The Files drawer of a project.*
 

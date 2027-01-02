@@ -141,11 +141,11 @@ The category headings of the Blueprint Add menu (`blueprint_editor`'s `canvas_pr
 
 The `ui_settings` crate has two windows, both built on one `SettingsScreen`.
 
-![Project Settings filtered by the search word reflection](/docs/assets/project-settings/06-search.png)
+![Project Settings filtered by the search word reflection](/docs/assets/project-settings/06-search.webp)
 
 *Searching the settings.*
 
-![The Game page of the Project Settings window with the page list on the left](/docs/assets/project-settings/02-game-page.png)
+![The Game page of the Project Settings window with the page list on the left](/docs/assets/project-settings/02-game-page.webp)
 
 *The Project Settings window on the Game page.*
 

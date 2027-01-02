@@ -22,11 +22,11 @@ If you build the floor from a cube, check the size of the collider, because **ha
 
 Open **Create** and choose **NPC guard**.
 
-![The Create menu](/docs/assets/npcs/01-create-menu.png)
+![The Create menu](/docs/assets/npcs/01-create-menu.webp)
 
 One click adds the guard, with a body, and a **Navmesh** object. The guard has a patrol route, shown as circles.
 
-![The guard and navmesh](/docs/assets/npcs/02-guard-placed.png)
+![The guard and navmesh](/docs/assets/npcs/02-guard-placed.webp)
 
 The guard uses the behaviour `plugins/NPCs/behaviors/Guard.behavior`.
 
@@ -34,11 +34,11 @@ The guard uses the behaviour `plugins/NPCs/behaviors/Guard.behavior`.
 
 Check the ground before you play, so that you know the guard has somewhere to walk. Open the mode menu (it says **Level Edit**) and choose **Navigation**.
 
-![The mode menu](/docs/assets/npcs/03-tool-mode-menu.png)
+![The mode menu](/docs/assets/npcs/03-tool-mode-menu.webp)
 
 The editor draws the navmesh in blue. Choose **Test path** and drag from one place to another. The panel shows the way between them and its length.
 
-![Testing a path](/docs/assets/npcs/04-test-path.png)
+![Testing a path](/docs/assets/npcs/04-test-path.webp)
 
 If the panel says that the start is not on walkable ground, check the collider of the floor.
 
@@ -48,11 +48,11 @@ To change the route or the senses of a guard, choose **Adjust** in the same pane
 
 Press **Play**. The guard walks its patrol route.
 
-![The guard patrolling](/docs/assets/npcs/05-playing-patrol.png)
+![The guard patrolling](/docs/assets/npcs/05-playing-patrol.webp)
 
 To see what the guard is doing and the way it is going, click the game view and press **F9**.
 
-![Debug drawing](/docs/assets/npcs/06-debug-draw.png)
+![Debug drawing](/docs/assets/npcs/06-debug-draw.webp)
 
 Press **Esc** to release the mouse.
 
@@ -60,15 +60,15 @@ Press **Esc** to release the mouse.
 
 Open `Guard.behavior`. The tree reads as a list of choices, and each choice is shown as a card. The **Memory** tab holds what the NPC knows, here `Target`, `Noise` and `Route`.
 
-![The behavior editor](/docs/assets/npcs/07-behavior-editor.png)
+![The behavior editor](/docs/assets/npcs/07-behavior-editor.webp)
 
 To find out why the guard does something, watch it while the game runs. Click **Watch** and pick **Guard**. The active card lights up. The other cards say why they are not running, for example "Fight needs Target is set". Select a card to see its conditions and limits.
 
-![Watching a running guard](/docs/assets/npcs/08-watching.png)
+![Watching a running guard](/docs/assets/npcs/08-watching.webp)
 
 **Add node** lists what you can add to the tree. Some nodes order the cards below them: Selector, Sequence, Together and Pick One. Others are **tasks**, the things the NPC does, such as Move To, Follow Route and Wander.
 
-![The node list](/docs/assets/npcs/09-add-node.png)
+![The node list](/docs/assets/npcs/09-add-node.webp)
 
 ## 5. Make an NPC that flies or swims
 

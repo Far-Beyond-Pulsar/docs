@@ -29,7 +29,7 @@ A save also holds the game time and the exact pose of each [rigid frame](/docs/e
 
 The nodes are in the Blueprint category Save Game.
 
-![A Blueprint graph in which an On Interacted event is wired to a Save Game node](/docs/assets/save-games/05-wired.png)
+![A Blueprint graph in which an On Interacted event is wired to a Save Game node](/docs/assets/save-games/05-wired.webp)
 
 *Saving from a Blueprint with the Save Game node.*
 

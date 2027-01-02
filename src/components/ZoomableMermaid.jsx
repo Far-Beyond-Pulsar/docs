@@ -4,14 +4,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './ZoomableMermaid.module.css';
 
-import { mermaidConfig, styleMermaidSource } from './mermaidTheme';
 import { Minus, Plus, RotateCcw, Maximize, X, Mouse } from 'lucide-react';
-
-let renderQueue = Promise.resolve();
-
-function queueMermaidRender(_id, callback) {
-  renderQueue = renderQueue.then(callback, callback);
-}
 
 const ZOOM_HINT_KEY = "pulsar-docs-mermaid-zoom-hint-until";
 const ZOOM_HINT_EVENT = "pulsar-docs-mermaid-zoom-learned";
@@ -26,9 +19,8 @@ function getZoomHintUntil() {
   }
 }
 
-export default function ZoomableMermaid({ content, diagramKey, initialDiagram }) {
+export default function ZoomableMermaid({ svg, width }) {
   const containerRef = useRef(null);
-  const contentRef = useRef(null);
   const modalContainerRef = useRef(null);
   const modalContentRef = useRef(null);
   const [scale, setScale] = useState(1);
@@ -37,13 +29,7 @@ export default function ZoomableMermaid({ content, diagramKey, initialDiagram })
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [showZoomHint, setShowZoomHint] = useState(false);
-  const [svgContent, setSvgContent] = useState(initialDiagram?.svg || '');
-  const [modalSvgContent, setModalSvgContent] = useState('');
-  const [diagramWidth, setDiagramWidth] = useState(initialDiagram?.width || 0);
-  const [modalDiagramWidth, setModalDiagramWidth] = useState(0);
-  const diagramId = useRef(`mermaid-${Math.random().toString(36).substr(2, 9)}`);
-  const modalDiagramId = useRef(`mermaid-modal-${Math.random().toString(36).substr(2, 9)}`);
-  
+
   const MIN_SCALE = 0.1;
   const MAX_SCALE = 10;
   const ZOOM_STEP = 0.25;
@@ -86,32 +72,16 @@ export default function ZoomableMermaid({ content, diagramKey, initialDiagram })
   };
 
   const autoFitToModal = () => {
-    if (!modalContentRef.current) return;
-    
-    const diagram = modalContentRef.current.querySelector('svg');
+    const diagram = modalContentRef.current?.querySelector('svg');
     if (!diagram) return;
-    
-    // Get the actual rendered SVG dimensions
-    const { width, height } = diagram.viewBox.baseVal;
-    if (!width || !height) return;
-    
-    // Get the modal viewport dimensions
-    const modalWidth = window.innerWidth * 0.95 - 160; // 95vw - padding on both sides
-    const modalHeight = window.innerHeight * 0.95 - 160; // 95vh - padding
-    
-    // Calculate scale to fit (with some breathing room)
-    const scaleX = modalWidth / width;
-    const scaleY = modalHeight / height;
-    const optimalScale = Math.min(scaleX, scaleY) * 0.85; // 85% to give breathing room
-    
-    console.log('Auto-fitting:', { 
-      modalWidth, 
-      modalHeight, 
-      svgWidth: width,
-      svgHeight: height,
-      optimalScale 
-    });
-    
+
+    const { width: diagramWidth, height: diagramHeight } = diagram.viewBox.baseVal;
+    if (!diagramWidth || !diagramHeight) return;
+
+    const modalWidth = window.innerWidth * 0.95 - 160;
+    const modalHeight = window.innerHeight * 0.95 - 160;
+    const optimalScale = Math.min(modalWidth / diagramWidth, modalHeight / diagramHeight) * 0.85;
+
     setScale(Math.max(MIN_SCALE, Math.min(MAX_SCALE, optimalScale)));
   };
 
@@ -191,80 +161,10 @@ export default function ZoomableMermaid({ content, diagramKey, initialDiagram })
   }, [isFullscreen]);
 
   useEffect(() => {
-    if (!mounted || initialDiagram || !content) return;
-    let cancelled = false;
-    const renderCallback = async () => {
-      try {
-        if (cancelled) return;
-        const mermaid = (await import('mermaid')).default;
-        
-        // Ensure mermaid is initialized before rendering
-        mermaid.initialize(mermaidConfig);
-        
-        console.log('Rendering diagram:', diagramKey || diagramId.current, 'with content length:', content.length);
-        
-        try {
-          // Use mermaid.render() to get SVG
-          const result = await mermaid.render(diagramId.current, styleMermaidSource(content));
-          console.log('Render successful, setting SVG content');
-          if (cancelled) return;
-          setSvgContent(result.svg);
-          const svg = new DOMParser().parseFromString(result.svg, 'image/svg+xml').documentElement;
-          setDiagramWidth(Number(svg.getAttribute('viewBox')?.split(/\s+/)[2]) || 0);
-        } catch (err) {
-          console.error('Mermaid render error for', diagramKey || diagramId.current, err);
-        }
-      } catch (err) {
-        console.error('Failed to load mermaid:', err);
-      }
-    };
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      queueMermaidRender(diagramId.current, renderCallback);
-    }, { rootMargin: "400px" });
-    if (containerRef.current) observer.observe(containerRef.current);
-    return () => {
-      cancelled = true;
-      observer.disconnect();
-    };
-  }, [content, mounted, diagramKey, initialDiagram]);
-
-  // The fullscreen viewer reuses the already rendered SVG.
-  useEffect(() => {
-    if (!isFullscreen || !svgContent) return;
-    const original = initialDiagram?.id || diagramId.current;
-    setModalSvgContent(svgContent.replaceAll(original, modalDiagramId.current));
-    setModalDiagramWidth(diagramWidth);
-  }, [svgContent, diagramWidth, isFullscreen, initialDiagram]);
-
-  // Auto-fit when modal opens and diagram is rendered
-  useEffect(() => {
-    if (isFullscreen) {
-      let attempts = 0;
-      const maxAttempts = 20;
-      
-      const checkAndFit = setInterval(() => {
-        attempts++;
-        const svg = modalContentRef.current?.querySelector('svg');
-        
-        if (svg) {
-          console.log('SVG found in modal, auto-fitting...');
-          // Wait a bit more to ensure SVG is fully rendered
-          setTimeout(() => {
-            autoFitToModal();
-          }, 150);
-          clearInterval(checkAndFit);
-        } else if (attempts >= maxAttempts) {
-          console.log('Failed to find SVG after', maxAttempts, 'attempts');
-          clearInterval(checkAndFit);
-        }
-      }, 100);
-      
-      return () => clearInterval(checkAndFit);
-    }
-  }, [isFullscreen, modalSvgContent]);
+    if (!isFullscreen) return;
+    const frame = requestAnimationFrame(autoFitToModal);
+    return () => cancelAnimationFrame(frame);
+  }, [isFullscreen]);
 
   return (
     <>
@@ -306,7 +206,7 @@ export default function ZoomableMermaid({ content, diagramKey, initialDiagram })
           </button>
           <span className={styles.zoomLevel}>{Math.round(scale * 100)}%</span>
         </div>
-        
+
         <div
           ref={containerRef}
           className={styles.viewport}
@@ -315,12 +215,9 @@ export default function ZoomableMermaid({ content, diagramKey, initialDiagram })
           style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
         >
           <div
-            ref={contentRef}
             className={styles.content}
-            style={{
-              width: diagramWidth ? `${diagramWidth * scale}px` : '100%'
-            }}
-            dangerouslySetInnerHTML={{ __html: svgContent }}
+            style={{ width: width ? `${width * scale}px` : '100%' }}
+            dangerouslySetInnerHTML={{ __html: svg }}
           />
         </div>
       </div>
@@ -365,7 +262,7 @@ export default function ZoomableMermaid({ content, diagramKey, initialDiagram })
               </button>
               <span className={styles.zoomLevel}>{Math.round(scale * 100)}%</span>
             </div>
-            
+
             <div
               ref={modalContainerRef}
               className={styles.modalViewport}
@@ -376,10 +273,8 @@ export default function ZoomableMermaid({ content, diagramKey, initialDiagram })
               <div
                 ref={modalContentRef}
                 className={styles.content}
-                style={{
-                  width: modalDiagramWidth ? `${modalDiagramWidth * scale}px` : '100%'
-                }}
-                dangerouslySetInnerHTML={{ __html: modalSvgContent }}
+                style={{ width: width ? `${width * scale}px` : '100%' }}
+                dangerouslySetInnerHTML={{ __html: svg }}
               />
             </div>
           </div>

@@ -27,27 +27,27 @@ The graph ends in the node **fragment_output**, which collects the final values 
 
 In **Files**, double-click `crate.material`. The editor shows the **Material Preview** on the left, the graph in the middle and **Shader Details** on the right. In the imported graph, a node reads the crate texture and passes its colour to `base_color`.
 
-![The material editor](/docs/assets/materials/01-material-editor.png)
+![The material editor](/docs/assets/materials/01-material-editor.webp)
 
 ## 2. Compile to see the preview
 
 To see what the graph produces, you must **compile** it, which turns the graph into a shader that the graphics card can run. Click **Compile** (F7).
 
-![The compiled preview](/docs/assets/materials/02-compiled.png)
+![The compiled preview](/docs/assets/materials/02-compiled.webp)
 
 ## 3. Add a node
 
 To change the colour of the crate, you add a node between the texture and `base_color`. Right-click empty space in the graph to open the node **Palette**. The Palette groups nodes by category, such as Color, Math, Noise and Texture.
 
-![The node palette](/docs/assets/materials/03-add-node-menu.png)
+![The node palette](/docs/assets/materials/03-add-node-menu.webp)
 
 Type `multiply`, then click **color_multiply**. This node multiplies a colour by a number.
 
-![Searching the palette](/docs/assets/materials/04-search-multiply.png)
+![Searching the palette](/docs/assets/materials/04-search-multiply.webp)
 
 The new node appears in the graph. It has no effect yet, because nothing is connected to it.
 
-![The new node](/docs/assets/materials/05-node-added.png)
+![The new node](/docs/assets/materials/05-node-added.webp)
 
 ## 4. Connect it
 
@@ -58,19 +58,19 @@ The texture colour must pass through the new node on its way to `base_color`.
 
 Select **color_multiply**. In **Shader Details**, **Factor** is the number that the colour is multiplied by. It starts at `0`, which makes the surface black. Set it to `0.5` for a darker crate.
 
-![The connected node with Factor 0.5](/docs/assets/materials/06-connected.png)
+![The connected node with Factor 0.5](/docs/assets/materials/06-connected.webp)
 
 ## 5. Try another value
 
 A factor above 1 makes the colour brighter than the texture. Set **Factor** to `1.5` and click **Compile** again. The preview is brighter.
 
-![A brighter preview with Factor 1.5](/docs/assets/materials/07-tinted-preview.png)
+![A brighter preview with Factor 1.5](/docs/assets/materials/07-tinted-preview.webp)
 
 ## 6. Save
 
 Click the disk button in the toolbar. The mark next to the material's name disappears, which shows that no changes are unsaved.
 
-![The saved material](/docs/assets/materials/08-saved.png)
+![The saved material](/docs/assets/materials/08-saved.webp)
 
 Whether a crate already placed in an open level updates immediately was not verified.
 
