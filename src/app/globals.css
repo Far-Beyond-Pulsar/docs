@@ -468,131 +468,6 @@ code {
   margin: 3em 0;
 }
 
-/* styles/prism-custom.css */
-
-/**
- * Custom PrismJS theme based on Tomorrow Night
- */
-
-/* Code blocks */
-pre[class*="language-"],
-code[class*="language-"] {
-  color: #ccc;
-  background: none;
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
-  font-size: 0.9em;
-  text-align: left;
-  white-space: pre;
-  word-spacing: normal;
-  word-break: normal;
-  word-wrap: normal;
-  line-height: 1.5;
-  tab-size: 4;
-  hyphens: none;
-}
-
-/* Code blocks background */
-pre[class*="language-"] {
-  padding: 1em;
-  margin: 0;
-  overflow: auto;
-  border-radius: 0.3em;
-}
-
-/* Inline code */
-:not(pre) > code[class*="language-"] {
-  padding: 0.1em 0.3em;
-  border-radius: 0.3em;
-  white-space: normal;
-  color: #e5e7eb;
-}
-
-.syntax-token.syntax-comment,
-.syntax-token.syntax-block-comment,
-.syntax-token.syntax-prolog,
-.syntax-token.syntax-doctype,
-.syntax-token.syntax-cdata {
-  color: #999;
-}
-
-.syntax-token.syntax-punctuation {
-  color: #ccc;
-}
-
-.syntax-token.syntax-tag,
-.syntax-token.syntax-attr-name,
-.syntax-token.syntax-namespace,
-.syntax-token.syntax-deleted {
-  color: #e2777a;
-}
-
-.syntax-token.syntax-function-name {
-  color: #6196cc;
-}
-
-.syntax-token.syntax-boolean,
-.syntax-token.syntax-number,
-.syntax-token.syntax-function {
-  color: #f08d49;
-}
-
-.syntax-token.syntax-property,
-.syntax-token.syntax-class-name,
-.syntax-token.syntax-constant,
-.syntax-token.syntax-symbol {
-  color: #f8c555;
-}
-
-.syntax-token.syntax-selector,
-.syntax-token.syntax-important,
-.syntax-token.syntax-atrule,
-.syntax-token.syntax-keyword,
-.syntax-token.syntax-builtin {
-  color: #cc99cd;
-}
-
-.syntax-token.syntax-string,
-.syntax-token.syntax-char,
-.syntax-token.syntax-attr-value,
-.syntax-token.syntax-regex,
-.syntax-token.syntax-variable {
-  color: #7ec699;
-}
-
-.syntax-token.syntax-operator,
-.syntax-token.syntax-entity,
-.syntax-token.syntax-url {
-  color: #67cdcc;
-}
-
-.syntax-token.syntax-important,
-.syntax-token.syntax-bold {
-  font-weight: bold;
-}
-
-.syntax-token.syntax-italic {
-  font-style: italic;
-}
-
-.syntax-token.syntax-entity {
-  cursor: help;
-}
-
-.syntax-token.syntax-inserted {
-  color: green;
-}
-
-/* Line Numbers */
-.line-numbers .line-numbers-rows {
-  border-right: 3px solid #2c313a;
-}
-
-.line-numbers-rows > span:before {
-  color: #5c6370;
-}
-
 /* Specific styling for code block wrapper */
 .code-block-wrapper {
   position: relative;
@@ -1673,41 +1548,30 @@ html {
   color: inherit;
   white-space: pre;
 }
-.docs-code-block .syntax-token.syntax-comment {
+.docs-code-block .s1 {
   color: #8b949e;
   font-style: italic;
 }
-.docs-code-block .syntax-token.syntax-keyword,
-.docs-code-block .syntax-token.syntax-boolean {
+.docs-code-block .s2 {
   color: #ff9b96;
 }
-.docs-code-block .syntax-token.syntax-string,
-.docs-code-block .syntax-token.syntax-char {
+.docs-code-block .s5 {
   color: #a5d6ff;
 }
-.docs-code-block .syntax-token.syntax-function,
-.docs-code-block .syntax-token.syntax-class-name {
+.docs-code-block .s3 {
   color: #d2a8ff;
 }
-.docs-code-block .syntax-token.syntax-number,
-.docs-code-block .syntax-token.syntax-constant,
-.docs-code-block .syntax-token.syntax-property {
+.docs-code-block .s4 {
   color: #79c0ff;
 }
-.docs-code-block .syntax-token.syntax-operator,
-.docs-code-block .syntax-token.syntax-punctuation {
-  color: #b3bdc8;
+.docs-code-block .s6 {
+  color: #85e89d;
 }
-.docs-code-block .syntax-token.syntax-builtin,
-.docs-code-block .syntax-token.syntax-macro {
+.docs-code-block .s7 {
   color: #ffa657;
 }
-
-.docs-code-block .syntax-token {
-  display: inline;
-  white-space: inherit;
-  font-size: inherit;
-  line-height: inherit;
+.docs-code-block .s8 {
+  color: #fdaeb7;
 }
 
 /* ========================================

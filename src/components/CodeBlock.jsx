@@ -21,7 +21,7 @@ export default function CodeBlock({
     <div className="docs-code-block">
       <div className="docs-code-toolbar">
         <span>{label}</span>
-        <CopyCodeButton code={code} />
+        <CopyCodeButton />
       </div>
       <section className="docs-code-scroll" tabIndex={0} aria-label={label + " code"}>
         {showLineNumbers && (
@@ -32,7 +32,14 @@ export default function CodeBlock({
           </div>
         )}
         <pre>
-          <code className={"language-" + language}>{highlighted ?? code}</code>
+          {highlighted === undefined ? (
+            <code className={"language-" + language}>{code}</code>
+          ) : (
+            <code
+              className={"language-" + language}
+              dangerouslySetInnerHTML={{ __html: highlighted }}
+            />
+          )}
         </pre>
       </section>
     </div>
