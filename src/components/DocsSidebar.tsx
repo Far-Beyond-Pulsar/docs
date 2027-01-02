@@ -8,8 +8,10 @@ import VersionMenu from "@/components/VersionMenu";
 import { openSearch } from "@/components/SearchDialog";
 import { isDevDoc } from "@/utils/audience";
 import { usePathname } from "next/navigation";
-import { ChevronRight, ChevronDown } from "lucide-react";
-import * as LucideIcons from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight, type LucideIcon } from "lucide-react";
+import { docIcons } from "@/generated/doc-icons";
+
+const icons = docIcons as Record<string, LucideIcon>;
 
 interface NavItem {
   title: string;
@@ -153,8 +155,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
     const isExpanded = expandedSections.has(item.slug);
     const hasPath = !!item.path; // Only clickable if it has a path
 
-    const Icon =
-      item.icon && (LucideIcons as any)[item.icon] ? (LucideIcons as any)[item.icon] : null;
+    const Icon = item.icon ? icons[item.icon] : null;
 
     // Calculate indentation based on depth
     // depth 0: ml-2 (under main section)
@@ -236,7 +237,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
         className="flex items-center gap-2 mb-4 text-sm font-semibold text-white hover:text-accent transition-colors "
         onClick={() => setIsMobileOpen(false)}
       >
-        <LucideIcons.BookOpen className="w-4 h-4" />
+        <BookOpen className="w-4 h-4" />
         <span>{dev ? "Developer documentation" : "Documentation"}</span>
       </Link>
 
@@ -247,10 +248,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
             .filter((section) => isDevDoc(section.slug) === dev)
             .map((section) => {
               const isExpanded = expandedSections.has(section.slug);
-              const SectionIcon =
-                section.icon && (LucideIcons as any)[section.icon]
-                  ? (LucideIcons as any)[section.icon]
-                  : LucideIcons.FileText;
+              const SectionIcon = (section.icon && icons[section.icon]) || icons.FileText;
 
               // Only have a clickable path if index page exists
               const sectionPath = section.indexPage?.path;
