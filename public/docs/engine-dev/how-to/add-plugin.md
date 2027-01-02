@@ -2,7 +2,7 @@
 title: "Add a Plugin"
 description: "How to create a project plugin with a descriptor and a root crate, and how to wire it into the engine."
 order: 1
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 Almost everything that is a kind of thing in Pulsar is a *plugin*: every object kind, physics, animation, input and the editor tools. A project plugin is a directory under `plugins/vendor/<dir>` with a descriptor file and a *root crate*, which is the one place where the plugin registers what it offers. This page explains how to create one.
@@ -11,7 +11,7 @@ Almost everything that is a kind of thing in Pulsar is a *plugin*: every object 
 
 *An installed plugin with settings gets its own page under Plugins.*
 
-The full reference is the "Project plugins" section of the [Plugin System](/docs/engine-dev/foundations/plugin-system) page. The smallest complete example is `plugins/examples/tint`: a component, a contract for other plugins, a render pass, an entry in the editor and a test of the picture. Its `README.md` says how to copy it into the engine or into one project, and every check of the engine builds and tests it. `plugins/vendor/fog` is a small plugin that ships. The same page also describes "dynamic editor plugins" (plugins built as separate `cdylib` libraries), which are a different mechanism from the one described here. To create component classes inside your plugin, see [Add a Component](/docs/engine-dev/how-to/add-component).
+The full reference is the "Project plugins" section of the [Plugin System](/docs/engine-dev/foundations/plugin-system) page. The smallest complete example is `plugins/examples/tint`: a component, a contract for other plugins, a render pass, an entry in the editor and a test of the picture. Its `README.md` says how to copy it into the engine or into one project, and every check of the engine builds and tests it. `plugins/vendor/fog` is a small plugin that ships. The same page also describes "dynamic editor plugins" (plugins built as separate `cdylib` libraries), which are a different mechanism from the one described here. To create component classes inside your plugin, see [Add a Component](/docs/engine-dev/how-to/add-component). Before you publish a plugin, see [Present a Plugin to Its Users](/docs/engine-dev/how-to/plugin-page).
 
 Before you start, ask whether you need a plugin. A new **kind of thing** needs one, for example ropes or weather. One more property of a lamp does not: it belongs to the lights plugin. A game's own logic does not either: it goes into the project, as a Blueprint or in `src/`.
 

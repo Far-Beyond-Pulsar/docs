@@ -2,7 +2,7 @@
 title: "Plugin system"
 description: "This page explains how plugins are identified, written, connected to one another and to the engine, built into libraries, and loaded."
 order: 4
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 Almost everything that makes Pulsar useful is a plugin: every kind of object in a scene, physics, animation, input, and the editor tools. This page explains how the plugin system works. It starts with how a plugin is described and written, goes on to how plugins use one another and meet the core of the engine, and ends with how plugins are built into libraries and loaded at run time. To follow a concrete recipe for creating one, see [add a plugin](/docs/engine-dev/how-to/add-plugin).
@@ -61,6 +61,7 @@ name = "Fog"
 description = "Global and local fog media ..."
 enabled_by_default = true
 root = "fog_plugin"               # its root crate: the package in this directory
+# contributes = { extensions = ["fog"] }  # file types, for readers of this file alone
 # editor_only = true              # an editor tool: a game never links it
 # client_only = true              # it only draws or plays sound: a game links it, the game's
                                   # dedicated server does not. It defines no component class.
@@ -71,6 +72,8 @@ requires = [                      # contracts it uses: never another plugin's id
     { id = "pulsar.lights.rows", optional = true },
 ]
 ```
+
+The optional `contributes` table says which file types the plugin handles, without a dot. The engine learns that from the plugin's registrations. The table is for readers that cannot run the plugin, such as the workflow that fills in the [list of packages](/docs/engine-dev/foundations/packages), so keep the two equal. An engine from before this key refuses a descriptor that has it. A package that uses it should say which `engine` it needs.
 
 A project lists what it turns on or off in its `Pulsar.toml`, for example `[plugins] "pulsar.fog" = false`. The function `pulsar_plugins::resolve` combines that list with the descriptors to produce the set of enabled plugins (see [Contracts](#contracts)), and `activate_project` makes it the set used by the running process.
 
@@ -307,6 +310,16 @@ The engine can list everything that every plugin contributes. To make this possi
 
 The Extensions window (`ui_plugin_manager`) reads only this snapshot, through its model that has no GPUI dependency (`ui_plugin_manager::model::Extensions`), so its list, counts, filters, dependencies and enabled states cannot disagree with one another.
 
+Each row of the list says what the plugin does, with the first sentence of its description. A row has a mark only when the state matters: the plugin is off, has an update or needs attention. The list has three groups, and you can close each one:
+
+- **Needs attention** holds every entry with a problem.
+- **Installed** holds the packages, the project's own plugins and the loaded plugin libraries.
+- **Comes with Pulsar** holds the other plugins and the engine.
+
+A search shows one list without groups, so that the best match is first. A match in the name comes first, then a file type, then the description, then anything else. A language adds its file types to the catalog, so a search for `.json` finds the plugin of that language.
+
+The page of a plugin with settings has a **Settings** button, which opens the plugin's page in the settings. If the plugin has settings in both windows, the button asks whether to open **Editor Settings** or **Project Settings**.
+
 `pulsar_plugins::contributions()` lists every linked registration, and `active_contributions()` lists those that the registries currently hand out (none from a disabled plugin). A new registration type implements `Contribution` next to its definition and uses `registration!`; `Registration` is never implemented by hand.
 
 ## Component lifecycle registrations
@@ -381,7 +394,7 @@ The command `cargo build -p <root> --release --features dll` writes the library.
 
 #### The plugin builder
 
-`cargo run -p plugin_builder` builds the editor and every plugin root with `--features <root>/dll` in a single Cargo invocation, so that features are resolved once, which the loader's layout checks need. Its flags are `--release`, `--only <id>,..`, `--out <dir>`, `--no-host` and `--check`.
+`cargo run -p plugin_builder` builds the editor and every plugin root with `--features <root>/dll` in a single Cargo invocation, so that features are resolved once, which the loader's layout checks need. Its flags are `--release`, `--only <id>,..`, `--out <dir>`, `--no-host` and `--check`. It warns about a plugin whose root `Cargo.toml` does not set `repository` (see [Present a Plugin to Its Users](/docs/engine-dev/how-to/plugin-page)).
 
 It copies each library to `<install>/plugins/editor/<root>.<ext>`, registers it in `plugin_integrity.json` and `plugins.lock.json` (through `pulsar_install_layout`, with records `local:<plugin id>`) and checks each one again against the manifest. `<install>` is the `--out` folder, or else `PULSAR_INSTALL_DIR` (which the engine honours first), or else the folder of the editor executable. `plugins/linked` is what the editor links (`render_bps`), while `plugins/installed` still links every plugin for games and tests.
 
@@ -805,6 +818,70 @@ icon = "icon.png"
 `pulsar_plugins::installed!` compiles the image in (so a plugin built as its own library carries it too) and registers it with the plugin's root `build`. The image may be PNG, JPEG, WebP or SVG, should be square, and is shown at 44 and 64 pixels. Without one the plugin gets a generic symbol.
 
 A plugin can still register an icon from its root `build` with `pulsar_plugins::PluginIcon { origin, format, bytes }` (`bytes: include_bytes!("../icon.png")`); plugins move to the descriptor one repository at a time.
+
+### Version, author and links
+
+A person who meets a plugin wants to know who made it, where its documentation is and where to report a problem. The plugin's page in the Extensions window shows these, with the same names in the same order for every plugin. A plugin is a Rust crate, so most of them come from the `Cargo.toml` of its root crate. You write in `pulsar-plugin.toml` only what Cargo cannot say, or what should differ.
+
+The following table shows where each value comes from.
+
+| Shown as | Key in `pulsar-plugin.toml` | If the key is left out | If that is missing too |
+|---|---|---|---|
+| Version | none | `version` in `Cargo.toml` | Not shown |
+| Author | none | `authors` in `Cargo.toml`, without email addresses | Not shown |
+| License | none | `license` in `Cargo.toml` | Not shown |
+| Homepage | `homepage` | `homepage` in `Cargo.toml` | Not shown |
+| Repository | `repository` | `repository` in `Cargo.toml` | Not shown |
+| Documentation | `documentation` | none | Not shown |
+| Report a problem | `issues` | none | Not shown |
+
+For most plugins one line in `Cargo.toml` gives **Repository**:
+
+```toml
+repository = "https://github.com/Far-Beyond-Pulsar/Plugin_Fog"
+```
+
+**Report a problem** needs its own line in `pulsar-plugin.toml`. Give the page that lists the issues, so that a person sees whether a problem is known before writing a new one. Pulsar does not guess it from the repository, whose issues can be elsewhere or turned off.
+
+```toml
+issues = "https://github.com/Far-Beyond-Pulsar/Plugin_Fog/issues"
+```
+
+`documentation` is only in `pulsar-plugin.toml`, because Cargo does not pass that value to a crate while it builds. Every address must start with `https://`. As in Cargo, `homepage` is for a site of its own: it is not shown when it is the same as the repository. A plugin without an address for problems shows no link to report one.
+
+A project plugin that is not built yet is not compiled, so the editor reads its `Cargo.toml` as text. A value that the crate inherits from a workspace is then not shown until the plugin is built.
+
+### Plugin README
+
+The page of a plugin in the Extensions window shows the plugin's README, so that a person can learn what the plugin is for without leaving the editor. By default it is the file that Cargo finds for the root crate, such as `README.md` beside `Cargo.toml`. To show another file, name it in `pulsar-plugin.toml`, relative to that file:
+
+```toml
+readme = "docs/page.md"
+```
+
+`pulsar_plugins::installed!` compiles the text in, because a packaged editor has no plugin source folders. The file can be at most 64 KB, and a larger one fails the build.
+
+Opening a page must not contact another server, so the page changes a few things:
+
+- An image is replaced by its description.
+- HTML is left out, together with the text inside an HTML block.
+- A relative link, such as `docs/setup.md`, goes to that file in the plugin's repository on GitHub. Without a GitHub repository it is plain text.
+- A link to a heading of the same page is plain text.
+- A part that would still load something after these changes, such as HTML mixed with a formula, is shown as its source.
+
+### The page's tabs and the changelog
+
+A page that lists every registration is useful to the author of a plugin and hides the rest from everyone else. The page therefore has tabs:
+
+- **Details** shows the README, with the links and facts beside it.
+- **Features** says what the plugin adds: the files it opens, its languages, components, asset types, editors, settings and AI tools. Contracts and registrations are in the closed section **For developers**.
+- **Changelog** shows the file that `pulsar-plugin.toml` names, and is there only if it names one.
+
+To give a plugin a **Changelog** tab, name the file relative to `pulsar-plugin.toml`. It is compiled in and changed like the README, with the same limit of 64 KB.
+
+```toml
+changelog = "CHANGELOG.md"
+```
 
 ### Plugin settings
 
