@@ -78,7 +78,7 @@ Everyone who opens the project needs access to the repository. For someone witho
 
 ## In the Extensions window
 
-Packages are listed first, before the engine's plugins: those the project asked for, then those they brought in. Each row shows the version, the repository and the state: installed, not downloaded or update available.
+Packages are in the **Installed** group of the list: those the project asked for come first, then those they brought in. A package that is not downloaded is in the **Needs attention** group. Each row shows the name and the first sentence of the description, and marks a package that has an update or needs attention. The package's details show its version, its repository and its state.
 
 - **Browse** shows the [list of packages](#finding-a-package) with a search box, up to 100 at a time. **Details** on one opens the add form filled in for it and shows its page, as below. A package that the project already has is marked.
 - **Show details first**, on the add form, finds the commit that an add would start from (by the release tags, or the commit you gave), reads its `pulsar-package.toml` and `README.md` from `raw.githubusercontent.com` and shows the page of the package. For a package with plugins it also reads the `pulsar-plugin.toml` and `Cargo.toml` of the first one, for the authors and links. Nothing is built or run. No file of the content is downloaded and the project does not change. A private repository is fetched into the app data cache instead, so that the sign-in goes to `github.com` only. What is added is decided again from the downloaded files. **Back** returns to the form.
