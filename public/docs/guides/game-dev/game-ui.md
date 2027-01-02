@@ -341,6 +341,12 @@ The event **On Show Finished** runs when the animation comes to its end. To reac
 
 From Rust, call `WidgetComponent::play_animation(world, entity, "Show".into())`. `pause_animation`, `stop_animation`, `seek_animation` and `set_animation_speed` work in the same way.
 
+### Animations of widgets placed inside
+
+A badge that pulses, or a button with its own opening movement, keeps its animations when you place it inside another widget. Those with **Autoplay** ticked start together with the outer widget, once for each place the inner widget is used.
+
+The outer widget's Blueprint palette offers the others too, under the name of the placed widget. For a badge named `Left` with an animation `Show`, the nodes are **Play Left/Show**, **Stop Left/Show** and so on, and the event is **On Left/Show Finished**. Each placed widget is played on its own. From Rust, name it the same way: `WidgetComponent::play_animation(world, entity, "Left/Show".into())`. A widget placed deeper is named by every step down to it, as `Panel/Left/Show`.
+
 ### Export an animation as a picture or a video
 
 A trailer, a store page or a web site often needs a menu or a logo that you have already animated in the engine. Recording the screen loses the sharp edges and shows what is behind the widget. The Timeline can instead write each frame at the exact size and time you ask for.
@@ -401,7 +407,7 @@ To read the pause key, use a raw key event such as **On KeyDown**. Input actions
 - Text that needs an input method editor (IME), such as Chinese or Japanese, cannot be typed into a text input.
 - Copy and paste work on Windows, macOS and Linux only.
 - The **Set** node of a slider does not limit the value to **Minimum** and **Maximum**. The handle stops at the end, but **Get** returns the number that you set.
-- A widget cannot play the animations of a widget that is placed inside it. Animate the parameters of the inner widget instead.
+- The Designer shows only the animations of the open widget. The animations of a widget placed inside it are seen in the game and in an export.
 - An exported video has no sound, and a Blueprint does not run while it is made. The widget has the values of its parameters that are set in the widget editor.
 - When two animations change the same property, the one that started last is seen.
 - **Get** returns the value that was set, not the one an animation shows.
