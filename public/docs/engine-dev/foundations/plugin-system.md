@@ -854,6 +854,7 @@ Opening a page must not contact another server, so the page changes a few things
 - HTML is left out, together with the text inside an HTML block.
 - A relative link, such as `docs/setup.md`, goes to that file in the plugin's repository on GitHub. Without a GitHub repository it is plain text.
 - A link to a heading of the same page is plain text.
+- A part that would still load something after these changes, such as HTML mixed with a formula, is shown as its source.
 
 ### Plugin settings
 
