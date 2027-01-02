@@ -95,10 +95,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const headerHeight = useHeaderHeight();
   const offsetTop = useHeaderOffset(bannerVisible);
 
-  useEffect(() => {
-    document.documentElement.classList.add("dark");
-  }, []);
-
   return (
     <html lang="en">
       <head>
