@@ -679,7 +679,7 @@ The loader proceeds in these steps.
    4. `on_load()` is called, and file types and editors are registered.
 5. `initialize_global(manager)` stores the manager in a `OnceCell`.
 
-`load_plugins_from_dir` does steps 3 and 4 in one call. How the editor's startup uses the loader is described on the [engine lifecycle page](/docs/engine-dev/foundations/engine-lifecycle).
+How the editor's startup uses the loader is described on the [engine lifecycle page](/docs/engine-dev/foundations/engine-lifecycle).
 
 #### Limits of the integrity check
 
