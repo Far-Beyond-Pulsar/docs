@@ -175,26 +175,6 @@ samp {
 
 /* Markdown content styling */
 .prose {
-  --tw-prose-body: #374151;
-  --tw-prose-headings: #111827;
-  --tw-prose-lead: #4b5563;
-  --tw-prose-links: #3b82f6;
-  --tw-prose-bold: #111827;
-  --tw-prose-counters: #6b7280;
-  --tw-prose-bullets: #d1d5db;
-  --tw-prose-hr: #e5e7eb;
-  --tw-prose-quotes: #111827;
-  --tw-prose-quote-borders: #e5e7eb;
-  --tw-prose-captions: #6b7280;
-  --tw-prose-code: #111827;
-  --tw-prose-pre-code: #e5e7eb;
-  --tw-prose-pre-bg: #1f2937;
-  --tw-prose-th-borders: #d1d5db;
-  --tw-prose-td-borders: #e5e7eb;
-}
-
-/* Dark mode support */
-.dark .prose {
   --tw-prose-body: #d1d5db;
   --tw-prose-headings: #f3f4f6;
   --tw-prose-lead: #9ca3af;
@@ -224,14 +204,10 @@ code {
 /* Inline code */
 :not(pre) > code {
   padding: 0.2em 0.4em;
-  background-color: rgba(0, 0, 0, 0.05);
+  background-color: rgba(0, 0, 0, 0.1);
   border-radius: 0.25rem;
   font-size: 0.875em;
   white-space: normal;
-}
-
-.dark :not(pre) > code {
-  background-color: rgba(0, 0, 0, 0.1);
 }
 
 /* Documentation tables */
@@ -432,12 +408,8 @@ code {
   padding: 1rem;
   border-left: 4px solid;
   border-radius: 0.5rem;
-  background-color: rgba(0, 0, 0, 0.02);
-  position: relative;
-}
-
-.dark .custom-block {
   background-color: rgba(255, 255, 255, 0.03);
+  position: relative;
 }
 
 .custom-block-title {
@@ -473,18 +445,10 @@ code {
 /* Info Block - Blue */
 .custom-block-info {
   border-left-color: #3b82f6;
-  background-color: rgba(59, 130, 246, 0.08);
-}
-
-.dark .custom-block-info {
   background-color: rgba(59, 130, 246, 0.15);
 }
 
 .custom-block-info .custom-block-title {
-  color: #2563eb;
-}
-
-.dark .custom-block-info .custom-block-title {
   color: #60a5fa;
 }
 
@@ -495,18 +459,10 @@ code {
 /* Warning Block - Yellow/Orange */
 .custom-block-warning {
   border-left-color: #f59e0b;
-  background-color: rgba(245, 158, 11, 0.08);
-}
-
-.dark .custom-block-warning {
   background-color: rgba(245, 158, 11, 0.15);
 }
 
 .custom-block-warning .custom-block-title {
-  color: #d97706;
-}
-
-.dark .custom-block-warning .custom-block-title {
   color: #fbbf24;
 }
 
@@ -517,18 +473,10 @@ code {
 /* Danger/Error Block - Red */
 .custom-block-danger {
   border-left-color: #ef4444;
-  background-color: rgba(239, 68, 68, 0.08);
-}
-
-.dark .custom-block-danger {
   background-color: rgba(239, 68, 68, 0.15);
 }
 
 .custom-block-danger .custom-block-title {
-  color: #dc2626;
-}
-
-.dark .custom-block-danger .custom-block-title {
   color: #f87171;
 }
 
@@ -539,18 +487,10 @@ code {
 /* Tip Block - Green */
 .custom-block-tip {
   border-left-color: #10b981;
-  background-color: rgba(16, 185, 129, 0.08);
-}
-
-.dark .custom-block-tip {
   background-color: rgba(16, 185, 129, 0.15);
 }
 
 .custom-block-tip .custom-block-title {
-  color: #059669;
-}
-
-.dark .custom-block-tip .custom-block-title {
   color: #34d399;
 }
 
@@ -561,18 +501,10 @@ code {
 /* Success Block - Green */
 .custom-block-success {
   border-left-color: #22c55e;
-  background-color: rgba(34, 197, 94, 0.08);
-}
-
-.dark .custom-block-success {
   background-color: rgba(34, 197, 94, 0.15);
 }
 
 .custom-block-success .custom-block-title {
-  color: #16a34a;
-}
-
-.dark .custom-block-success .custom-block-title {
   color: #4ade80;
 }
 
@@ -583,18 +515,10 @@ code {
 /* Note Block - Gray */
 .custom-block-note {
   border-left-color: #6b7280;
-  background-color: rgba(107, 114, 128, 0.08);
-}
-
-.dark .custom-block-note {
   background-color: rgba(107, 114, 128, 0.15);
 }
 
 .custom-block-note .custom-block-title {
-  color: #4b5563;
-}
-
-.dark .custom-block-note .custom-block-title {
   color: #9ca3af;
 }
 
@@ -621,12 +545,8 @@ code {
 }
 
 .docs-sidebar::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.2);
-  border-radius: 3px;
-}
-
-.dark .docs-sidebar::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
 }
 
 /* Table of Contents */
@@ -644,12 +564,8 @@ code {
 }
 
 .toc::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.2);
-  border-radius: 2px;
-}
-
-.dark .toc::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
 }
 
 /* ========================================
