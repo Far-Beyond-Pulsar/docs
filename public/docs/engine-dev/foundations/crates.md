@@ -134,6 +134,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_scene_model` | The components of scene objects (`StableId`, `Name`, `Transform`, `Visibility`, hierarchy), component-instance entities (`attachments`) and sublevel placements (`sublevels`) |
 | `pulsar_component_lifecycle` | The registry of component lifecycles |
 | `pulsar_world_registry` | Typed component classes in SceneDB's `World`: registration, decoding at boundaries, object feeds, change watches and component lifecycles |
+| `pulsar_places` | Boxes, placements, openings that lead elsewhere (passages) and the ground that is on its way |
 | `pulsar_solids` | What is solid in a scene |
 | `pulsar_gravity` | Which way is down, and how strongly things are pulled |
 | `pulsar_liquids` | Whether a point is in a liquid, how deep, and how the liquid flows there |
@@ -144,6 +145,10 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_movie` | Offline movie rendering without the renderer: the job, the driver a plugin registers, the image files and the progress lines |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
+
+#### `pulsar_places`
+
+This crate holds the parts of `pulsar_solids` that the scene code of `engine_backend` needs: `Region`, `Placement`, `ChangeLog`, the passages with their `legs`, and the ground that level streaming is still reading (`coming`). It is separate so that a change to what is solid does not rebuild `engine_backend`. `pulsar_solids` re-exports the types, and plugins take them from there. It also gives the coming ground to readers as one of its sources.
 
 #### `pulsar_solids`
 
