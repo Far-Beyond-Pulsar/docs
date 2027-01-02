@@ -1,115 +1,15 @@
-// src/utils/docs.ts
 import fs from "fs/promises";
-import type { ReactNode } from "react";
 import { isDevDoc } from "./audience";
 import path from "path";
 import { listMarkdownFiles, parseFrontmatter } from "./markdown";
-
-interface PageHeader {
-  title?: string;
-  description?: string;
-  category?: string;
-  position?: number;
-  order?: number;
-  icon?: string;
-  lastUpdated?: string;
-  collapsed?: boolean;
-  tags?: string[];
-  related?: string[];
-  excerpt?: string;
-  date?: string;
-}
-
-export interface Page {
-  title: string;
-  description: string;
-  category: string;
-  position?: number;
-  order: number;
-  icon?: string;
-  lastUpdated: string;
-  collapsed?: boolean;
-  tags: string[];
-  related: string[];
-  excerpt: string;
-  date: string;
-  slug: string;
-  path: string[];
-  sourceFile: string;
-  content: string;
-  readingTime: number;
-}
-
-export interface RelatedPage {
-  slug: string;
-  title: string;
-  description: string;
-  relevance: number;
-}
-
-export interface NavigationEntry {
-  title: string;
-  slug: string;
-  icon?: ReactNode;
-  description?: string;
-  order?: number;
-  collapsed?: boolean;
-  path?: string;
-  type?: "page" | "category";
-  children?: NavigationEntry[];
-  indexPage?: { title: string; slug: string; path: string; icon?: ReactNode };
-}
-
-export interface NavigationStructure {
-  navigation: NavigationEntry[];
-  lastGenerated?: string | null;
-  version?: string;
-}
-
-interface RelatedSource {
-  slug: string;
-  title: string;
-  description: string;
-  category: string;
-  tags: string[];
-}
-
-interface ParsedPath {
-  pathArray: string[];
-  filePath: string;
-  category: string;
-  slug: string;
-  isIndex: boolean;
-}
+import type { NavItem, Page, PageLink } from "@/types/docs";
 
 const docsDirectory = path.join(process.cwd(), "public/docs");
 
-const HEADER_FIELDS = new Set(
-  "title description category position order icon lastUpdated collapsed tags related excerpt date".split(
-    " ",
-  ),
-);
-
-function readHeader(raw: unknown): PageHeader {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    throw new Error("page header must be a mapping");
-  }
-  const data: Record<string, unknown> = { ...raw };
-  for (const key of Object.keys(data)) {
-    if (!HEADER_FIELDS.has(key)) throw new Error(`unknown page header field "${key}"`);
-  }
-  if (typeof data.title !== "string" || typeof data.description !== "string") {
-    throw new Error("page header needs title and description");
-  }
-  return data as unknown as PageHeader;
-}
-
 /**
  * Parse doc path from array to string parts
- * @param {string|Array<string>} pathInput - Path as array or string
- * @returns {Object} Parsed path information
  */
-function parsePath(pathInput: string | string[]): ParsedPath {
+function parsePath(pathInput: string | string[]) {
   let pathArray: string[];
 
   if (Array.isArray(pathInput)) {
@@ -143,8 +43,6 @@ function parsePath(pathInput: string | string[]): ParsedPath {
 
 /**
  * Get a documentation page by its path
- * @param {string|Array<string>} pathInput - Path array like ['getting-started', 'installation', 'windows']
- * @returns {Promise<Object|null>} Doc data or null if not found
  */
 export async function getDocByPath(pathInput: string | string[]): Promise<Page | null> {
   try {
@@ -167,10 +65,9 @@ export async function getDocByPath(pathInput: string | string[]): Promise<Page |
     // Read and parse the file
     const fileContents = await fs.readFile(filePath, "utf8");
     const { data, content } = parseFrontmatter(fileContents);
-    const header = readHeader(data);
 
     // Generate excerpt if not explicitly provided
-    let docExcerpt = header.excerpt || header.description;
+    let docExcerpt = data.excerpt || data.description;
     if (!docExcerpt) {
       // Take first paragraph or first 200 chars
       const firstPara = content.split("\n\n")[0];
@@ -185,21 +82,21 @@ export async function getDocByPath(pathInput: string | string[]): Promise<Page |
     const stats = await fs.stat(filePath);
 
     return {
-      ...header, // Include all frontmatter data
       slug,
       path: pathArray,
       sourceFile: path.relative(process.cwd(), filePath),
-      category: header.category ?? category,
+      category,
       content,
-      title: header.title ?? "Untitled",
-      description: header.description ?? docExcerpt,
-      date: header.date ?? stats.birthtime.toISOString(),
-      lastUpdated: header.lastUpdated ?? stats.mtime.toISOString(),
-      tags: header.tags ?? [],
-      excerpt: header.excerpt ?? docExcerpt,
+      title: data.title || "Untitled",
+      description: data.description || docExcerpt,
+      date: data.date || stats.birthtime.toISOString(),
+      lastUpdated: data.lastUpdated || stats.mtime.toISOString(),
+      tags: data.tags || [],
+      excerpt: docExcerpt,
       readingTime,
-      order: header.order ?? 999,
-      related: header.related ?? [],
+      order: data.order || 999,
+      related: data.related || [],
+      ...data, // Include all frontmatter data
     };
   } catch (error) {
     console.error(`Error getting doc for path ${pathInput}:`, error);
@@ -209,8 +106,6 @@ export async function getDocByPath(pathInput: string | string[]): Promise<Page |
 
 /**
  * Get all docs in a specific category
- * @param {string} category - Category path like 'getting-started' or 'getting-started/installation'
- * @returns {Promise<Array>} Array of docs in the category
  */
 async function getDocsInCategory(category: string): Promise<Page[]> {
   try {
@@ -247,30 +142,27 @@ async function getDocsInCategory(category: string): Promise<Page[]> {
 
 /**
  * Get the navigation tree structure
- * @returns {Promise<{navigation: Array<any>, lastGenerated?: string | null}>} Navigation tree from docs-structure.json
  */
-export async function getNavigationTree(): Promise<NavigationStructure> {
+export async function getNavigationTree(): Promise<{ navigation: NavItem[] }> {
   try {
     const structurePath = path.join(process.cwd(), "public/docs-structure.json");
 
     try {
       const structureData = await fs.readFile(structurePath, "utf8");
-      const structure: NavigationStructure = JSON.parse(structureData);
-      return structure;
+      return JSON.parse(structureData);
     } catch {
       // If structure file doesn't exist, return empty structure
       console.warn("docs-structure.json not found. Run generate:docs script.");
-      return { navigation: [], lastGenerated: null };
+      return { navigation: [] };
     }
   } catch (error) {
     console.error("Error reading navigation tree:", error);
-    return { navigation: [], lastGenerated: null };
+    return { navigation: [] };
   }
 }
 
 /**
  * Get all documentation pages (flattened)
- * @returns {Promise<Array>} All docs
  */
 async function getAllDocs(): Promise<Page[]> {
   try {
@@ -303,8 +195,6 @@ async function getAllDocs(): Promise<Page[]> {
 
 /**
  * Get previous and next docs based on navigation order
- * @param {string|Array<string>} currentPath - Current doc path
- * @returns {Promise<Object>} Object with prev and next docs
  */
 export async function getAdjacentDocs(
   currentPath: string | string[],
@@ -337,19 +227,16 @@ export async function getAdjacentDocs(
 
 /**
  * Get related docs based on tags and explicit related field
- * @param {Object} doc - Current doc object
- * @param {number} limit - Maximum number of related docs
- * @returns {Promise<Array>} Array of related docs
  */
-export async function getRelatedDocs(doc: Page, limit = 5): Promise<RelatedPage[]> {
+export async function getRelatedDocs(doc: Page, limit = 5): Promise<PageLink[]> {
   try {
     // Get explicitly related docs from frontmatter
-    const explicitRelated: RelatedPage[] = [];
+    const explicitRelated: PageLink[] = [];
     if (doc.related && doc.related.length > 0) {
       for (const relatedPath of doc.related) {
         const relatedDoc = await getDocByPath(relatedPath.split("/"));
         if (relatedDoc) {
-          explicitRelated.push({ ...relatedDoc, relevance: 100 });
+          explicitRelated.push(relatedDoc);
         }
       }
     }
@@ -357,9 +244,9 @@ export async function getRelatedDocs(doc: Page, limit = 5): Promise<RelatedPage[
     // Get all docs and score by tag similarity
     // The prebuild search index contains the metadata needed for related links.
     // Avoid opening and parsing every Markdown file for each article.
-    let allDocs: RelatedSource[];
+    let allDocs: Pick<Page, "slug" | "title" | "description" | "category" | "tags">[];
     try {
-      const index: { docs: RelatedSource[] } = JSON.parse(
+      const index = JSON.parse(
         await fs.readFile(path.join(process.cwd(), "public/search-index.json"), "utf8"),
       );
       allDocs = index.docs;
@@ -367,7 +254,7 @@ export async function getRelatedDocs(doc: Page, limit = 5): Promise<RelatedPage[
       allDocs = await getAllDocs();
     }
     const normalizedSlug = (value: string) => value.replace(/\/index$/, "");
-    const scoredDocs: RelatedPage[] = [];
+    const scoredDocs: (PageLink & { relevance: number })[] = [];
 
     for (const otherDoc of allDocs) {
       // User and developer pages do not suggest each other.
@@ -407,7 +294,6 @@ export async function getRelatedDocs(doc: Page, limit = 5): Promise<RelatedPage[
 
 /**
  * Get doc slugs for static generation
- * @returns {Promise<Array>} Array of path arrays for Next.js generateStaticParams
  */
 export async function getDocSlugs(): Promise<string[][]> {
   try {

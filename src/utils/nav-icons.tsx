@@ -1,20 +1,13 @@
 import * as lucide from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import type { NavigationEntry } from "./docs";
+import type { NavItem } from "@/types/docs";
 
-function isIcon(value: unknown): value is LucideIcon {
-  return (
-    typeof value === "function" ||
-    (typeof value === "object" && value !== null && "$$typeof" in value)
-  );
-}
+const icons = lucide as unknown as Record<string, lucide.LucideIcon | undefined>;
 
 /** Draws the icons that pages name while the site is built, so that the browser does not load them from Lucide. */
-export function drawIcons(items: NavigationEntry[], fallback?: string): NavigationEntry[] {
+export function drawIcons(items: NavItem[], fallback?: string): NavItem[] {
   return items.map((item) => {
-    const name = typeof item.icon === "string" ? item.icon : fallback;
-    const found: unknown = name ? Reflect.get(lucide, name) : undefined;
-    const Icon = isIcon(found) ? found : undefined;
+    const name = (item.icon as string | undefined) ?? fallback;
+    const Icon = name && icons[name];
     if (name && !Icon) throw new Error(`Lucide has no icon "${name}" (${item.slug})`);
     return {
       ...item,

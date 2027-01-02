@@ -1,10 +1,5 @@
-// src/utils/date-formatter.ts
-
 /**
  * Format a date string to a human-readable format
- * @param {string|Date} dateString - The date to format
- * @param {Object} options - Formatting options
- * @returns {string} Formatted date string
  */
 export function formatDate(
   dateString: string | Date,

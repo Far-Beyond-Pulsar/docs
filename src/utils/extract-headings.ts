@@ -22,9 +22,6 @@ interface HeadingOptions {
 
 /**
  * Extracts headings from markdown content
- * @param content - Markdown content
- * @param options - Options for extraction
- * @returns Array of heading objects
  */
 export function extractHeadings(content: string, options: HeadingOptions = {}): Heading[] {
   const {
@@ -80,8 +77,6 @@ export function extractHeadings(content: string, options: HeadingOptions = {}): 
 
 /**
  * Generate slug from heading text
- * @param text - Heading text
- * @returns URL-safe slug
  */
 export function generateSlug(text: string): string {
   return text
