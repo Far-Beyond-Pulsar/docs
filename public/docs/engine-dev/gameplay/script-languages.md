@@ -196,7 +196,7 @@ module.finish_function(max, f)?;
 let module: Module = module.finish()?;     // verified
 ```
 
-The TypeScript lowering (`lower.rs`) is a client of exactly this API: it walks the oxc syntax tree, type-checks each expression with the script type system and calls the builder. Its emitted modules are pinned byte for byte (both JSON and binary) by `plugins/vendor/typescript/compiler/tests/golden.rs` against `tests/golden/*.module.txt`. Running with `UPDATE_GOLDEN=1` records them again after an intended change, and the resulting diff is what gets reviewed.
+The TypeScript lowering (`lower.rs`) is a client of exactly this API: it walks the oxc syntax tree, type-checks each expression with the script type system and calls the builder. Its emitted modules are pinned byte for byte (both JSON and binary) by `plugins/vendor/typescript/compiler/tests/golden.rs` against the `insta` snapshots in `tests/golden/*.snap`. After an intended change, `cargo insta review` shows the difference and records the new modules.
 
 ## The layout of a language plugin
 

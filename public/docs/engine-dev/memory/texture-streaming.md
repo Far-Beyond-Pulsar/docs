@@ -103,7 +103,7 @@ The setting `texture_quality.<group>_residency = tiled` holds a group's textures
 
 - The Textures view of the Memory Explorer lists each texture's mips, bytes, id and slot, and the tile pool's counts.
 - The Problems panel reports a full slot table, textures held below full detail, files that cannot be read and override files that are not used.
-- The benchmarks `cargo test --release -p materials_plugin --test texture_feedback_bench` and `--test texture_table_read_bench` measure the costs below.
+- The benchmarks `cargo bench -p materials_plugin --bench texture_feedback_bench` and `--bench texture_table_read_bench` measure the costs below.
 
 ## Measurements
 
