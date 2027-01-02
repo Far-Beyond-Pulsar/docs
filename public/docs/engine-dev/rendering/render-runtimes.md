@@ -170,7 +170,7 @@ Each runtime appears in the Tasks window as a persistent task without a thread o
 
 ## The Render Graph window
 
-The Render Graph window (status bar or Tools menu) shows what each built runtime's graph does. It lists the passes in execution order with their CPU and GPU milliseconds. Selecting a pass shows what it reads and writes and which earlier passes it waits for, and marks the passes that wait for it. Below, each texture the graph allocates has a bar over the passes it is live in. A texture kept for the next frame is live over all of them. Buffers are not listed.
+The Render Graph window (status bar or Tools menu) shows what each built runtime's graph does. It lists the passes in execution order with their CPU and GPU milliseconds. Selecting a pass shows what it reads and writes and which earlier passes it waits for, and marks the passes that wait for it. Below, each texture the graph allocates has a bar over the passes it is live in. A texture kept for the next frame is live over all of them. The buffers the graph lent in the last recorded frame are listed the same way, with the number of the allocation each one got: buffers with the same number share memory. Buffers that a pass makes for itself are not the graph's and are not listed.
 
 The window shows one snapshot, taken when it opens and on Refresh. A runtime with no built renderer is not listed. The data is `helio::Renderer::graph_timeline`, read through `RenderRuntimes::graph_timelines`, which waits for a renderer that is drawing and so runs off the UI thread.
 
