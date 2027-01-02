@@ -16,7 +16,7 @@ Nothing in the code of the preview is wrong by itself. It relied on being called
 1. **Window-space bounds captured in prepaint or paint** (bounds cells, entity fields, listener captures). A move or scroll that skips the element leaves the pixels right but clicks, drags, popup anchors and IME offset. Read bounds at event time where possible.
 2. **Time-driven work inside layout, prepaint or paint** (animations, GIF frames, smooth scroll, scrollbar fade, caret blink, shimmer). "Inputs unchanged" freezes it, so request a frame explicitly and mark the node dirty.
 3. **State that is not an entity** (`Rc`, `Cell`, `RefCell`, another object's scroll or layout, a PTY session, a shared scene, `window.refresh()` side channels). Nothing marks the element dirty; give it a revision number or invalidate explicitly, and `notify` when a timer changes state.
-4. **Work that must happen every frame or be lost:** listener registration during paint, text selection's `finish_frame` dropping participants that did not re-register, `WgpuSurface` deferred resize, deferred popups, scroll-to-item requests and moving a native OS window.
+4. **Work that must happen every frame or be lost:** listener registration during paint, `WgpuSurface` deferred resize, deferred popups, scroll-to-item requests and moving a native OS window.
 5. **Paint-time input and inherited context** (mouse position, viewport size, text style, content mask, rem, scale, group hover) must be part of the declared dependencies.
 6. **Opaque closures** (`canvas`, `render_item`, `Component`) have no comparable inputs. Without a declared key they must rerun whenever their view is dirty.
 7. **Measure-then-notify loops** must rerun when the consumer drops the measurement or when only the scroll position changes, and wrong invalidation can loop.
@@ -36,11 +36,11 @@ Nothing in the code of the preview is wrong by itself. It relied on being called
 
 ## `wgpui-base` and `wgpui-component`
 
-The component library (`crates/ui/wgpui-component`) has its own copies of several `wgpui-base` types (text input, scrollbar, scrollable mask, resize handle, inline text, text view, virtual list), and editor code uses the library copies. A change to one usually needs the same change to the other.
+The component library (`crates/ui/wgpui-component`) has its own copies of the `wgpui-base` text input and scrollbar, and editor code uses the library copies. A change to one usually needs the same change to the other. The library also has the scrollable mask, resize handle, inline text, text view and virtual list.
 
 The hardest cases are these:
 
-- **Text selection** (`text_selection.rs`): the selection layer removes every participant that did not re-register in the current frame, so skipping one participant's paint clears its selection. `Inline` elements also read a `TextViewState` stack pushed by an ancestor's paint, so a child cannot be rerun without its parent.
+- **Text views** (`text/text_view.rs`): `Inline` elements read a `TextViewState` stack pushed by an ancestor's paint, so a child cannot be rerun without its parent.
 - **Text input** (`input/element.rs`): paint writes the last layout, bounds, cursor and scroll offset that handlers and the IME read, and the caret blinks on a timer.
 - **Scrollbars and masks:** they read the scroll handle and captured mouse position; a mask that captured the pointer position at paint time gives wrong wheel behaviour later.
 - **Virtual lists:** their `render_items` closure cannot declare its inputs, so rows must be rebuilt whenever the owning view renders.
