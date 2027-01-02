@@ -12,15 +12,12 @@ export default async function DocPage({ slug }: { slug: string[] }) {
   }
 
   try {
-    const doc = (await getDocByPath(slug)) as any;
+    const doc = await getDocByPath(slug);
 
     if (!doc) notFound();
 
     const headings = extractHeadings(doc.content);
-    const [adjacent, related] = (await Promise.all([
-      getAdjacentDocs(slug),
-      getRelatedDocs(doc, 3),
-    ])) as any;
+    const [adjacent, related] = await Promise.all([getAdjacentDocs(slug), getRelatedDocs(doc, 3)]);
     const { prev, next } = adjacent;
 
     return (
@@ -79,7 +76,7 @@ export default async function DocPage({ slug }: { slug: string[] }) {
             <div className="mt-12 border-t border-border pt-8">
               <h2 className="mb-4 text-2xl font-semibold">Related Documentation</h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {related.map((relatedDoc: any) => (
+                {related.map((relatedDoc) => (
                   <Link
                     key={relatedDoc.slug}
                     href={docRoute(relatedDoc.slug)}

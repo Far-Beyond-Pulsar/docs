@@ -30,7 +30,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }) {
   try {
     const { slug } = await params;
-    const doc = (await getDocByPath(slug)) as any;
+    const doc = await getDocByPath(slug);
 
     if (!doc) {
       return {
