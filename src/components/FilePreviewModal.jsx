@@ -1,12 +1,19 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
-import { Rnd } from 'react-rnd';
-import CodeBlock from './CodeBlock';
+import React, { useState, useEffect } from "react";
+import { X } from "lucide-react";
+import { Rnd } from "react-rnd";
+import CodeBlock from "./CodeBlock";
 
-const FilePreviewModal = React.memo(function FilePreviewModal({ fileUrl, fileName, onClose, zIndex, onBringToFront, initialPosition }) {
-  const [content, setContent] = useState('');
+const FilePreviewModal = React.memo(function FilePreviewModal({
+  fileUrl,
+  fileName,
+  onClose,
+  zIndex,
+  onBringToFront,
+  initialPosition,
+}) {
+  const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [position, setPosition] = useState(initialPosition);
@@ -14,24 +21,24 @@ const FilePreviewModal = React.memo(function FilePreviewModal({ fileUrl, fileNam
 
   useEffect(() => {
     // Prepend basePath if it exists
-    const basePath = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || '';
+    const basePath = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
     const fullUrl = basePath + fileUrl;
-    
+
     // Fetch file content
-    console.log('Fetching file from URL:', fullUrl);
+    console.log("Fetching file from URL:", fullUrl);
     fetch(fullUrl)
-      .then(res => {
-        console.log('Fetch response:', res.status, res.statusText);
+      .then((res) => {
+        console.log("Fetch response:", res.status, res.statusText);
         if (!res.ok) throw new Error(`Failed to load file: ${res.status}`);
         return res.text();
       })
-      .then(text => {
-        console.log('File loaded successfully, length:', text.length);
+      .then((text) => {
+        console.log("File loaded successfully, length:", text.length);
         setContent(text);
         setLoading(false);
       })
-      .catch(err => {
-        console.error('Fetch error:', err);
+      .catch((err) => {
+        console.error("Fetch error:", err);
         setError(err.message);
         setLoading(false);
       });
@@ -39,40 +46,40 @@ const FilePreviewModal = React.memo(function FilePreviewModal({ fileUrl, fileNam
 
   // Detect language from file extension
   const getLanguage = (filename) => {
-    const ext = filename.split('.').pop()?.toLowerCase();
+    const ext = filename.split(".").pop()?.toLowerCase();
     const langMap = {
-      js: 'javascript',
-      jsx: 'javascript',
-      ts: 'typescript',
-      tsx: 'typescript',
-      py: 'python',
-      rs: 'rust',
-      go: 'go',
-      java: 'java',
-      c: 'c',
-      cpp: 'cpp',
-      h: 'c',
-      hpp: 'cpp',
-      cs: 'csharp',
-      php: 'php',
-      rb: 'ruby',
-      swift: 'swift',
-      kt: 'kotlin',
-      html: 'html',
-      css: 'css',
-      scss: 'scss',
-      json: 'json',
-      xml: 'xml',
-      yaml: 'yaml',
-      yml: 'yaml',
-      md: 'markdown',
-      sql: 'sql',
-      sh: 'shell',
-      bash: 'shell',
-      toml: 'toml',
-      lua: 'lua',
+      js: "javascript",
+      jsx: "javascript",
+      ts: "typescript",
+      tsx: "typescript",
+      py: "python",
+      rs: "rust",
+      go: "go",
+      java: "java",
+      c: "c",
+      cpp: "cpp",
+      h: "c",
+      hpp: "cpp",
+      cs: "csharp",
+      php: "php",
+      rb: "ruby",
+      swift: "swift",
+      kt: "kotlin",
+      html: "html",
+      css: "css",
+      scss: "scss",
+      json: "json",
+      xml: "xml",
+      yaml: "yaml",
+      yml: "yaml",
+      md: "markdown",
+      sql: "sql",
+      sh: "shell",
+      bash: "shell",
+      toml: "toml",
+      lua: "lua",
     };
-    return langMap[ext] || 'plaintext';
+    return langMap[ext] || "plaintext";
   };
 
   return (
@@ -90,111 +97,114 @@ const FilePreviewModal = React.memo(function FilePreviewModal({ fileUrl, fileNam
           });
           setPosition(newPosition);
         }}
-      minWidth={400}
-      minHeight={300}
-      dragHandleClassName="modal-header"
-      style={{
-        zIndex: zIndex,
-        position: 'fixed',
-      }}
-      onMouseDown={onBringToFront}
-      enableResizing={{
-        top: false,
-        right: true,
-        bottom: true,
-        left: false,
-        topRight: false,
-        bottomRight: true,
-        bottomLeft: false,
-        topLeft: false,
-      }}
-    >
-      <div
+        minWidth={400}
+        minHeight={300}
+        dragHandleClassName="modal-header"
         style={{
-          width: '100%',
-          height: '100%',
-          backgroundColor: '#1e1e1e',
-          border: '1px solid #3c3c3c',
-          borderRadius: '8px',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
+          zIndex: zIndex,
+          position: "fixed",
+        }}
+        onMouseDown={onBringToFront}
+        enableResizing={{
+          top: false,
+          right: true,
+          bottom: true,
+          left: false,
+          topRight: false,
+          bottomRight: true,
+          bottomLeft: false,
+          topLeft: false,
         }}
       >
-        {/* Header */}
-        <div 
-          className="modal-header"
+        <div
           style={{
-            padding: '12px 16px',
-            backgroundColor: '#252526',
-            borderBottom: '1px solid #3c3c3c',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            cursor: 'move',
-            userSelect: 'none',
+            width: "100%",
+            height: "100%",
+            backgroundColor: "#1e1e1e",
+            border: "1px solid #3c3c3c",
+            borderRadius: "8px",
+            boxShadow: "0 8px 32px rgba(0, 0, 0, 0.4)",
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
           }}
         >
-          <span style={{ color: '#cccccc', fontSize: '14px', fontWeight: '500' }}>
-            {fileName}
-          </span>
-          <button
-            onClick={onClose}
+          {/* Header */}
+          <div
+            className="modal-header"
             style={{
-              background: 'none',
-              border: 'none',
-              color: '#cccccc',
-              cursor: 'pointer',
-              padding: '4px',
-              display: 'flex',
-              alignItems: 'center',
-              borderRadius: '4px',
+              padding: "12px 16px",
+              backgroundColor: "#252526",
+              borderBottom: "1px solid #3c3c3c",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              cursor: "move",
+              userSelect: "none",
             }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#3c3c3c'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
           >
-            <X size={18} />
-          </button>
-        </div>
+            <span style={{ color: "#cccccc", fontSize: "14px", fontWeight: "500" }}>
+              {fileName}
+            </span>
+            <button
+              onClick={onClose}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#cccccc",
+                cursor: "pointer",
+                padding: "4px",
+                display: "flex",
+                alignItems: "center",
+                borderRadius: "4px",
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#3c3c3c")}
+              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+            >
+              <X size={18} />
+            </button>
+          </div>
 
-        {/* Content */}
-        <div style={{ 
-          flex: 1, 
-          overflow: 'auto',
-          position: 'relative',
-        }}
-        >
-          {loading && (
-            <div style={{ 
-              padding: '20px', 
-              color: '#cccccc',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-            }}>
-              Loading...
-            </div>
-          )}
-          {error && (
-            <div style={{ 
-              padding: '20px', 
-              color: '#f48771',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-            }}>
-              Error: {error}
-            </div>
-          )}
-          {!loading && !error && (
-            <CodeBlock language={getLanguage(fileName)} code={content} />
-          )}
+          {/* Content */}
+          <div
+            style={{
+              flex: 1,
+              overflow: "auto",
+              position: "relative",
+            }}
+          >
+            {loading && (
+              <div
+                style={{
+                  padding: "20px",
+                  color: "#cccccc",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  height: "100%",
+                }}
+              >
+                Loading...
+              </div>
+            )}
+            {error && (
+              <div
+                style={{
+                  padding: "20px",
+                  color: "#f48771",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  height: "100%",
+                }}
+              >
+                Error: {error}
+              </div>
+            )}
+            {!loading && !error && <CodeBlock language={getLanguage(fileName)} code={content} />}
+          </div>
         </div>
-      </div>
-    </Rnd>
+      </Rnd>
     </>
   );
 });

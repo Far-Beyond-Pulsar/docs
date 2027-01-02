@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import React, { useRef, useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import styles from './ZoomableMermaid.module.css';
+import React, { useRef, useState, useEffect } from "react";
+import { createPortal } from "react-dom";
+import styles from "./ZoomableMermaid.module.css";
 
-import { Minus, Plus, RotateCcw, Maximize, X, Mouse } from 'lucide-react';
+import { Minus, Plus, RotateCcw, Maximize, X, Mouse } from "lucide-react";
 
 const ZOOM_HINT_KEY = "pulsar-docs-mermaid-zoom-hint-until";
 const ZOOM_HINT_EVENT = "pulsar-docs-mermaid-zoom-learned";
@@ -54,11 +54,11 @@ export default function ZoomableMermaid({ svg, width }) {
   }, []);
 
   const handleZoomIn = () => {
-    setScale(prev => Math.min(prev + ZOOM_STEP, MAX_SCALE));
+    setScale((prev) => Math.min(prev + ZOOM_STEP, MAX_SCALE));
   };
 
   const handleZoomOut = () => {
-    setScale(prev => Math.max(prev - ZOOM_STEP, MIN_SCALE));
+    setScale((prev) => Math.max(prev - ZOOM_STEP, MIN_SCALE));
   };
 
   const handleReset = () => {
@@ -72,7 +72,7 @@ export default function ZoomableMermaid({ svg, width }) {
   };
 
   const autoFitToModal = () => {
-    const diagram = modalContentRef.current?.querySelector('svg');
+    const diagram = modalContentRef.current?.querySelector("svg");
     if (!diagram) return;
 
     const { width: diagramWidth, height: diagramHeight } = diagram.viewBox.baseVal;
@@ -95,7 +95,7 @@ export default function ZoomableMermaid({ svg, width }) {
       setIsDragging(true);
       setDragStart({
         x: e.clientX + e.currentTarget.scrollLeft,
-        y: e.clientY + e.currentTarget.scrollTop
+        y: e.clientY + e.currentTarget.scrollTop,
       });
       e.preventDefault();
     }
@@ -114,7 +114,7 @@ export default function ZoomableMermaid({ svg, width }) {
         window.dispatchEvent(new Event(ZOOM_HINT_EVENT));
       }
       const delta = e.deltaY > 0 ? -ZOOM_STEP : ZOOM_STEP;
-      setScale(prev => Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev + delta)));
+      setScale((prev) => Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev + delta)));
     }
   };
 
@@ -128,27 +128,27 @@ export default function ZoomableMermaid({ svg, width }) {
       }
     };
     const up = () => setIsDragging(false);
-    document.addEventListener('mousemove', move);
-    document.addEventListener('mouseup', up);
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", up);
     return () => {
-      document.removeEventListener('mousemove', move);
-      document.removeEventListener('mouseup', up);
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseup", up);
     };
   }, [isDragging, dragStart, isFullscreen]);
 
   useEffect(() => {
     const handleEscape = (e) => {
-      if (e.key === 'Escape' && isFullscreen) {
+      if (e.key === "Escape" && isFullscreen) {
         handleCloseFullscreen();
       }
     };
 
     if (isFullscreen) {
-      document.addEventListener('keydown', handleEscape);
-      document.body.style.overflow = 'hidden';
+      document.addEventListener("keydown", handleEscape);
+      document.body.style.overflow = "hidden";
       return () => {
-        document.removeEventListener('keydown', handleEscape);
-        document.body.style.overflow = '';
+        document.removeEventListener("keydown", handleEscape);
+        document.body.style.overflow = "";
       };
     }
   }, [isFullscreen]);
@@ -172,28 +172,32 @@ export default function ZoomableMermaid({ svg, width }) {
           <button
             onClick={handleZoomOut}
             className={styles.btn}
-            title="Zoom Out (Ctrl+Scroll)" aria-label="Zoom out"
+            title="Zoom Out (Ctrl+Scroll)"
+            aria-label="Zoom out"
           >
             <Minus size={18} />
           </button>
           <button
             onClick={handleReset}
             className={styles.btn}
-            title="Reset Zoom" aria-label="Reset zoom"
+            title="Reset Zoom"
+            aria-label="Reset zoom"
           >
             <RotateCcw size={17} />
           </button>
           <button
             onClick={handleZoomIn}
             className={styles.btn}
-            title="Zoom In (Ctrl+Scroll)" aria-label="Zoom in"
+            title="Zoom In (Ctrl+Scroll)"
+            aria-label="Zoom in"
           >
             <Plus size={18} />
           </button>
           <button
             onClick={handleFullscreen}
             className={styles.btn}
-            title="Fullscreen" aria-label="Open diagram fullscreen"
+            title="Fullscreen"
+            aria-label="Open diagram fullscreen"
           >
             <Maximize size={17} />
           </button>
@@ -205,75 +209,87 @@ export default function ZoomableMermaid({ svg, width }) {
           className={styles.viewport}
           onMouseDown={handleMouseDown}
           onWheel={handleWheel}
-          style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+          style={{ cursor: isDragging ? "grabbing" : "grab" }}
         >
           <div
             className={styles.content}
-            style={{ width: width ? `${width * scale}px` : '100%' }}
+            style={{ width: width ? `${width * scale}px` : "100%" }}
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         </div>
       </div>
 
-      {mounted && isFullscreen && createPortal(
-        <div className={styles.modalOverlay} onClick={handleCloseFullscreen}>
-          <div role="dialog" aria-modal="true" aria-label="Fullscreen diagram" className={styles.modal} onClick={(e) => e.stopPropagation()}>
-            {showZoomHint && (
-              <div className={styles.zoomHint} aria-hidden="true">
-                <Mouse size={18} strokeWidth={1.5} />
-                <span>Ctrl + scroll to zoom</span>
-              </div>
-            )}
-            <div className={styles.modalControls}>
-              <button
-                onClick={handleZoomOut}
-                className={styles.btn}
-                title="Zoom Out (Ctrl+Scroll)" aria-label="Zoom out"
-              >
-                <Minus size={18} />
-              </button>
-              <button
-                onClick={handleReset}
-                className={styles.btn}
-                title="Reset Zoom" aria-label="Reset zoom"
-              >
-                <RotateCcw size={17} />
-              </button>
-              <button
-                onClick={handleZoomIn}
-                className={styles.btn}
-                title="Zoom In (Ctrl+Scroll)" aria-label="Zoom in"
-              >
-                <Plus size={18} />
-              </button>
-              <button
-                onClick={handleCloseFullscreen}
-                className={`${styles.btn} ${styles.closeBtn}`}
-                title="Close (Esc)" aria-label="Close fullscreen"
-              >
-                <X size={18} />
-              </button>
-              <span className={styles.zoomLevel}>{Math.round(scale * 100)}%</span>
-            </div>
-
+      {mounted &&
+        isFullscreen &&
+        createPortal(
+          <div className={styles.modalOverlay} onClick={handleCloseFullscreen}>
             <div
-              ref={modalContainerRef}
-              className={styles.modalViewport}
-              onMouseDown={handleMouseDown}
-              onWheel={handleWheel}
-              style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Fullscreen diagram"
+              className={styles.modal}
+              onClick={(e) => e.stopPropagation()}
             >
+              {showZoomHint && (
+                <div className={styles.zoomHint} aria-hidden="true">
+                  <Mouse size={18} strokeWidth={1.5} />
+                  <span>Ctrl + scroll to zoom</span>
+                </div>
+              )}
+              <div className={styles.modalControls}>
+                <button
+                  onClick={handleZoomOut}
+                  className={styles.btn}
+                  title="Zoom Out (Ctrl+Scroll)"
+                  aria-label="Zoom out"
+                >
+                  <Minus size={18} />
+                </button>
+                <button
+                  onClick={handleReset}
+                  className={styles.btn}
+                  title="Reset Zoom"
+                  aria-label="Reset zoom"
+                >
+                  <RotateCcw size={17} />
+                </button>
+                <button
+                  onClick={handleZoomIn}
+                  className={styles.btn}
+                  title="Zoom In (Ctrl+Scroll)"
+                  aria-label="Zoom in"
+                >
+                  <Plus size={18} />
+                </button>
+                <button
+                  onClick={handleCloseFullscreen}
+                  className={`${styles.btn} ${styles.closeBtn}`}
+                  title="Close (Esc)"
+                  aria-label="Close fullscreen"
+                >
+                  <X size={18} />
+                </button>
+                <span className={styles.zoomLevel}>{Math.round(scale * 100)}%</span>
+              </div>
+
               <div
-                ref={modalContentRef}
-                className={styles.content}
-                style={{ width: width ? `${width * scale}px` : '100%' }}
-                dangerouslySetInnerHTML={{ __html: svg }}
-              />
+                ref={modalContainerRef}
+                className={styles.modalViewport}
+                onMouseDown={handleMouseDown}
+                onWheel={handleWheel}
+                style={{ cursor: isDragging ? "grabbing" : "grab" }}
+              >
+                <div
+                  ref={modalContentRef}
+                  className={styles.content}
+                  style={{ width: width ? `${width * scale}px` : "100%" }}
+                  dangerouslySetInnerHTML={{ __html: svg }}
+                />
+              </div>
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

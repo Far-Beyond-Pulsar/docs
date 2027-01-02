@@ -9,7 +9,8 @@ import { DEV_SECTION } from "@/utils/audience";
 
 export const metadata = {
   title: "Pulsar Documentation",
-  description: "Official documentation for the Pulsar game engine — architecture, renderer, editor, scripting, and more.",
+  description:
+    "Official documentation for the Pulsar game engine — architecture, renderer, editor, scripting, and more.",
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -27,7 +28,11 @@ function collectPages(node) {
   }
   if (node.indexPage?.path && node.type !== "page") {
     // Put the index page first
-    pages.unshift({ title: node.indexPage.title, path: node.indexPage.path, description: node.description });
+    pages.unshift({
+      title: node.indexPage.title,
+      path: node.indexPage.path,
+      description: node.description,
+    });
   }
   return pages;
 }
@@ -83,13 +88,13 @@ export default async function DocsHome() {
   const structure = await getNavigationTree();
   const nav = structure.navigation ?? [];
 
-  const gettingStarted = nav.find(c => c.slug === "getting-started");
-  const coreConcepts   = nav.find(c => c.slug === "core-concepts");
-  const guides         = nav.find(c => c.slug === "guides");
+  const gettingStarted = nav.find((c) => c.slug === "getting-started");
+  const coreConcepts = nav.find((c) => c.slug === "core-concepts");
+  const guides = nav.find((c) => c.slug === "guides");
 
   // Getting started: installation children + top-level pages
   const startPages = [];
-  for (const child of (gettingStarted?.children ?? [])) {
+  for (const child of gettingStarted?.children ?? []) {
     if (child.type === "page" && child.path) {
       startPages.push({ title: child.title, href: child.path, desc: child.description });
     } else if (child.children?.length) {
@@ -107,7 +112,7 @@ export default async function DocsHome() {
 
   // Core concepts: build display sections from top-level children
   const coreSections = [];
-  for (const child of (coreConcepts?.children ?? [])) {
+  for (const child of coreConcepts?.children ?? []) {
     if (child.type === "page" && child.path) {
       // Loose page — add to a misc bucket at the end
       coreSections.push({
@@ -121,9 +126,13 @@ export default async function DocsHome() {
       // Treat the sub-category itself as one section
       const pages = [];
       if (child.indexPage?.path) {
-        pages.push({ title: child.title, path: child.indexPage.path, description: child.description });
+        pages.push({
+          title: child.title,
+          path: child.indexPage.path,
+          description: child.description,
+        });
       }
-      for (const gc of (child.children ?? [])) {
+      for (const gc of child.children ?? []) {
         if (gc.type === "page" && gc.path) {
           pages.push({ title: gc.title, path: gc.path, description: gc.description });
         } else if (gc.indexPage?.path) {
@@ -138,16 +147,22 @@ export default async function DocsHome() {
 
   // Guides pages
   const guidePages = [];
-  for (const child of (guides?.children ?? [])) {
+  for (const child of guides?.children ?? []) {
     if (child.type === "page" && child.path) {
       guidePages.push({ title: child.title, path: child.path, description: child.description });
     } else if (child.indexPage?.path) {
-      guidePages.push({ title: child.title, path: child.indexPage.path, description: child.description });
+      guidePages.push({
+        title: child.title,
+        path: child.indexPage.path,
+        description: child.description,
+      });
     }
   }
 
-  const engineDev = nav.find(c => c.slug === DEV_SECTION);
-  const devPages = engineDev ? collectPages(engineDev).filter(p => p.path !== engineDev.indexPage?.path) : [];
+  const engineDev = nav.find((c) => c.slug === DEV_SECTION);
+  const devPages = engineDev
+    ? collectPages(engineDev).filter((p) => p.path !== engineDev.indexPage?.path)
+    : [];
 
   return (
     <div className="docs-home">
@@ -164,9 +179,15 @@ export default async function DocsHome() {
             </div>
           </div>
           <nav className="docs-home-nav" aria-label="Developer resources">
-            <Link href={docRoute(`/${DEV_SECTION}`)}>Start here <ArrowRight size={18} /></Link>
-            <a href="https://dev.pulsarnative.com">Contributor guide <ArrowRight size={18} /></a>
-            <a href="https://github.com/Far-Beyond-Pulsar/Pulsar-Native">Source code <ArrowRight size={18} /></a>
+            <Link href={docRoute(`/${DEV_SECTION}`)}>
+              Start here <ArrowRight size={18} />
+            </Link>
+            <a href="https://dev.pulsarnative.com">
+              Contributor guide <ArrowRight size={18} />
+            </a>
+            <a href="https://github.com/Far-Beyond-Pulsar/Pulsar-Native">
+              Source code <ArrowRight size={18} />
+            </a>
           </nav>
         </div>
         <div className="docs-home-index">
@@ -182,141 +203,173 @@ export default async function DocsHome() {
       </div>
 
       <div className="user-only">
-      <div className="docs-home-hero">
-        <div>
-          <p className="docs-kicker">Pulsar documentation</p>
-          <h1>Build with Pulsar.</h1>
-          <p>Explore the engine, learn its systems and find the reference you need while building your game.</p>
-          <DocsSearchForm />
-          <div className="hero-controls">
-            <DevModeSwitch className="dev-switch-inline" />
-            <VersionMenu />
+        <div className="docs-home-hero">
+          <div>
+            <p className="docs-kicker">Pulsar documentation</p>
+            <h1>Build with Pulsar.</h1>
+            <p>
+              Explore the engine, learn its systems and find the reference you need while building
+              your game.
+            </p>
+            <DocsSearchForm />
+            <div className="hero-controls">
+              <DevModeSwitch className="dev-switch-inline" />
+              <VersionMenu />
+            </div>
           </div>
+          <nav className="docs-home-nav" aria-label="Documentation sections">
+            <Link href={docRoute(startPages[0]?.href ?? "/getting-started")}>
+              Quick start <ArrowRight size={18} />
+            </Link>
+            {startPages.length > 0 && (
+              <a href="#getting-started">
+                Installation &amp; setup <ArrowRight size={18} />
+              </a>
+            )}
+            {coreSections.length > 0 ? (
+              <a href="#reference">
+                Engine reference <ArrowRight size={18} />
+              </a>
+            ) : (
+              coreConcepts?.indexPage?.path && (
+                <Link href={docRoute(coreConcepts.indexPage.path)}>
+                  Engine reference <ArrowRight size={18} />
+                </Link>
+              )
+            )}
+            {guidePages.length > 0 && (
+              <a href="#guides">
+                Guides <ArrowRight size={18} />
+              </a>
+            )}
+          </nav>
         </div>
-        <nav className="docs-home-nav" aria-label="Documentation sections">
-          <Link href={docRoute(startPages[0]?.href ?? "/getting-started")}>Quick start <ArrowRight size={18} /></Link>
-          {startPages.length > 0 && <a href="#getting-started">Installation &amp; setup <ArrowRight size={18} /></a>}
-          {coreSections.length > 0 ? <a href="#reference">Engine reference <ArrowRight size={18} /></a> : coreConcepts?.indexPage?.path && <Link href={docRoute(coreConcepts.indexPage.path)}>Engine reference <ArrowRight size={18} /></Link>}
-          {guidePages.length > 0 && <a href="#guides">Guides <ArrowRight size={18} /></a>}
-        </nav>
-      </div>
-      <div className="docs-home-index">
-        {/* ── Getting Started ── */}
-        {startPages.length > 0 && (
-          <section id="getting-started">
-            <div className="flex items-center gap-3 mb-6">
-              <h2 className="docs-section-title">Getting Started</h2>
-            </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {startPages.map((p) => (
-                <StartCard key={p.href} title={p.title} desc={p.desc} href={p.href} badge={p.badge} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Divider */}
-
-        {/* ── Core Concepts ── */}
-        {coreSections.length > 0 && (
-          <section id="reference">
-            <div className="flex items-center gap-3 mb-8">
-              <h2 className="docs-section-title">Reference</h2>
-              <span className="text-xs text-muted ml-1">{coreSections.length} sections</span>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-x-12 gap-y-10">
-              {coreSections.filter(section => !section.single).map((section) => {
-                const color = accentFor(section.slug);
-                return (
-                  <div key={section.slug}>
-                    <div className="flex items-center gap-2 mb-3">
-                      <h3 className="text-xl font-semibold" style={{ color }}>
-                        {section.title}
-                      </h3>
-                    </div>
-                    <div className="border-t border-white/15 px-4 divide-y divide-white/[0.04]">
-                      {section.pages.map((p) => (
-                        <PageRow key={p.path} {...p} />
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {coreSections.some(section => section.single) && (
-          <section aria-label="Engine systems">
-            <h2 className="docs-section-title mb-6">Engine systems</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10">
-              {coreSections.filter(section => section.single).map(section => (
-                <div key={section.slug} className="border-t border-divider px-4">
-                  <PageRow {...section.pages[0]} />
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-        {/* ── Guides ── */}
-        {guidePages.length > 0 && (
-          <>
-            <section id="guides">
+        <div className="docs-home-index">
+          {/* ── Getting Started ── */}
+          {startPages.length > 0 && (
+            <section id="getting-started">
               <div className="flex items-center gap-3 mb-6">
-                <h2 className="docs-section-title">Guides</h2>
+                <h2 className="docs-section-title">Getting Started</h2>
               </div>
-              <div className="grid sm:grid-cols-2 gap-3">
-                {guidePages.map((p) => (
-                  <StartCard key={p.path} title={p.title} desc={p.description} href={p.path} />
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {startPages.map((p) => (
+                  <StartCard
+                    key={p.href}
+                    title={p.title}
+                    desc={p.desc}
+                    href={p.href}
+                    badge={p.badge}
+                  />
                 ))}
               </div>
             </section>
-          </>
-        )}
+          )}
 
-        {/* Divider */}
+          {/* Divider */}
 
-        {/* ── External ── */}
-        <section>
-          <h2 className="docs-section-title mb-5">Community &amp; Source</h2>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <a
-              href="https://github.com/Far-Beyond-Pulsar/Pulsar-Native"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-start gap-4 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] transition-all"
-            >
-              <Github className="w-5 h-5 text-muted group-hover:text-muted mt-0.5 shrink-0 transition-colors" />
-              <div>
-                <p className="text-sm font-semibold text-white/80 group-hover:text-white mb-1 transition-colors">
-                  GitHub — Pulsar-Native
-                </p>
-                <p className="text-xs text-muted leading-relaxed">
-                  Source code, open issues, pull requests, and release history.
-                </p>
+          {/* ── Core Concepts ── */}
+          {coreSections.length > 0 && (
+            <section id="reference">
+              <div className="flex items-center gap-3 mb-8">
+                <h2 className="docs-section-title">Reference</h2>
+                <span className="text-xs text-muted ml-1">{coreSections.length} sections</span>
               </div>
-            </a>
-            <a
-              href="https://github.com/orgs/Far-Beyond-Pulsar/discussions"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-start gap-4 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] transition-all"
-            >
-              <MessageSquare className="w-5 h-5 text-muted group-hover:text-muted mt-0.5 shrink-0 transition-colors" />
-              <div>
-                <p className="text-sm font-semibold text-white/80 group-hover:text-white mb-1 transition-colors">
-                  GitHub Discussions
-                </p>
-                <p className="text-xs text-muted leading-relaxed">
-                  Ask questions, share ideas, and connect with contributors.
-                </p>
-              </div>
-            </a>
-          </div>
-        </section>
 
-      </div>
+              <div className="grid md:grid-cols-2 gap-x-12 gap-y-10">
+                {coreSections
+                  .filter((section) => !section.single)
+                  .map((section) => {
+                    const color = accentFor(section.slug);
+                    return (
+                      <div key={section.slug}>
+                        <div className="flex items-center gap-2 mb-3">
+                          <h3 className="text-xl font-semibold" style={{ color }}>
+                            {section.title}
+                          </h3>
+                        </div>
+                        <div className="border-t border-white/15 px-4 divide-y divide-white/[0.04]">
+                          {section.pages.map((p) => (
+                            <PageRow key={p.path} {...p} />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            </section>
+          )}
+
+          {coreSections.some((section) => section.single) && (
+            <section aria-label="Engine systems">
+              <h2 className="docs-section-title mb-6">Engine systems</h2>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10">
+                {coreSections
+                  .filter((section) => section.single)
+                  .map((section) => (
+                    <div key={section.slug} className="border-t border-divider px-4">
+                      <PageRow {...section.pages[0]} />
+                    </div>
+                  ))}
+              </div>
+            </section>
+          )}
+          {/* ── Guides ── */}
+          {guidePages.length > 0 && (
+            <>
+              <section id="guides">
+                <div className="flex items-center gap-3 mb-6">
+                  <h2 className="docs-section-title">Guides</h2>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {guidePages.map((p) => (
+                    <StartCard key={p.path} title={p.title} desc={p.description} href={p.path} />
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Divider */}
+
+          {/* ── External ── */}
+          <section>
+            <h2 className="docs-section-title mb-5">Community &amp; Source</h2>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <a
+                href="https://github.com/Far-Beyond-Pulsar/Pulsar-Native"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-start gap-4 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] transition-all"
+              >
+                <Github className="w-5 h-5 text-muted group-hover:text-muted mt-0.5 shrink-0 transition-colors" />
+                <div>
+                  <p className="text-sm font-semibold text-white/80 group-hover:text-white mb-1 transition-colors">
+                    GitHub — Pulsar-Native
+                  </p>
+                  <p className="text-xs text-muted leading-relaxed">
+                    Source code, open issues, pull requests, and release history.
+                  </p>
+                </div>
+              </a>
+              <a
+                href="https://github.com/orgs/Far-Beyond-Pulsar/discussions"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-start gap-4 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] transition-all"
+              >
+                <MessageSquare className="w-5 h-5 text-muted group-hover:text-muted mt-0.5 shrink-0 transition-colors" />
+                <div>
+                  <p className="text-sm font-semibold text-white/80 group-hover:text-white mb-1 transition-colors">
+                    GitHub Discussions
+                  </p>
+                  <p className="text-xs text-muted leading-relaxed">
+                    Ask questions, share ideas, and connect with contributors.
+                  </p>
+                </div>
+              </a>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

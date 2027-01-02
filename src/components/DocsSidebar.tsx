@@ -1,22 +1,22 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { docRoute } from '@/utils/doc-routes';
-import { DevModeSwitch, useDevMode } from '@/components/DevMode';
-import VersionMenu from '@/components/VersionMenu';
-import { openSearch } from '@/components/SearchDialog';
-import { isDevDoc } from '@/utils/audience';
-import { usePathname } from 'next/navigation';
-import { ChevronRight, ChevronDown } from 'lucide-react';
-import * as LucideIcons from 'lucide-react';
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { docRoute } from "@/utils/doc-routes";
+import { DevModeSwitch, useDevMode } from "@/components/DevMode";
+import VersionMenu from "@/components/VersionMenu";
+import { openSearch } from "@/components/SearchDialog";
+import { isDevDoc } from "@/utils/audience";
+import { usePathname } from "next/navigation";
+import { ChevronRight, ChevronDown } from "lucide-react";
+import * as LucideIcons from "lucide-react";
 
 interface NavItem {
   title: string;
   slug: string;
   path?: string;
   icon?: string;
-  type?: 'page' | 'category';
+  type?: "page" | "category";
   children?: NavItem[];
   order?: number;
 }
@@ -42,11 +42,11 @@ interface DocsSidebarProps {
 }
 
 function hasActivePage(section: NavSection | NavItem, currentPath: string): boolean {
-  if ('path' in section && section.path && currentPath.startsWith(section.path)) {
+  if ("path" in section && section.path && currentPath.startsWith(section.path)) {
     return true;
   }
   if (section.children) {
-    return section.children.some(child => hasActivePage(child, currentPath));
+    return section.children.some((child) => hasActivePage(child, currentPath));
   }
   return false;
 }
@@ -56,12 +56,13 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   const { dev } = useDevMode();
   // item.path values are absolute like /docs/core-concepts/Helio.
   // usePathname() strips basePath, so /core-concepts/Helio comes back — prepend it.
-  const pathname = rawPathname === '/' ? '/docs' : `/docs${rawPathname}`;
+  const pathname = rawPathname === "/" ? "/docs" : `/docs${rawPathname}`;
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
-    const expanded = new Set(navigation.map(section => section.slug));
+    const expanded = new Set(navigation.map((section) => section.slug));
     function visit(items: NavItem[]) {
       for (const item of items) {
-        if (item.path && (pathname === item.path || pathname.startsWith(item.path + "/"))) expanded.add(item.slug);
+        if (item.path && (pathname === item.path || pathname.startsWith(item.path + "/")))
+          expanded.add(item.slug);
         if (item.children) visit(item.children);
       }
     }
@@ -74,16 +75,16 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   // Load expanded sections from localStorage
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('docs-sidebar-expanded');
+      const saved = localStorage.getItem("docs-sidebar-expanded");
       if (saved) {
         setExpandedSections(new Set(JSON.parse(saved)));
       } else {
         // Expand all sections by default
-        const allSlugs = navigation.map(section => section.slug);
+        const allSlugs = navigation.map((section) => section.slug);
         setExpandedSections(new Set(allSlugs));
       }
     } catch (error) {
-      console.error('Error loading sidebar state:', error);
+      console.error("Error loading sidebar state:", error);
     } finally {
       setPreferencesLoaded(true);
     }
@@ -93,9 +94,9 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   useEffect(() => {
     if (!preferencesLoaded) return;
     try {
-      localStorage.setItem('docs-sidebar-expanded', JSON.stringify(Array.from(expandedSections)));
+      localStorage.setItem("docs-sidebar-expanded", JSON.stringify(Array.from(expandedSections)));
     } catch (error) {
-      console.error('Error saving sidebar state:', error);
+      console.error("Error saving sidebar state:", error);
     }
   }, [expandedSections, preferencesLoaded]);
 
@@ -103,7 +104,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   useEffect(() => {
     const expandPath = (items: NavItem[], currentPath: string): string[] => {
       const toExpand: string[] = [];
-      
+
       for (const item of items) {
         if (item.path === currentPath || currentPath.startsWith(`${item.path}/`)) {
           toExpand.push(item.slug);
@@ -115,7 +116,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
           }
         }
       }
-      
+
       return toExpand;
     };
 
@@ -125,9 +126,9 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
         if (section.children) {
           itemsToExpand.push(...expandPath(section.children, pathname));
         }
-        setExpandedSections(prev => {
+        setExpandedSections((prev) => {
           const next = new Set(prev);
-          itemsToExpand.forEach(slug => next.add(slug));
+          itemsToExpand.forEach((slug) => next.add(slug));
           return next;
         });
       }
@@ -135,7 +136,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   }, [pathname, navigation]);
 
   const toggleSection = (slug: string) => {
-    setExpandedSections(prev => {
+    setExpandedSections((prev) => {
       const next = new Set(prev);
       if (next.has(slug)) {
         next.delete(slug);
@@ -152,16 +153,16 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
     const isExpanded = expandedSections.has(item.slug);
     const hasPath = !!item.path; // Only clickable if it has a path
 
-    const Icon = item.icon && (LucideIcons as any)[item.icon]
-      ? (LucideIcons as any)[item.icon]
-      : null;
+    const Icon =
+      item.icon && (LucideIcons as any)[item.icon] ? (LucideIcons as any)[item.icon] : null;
 
     // Calculate indentation based on depth
     // depth 0: ml-2 (under main section)
     // depth 1: ml-6 (nested)
     // depth 2: ml-10 (double nested)
     // depth 3+: ml-14 (triple nested)
-    const indentClass = depth === 0 ? 'ml-2' : depth === 1 ? 'ml-6' : depth === 2 ? 'ml-10' : 'ml-14';
+    const indentClass =
+      depth === 0 ? "ml-2" : depth === 1 ? "ml-6" : depth === 2 ? "ml-10" : "ml-14";
 
     return (
       <div key={item.slug}>
@@ -170,7 +171,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
             <button
               onClick={() => toggleSection(item.slug)}
               className="p-1 hover:bg-panel rounded mr-1 flex-shrink-0"
-              aria-label={isExpanded ? 'Collapse' : 'Expand'}
+              aria-label={isExpanded ? "Collapse" : "Expand"}
             >
               {isExpanded ? (
                 <ChevronDown className="w-4 h-4 text-muted" />
@@ -187,8 +188,8 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
               href={docRoute(item.path)}
               className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
                 isActive
-                  ? 'bg-white/[0.07] text-accent font-semibold'
-                  : 'hover:bg-panel text-muted hover:text-white'
+                  ? "bg-white/[0.07] text-accent font-semibold"
+                  : "hover:bg-panel text-muted hover:text-white"
               }`}
               onClick={() => setIsMobileOpen(false)}
             >
@@ -205,9 +206,9 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
 
         {hasChildren && isExpanded && (
           <div className="mt-1">
-            {item.children!
-              .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-              .map(child => renderNavItem(child, depth + 1))}
+            {item
+              .children!.sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
+              .map((child) => renderNavItem(child, depth + 1))}
           </div>
         )}
       </div>
@@ -216,8 +217,15 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
 
   const sidebarContent = (
     <nav className="h-full bg-background px-5 pt-8 pb-6">
-      <button type="button" onClick={() => openSearch()} className="flex w-full cursor-pointer items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white">
-        Search documentation <kbd className="text-xs" aria-hidden="true">Ctrl K</kbd>
+      <button
+        type="button"
+        onClick={() => openSearch()}
+        className="flex w-full cursor-pointer items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white"
+      >
+        Search documentation{" "}
+        <kbd className="text-xs" aria-hidden="true">
+          Ctrl K
+        </kbd>
       </button>
       <VersionMenu />
       <DevModeSwitch className="mb-5" />
@@ -229,17 +237,20 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
         onClick={() => setIsMobileOpen(false)}
       >
         <LucideIcons.BookOpen className="w-4 h-4" />
-        <span>{dev ? 'Developer documentation' : 'Documentation'}</span>
+        <span>{dev ? "Developer documentation" : "Documentation"}</span>
       </Link>
 
       {/* Navigation sections */}
       {navigation && navigation.length > 0 ? (
         <div className="space-y-6">
-            {navigation.filter(section => isDevDoc(section.slug) === dev).map(section => {
+          {navigation
+            .filter((section) => isDevDoc(section.slug) === dev)
+            .map((section) => {
               const isExpanded = expandedSections.has(section.slug);
-              const SectionIcon = section.icon && (LucideIcons as any)[section.icon]
-                ? (LucideIcons as any)[section.icon]
-                : LucideIcons.FileText;
+              const SectionIcon =
+                section.icon && (LucideIcons as any)[section.icon]
+                  ? (LucideIcons as any)[section.icon]
+                  : LucideIcons.FileText;
 
               // Only have a clickable path if index page exists
               const sectionPath = section.indexPage?.path;
@@ -253,7 +264,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                     <button
                       onClick={() => toggleSection(section.slug)}
                       className="p-1 hover:bg-panel rounded mr-1 flex-shrink-0"
-                      aria-label={isExpanded ? 'Collapse' : 'Expand'}
+                      aria-label={isExpanded ? "Collapse" : "Expand"}
                     >
                       {isExpanded ? (
                         <ChevronDown className="w-4 h-4 text-muted" />
@@ -267,8 +278,8 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                         href={docRoute(sectionPath)}
                         className={`flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
                           isSectionActive
-                            ? 'bg-white/[0.07] text-accent'
-                            : 'text-gray-200 hover:bg-panel hover:text-white'
+                            ? "bg-white/[0.07] text-accent"
+                            : "text-gray-200 hover:bg-panel hover:text-white"
                         }`}
                         onClick={() => setIsMobileOpen(false)}
                       >
@@ -288,18 +299,18 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                     <div className="mt-2 space-y-1">
                       {section.children
                         .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-                        .map(item => renderNavItem(item, 0))}
+                        .map((item) => renderNavItem(item, 0))}
                     </div>
                   )}
                 </div>
               );
             })}
-          </div>
-        ) : (
-          <div className="text-muted text-sm">
-            <p>Loading navigation...</p>
-          </div>
-        )}
+        </div>
+      ) : (
+        <div className="text-muted text-sm">
+          <p>Loading navigation...</p>
+        </div>
+      )}
     </nav>
   );
 
@@ -312,7 +323,12 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
         aria-label="Toggle navigation"
       >
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M4 6h16M4 12h16M4 18h16"
+          />
         </svg>
       </button>
 

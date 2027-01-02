@@ -28,20 +28,55 @@ const NAV: Entry[] = [
     key: "developers",
     label: "Developers",
     items: [
-      { key: "dev", label: "Contribute", desc: "Setup, architecture, workflow", href: "https://dev.pulsarnative.com" },
+      {
+        key: "dev",
+        label: "Contribute",
+        desc: "Setup, architecture, workflow",
+        href: "https://dev.pulsarnative.com",
+      },
       { key: "research", label: "Research", desc: "Papers and design notes", href: "/Research" },
       { key: "wgpui", label: "WGPUI", desc: "The GPU-accelerated UI framework", href: "/UI" },
-      { key: "roadmap", label: "Roadmap", desc: "Projects and milestones", href: "https://github.com/orgs/Far-Beyond-Pulsar/projects", newTab: true },
+      {
+        key: "roadmap",
+        label: "Roadmap",
+        desc: "Projects and milestones",
+        href: "https://github.com/orgs/Far-Beyond-Pulsar/projects",
+        newTab: true,
+      },
     ],
   },
   {
     key: "community",
     label: "Community",
     items: [
-      { key: "discussions", label: "Discussions", desc: "Questions and design proposals", href: "https://github.com/orgs/Far-Beyond-Pulsar/discussions", newTab: true },
-      { key: "discord", label: "Discord", desc: "Real-time chat with the team", href: "https://discord.gg/5eAKDC53SX", newTab: true },
-      { key: "changelog", label: "Changelog", desc: "Release notes", href: `${GITHUB}/releases`, newTab: true },
-      { key: "issues", label: "Issues", desc: "Bug reports and feature requests", href: `${GITHUB}/issues`, newTab: true },
+      {
+        key: "discussions",
+        label: "Discussions",
+        desc: "Questions and design proposals",
+        href: "https://github.com/orgs/Far-Beyond-Pulsar/discussions",
+        newTab: true,
+      },
+      {
+        key: "discord",
+        label: "Discord",
+        desc: "Real-time chat with the team",
+        href: "https://discord.gg/5eAKDC53SX",
+        newTab: true,
+      },
+      {
+        key: "changelog",
+        label: "Changelog",
+        desc: "Release notes",
+        href: `${GITHUB}/releases`,
+        newTab: true,
+      },
+      {
+        key: "issues",
+        label: "Issues",
+        desc: "Bug reports and feature requests",
+        href: `${GITHUB}/issues`,
+        newTab: true,
+      },
     ],
   },
 ];
@@ -70,7 +105,8 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
   const navRef = useRef<HTMLElement>(null);
 
   const url = (href: string) => (href.startsWith("/") ? `${prefix}${href}` : href);
-  const tab = (newTab?: boolean) => (newTab ? { target: "_blank", rel: "noopener noreferrer" } : {});
+  const tab = (newTab?: boolean) =>
+    newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
   const isActive = (e: Entry) =>
     e.key === current || ("items" in e && e.items.some((i) => i.key === current));
 
@@ -111,7 +147,10 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
       }`}
     >
       {filled && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[#101419]/60 backdrop-blur-[48px]" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[#101419]/60 backdrop-blur-[48px]"
+        />
       )}
       <div className="max-w-7xl mx-auto px-5 h-14 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center">
         <a href={url("/")} className="flex items-center gap-2.5 shrink-0 justify-self-start">
@@ -131,14 +170,26 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
             const active = isActive(e);
             const tone = active ? "text-white" : "text-white/45";
             const num = (
-              <span className={`mr-1.5 ${active ? "text-[#38bdf8]" : "text-[#38bdf8]/60"}`}>0{i + 1}</span>
+              <span className={`mr-1.5 ${active ? "text-[#38bdf8]" : "text-[#38bdf8]/60"}`}>
+                0{i + 1}
+              </span>
             );
             if (!("items" in e)) {
               if (current === "docs" && e.key === "docs") {
-                return <Link key={e.key} href="/" className={`${linkCls} ${tone}`}>{num}{e.label}</Link>;
+                return (
+                  <Link key={e.key} href="/" className={`${linkCls} ${tone}`}>
+                    {num}
+                    {e.label}
+                  </Link>
+                );
               }
               return (
-                <a key={e.key} href={url(e.href)} {...tab(e.newTab)} className={`${linkCls} ${tone}`}>
+                <a
+                  key={e.key}
+                  href={url(e.href)}
+                  {...tab(e.newTab)}
+                  className={`${linkCls} ${tone}`}
+                >
                   {num}
                   {e.label}
                 </a>
@@ -276,7 +327,14 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
                 )}
               </div>
             ) : current === "docs" && e.key === "docs" ? (
-              <Link key={e.key} href="/" onClick={() => setMenuOpen(false)} className="px-3 py-2.5 text-sm text-white/60 hover:text-white rounded-md">{e.label}</Link>
+              <Link
+                key={e.key}
+                href="/"
+                onClick={() => setMenuOpen(false)}
+                className="px-3 py-2.5 text-sm text-white/60 hover:text-white rounded-md"
+              >
+                {e.label}
+              </Link>
             ) : (
               <a
                 key={e.key}

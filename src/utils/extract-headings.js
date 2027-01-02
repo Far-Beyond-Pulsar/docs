@@ -1,5 +1,5 @@
 // src/utils/extract-headings.js
-import slugify from 'slugify';
+import slugify from "slugify";
 
 /**
  * Extracts headings from markdown content
@@ -9,9 +9,9 @@ import slugify from 'slugify';
  */
 export function extractHeadings(content, options = {}) {
   const {
-    minLevel = 2,  // H2 by default
-    maxLevel = 4,  // Up to H4 by default
-    includeH1 = false  // Usually skip H1 as it's the page title
+    minLevel = 2, // H2 by default
+    maxLevel = 4, // Up to H4 by default
+    includeH1 = false, // Usually skip H1 as it's the page title
   } = options;
 
   const headings = [];
@@ -36,12 +36,12 @@ export function extractHeadings(content, options = {}) {
 
     // Remove markdown formatting from text
     const cleanText = text
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')  // Remove links
-      .replace(/`([^`]+)`/g, '$1')  // Remove inline code
-      .replace(/\*\*([^*]+)\*\*/g, '$1')  // Remove bold
-      .replace(/\*([^*]+)\*/g, '$1')  // Remove italic
-      .replace(/__([^_]+)__/g, '$1')  // Remove bold (underscore)
-      .replace(/_([^_]+)_/g, '$1')  // Remove italic (underscore)
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // Remove links
+      .replace(/`([^`]+)`/g, "$1") // Remove inline code
+      .replace(/\*\*([^*]+)\*\*/g, "$1") // Remove bold
+      .replace(/\*([^*]+)\*/g, "$1") // Remove italic
+      .replace(/__([^_]+)__/g, "$1") // Remove bold (underscore)
+      .replace(/_([^_]+)_/g, "$1") // Remove italic (underscore)
       .trim();
 
     // Generate slug from text
@@ -56,7 +56,7 @@ export function extractHeadings(content, options = {}) {
       text: cleanText,
       slug,
       position: match.index,
-      children: []
+      children: [],
     });
   }
 
@@ -75,7 +75,7 @@ export function extractHeadings(content, options = {}) {
 
     // Find all callouts in this section
     const callouts = new Set();
-    const lines = sectionContent.split('\n');
+    const lines = sectionContent.split("\n");
 
     for (const line of lines) {
       const calloutMatch = line.match(calloutRegex);
@@ -132,7 +132,7 @@ export function generateSlug(text) {
   return slugify(text, {
     lower: true,
     strict: true,
-    remove: /[*+~.()'"!:@]/g
+    remove: /[*+~.()'"!:@]/g,
   });
 }
 
@@ -200,7 +200,7 @@ export function getHeadingBySlug(headings, slug) {
  * @returns {string} Markdown table of contents
  */
 export function generateTOCMarkdown(headings, options = {}) {
-  const { indent = '  ', bulletChar = '-' } = options;
+  const { indent = "  ", bulletChar = "-" } = options;
 
   function formatHeading(heading, depth = 0) {
     const indentation = indent.repeat(depth);
@@ -210,14 +210,14 @@ export function generateTOCMarkdown(headings, options = {}) {
 
     if (heading.children && heading.children.length > 0) {
       for (const child of heading.children) {
-        result += '\n' + formatHeading(child, depth + 1);
+        result += "\n" + formatHeading(child, depth + 1);
       }
     }
 
     return result;
   }
 
-  return headings.map(h => formatHeading(h)).join('\n');
+  return headings.map((h) => formatHeading(h)).join("\n");
 }
 
 /**
@@ -232,7 +232,7 @@ export function getReadingSections(content, headings) {
 
   return headings.map((heading, index) => {
     // Find content between this heading and the next
-    const currentHeadingRegex = new RegExp(`^#{${heading.level}}\\s+${heading.text}`, 'm');
+    const currentHeadingRegex = new RegExp(`^#{${heading.level}}\\s+${heading.text}`, "m");
     const match = content.match(currentHeadingRegex);
 
     if (!match) {
@@ -242,13 +242,11 @@ export function getReadingSections(content, headings) {
     const startIndex = match.index + match[0].length;
 
     // Find next heading of same or higher level
-    const nextHeading = headings
-      .slice(index + 1)
-      .find(h => h.level <= heading.level);
+    const nextHeading = headings.slice(index + 1).find((h) => h.level <= heading.level);
 
     let endIndex = content.length;
     if (nextHeading) {
-      const nextHeadingRegex = new RegExp(`^#{${nextHeading.level}}\\s+${nextHeading.text}`, 'm');
+      const nextHeadingRegex = new RegExp(`^#{${nextHeading.level}}\\s+${nextHeading.text}`, "m");
       const nextMatch = content.match(nextHeadingRegex);
       if (nextMatch) {
         endIndex = nextMatch.index;
@@ -265,7 +263,7 @@ export function getReadingSections(content, headings) {
     return {
       ...heading,
       wordCount,
-      readingTime
+      readingTime,
     };
   });
 }
@@ -288,7 +286,7 @@ export function validateHeadingStructure(headings) {
         heading: heading.text,
         level: heading.level,
         issue: `Skipped heading level (jumped from H${previousLevel} to H${heading.level})`,
-        line: i + 1
+        line: i + 1,
       });
     }
 
