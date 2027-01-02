@@ -1,35 +1,24 @@
 import DocsSidebar from "@/components/DocsSidebar";
-import TableOfContents from "@/components/TableOfContents";
-import Breadcrumbs from "@/components/Breadcrumbs";
 import BackToTop from "@/components/BackToTop";
 import AccessibilityPanel from "@/components/AccessibilityPanel";
 import SidebarResize from "@/components/SidebarResize";
 import MobileDocsMenu from "@/components/MobileDocsMenu";
 
-interface Heading {
-  level: number;
-  text: string;
-  slug: string;
-  callouts?: string[];
-}
-
 export default function DocsReadingLayout({
   children,
   navigation,
-  pathname,
-  headings,
+  dev = false,
 }: {
   children: React.ReactNode;
   navigation: any[];
-  pathname: string;
-  headings: Heading[];
+  dev?: boolean;
 }) {
   return (
     <div className="docs-layout">
       <MobileDocsMenu />
       <div className="docs-reading-grid overflow-hidden overscroll-none min-w-0">
         <aside className="docs-sidebar-panel border-r border-divider bg-background">
-          <DocsSidebar navigation={navigation} pathname={pathname} />
+          <DocsSidebar navigation={navigation} dev={dev} />
         </aside>
 
         <div
@@ -46,22 +35,11 @@ export default function DocsReadingLayout({
 
         <main className="docs-main h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0">
           <span id="top" />
-          <div className="flex justify-center items-start lg:px-[2%]">
-            <div className="flex-[0_1_62.325rem] min-w-0 px-5 lg:px-8 xl:px-12 py-8 lg:py-12">
-              <Breadcrumbs pathname={pathname} />
-              {children}
-            </div>
-            <nav
-              aria-label="On this page"
-              className="docs-toc hidden lg:block sticky top-6 shrink-0 w-60 overflow-y-auto overscroll-contain"
-            >
-              <TableOfContents headings={headings} />
-            </nav>
-          </div>
+          {children}
+          <BackToTop />
         </main>
       </div>
 
-      <BackToTop />
       <AccessibilityPanel />
       <SidebarResize />
     </div>

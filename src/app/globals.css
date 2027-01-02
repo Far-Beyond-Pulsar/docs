@@ -1933,13 +1933,24 @@ html.dev-mode .doc-content h1::before {
 
 /* Page frame, docs grid and native disclosure widgets */
 :root {
-  --header-height: 57px;
+  --header-height: 50px;
 }
 body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   padding-top: var(--header-height);
+}
+body > header {
+  height: var(--header-height);
+}
+body > header > div.grid {
+  height: 100%;
+}
+html:has(.docs-layout),
+body:has(.docs-layout) {
+  height: 100dvh;
+  overflow: hidden;
 }
 .docs-layout {
   flex: 1;
@@ -1954,6 +1965,7 @@ body {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 @media (min-width: 1024px) {
   .docs-reading-grid {
@@ -2018,6 +2030,20 @@ body {
 }
 .docs-nav-details[open] > .docs-nav-summary .docs-nav-chevron {
   transform: rotate(90deg);
+}
+.docs-sidebar a[data-active="true"] {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--accent);
+  font-weight: 600;
+}
+.back-to-top {
+  display: flex;
+  opacity: 0;
+  visibility: hidden;
+}
+.back-to-top[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
 }
 .dirtree {
   margin: 1.5em 0;
