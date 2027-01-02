@@ -1,5 +1,4 @@
 import React from "react";
-import Link from "next/link";
 import GithubIcon from "./GithubIcon";
 
 const SECTIONS = [
@@ -44,6 +43,8 @@ const SECTIONS = [
   },
 ];
 
+// The main website, outside the docs. A Next link would add the docs path to it.
+const MAIN_SITE = "/";
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
 const YEAR = new Date().getFullYear();
 
@@ -88,10 +89,10 @@ const Footer = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-14">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
-            <Link href="/" className="flex items-center gap-2 mb-4">
+            <a href={MAIN_SITE} className="flex items-center gap-2 mb-4">
               <PulsarMark />
               <span className="text-sm font-semibold text-white">Pulsar</span>
-            </Link>
+            </a>
             <p className="text-sm text-muted leading-relaxed max-w-[220px]">
               A high-performance game engine built entirely in Rust — custom GPU-driven renderer,
               ECS core, visual scripting. Open source.
