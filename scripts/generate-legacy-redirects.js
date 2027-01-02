@@ -9,17 +9,17 @@
  * whole app is mounted at /docs/).
  */
 
-const fs = require('fs');
-const path = require('path');
+import fs from "node:fs";
+import path from "node:path";
 
-const structurePath = path.join(process.cwd(), 'public/docs-structure.json');
+const structurePath = path.join(process.cwd(), "public/docs-structure.json");
 
 if (!fs.existsSync(structurePath)) {
-  console.warn('docs-structure.json not found — run generate:docs first');
+  console.warn("docs-structure.json not found — run generate:docs first");
   process.exit(0);
 }
 
-const structure = JSON.parse(fs.readFileSync(structurePath, 'utf-8'));
+const structure = JSON.parse(fs.readFileSync(structurePath, "utf-8"));
 
 function redirectHtml(newUrl) {
   return `<!DOCTYPE html>
@@ -55,11 +55,11 @@ for (const docPath of docPaths) {
   // Legacy URL is /docs/docs/core-concepts/Helio
   // We write the redirect file at public/docs/core-concepts/Helio/index.html
   // (served at /docs/docs/core-concepts/Helio when mounted at /docs/)
-  const stripped = docPath.replace(/^\/docs\//, ''); // core-concepts/Helio
-  const outDir = path.join(process.cwd(), 'public', 'docs', stripped);
+  const stripped = docPath.replace(/^\/docs\//, ""); // core-concepts/Helio
+  const outDir = path.join(process.cwd(), "public", "docs", stripped);
   fs.mkdirSync(outDir, { recursive: true });
 
-  const outFile = path.join(outDir, 'index.html');
+  const outFile = path.join(outDir, "index.html");
   // New URL is the docPath itself (absolute path the browser navigates to)
   fs.writeFileSync(outFile, redirectHtml(docPath));
   written++;
@@ -67,14 +67,14 @@ for (const docPath of docPaths) {
 
 // Pages that moved. Both the address readers used and the legacy one redirect.
 const MOVES = {
-  'guides/building-from-source': '/docs/engine-dev/building-from-source',
+  "guides/building-from-source": "/docs/engine-dev/building-from-source",
 };
 
 for (const [from, to] of Object.entries(MOVES)) {
-  for (const root of ['public', path.join('public', 'docs')]) {
+  for (const root of ["public", path.join("public", "docs")]) {
     const outDir = path.join(process.cwd(), root, from);
     fs.mkdirSync(outDir, { recursive: true });
-    fs.writeFileSync(path.join(outDir, 'index.html'), redirectHtml(to));
+    fs.writeFileSync(path.join(outDir, "index.html"), redirectHtml(to));
   }
 }
 

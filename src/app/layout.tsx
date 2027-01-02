@@ -4,17 +4,18 @@ import React, { useEffect, useLayoutEffect, useState } from "react";
 import "./globals.css";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import NoticeBanner from "../components/NoticeBanner";
 import { DevModeProvider } from "../components/DevMode";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { usePathname } from "next/navigation";
-
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 const metadata = {
   title: "Pulsar Docs",
-  description: "Documentation for the Pulsar game engine — a high-performance, open-source engine built entirely in Rust.",
+  description:
+    "Documentation for the Pulsar game engine — a high-performance, open-source engine built entirely in Rust.",
 };
 
 // -----------------------------------------------------------------------------
@@ -82,74 +83,17 @@ function useHeaderOffset(bannerVisible: boolean) {
   return offset;
 }
 
-/**
- * The yellow notice banner shown at the top of the site.
- */
-function NoticeBanner({ visible, headerHeight }: { visible?: boolean; headerHeight: number }) {
-  return (
-    <div
-      data-notice-banner
-      className="fixed w-full z-40 bg-yellow-500/10 border-b border-yellow-500/20"
-      style={{
-        top: `${headerHeight}px`,
-        transform: visible
-          ? 'translateY(0)'
-          : `translateY(calc(-100% - ${headerHeight}px))`,
-        transition: 'transform 300ms ease-out',
-      }}
-    >
-      <div className="max-w-7xl mx-auto px-6 py-3">
-        <div className="flex items-start gap-3">
-          <svg
-            className="w-5 h-5 text-yellow-500 shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-            />
-          </svg>
-          <div className="flex-1">
-            <p className="text-sm text-yellow-200">
-              <strong className="font-semibold">
-                Documentation Under Active Development:
-              </strong>{" "}
-              Many sections of this documentation are being updated to
-              reflect the current state of Pulsar Engine. Information may be
-              incomplete or not yet accurate. Thank you for your patience as we
-              improve the docs.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // -----------------------------------------------------------------------------
 // Root layout component
 // -----------------------------------------------------------------------------
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isDocsPage = pathname !== "/" && pathname !== "" && pathname !== "/search";
 
   const bannerVisible = useBannerVisibility();
   const headerHeight = useHeaderHeight();
   const offsetTop = useHeaderOffset(bannerVisible);
-
-  useEffect(() => {
-    document.documentElement.classList.add("dark");
-
-  }, []);
 
   return (
     <html lang="en">
@@ -160,29 +104,29 @@ export default function RootLayout({
         <title>{metadata.title}</title>
       </head>
 
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-gray-100`}>
+      <body
+        className={`${inter.variable} ${jetbrainsMono.variable} bg-background font-sans text-foreground`}
+      >
         <DevModeProvider>
-        <Header />
-        <NoticeBanner visible={bannerVisible} headerHeight={headerHeight} />
+          <Header />
+          <NoticeBanner visible={bannerVisible} headerHeight={headerHeight} />
 
-        {isDocsPage ? (
-          <div
-            style={{ paddingTop: `${offsetTop}px` }}
-            className="transition-all duration-300 ease-out"
-          >
-            {children}
-          </div>
-        ) : (
-          <div
-            style={{ paddingTop: `${offsetTop}px` }}
-            className="transition-all duration-300 ease-out"
-          >
-            <main className="grow w-full">
+          {isDocsPage ? (
+            <div
+              style={{ paddingTop: `${offsetTop}px` }}
+              className="transition-all duration-300 ease-out"
+            >
               {children}
-            </main>
-            <Footer />
-          </div>
-        )}
+            </div>
+          ) : (
+            <div
+              style={{ paddingTop: `${offsetTop}px` }}
+              className="transition-all duration-300 ease-out"
+            >
+              <main className="w-full grow">{children}</main>
+              <Footer />
+            </div>
+          )}
         </DevModeProvider>
       </body>
     </html>

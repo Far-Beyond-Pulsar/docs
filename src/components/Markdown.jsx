@@ -4,33 +4,14 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import Link from "next/link";
 import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkGithubBlockquoteAlert from "remark-github-blockquote-alert";
-import rehypeRaw from "rehype-raw";
-import rehypeSanitize from "rehype-sanitize";
-import rehypeKatex from "rehype-katex";
-import { customSchema } from "./markdown-schema";
 import { generateSlug } from "@/utils/extract-headings";
 import { docRoute } from "@/utils/doc-routes";
-import { refractor } from "refractor/all";
 import { render } from "pele";
 import { styleMermaidSource } from "./mermaidTheme";
 import { interMeasurer } from "./interMetrics";
 import ZoomableMermaid from "./ZoomableMermaid";
 import CodeBlock from "./CodeBlock";
-import DirTree from "./DirTree";
-import MathZoom from "./MarkdownInteractions";
-import "katex/dist/katex.min.css";
 import "./markdown.css";
-
-function renderToken(node, key) {
-  if (node.type === "text") return node.value;
-  return (
-    <span key={key} className={(node.properties?.className || []).map(name => `syntax-${name}`).join(" ")}>
-      {node.children?.map(renderToken)}
-    </span>
-  );
-}
 
 const imageSizes = new Map();
 
@@ -40,10 +21,15 @@ function imageSize(src) {
   let size = null;
   if (match) {
     try {
-      const data = fs.readFileSync(path.join(process.cwd(), "public/assets", decodeURIComponent(match[1])));
+      const data = fs.readFileSync(
+        path.join(process.cwd(), "public/assets", decodeURIComponent(match[1])),
+      );
       if (data.toString("ascii", 1, 4) === "PNG") {
         size = { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
-      } else if (data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP") {
+      } else if (
+        data.toString("ascii", 0, 4) === "RIFF" &&
+        data.toString("ascii", 8, 12) === "WEBP"
+      ) {
         const chunk = data.toString("ascii", 12, 16);
         if (chunk === "VP8X") {
           size = { width: 1 + data.readUIntLE(24, 3), height: 1 + data.readUIntLE(27, 3) };
@@ -78,55 +64,73 @@ function rehypeContainers() {
     const children = node.children;
     for (let i = 0; i < children.length; i++) {
       const start = children[i];
-      const match = start.tagName === "p" && plainText(start).trim().match(/^:::\s*([a-zA-Z0-9_-]+)$/);
+      const match =
+        start.tagName === "p" &&
+        plainText(start)
+          .trim()
+          .match(/^:::\s*([a-zA-Z0-9_-]+)$/);
       if (!match) continue;
-      const end = children.findIndex((item, index) => index > i && item.tagName === "p" && plainText(item).trim() === ":::");
+      const end = children.findIndex(
+        (item, index) => index > i && item.tagName === "p" && plainText(item).trim() === ":::",
+      );
       if (end < 0) continue;
       const type = match[1];
       const title = type.charAt(0).toUpperCase() + type.slice(1);
       const body = children.slice(i + 1, end);
-      children.splice(i, end - i + 1, element("div", "custom-block custom-block-" + type, [
-        element("div", "custom-block-title", [{ type: "text", value: title }]),
-        element("div", "custom-block-content", body),
-      ]));
+      children.splice(
+        i,
+        end - i + 1,
+        element("div", "custom-block custom-block-" + type, [
+          element("div", "custom-block-title", [{ type: "text", value: title }]),
+          element("div", "custom-block-content", body),
+        ]),
+      );
     }
     children.forEach(visit);
   }
   return visit;
 }
 
-function rehypeMathZoom() {
-  function visit(node) {
-    if (!node.children) return;
-    node.children = node.children.map(child => {
-      const classes = child.properties?.className || [];
-      if (child.tagName === "span" && classes.includes("katex-display")) {
-        return { type: "element", tagName: "math-zoom", properties: {}, children: [child] };
-      }
-      visit(child);
-      return child;
-    });
-  }
-  return visit;
-}
-
 /** @param {{ content: string, pathname: string, sourceFile?: string, headings?: Array<{position: number, slug: string}> }} props */
 export default function Markdown({ content, pathname, sourceFile, headings = [] }) {
-  const byPosition = new Map(headings.map(heading => [heading.position, heading.slug]));
+  const byPosition = new Map(headings.map((heading) => [heading.position, heading.slug]));
   const components = {
-    "math-zoom": ({ children }) => <MathZoom>{children}</MathZoom>,
-    img({ node, src, alt, ...props }) {
+    img({ node: _node, src, alt, ...props }) {
       const size = imageSize(src);
-      return <img src={src} alt={alt || ""} {...props} loading="lazy" decoding="async" width={size?.width ?? props.width} height={size?.height ?? props.height} />;
+      return (
+        <img
+          src={src}
+          alt={alt || ""}
+          {...props}
+          loading="lazy"
+          decoding="async"
+          width={size?.width ?? props.width}
+          height={size?.height ?? props.height}
+        />
+      );
     },
-    a({ node, href, children, ...props }) {
-      if (!href || href.startsWith("#") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return <a href={href} {...props}>{children}</a>;
+    a({ node: _node, href, children, ...props }) {
+      if (!href || href.startsWith("#") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href))
+        return (
+          <a href={href} {...props}>
+            {children}
+          </a>
+        );
       const url = new URL(href, "https://docs.local" + pathname);
       const resolved = url.pathname + url.search + url.hash;
-      if (/\.(?:png|jpg|jpeg|svg|webp|pdf|zip|rs|toml|json)$/i.test(url.pathname)) return <a href={href} {...props}>{children}</a>;
-      return <Link href={docRoute(resolved.replace(/\.md(?=[?#]|$)/, ""))} {...props}>{children}</Link>;
+      if (/\.(?:png|jpg|jpeg|svg|webp|pdf|zip|rs|toml|json)$/i.test(url.pathname))
+        return (
+          <a href={href} {...props}>
+            {children}
+          </a>
+        );
+      return (
+        <Link href={docRoute(resolved.replace(/\.md(?=[?#]|$)/, ""))} {...props}>
+          {children}
+        </Link>
+      );
     },
-    pre({ node, children, ...props }) {
+    pre({ node: _node, children, ...props }) {
       const child = React.Children.toArray(children)[0];
       if (!React.isValidElement(child)) return <pre {...props}>{children}</pre>;
       const language = /language-([\w+-]+)/.exec(child.props.className || "")?.[1] || "text";
@@ -140,15 +144,27 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
         }
         return <ZoomableMermaid svg={diagram.svg} width={diagram.width} />;
       }
-      if (language === "dirtree") return <DirTree content={code} />;
-      const tokens = refractor.registered(language) ? refractor.highlight(code, language).children : null;
-      return <CodeBlock language={language} code={code} highlighted={tokens ? tokens.map(renderToken) : code} showLineNumbers={!["text", "plaintext", "markdown"].includes(language)} />;
+      return (
+        <CodeBlock
+          language={language}
+          code={code}
+          showLineNumbers={!["text", "plaintext", "markdown"].includes(language)}
+        />
+      );
     },
-    table({ node, children, ...props }) {
-      return <div className="doc-table-scroll" tabIndex={0} role="region" aria-label="Documentation table"><table {...props}>{children}</table></div>;
+    table({ node: _node, children, ...props }) {
+      return (
+        <section className="doc-table-scroll" tabIndex={0} aria-label="Documentation table">
+          <table {...props}>{children}</table>
+        </section>
+      );
     },
-    code({ node, className, children, ...props }) {
-      return <code className={`${className || ""} inline-code`} {...props}>{children}</code>;
+    code({ node: _node, className, children, ...props }) {
+      return (
+        <code className={`${className || ""} inline-code`} {...props}>
+          {children}
+        </code>
+      );
     },
   };
   for (const tag of ["h1", "h2", "h3", "h4", "h5", "h6"]) {
@@ -160,8 +176,8 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
   return (
     <div className="markdown-content dark-theme">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkGithubBlockquoteAlert]}
-        rehypePlugins={[rehypeRaw, [rehypeSanitize, customSchema], rehypeContainers, rehypeKatex, rehypeMathZoom]}
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeContainers]}
         components={components}
       >
         {content}

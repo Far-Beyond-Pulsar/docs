@@ -1,0 +1,5 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "sortTailwindcss": { "stylesheet": "./src/app/globals.css" },
+  "ignorePatterns": ["public/**", "src/components/SiteHeader.tsx", "**/*.md", "package-lock.json"]
+}

@@ -1,15 +1,17 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { ArrowUp } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { ArrowUp } from "lucide-react";
 
 export default function BackToTop() {
   const [isVisible, setIsVisible] = useState(false);
   const isVisibleRef = React.useRef(isVisible);
-  React.useEffect(() => { isVisibleRef.current = isVisible; }, [isVisible]);
+  React.useEffect(() => {
+    isVisibleRef.current = isVisible;
+  }, [isVisible]);
 
   useEffect(() => {
-    const container: HTMLElement | null = document.querySelector('main');
+    const container: HTMLElement | null = document.querySelector("main");
     const toggleVisibility = () => {
       const scrollTop = container ? container.scrollTop : window.pageYOffset;
       const visible = isVisibleRef.current;
@@ -21,10 +23,10 @@ export default function BackToTop() {
     };
 
     const target = container || window;
-    target.addEventListener('scroll', toggleVisibility);
+    target.addEventListener("scroll", toggleVisibility);
 
     return () => {
-      target.removeEventListener('scroll', toggleVisibility);
+      target.removeEventListener("scroll", toggleVisibility);
     };
   }, []);
 
@@ -32,7 +34,7 @@ export default function BackToTop() {
     const container = document.querySelector("main");
     (container || window).scrollTo({
       top: 0,
-      behavior: 'smooth'
+      behavior: "smooth",
     });
   };
 
@@ -41,11 +43,11 @@ export default function BackToTop() {
       {isVisible && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-4 right-4 z-40 w-12 h-12 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg transition-colors"
+          className="fixed right-4 bottom-4 z-40 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary/80"
           aria-label="Back to top"
           title="Back to top"
         >
-          <ArrowUp className="w-5 h-5" />
+          <ArrowUp className="size-5" />
         </button>
       )}
     </>

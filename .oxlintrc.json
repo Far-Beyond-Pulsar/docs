@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "nextjs"],
+  "jsPlugins": ["eslint-plugin-better-tailwindcss"],
+  "categories": { "correctness": "error" },
+  "settings": { "better-tailwindcss": { "entryPoint": "src/app/globals.css" } },
+  "rules": {
+    "better-tailwindcss/no-conflicting-classes": "error",
+    "better-tailwindcss/no-duplicate-classes": "error",
+    "better-tailwindcss/no-deprecated-classes": "error",
+    "better-tailwindcss/enforce-canonical-classes": "error",
+    "better-tailwindcss/no-unknown-classes": [
+      "error",
+      {
+        "ignore": [
+          "^(docs?|dev|user|version|hero|prose)(-.*)?$",
+          "^(markdown-content|inline-code|dark-theme|selected)$"
+        ]
+      }
+    ],
+    "nextjs/no-img-element": "off",
+    "react/error-boundaries": "warn",
+    "react/set-state-in-effect": "warn"
+  },
+  "ignorePatterns": ["public/**", "src/components/SiteHeader.tsx"]
+}

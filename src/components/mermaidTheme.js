@@ -1,8 +1,17 @@
 const mix = (color, ratio) => {
   const hex = color.slice(1);
-  const rgb = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const base = [16, 20, 25];
-  return "#" + rgb.map((channel, i) => Math.round(base[i] * (1 - ratio) + channel * ratio).toString(16).padStart(2, "0")).join("");
+  return (
+    "#" +
+    rgb
+      .map((channel, i) =>
+        Math.round(base[i] * (1 - ratio) + channel * ratio)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
 };
 
 // Keep authored category colors distinguishable with dark fills and lighter outlines.
@@ -14,7 +23,7 @@ function styleDeclaration(line) {
   const terminator = line.trimEnd().endsWith(";") ? ";" : "";
   let declaration = line.trimEnd().replace(/;$/, "");
   declaration = declaration.replace(fill[0], "fill:" + mix(fill[1], 0.18));
-  const border = "stroke:" + mix(fill[1], 0.60);
+  const border = "stroke:" + mix(fill[1], 0.6);
   declaration = /\bstroke[ \t]*:/.test(declaration)
     ? declaration.replace(/\bstroke[ \t]*:[ \t]*[^,;\s]+/, border)
     : declaration + "," + border;
