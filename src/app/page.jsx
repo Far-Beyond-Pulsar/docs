@@ -1,12 +1,13 @@
 import { ArrowRight, MessageSquare } from "lucide-react";
 import GithubIcon from "@/components/GithubIcon";
+import StartCard from "@/components/StartCard";
+import DevHome from "@/components/DevHome";
 import Link from "next/link";
 import DocsSearchForm from "@/components/DocsSearchForm";
 import { docRoute } from "@/utils/doc-routes";
 import { getNavigationTree } from "@/utils/docs";
 import { DevModeSwitch } from "@/components/DevMode";
 import VersionMenu from "@/components/VersionMenu";
-import { DEV_SECTION } from "@/utils/audience";
 
 export const metadata = {
   title: "Pulsar Documentation",
@@ -18,51 +19,7 @@ export const metadata = {
 
 const accentFor = () => "var(--accent-light)";
 
-/** Recursively collect all leaf pages from a nav node */
-function collectPages(node) {
-  const pages = [];
-  if (node.type === "page" && node.path) {
-    pages.push({ title: node.title, path: node.path, description: node.description });
-  }
-  if (node.children?.length) {
-    for (const child of node.children) pages.push(...collectPages(child));
-  }
-  if (node.indexPage?.path && node.type !== "page") {
-    // Put the index page first
-    pages.unshift({
-      title: node.indexPage.title,
-      path: node.indexPage.path,
-      description: node.description,
-    });
-  }
-  return pages;
-}
-
 // ─── Components ───────────────────────────────────────────────────────────────
-
-function StartCard({ title, desc, href, badge }) {
-  return (
-    <Link
-      href={docRoute(href)}
-      className="group flex flex-col gap-2 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] hover:bg-background transition-all duration-200"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-semibold text-white/85 group-hover:text-white transition-colors leading-snug">
-          {title}
-        </span>
-        <div className="flex items-center gap-2 shrink-0">
-          {badge && (
-            <span className="px-2 py-0.5 bg-[#0ea5e9]/15 border border-[#0ea5e9]/25 rounded text-[10px] text-[#0ea5e9] font-semibold tracking-wide">
-              {badge}
-            </span>
-          )}
-          <ArrowRight className="w-3.5 h-3.5 text-muted group-hover:text-muted transition-colors shrink-0" />
-        </div>
-      </div>
-      {desc && <p className="text-xs text-muted leading-relaxed line-clamp-2">{desc}</p>}
-    </Link>
-  );
-}
 
 function PageRow({ title, path, description }) {
   return (
@@ -160,48 +117,9 @@ export default async function DocsHome() {
     }
   }
 
-  const engineDev = nav.find((c) => c.slug === DEV_SECTION);
-  const devPages = engineDev
-    ? collectPages(engineDev).filter((p) => p.path !== engineDev.indexPage?.path)
-    : [];
-
   return (
     <div className="docs-home">
-      <div className="dev-only">
-        <div className="docs-home-hero">
-          <div>
-            <p className="docs-kicker">Engine development</p>
-            <h1>Build Pulsar itself.</h1>
-            <p>Source builds, engine internals and contributing, for people changing the engine.</p>
-            <DocsSearchForm />
-            <div className="hero-controls">
-              <DevModeSwitch className="dev-switch-inline" />
-              <VersionMenu />
-            </div>
-          </div>
-          <nav className="docs-home-nav" aria-label="Developer resources">
-            <Link href={docRoute(`/${DEV_SECTION}`)}>
-              Start here <ArrowRight size={18} />
-            </Link>
-            <a href="https://dev.pulsarnative.com">
-              Contributor guide <ArrowRight size={18} />
-            </a>
-            <a href="https://github.com/Far-Beyond-Pulsar/Pulsar-Native">
-              Source code <ArrowRight size={18} />
-            </a>
-          </nav>
-        </div>
-        <div className="docs-home-index">
-          <section>
-            <h2 className="docs-section-title mb-6">Developer pages</h2>
-            <div className="grid sm:grid-cols-2 gap-3">
-              {devPages.map((p) => (
-                <StartCard key={p.path} title={p.title} desc={p.description} href={p.path} />
-              ))}
-            </div>
-          </section>
-        </div>
-      </div>
+      <DevHome />
 
       <div className="user-only">
         <div className="docs-home-hero">
