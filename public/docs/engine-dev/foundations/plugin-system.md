@@ -2,7 +2,7 @@
 title: "Plugin system"
 description: "This page explains how plugins are identified, written, connected to one another and to the engine, built into libraries, and loaded."
 order: 4
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-01"
 ---
 
 Almost everything that makes Pulsar useful is a plugin: every kind of object in a scene, physics, animation, input, and the editor tools. This page explains how the plugin system works. It starts with how a plugin is described and written, goes on to how plugins use one another and meet the core of the engine, and ends with how plugins are built into libraries and loaded at run time. To follow a concrete recipe for creating one, see [add a plugin](/docs/engine-dev/how-to/add-plugin).
@@ -439,9 +439,36 @@ The same permission covers the libraries of a project's native extension crates 
 
 `sync` adds each usable, enabled plugin to the game crate as a path dependency (`use root as _;`), so Play, Build & Run and packaging link it, using the project's own target directory. `Pulsar.toml` `[plugins]` turns one off, and `requires` pulls in the engine providers it needs. Take engine crates with `{ workspace = true }`.
 
-A plugin is considered broken if it has a bad descriptor or manifest, uses an engine plugin's ID or crate name, depends on an engine crate that the software development kit (SDK) does not give to games, or declares a `[workspace]` or inherited package fields. A broken plugin is left out and reported as a problem (in the build log, the Problems panel and the Extensions window), and the project opens and builds without it. A compile error in a plugin fails the game build, just as one in `src/` does.
+A plugin is considered broken in any of these cases:
+
+- It has a bad descriptor or manifest.
+- It uses an engine plugin's ID or crate name.
+- The game would compile an engine crate of it that the software development kit (SDK) does not give to games.
+- It names an engine crate that the engine does not have.
+- It declares a `[workspace]` or inherited package fields.
+
+A broken plugin is left out and reported as a problem (in the build log, the Problems panel and the Extensions window), and the project opens and builds without it. A compile error in a plugin fails the game build, just as one in `src/` does.
 
 Without the editor support described next (that is, in an installed editor, or when the plugin is not set up as a library), the plugin's components cannot be placed. In either case, code in `src/` gets no `crate::plugins` re-export of them.
+
+**Editor tools** go behind a feature that the default features do not turn on, usually `editor`, as in an engine plugin. The game is built with the default features at most, so it never compiles what only that feature uses. The engine crates among those, such as `ui_level_editor`, may be ones that the SDK does not give to games.
+
+Cargo still looks for every crate that a feature names, even when the feature is off. For each engine crate that games do not get, `sync` therefore writes an empty **stand-in** to `.pulsar/build/editor/<crate>/`. The stand-in has the same name, and every feature of the crate that your plugins name. Turning on a feature that uses a stand-in fails in a game, with an error that says the crate is part of the editor. The root `Cargo.toml` names the stand-ins, so it differs between a machine that allows the plugin and one that does not. The next `sync` on each machine puts that right.
+
+To work out what the game compiles, Pulsar follows the default features through all the crates of the plugin (`local_plugins::reach`). The tools can therefore be in a crate of their own (`editor/`, an optional dependency of the root crate). The `[dev-dependencies]` of a crate that the game compiles must still be crates that games get.
+
+**Checking the whole workspace from the command line can fail.** Play, Build & Run and packaging build only the game. `cargo check --workspace` in the project also compiles a plugin's separate `editor/` crate, and `cargo check --workspace --all-features` turns on every `editor` feature. Both stop at the error of the stand-in. Check the plugin's root crate instead, with `cargo check -p <root crate>`, or leave the editor crate out, with `cargo check --workspace --exclude <editor crate>`. Also leave out any crate whose own default features need the editor.
+
+The editor also checks your Rust code when you save a file, through **rust-analyzer**, the Rust language server. This check avoids the error of the stand-in. In a game project, it uses the default features, even when **All Cargo Features** is on. It also leaves out the crates that need the editor (`local_plugins::left_out_of_workspace_builds`), so it reports no compile errors in a plugin's editor tools.
+
+A crate is also left out when the plugin turns off its default features in a game, and those features need an engine crate that the plugin does not otherwise use there. The library code of such a crate is still checked as part of the game, but its tests are not. The experimental alternative to rust-analyzer, rust-glancer, does none of this and has not been tried with such a plugin.
+
+The following limits remain:
+
+- The list of crates is made when rust-analyzer starts. After you add an editor crate to a plugin, or allow a plugin that has one, restart rust-analyzer.
+- If you list features in `cargo.features` in the project's server options, the check uses your list. Do not list a plugin's `editor` feature there.
+- The crates are left out through the `check.extraArgs` option. If you set that option yourself, your value replaces it. Add `--all --exclude <editor crate>` to your value.
+- While a crate is left out, every check covers the rest of the project, even if you turn off the `check.workspace` option.
 
 ### Loading them into the editor
 
@@ -459,7 +486,7 @@ This is handled by `pulsar_project::local_plugins::editor` and `ui_core::app::pr
 
 **The build command** is `cargo run -p plugin_builder -- [--release] --plugin-dir <folder> --out <app data>/project_plugins/<project>/<root crate>`. The folder is copied to `plugins/.project/`, listed among the root `Cargo.toml`'s members, and built with the plugin builder's selection, without the editor. Afterwards the added lines, the copy and the changes to `Cargo.lock` are undone. A plugin that would change the features of a package used by the shared libraries is refused before anything is built, since building it would rebuild those libraries under the running editor. The plugin's folder must contain all of its crates.
 
-**The plugin must be set up as a library**, like an engine plugin (see [One library per plugin](#one-library-per-plugin)): `[lib] crate-type = ["cdylib", "rlib"]`, a `dll` feature (`dll = ["dep:plugin_editor_api", "plugin_editor_api/editor", "plugin_editor_api/shared-dylibs"]`, with `plugin_editor_api = { workspace = true, optional = true }`) and `#[cfg(feature = "dll")] plugin_editor_api::export_library_plugin!();` in its `src/lib.rs`.
+**The plugin must be set up as a library**, like an engine plugin (see [One library per plugin](#one-library-per-plugin)): `[lib] crate-type = ["cdylib", "rlib"]`, a `dll` feature (`dll = ["dep:plugin_editor_api", "plugin_editor_api/editor", "plugin_editor_api/shared-dylibs"]`, with `plugin_editor_api = { workspace = true, optional = true }`, and also `"editor"` when the plugin has editor tools) and `#[cfg(feature = "dll")] plugin_editor_api::export_library_plugin!();` in its `src/lib.rs`.
 
 **Loading** is done by the plugin loader (which checks the integrity manifest and the engine and compiler versions), with stricter rules: the library is refused as a whole if it exports another plugin, or a registration that this engine reads differently (`PluginManager::install_project_plugin`). A loaded library is never unloaded, and `pulsar_plugins::restrict_to_project` turns it off in every other project opened by the same process. Restart the editor to load changed plugin code.
 
@@ -467,7 +494,7 @@ This is handled by `pulsar_project::local_plugins::editor` and `ui_core::app::pr
 
 Progress and problems are **shown** in the Tasks window (with Cargo's output in the task's log), the Problems panel and the Extensions window.
 
-**Not supported** are editor tools. Plugins marked `editor_only` are still refused, and an `editor` feature that needs editor crates that the SDK does not give to games fails the game build.
+**Not supported** are plugins marked `editor_only`, which are refused. Give the plugin a root crate that a game can link, and put the tools behind its `editor` feature.
 
 ## A vendor's files
 
