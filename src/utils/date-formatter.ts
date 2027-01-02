@@ -1,4 +1,4 @@
-// src/utils/date-formatter.js
+// src/utils/date-formatter.ts
 
 /**
  * Format a date string to a human-readable format
@@ -6,7 +6,10 @@
  * @param {Object} options - Formatting options
  * @returns {string} Formatted date string
  */
-export function formatDate(dateString, options = {}) {
+export function formatDate(
+  dateString: string | Date,
+  options: Intl.DateTimeFormatOptions = {},
+): string {
   if (!dateString) return "";
 
   try {
@@ -19,7 +22,7 @@ export function formatDate(dateString, options = {}) {
     }
 
     // Default formatting options
-    const defaultOptions = {
+    const defaultOptions: Intl.DateTimeFormatOptions = {
       year: "numeric",
       month: "long",
       day: "numeric",

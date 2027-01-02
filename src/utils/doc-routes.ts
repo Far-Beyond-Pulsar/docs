@@ -1,5 +1,5 @@
 /** Convert generated documentation URLs to app-relative paths for next/link. */
-export function docRoute(value) {
+export function docRoute(value?: string): string {
   if (!value) return "/";
   if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(value)) return value;
   const suffixStart = value.search(/[?#]/);
