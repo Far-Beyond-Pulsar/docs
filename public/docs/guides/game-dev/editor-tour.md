@@ -123,7 +123,7 @@ These keys work on whole lines, and they are also in the **Edit** menu:
 | Shift+Alt+Up, Shift+Alt+Down | Copy the lines above or below |
 | Ctrl+Shift+K | Delete the lines |
 
-Alt+Z, or **View > Word Wrap**, wraps long lines at the width of the editor. When you type an opening bracket or quote, the editor adds the closing one, and it marks the partner of the bracket at the caret. To turn either setting on or off for good, see **Code Editor > Display** in the editor settings.
+Alt+Z, or **View > Word Wrap**, wraps long lines at the width of the editor. When you type an opening bracket or quote, the editor adds the closing one, and it marks the partner of the bracket at the caret. To turn either setting on or off for good, see **Code Editor > Display** in the editor settings. The same page sets a ruler, a line at the width you want to keep to, and **Code Editor > Saving** can format and tidy files as you save them. A project's `.editorconfig` wins over these settings.
 
 If another program changed a file after you opened it, saving it asks whether to overwrite the file, load it again from disk, or cancel.
 
