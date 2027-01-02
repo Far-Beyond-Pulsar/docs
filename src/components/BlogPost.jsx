@@ -1,5 +1,5 @@
-import Link from 'next/link';
-import { formatDate } from '../utils/date-formatter';
+import Link from "next/link";
+import { formatDate } from "../utils/date-formatter";
 
 export default function BlogPost({ post }) {
   return (
@@ -15,11 +15,8 @@ export default function BlogPost({ post }) {
       </div>
       {post.tags && (
         <div className="flex flex-wrap gap-2 mb-4">
-          {post.tags.map(tag => (
-            <span 
-              key={tag} 
-              className="px-3 py-1 bg-gray-700 rounded-full text-sm"
-            >
+          {post.tags.map((tag) => (
+            <span key={tag} className="px-3 py-1 bg-gray-700 rounded-full text-sm">
               {tag}
             </span>
           ))}

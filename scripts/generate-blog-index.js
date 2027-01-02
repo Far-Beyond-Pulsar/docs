@@ -1,4 +1,4 @@
-const { parseBlogPosts } = require('../src/utils/blog-parser');
+const { parseBlogPosts } = require("../src/utils/blog-parser");
 
-console.log('Generating blog index...');
+console.log("Generating blog index...");
 parseBlogPosts();

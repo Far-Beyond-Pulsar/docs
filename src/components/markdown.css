@@ -1,221 +1,225 @@
 /* Math styling */
-        .katex {
-          font-size: 1.1em !important;
-          font-family: 'KaTeX_Main', serif;
-        }
-        
-        .katex-display {
-          overflow-x: auto;
-          overflow-y: hidden;
-          padding: 1em 0;
-          margin: 1.2em 0 !important;
-        }
+.katex {
+  font-size: 1.1em !important;
+  font-family: "KaTeX_Main", serif;
+}
 
-        /* Zoomable KaTeX wrapper */
-        .katex-zoom-wrapper {
-          position: relative;
-          display: block;
-        }
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 1em 0;
+  margin: 1.2em 0 !important;
+}
 
-        /* Inner scroll container — no overflow by default, only when expanded */
-        .katex-zoom-scroller {
-          display: block;
-          overflow: hidden;
-        }
+/* Zoomable KaTeX wrapper */
+.katex-zoom-wrapper {
+  position: relative;
+  display: block;
+}
 
-        .katex-zoom-btn {
-          position: absolute;
-          top: 0.5em;
-          right: 0.5em;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 28px;
-          height: 28px;
-          background: rgba(21, 26, 34, 0.95);
-          border: 1px solid #30363d;
-          border-radius: 6px;
-          color: #8b949e;
-          cursor: pointer;
-          backdrop-filter: blur(4px);
-          z-index: 10;
-          transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-        }
+/* Inner scroll container — no overflow by default, only when expanded */
+.katex-zoom-scroller {
+  display: block;
+  overflow: hidden;
+}
 
-        .katex-zoom-btn:hover {
-          color: #c9b0ff;
-          background: rgba(124, 58, 237, 0.2);
-          border-color: #7c3aed;
-        }
+.katex-zoom-btn {
+  position: absolute;
+  top: 0.5em;
+  right: 0.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: rgba(21, 26, 34, 0.95);
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  color: #8b949e;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  z-index: 10;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
 
-        /* Expanded state — styled on wrapper, scrolls on inner scroller */
-        .katex-zoom-expanded {
-          width: 100%;
-          background: rgba(13, 17, 23, 0.7);
-          border: 1px solid #30363d;
-          border-radius: 10px;
-          /* only top padding so the button doesn't overlap the math */
-          padding-top: 2.5em;
-          box-shadow: 0 4px 16px rgba(0,0,0,0.3);
-          margin: 1em 0;
-        }
+.katex-zoom-btn:hover {
+  color: #c9b0ff;
+  background: rgba(124, 58, 237, 0.2);
+  border-color: #7c3aed;
+}
 
-        .katex-zoom-expanded .katex-zoom-scroller {
-          overflow-x: auto;
-          padding: 0.8em 1em 1em 1em;
-        }
+/* Expanded state — styled on wrapper, scrolls on inner scroller */
+.katex-zoom-expanded {
+  width: 100%;
+  background: rgba(13, 17, 23, 0.7);
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  /* only top padding so the button doesn't overlap the math */
+  padding-top: 2.5em;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  margin: 1em 0;
+}
 
-        /* zoom reflows layout unlike transform:scale so nothing gets clipped */
-        .katex-zoom-expanded .katex,
-        .katex-zoom-expanded .katex-display {
-          zoom: 1.6;
-          display: block;
-        }
-        
-        .dark-theme .katex {
-          color: #e4e4e7;
-        }
-        
-        /* Inline code */
-        .inline-code {
-          background-color: #2d2d2d;
-          border-radius: 0.25em;
-          padding: 0.2em 0.4em;
-          font-family: 'JetBrains Mono', Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-        }
-        
-        /* Mermaid styling */
-        .mermaid-diagram-container {
-          margin: 1.5em 0;
-          text-align: center;
-          background-color: rgba(255, 255, 255, 0.05);
-          padding: 1em;
-          border-radius: 0.5em;
-        }
-        
-        /* Custom containers */
-        .custom-block {
-          margin: 1.5em 0;
-          padding: 1em;
-          border-left: 4px solid;
-          border-radius: 0.25em;
-        }
-        
-        .custom-block-title {
-          font-weight: bold;
-          margin-bottom: 0.5em;
-        }
-        
-        .custom-block.custom-block-info { 
-          border-color: #3498db; 
-          background-color: rgba(52, 152, 219, 0.2); 
-        }
-        .custom-block.custom-block-warning { 
-          border-color: #f39c12; 
-          background-color: rgba(243, 156, 18, 0.2); 
-        }
-        .custom-block.custom-block-danger { 
-          border-color: #e74c3c; 
-          background-color: rgba(231, 76, 60, 0.2); 
-        }
-        .custom-block.custom-block-tip { 
-          border-color: #2ecc71; 
-          background-color: rgba(46, 204, 113, 0.2); 
-        }
-        .custom-block.custom-block-success { 
-          border-color: #2ecc71; 
-          background-color: rgba(46, 204, 113, 0.2); 
-        }
-        .markdown-content p {
-          margin-top: 1.5rem;
-          margin-bottom: 1.5rem;
-        }
+.katex-zoom-expanded .katex-zoom-scroller {
+  overflow-x: auto;
+  padding: 0.8em 1em 1em 1em;
+}
 
-        /* GitHub Alert/Callout Styles */
-        .markdown-alert {
-          padding: 1rem 1rem 1rem 1.5rem;
-          margin: 1.5rem 0;
-          border-left: 4px solid;
-          border-radius: 0.375rem;
-        }
+/* zoom reflows layout unlike transform:scale so nothing gets clipped */
+.katex-zoom-expanded .katex,
+.katex-zoom-expanded .katex-display {
+  zoom: 1.6;
+  display: block;
+}
 
-        .markdown-alert > :first-child {
-          margin-top: 0;
-        }
+.dark-theme .katex {
+  color: #e4e4e7;
+}
 
-        .markdown-alert > :last-child {
-          margin-bottom: 0;
-        }
+/* Inline code */
+.inline-code {
+  background-color: #2d2d2d;
+  border-radius: 0.25em;
+  padding: 0.2em 0.4em;
+  font-family:
+    "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
 
-        .markdown-alert-title {
-          display: flex;
-          align-items: center;
-          font-weight: 600;
-          margin-bottom: 0.5rem;
-          font-size: 0.95rem;
-        }
+/* Mermaid styling */
+.mermaid-diagram-container {
+  margin: 1.5em 0;
+  text-align: center;
+  background-color: rgba(255, 255, 255, 0.05);
+  padding: 1em;
+  border-radius: 0.5em;
+}
 
-        .markdown-alert-title svg {
-          margin-right: 0.5rem;
-          flex-shrink: 0;
-        }
+/* Custom containers */
+.custom-block {
+  margin: 1.5em 0;
+  padding: 1em;
+  border-left: 4px solid;
+  border-radius: 0.25em;
+}
 
-        /* NOTE (blue) */
-        .markdown-alert.markdown-alert-note {
-          border-color: #3b82f6;
-          background-color: rgba(59, 130, 246, 0.1);
-        }
-        .markdown-alert.markdown-alert-note .markdown-alert-title {
-          color: #3b82f6;
-        }
-        .markdown-alert.markdown-alert-note svg {
-          fill: #3b82f6;
-        }
+.custom-block-title {
+  font-weight: bold;
+  margin-bottom: 0.5em;
+}
 
-        /* TIP (green) */
-        .markdown-alert.markdown-alert-tip {
-          border-color: #10b981;
-          background-color: rgba(16, 185, 129, 0.1);
-        }
-        .markdown-alert.markdown-alert-tip .markdown-alert-title {
-          color: #10b981;
-        }
-        .markdown-alert.markdown-alert-tip svg {
-          fill: #10b981;
-        }
+.custom-block.custom-block-info {
+  border-color: #3498db;
+  background-color: rgba(52, 152, 219, 0.2);
+}
+.custom-block.custom-block-warning {
+  border-color: #f39c12;
+  background-color: rgba(243, 156, 18, 0.2);
+}
+.custom-block.custom-block-danger {
+  border-color: #e74c3c;
+  background-color: rgba(231, 76, 60, 0.2);
+}
+.custom-block.custom-block-tip {
+  border-color: #2ecc71;
+  background-color: rgba(46, 204, 113, 0.2);
+}
+.custom-block.custom-block-success {
+  border-color: #2ecc71;
+  background-color: rgba(46, 204, 113, 0.2);
+}
+.markdown-content p {
+  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
+}
 
-        /* IMPORTANT (purple) */
-        .markdown-alert.markdown-alert-important {
-          border-color: #a855f7;
-          background-color: rgba(168, 85, 247, 0.1);
-        }
-        .markdown-alert.markdown-alert-important .markdown-alert-title {
-          color: #a855f7;
-        }
-        .markdown-alert.markdown-alert-important svg {
-          fill: #a855f7;
-        }
+/* GitHub Alert/Callout Styles */
+.markdown-alert {
+  padding: 1rem 1rem 1rem 1.5rem;
+  margin: 1.5rem 0;
+  border-left: 4px solid;
+  border-radius: 0.375rem;
+}
 
-        /* WARNING (yellow/orange) */
-        .markdown-alert.markdown-alert-warning {
-          border-color: #f59e0b;
-          background-color: rgba(245, 158, 11, 0.1);
-        }
-        .markdown-alert.markdown-alert-warning .markdown-alert-title {
-          color: #f59e0b;
-        }
-        .markdown-alert.markdown-alert-warning svg {
-          fill: #f59e0b;
-        }
+.markdown-alert > :first-child {
+  margin-top: 0;
+}
 
-        /* CAUTION (red) */
-        .markdown-alert.markdown-alert-caution {
-          border-color: #ef4444;
-          background-color: rgba(239, 68, 68, 0.1);
-        }
-        .markdown-alert.markdown-alert-caution .markdown-alert-title {
-          color: #ef4444;
-        }
-        .markdown-alert.markdown-alert-caution svg {
-          fill: #ef4444;
-        }
+.markdown-alert > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-alert-title {
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.markdown-alert-title svg {
+  margin-right: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* NOTE (blue) */
+.markdown-alert.markdown-alert-note {
+  border-color: #3b82f6;
+  background-color: rgba(59, 130, 246, 0.1);
+}
+.markdown-alert.markdown-alert-note .markdown-alert-title {
+  color: #3b82f6;
+}
+.markdown-alert.markdown-alert-note svg {
+  fill: #3b82f6;
+}
+
+/* TIP (green) */
+.markdown-alert.markdown-alert-tip {
+  border-color: #10b981;
+  background-color: rgba(16, 185, 129, 0.1);
+}
+.markdown-alert.markdown-alert-tip .markdown-alert-title {
+  color: #10b981;
+}
+.markdown-alert.markdown-alert-tip svg {
+  fill: #10b981;
+}
+
+/* IMPORTANT (purple) */
+.markdown-alert.markdown-alert-important {
+  border-color: #a855f7;
+  background-color: rgba(168, 85, 247, 0.1);
+}
+.markdown-alert.markdown-alert-important .markdown-alert-title {
+  color: #a855f7;
+}
+.markdown-alert.markdown-alert-important svg {
+  fill: #a855f7;
+}
+
+/* WARNING (yellow/orange) */
+.markdown-alert.markdown-alert-warning {
+  border-color: #f59e0b;
+  background-color: rgba(245, 158, 11, 0.1);
+}
+.markdown-alert.markdown-alert-warning .markdown-alert-title {
+  color: #f59e0b;
+}
+.markdown-alert.markdown-alert-warning svg {
+  fill: #f59e0b;
+}
+
+/* CAUTION (red) */
+.markdown-alert.markdown-alert-caution {
+  border-color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.1);
+}
+.markdown-alert.markdown-alert-caution .markdown-alert-title {
+  color: #ef4444;
+}
+.markdown-alert.markdown-alert-caution svg {
+  fill: #ef4444;
+}

@@ -1,10 +1,10 @@
 // scripts/generate-search-index.js
-const fs = require('fs').promises;
-const path = require('path');
-const matter = require('gray-matter');
+const fs = require("fs").promises;
+const path = require("path");
+const matter = require("gray-matter");
 
-const docsDir = path.join(process.cwd(), 'public/docs');
-const outputFile = path.join(process.cwd(), 'public/search-index.json');
+const docsDir = path.join(process.cwd(), "public/docs");
+const outputFile = path.join(process.cwd(), "public/search-index.json");
 
 /**
  * Extract headings from markdown content
@@ -18,16 +18,17 @@ function extractHeadings(content) {
 
   while ((match = headingRegex.exec(content)) !== null) {
     const level = match[1].length;
-    const text = match[2].trim()
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')  // Remove links
-      .replace(/`([^`]+)`/g, '$1')  // Remove inline code
-      .replace(/\*\*([^*]+)\*\*/g, '$1')  // Remove bold
-      .replace(/\*([^*]+)\*/g, '$1');  // Remove italic
+    const text = match[2]
+      .trim()
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // Remove links
+      .replace(/`([^`]+)`/g, "$1") // Remove inline code
+      .replace(/\*\*([^*]+)\*\*/g, "$1") // Remove bold
+      .replace(/\*([^*]+)\*/g, "$1"); // Remove italic
 
     const slug = text
       .toLowerCase()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/\s+/g, '-');
+      .replace(/[^\w\s-]/g, "")
+      .replace(/\s+/g, "-");
 
     headings.push({ level, text, slug });
   }
@@ -47,8 +48,8 @@ function extractCodeBlocks(content) {
 
   while ((match = codeBlockRegex.exec(content)) !== null) {
     codeBlocks.push({
-      language: match[1] || 'text',
-      code: match[2].trim()
+      language: match[1] || "text",
+      code: match[2].trim(),
     });
   }
 
@@ -63,28 +64,28 @@ function extractCodeBlocks(content) {
 function stripMarkdown(content) {
   return content
     // Remove code blocks
-    .replace(/```[\s\S]*?```/g, '')
+    .replace(/```[\s\S]*?```/g, "")
     // Remove inline code
-    .replace(/`([^`]+)`/g, '$1')
+    .replace(/`([^`]+)`/g, "$1")
     // Remove images
-    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
     // Remove links but keep text
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     // Remove bold/italic
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\*([^*]+)\*/g, '$1')
-    .replace(/__([^_]+)__/g, '$1')
-    .replace(/_([^_]+)_/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/_([^_]+)_/g, "$1")
     // Remove headings markers
-    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^#{1,6}\s+/gm, "")
     // Remove blockquotes
-    .replace(/^\s*>\s+/gm, '')
+    .replace(/^\s*>\s+/gm, "")
     // Remove horizontal rules
-    .replace(/^[\s-*_]{3,}$/gm, '')
+    .replace(/^[\s-*_]{3,}$/gm, "")
     // Remove HTML tags
-    .replace(/<[^>]+>/g, '')
+    .replace(/<[^>]+>/g, "")
     // Clean up whitespace
-    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
@@ -102,16 +103,16 @@ function generateExcerpt(content, length = 200) {
 
   // Try to end at a sentence
   const truncated = plainText.slice(0, length);
-  const lastPeriod = truncated.lastIndexOf('.');
-  const lastSpace = truncated.lastIndexOf(' ');
+  const lastPeriod = truncated.lastIndexOf(".");
+  const lastSpace = truncated.lastIndexOf(" ");
 
   if (lastPeriod > length * 0.7) {
     return truncated.slice(0, lastPeriod + 1);
   } else if (lastSpace > length * 0.8) {
-    return truncated.slice(0, lastSpace) + '...';
+    return truncated.slice(0, lastSpace) + "...";
   }
 
-  return truncated + '...';
+  return truncated + "...";
 }
 
 /**
@@ -120,7 +121,7 @@ function generateExcerpt(content, length = 200) {
  * @param {string} basePath - Base path for URLs
  * @returns {Promise<Array>} Array of file info
  */
-async function getAllMarkdownFiles(dir, basePath = '') {
+async function getAllMarkdownFiles(dir, basePath = "") {
   const files = [];
 
   try {
@@ -131,18 +132,18 @@ async function getAllMarkdownFiles(dir, basePath = '') {
       const relativePath = basePath ? path.join(basePath, entry.name) : entry.name;
 
       // Skip directories starting with _
-      if (entry.isDirectory() && entry.name.startsWith('_')) {
+      if (entry.isDirectory() && entry.name.startsWith("_")) {
         continue;
       }
 
       if (entry.isDirectory()) {
         const subFiles = await getAllMarkdownFiles(fullPath, relativePath);
         files.push(...subFiles);
-      } else if (entry.name.endsWith('.md')) {
+      } else if (entry.name.endsWith(".md")) {
         files.push({
           fullPath,
-          relativePath: relativePath.replace(/\\/g, '/'),
-          fileName: entry.name
+          relativePath: relativePath.replace(/\\/g, "/"),
+          fileName: entry.name,
         });
       }
     }
@@ -160,18 +161,18 @@ async function getAllMarkdownFiles(dir, basePath = '') {
  */
 async function processFile(file) {
   try {
-    const fileContents = await fs.readFile(file.fullPath, 'utf8');
+    const fileContents = await fs.readFile(file.fullPath, "utf8");
     const { data, content, excerpt } = matter(fileContents, {
       excerpt: true,
-      excerpt_separator: '<!-- excerpt -->'
+      excerpt_separator: "<!-- excerpt -->",
     });
 
     // Generate slug from path
-    const pathWithoutExt = file.relativePath.replace('.md', '');
-    const pathParts = pathWithoutExt.split('/').filter(Boolean);
+    const pathWithoutExt = file.relativePath.replace(".md", "");
+    const pathParts = pathWithoutExt.split("/").filter(Boolean);
 
     // Remove 'index' from path
-    const slug = pathParts.filter(p => p !== 'index').join('/');
+    const slug = pathParts.filter((p) => p !== "index").join("/");
 
     // Build URL
     const url = `/docs/${slug}`;
@@ -186,14 +187,14 @@ async function processFile(file) {
     const readingTime = Math.ceil(wordCount / 200);
 
     // Determine category from path
-    const category = pathParts.length > 1 ? pathParts.slice(0, -1).join('/') : pathParts[0] || '';
+    const category = pathParts.length > 1 ? pathParts.slice(0, -1).join("/") : pathParts[0] || "";
 
     // Get file stats
     const stats = await fs.stat(file.fullPath);
 
     return {
-      id: slug.replace(/\//g, '-'),
-      title: data.title || 'Untitled',
+      id: slug.replace(/\//g, "-"),
+      title: data.title || "Untitled",
       description: data.description || excerpt || generateExcerpt(content),
       url,
       slug,
@@ -202,14 +203,14 @@ async function processFile(file) {
       headings,
       content: plainText,
       excerpt: data.excerpt || data.description || generateExcerpt(content, 150),
-      codeBlocks: codeBlocks.map(cb => ({
+      codeBlocks: codeBlocks.map((cb) => ({
         language: cb.language,
-        preview: cb.code.slice(0, 100)  // Only store preview for search
+        preview: cb.code.slice(0, 100), // Only store preview for search
       })),
       wordCount,
       readingTime,
       lastUpdated: data.lastUpdated || stats.mtime.toISOString(),
-      order: data.order !== undefined ? data.order : 999
+      order: data.order !== undefined ? data.order : 999,
     };
   } catch (error) {
     console.error(`Error processing file ${file.fullPath}:`, error);
@@ -224,7 +225,7 @@ async function processFile(file) {
  */
 function buildSearchIndex(docs) {
   const index = {
-    docs: docs.map(doc => ({
+    docs: docs.map((doc) => ({
       id: doc.id,
       title: doc.title,
       description: doc.description,
@@ -232,7 +233,7 @@ function buildSearchIndex(docs) {
       slug: doc.slug,
       category: doc.category,
       tags: doc.tags,
-      headings: doc.headings.map(h => ({ level: h.level, text: h.text, slug: h.slug })),
+      headings: doc.headings.map((h) => ({ level: h.level, text: h.text, slug: h.slug })),
       excerpt: doc.excerpt,
       readingTime: doc.readingTime,
       lastUpdated: doc.lastUpdated,
@@ -240,19 +241,21 @@ function buildSearchIndex(docs) {
       searchText: [
         doc.title,
         doc.description,
-        ...doc.headings.map(h => h.text),
+        ...doc.headings.map((h) => h.text),
         ...doc.tags,
-        doc.content.slice(0, 1000)  // Limit content size
-      ].join(' ').toLowerCase()
+        doc.content.slice(0, 1000), // Limit content size
+      ]
+        .join(" ")
+        .toLowerCase(),
     })),
     metadata: {
       totalDocs: docs.length,
       totalWords: docs.reduce((sum, doc) => sum + doc.wordCount, 0),
-      categories: [...new Set(docs.map(d => d.category))].sort(),
-      tags: [...new Set(docs.flatMap(d => d.tags))].sort(),
+      categories: [...new Set(docs.map((d) => d.category))].sort(),
+      tags: [...new Set(docs.flatMap((d) => d.tags))].sort(),
       lastGenerated: new Date().toISOString(),
-      version: '1.0.0'
-    }
+      version: "1.0.0",
+    },
   };
 
   return index;
@@ -285,7 +288,7 @@ function generateStats(index) {
     topTags: Object.entries(docsPerTag)
       .sort(([, a], [, b]) => b - a)
       .slice(0, 10)
-      .map(([tag, count]) => ({ tag, count }))
+      .map(([tag, count]) => ({ tag, count })),
   };
 }
 
@@ -294,9 +297,9 @@ function generateStats(index) {
  */
 async function main() {
   try {
-    console.log('==========================================');
-    console.log('  Documentation Search Index Generator');
-    console.log('==========================================\n');
+    console.log("==========================================");
+    console.log("  Documentation Search Index Generator");
+    console.log("==========================================\n");
 
     // Check if docs directory exists
     try {
@@ -306,13 +309,13 @@ async function main() {
       process.exit(1);
     }
 
-    console.log('Scanning documentation files...');
+    console.log("Scanning documentation files...");
 
     // Get all markdown files
     const files = await getAllMarkdownFiles(docsDir);
     console.log(`✓ Found ${files.length} documentation files`);
 
-    console.log('\nProcessing files...');
+    console.log("\nProcessing files...");
 
     // Process all files
     const docs = [];
@@ -320,21 +323,21 @@ async function main() {
       const doc = await processFile(file);
       if (doc) {
         docs.push(doc);
-        process.stdout.write('.');
+        process.stdout.write(".");
       }
     }
-    process.stdout.write('\n');
+    process.stdout.write("\n");
 
     console.log(`✓ Processed ${docs.length} documents`);
 
     // Build search index
-    console.log('\nBuilding search index...');
+    console.log("\nBuilding search index...");
     const index = buildSearchIndex(docs);
 
     // Generate statistics
     const stats = generateStats(index);
 
-    console.log('\nSearch Index Statistics:');
+    console.log("\nSearch Index Statistics:");
     console.log(`  Total documents: ${stats.totalDocuments}`);
     console.log(`  Total words: ${stats.totalWords.toLocaleString()}`);
     console.log(`  Average words per doc: ${stats.averageWordsPerDoc}`);
@@ -342,30 +345,26 @@ async function main() {
     console.log(`  Tags: ${stats.totalTags}`);
 
     if (stats.topTags.length > 0) {
-      console.log('\n  Top tags:');
+      console.log("\n  Top tags:");
       for (const { tag, count } of stats.topTags) {
         console.log(`    - ${tag}: ${count} docs`);
       }
     }
 
     // Write index to file
-    console.log('\nWriting search index...');
-    await fs.writeFile(
-      outputFile,
-      JSON.stringify(index, null, 2),
-      'utf8'
-    );
+    console.log("\nWriting search index...");
+    await fs.writeFile(outputFile, JSON.stringify(index, null, 2), "utf8");
 
     console.log(`✓ Search index written to: ${outputFile}`);
 
     const fileSizeKB = (JSON.stringify(index).length / 1024).toFixed(2);
     console.log(`  Index size: ${fileSizeKB} KB`);
 
-    console.log('\n==========================================');
-    console.log('  Search index generation complete!');
-    console.log('==========================================\n');
+    console.log("\n==========================================");
+    console.log("  Search index generation complete!");
+    console.log("==========================================\n");
   } catch (error) {
-    console.error('\n❌ Error generating search index:');
+    console.error("\n❌ Error generating search index:");
     console.error(error);
     process.exit(1);
   }

@@ -1,15 +1,17 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { ArrowUp } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { ArrowUp } from "lucide-react";
 
 export default function BackToTop() {
   const [isVisible, setIsVisible] = useState(false);
   const isVisibleRef = React.useRef(isVisible);
-  React.useEffect(() => { isVisibleRef.current = isVisible; }, [isVisible]);
+  React.useEffect(() => {
+    isVisibleRef.current = isVisible;
+  }, [isVisible]);
 
   useEffect(() => {
-    const container: HTMLElement | null = document.querySelector('main');
+    const container: HTMLElement | null = document.querySelector("main");
     const toggleVisibility = () => {
       const scrollTop = container ? container.scrollTop : window.pageYOffset;
       const visible = isVisibleRef.current;
@@ -21,10 +23,10 @@ export default function BackToTop() {
     };
 
     const target = container || window;
-    target.addEventListener('scroll', toggleVisibility);
+    target.addEventListener("scroll", toggleVisibility);
 
     return () => {
-      target.removeEventListener('scroll', toggleVisibility);
+      target.removeEventListener("scroll", toggleVisibility);
     };
   }, []);
 
@@ -32,7 +34,7 @@ export default function BackToTop() {
     const container = document.querySelector("main");
     (container || window).scrollTo({
       top: 0,
-      behavior: 'smooth'
+      behavior: "smooth",
     });
   };
 
