@@ -369,5 +369,3 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
     </header>
   );
 }
-
-export default SiteHeader;
