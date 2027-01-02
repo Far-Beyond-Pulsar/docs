@@ -39,10 +39,9 @@ A folder's `index.md` sets the section's title, description, icon, order and `co
 
 - Headings, tables, lists, task lists and code blocks work.
 - Fenced code blocks are highlighted with Shiki; a language name adds its label.
-- ```mermaid blocks render with Mermaid and open zoomable.
+- Code blocks with the language `mermaid` are drawn as diagrams while the site is built. Readers can zoom them.
 - Pictures go in `public/assets/` and are linked as `/docs/assets/<path>`.
 - Links to `.md` files become page routes.
-- Use `::: note` boxes for highlighted notes (`note`, `info`, `warning`, and so on).
 
 ## Checks
 
