@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { docRoute } from "@/utils/doc-routes";
@@ -10,37 +10,56 @@ import { isDevDoc } from "@/utils/audience";
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
 const EVENT = "docs-search";
 
+type SearchDoc = {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  slug: string;
+  excerpt: string;
+  searchText: string;
+};
+
 /** Opens the search over the current page, optionally with a query filled in. */
-export function openSearch(query = "") {
+export function openSearch(query = ""): void {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: query }));
 }
 
 export default function SearchDialog() {
-  const dialog = useRef(null);
-  const input = useRef(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const pathname = usePathname();
   const { dev } = useDevMode();
-  const [open, setOpen] = useState(false);
+  const [openOn, setOpenOn] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [docs, setDocs] = useState(null);
+  const [docs, setDocs] = useState<SearchDoc[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState(0);
+  const selectionKey = `${query}\u0000${dev}`;
+  const [selection, setSelection] = useState({ key: selectionKey, index: 0 });
+  const selected = selection.key === selectionKey ? selection.index : 0;
+  const open = openOn === pathname;
 
   useEffect(() => {
-    const show = (event) => {
-      if (typeof event.detail === "string" && event.detail) setQuery(event.detail);
-      setOpen(true);
+    const show = (event: Event) => {
+      if (event instanceof CustomEvent && typeof event.detail === "string" && event.detail) {
+        setQuery(event.detail);
+      }
+      setFailed(false);
+      setOpenOn(pathname);
     };
     // Ctrl+K anywhere; "/" when the reader is not typing somewhere.
-    const keys = (event) => {
-      const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
+    const keys = (event: KeyboardEvent) => {
+      const target = event.target;
+      const typing =
+        target instanceof Element && target.closest("input, textarea, select, [contenteditable]");
       if (
         ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") ||
         (event.key === "/" && !typing)
       ) {
         event.preventDefault();
-        setOpen(true);
+        setFailed(false);
+        setOpenOn(pathname);
       }
     };
     window.addEventListener(EVENT, show);
@@ -49,32 +68,27 @@ export default function SearchDialog() {
       window.removeEventListener(EVENT, show);
       window.removeEventListener("keydown", keys);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
-    if (open && !dialog.current.open) {
-      dialog.current.showModal();
-      input.current.select();
-    } else if (!open && dialog.current.open) {
-      dialog.current.close();
+    const element = dialog.current;
+    if (!element) return;
+    if (open && !element.open) {
+      element.showModal();
+      input.current?.select();
+    } else if (!open && element.open) {
+      element.close();
     }
   }, [open]);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-  useEffect(() => {
-    setSelected(0);
-  }, [query, dev]);
 
   // The index is only fetched once somebody searches.
   useEffect(() => {
     if (!open || docs) return;
-    setFailed(false);
     fetch(`${BASE}/search-index.json`)
       .then(async (response) => {
         if (!response.ok) throw new Error("Search index unavailable");
-        setDocs((await response.json()).docs || []);
+        const data: { docs: SearchDoc[] } = await response.json();
+        setDocs(data.docs || []);
       })
       .catch(() => setFailed(true));
   }, [open, docs]);
@@ -95,18 +109,18 @@ export default function SearchDialog() {
           )
       : [];
 
-  const go = (doc) => {
-    setOpen(false);
+  const go = (doc: SearchDoc) => {
+    setOpenOn(null);
     router.push(docRoute(doc.url || doc.slug));
   };
 
-  const onKeyDown = (event) => {
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!results.length) return;
       const next =
         (selected + (event.key === "ArrowDown" ? 1 : results.length - 1)) % results.length;
-      setSelected(next);
+      setSelection({ key: selectionKey, index: next });
       document.getElementById(`search-result-${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && results[selected]) {
       event.preventDefault();
@@ -119,9 +133,9 @@ export default function SearchDialog() {
       ref={dialog}
       className="docs-search-dialog"
       aria-label="Search documentation"
-      onClose={() => setOpen(false)}
+      onClose={() => setOpenOn(null)}
       onClick={(event) => {
-        if (event.target === dialog.current) setOpen(false);
+        if (event.target === dialog.current) setOpenOn(null);
       }}
     >
       <div className="docs-search-panel">
@@ -136,7 +150,7 @@ export default function SearchDialog() {
             placeholder={dev ? "Search developer docs" : "Search documentation"}
             aria-label="Search documentation"
           />
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close search">
+          <button type="button" onClick={() => setOpenOn(null)} aria-label="Close search">
             <X size={18} />
           </button>
         </div>
@@ -156,7 +170,7 @@ export default function SearchDialog() {
                 type="button"
                 id={`search-result-${index}`}
                 className={index === selected ? "selected" : undefined}
-                onMouseMove={() => setSelected(index)}
+                onMouseMove={() => setSelection({ key: selectionKey, index })}
                 onClick={() => go(doc)}
               >
                 <strong>{doc.title}</strong>
