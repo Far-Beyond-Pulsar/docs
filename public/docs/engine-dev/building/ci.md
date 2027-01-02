@@ -2,7 +2,7 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-02"
 ---
 
 Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
@@ -22,6 +22,7 @@ A fix for that version is a pull request into `staging`. When you mark it as rea
 | `ci.yml` | Pull requests into `staging` that are not drafts, pushes to `staging`, and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
 | `quick-checks.yml` | Pull requests into `staging`, and manually | Lints the workflows with `jactionlint`, reviews the dependencies a pull request adds (which needs the repository's dependency graph enabled), and blocks commits marked `[FORCE-RELEASE]` |
 | `live-edit.yml` | Pull requests into `staging` and pushes to it that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
+| `hot-reload.yml` | Manually | Runs the end-to-end test of [hot reload](/docs/engine-dev/building/hot-reload) in release on Linux and Windows. It builds a whole game on each, so nothing starts it by itself |
 | `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `staging` and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
 | `security.yml` | Weekly and manually | `cargo audit` |
 | `coverage.yml` | Manually | Runs the tests of this repository's crates instrumented (`cargo llvm-cov`), prints the lines each crate's tests never run and uploads the HTML report. There is no required percentage. Libraries loaded at run time are counted |

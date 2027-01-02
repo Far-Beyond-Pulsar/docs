@@ -2,7 +2,7 @@
 title: "Hot reload of a game's Rust code"
 description: "How to change a game's Rust code while the game is running, and how patches are built."
 order: 4
-lastUpdated: "2027-01-01"
+lastUpdated: "2027-01-02"
 ---
 
 **Hot reload** lets you change a game's Rust code while the game runs. A game started with Build & Run can be set up so that you save a file in `src/`, and about two seconds later the running game does the new thing, with every object where it was. This is a switch in the build configuration ("Hot reload"), off by default. A **Shipping** build never has it.
@@ -129,6 +129,8 @@ The test `tools/hot_reload/tests/patch_running_game.rs` gives the tool a small p
 ```bash
 cargo test -p hot_reload --test patch_running_game -- --ignored --nocapture
 ```
+
+The test builds the game in its own profile, so adding `--release` tests a release build, which is what Build & Run makes. The workflow `hot-reload.yml` runs it that way on Linux and Windows. It is started by hand, with `gh workflow run "Hot reload" --ref <branch>`.
 
 ## Limits
 
