@@ -52,7 +52,7 @@ The window lists every registered action, grouped by namespace and shown with it
 
 Click a shortcut to change it, use `+` to add another one, use the cross to remove one, and use the undo arrow to restore an action's defaults. The key recorder captures the keys you actually press: `Esc` cancels, `Enter` saves and `Backspace` removes the last key. Pressing several keys in a row creates a **chord**, a shortcut made of a sequence. You can also enter an optional context. The recorder lists what your keys clash with, and saving takes those keys away from the other action.
 
-Search matches action titles, namespaces, descriptions and keys (for example `ctrl+k`). The filters are All, Changed, Unbound and Conflicts. Every change is saved and takes effect immediately.
+Search matches action titles, namespaces, descriptions and keys. A word with a modifier, such as `ctrl+k`, is a keystroke: it finds only actions with a binding that has it, and several find that sequence in that order. The filters are All, Changed, Unbound and Conflicts. Every change is saved and takes effect immediately.
 
 Actions that need parameters, such as `CreateAsset`, are listed but cannot be bound from the window. Add them to the file by hand, using `params`.
 

@@ -2,7 +2,7 @@
 title: "Code editor AI integration"
 description: "How AI works inside the script editor and what the agent chat can see."
 order: 12
-lastUpdated: "2026-12-29"
+lastUpdated: "2027-01-01"
 ---
 
 Pulsar's script editor has AI assistance built in. You can prompt a model in a small box inside the code, review every change it proposes before it takes effect, and let the agent chat panel read and edit the files you have open. This page explains how those parts fit together, which matters if you want to extend the script editor or add a chat tool.
@@ -76,7 +76,7 @@ You can reach the box with Ctrl+I for Edit, with Ctrl+. for Fix, or from the edi
 
 ## Chat tools
 
-The agent chat panel can work with code through these tools: `code_editor_list_open_files`, `_read`, `_get_selection`, `_get_diagnostics`, `_propose_edit`, `_replace_file` and `_go_to`.
+The agent chat panel can work with code through these tools: `code_editor_list_open_files`, `_read`, `_get_selection`, `_get_diagnostics`, `_propose_edit`, `_replace_file`, `_go_to` and `_save`.
 
 The chat runs tools on a worker thread, but open documents are GPUI objects that live on the user interface thread. To bridge the two, each `TextEditor` registers a request channel for each open path (`ai::tools::register`) and answers requests on the UI thread in `buffer_tools.rs`. A tool waits up to 20 seconds for an answer. Reading returns the live buffer, including unsaved edits. Editing tools only make proposals: they open the inline review and return `awaiting_user_review`. A file can have one pending review at a time.
 
@@ -88,13 +88,13 @@ A tool called with a `path` works on that file, and finds its open tab under any
 
 The tools also work on files you have not opened. `_read` falls back to reading from disk, and its result says `"source": "disk"`. A file that cannot be read is not opened.
 
-With a project open, `_read`, `_propose_edit`, `_replace_file` and `_go_to` all refuse a closed file outside the project, using the same containment check as the chat's filesystem tools. A file from outside that you opened yourself stays usable.
+With a local project open, `_read`, `_propose_edit`, `_replace_file` and `_go_to` all refuse a closed file outside the project. The code editor has its own check for this, which follows links to the real file. A file from outside that you opened yourself stays usable.
 
 For `_propose_edit`, `_replace_file` and `_go_to`, the file has to be opened first. The most recently created `TextEditor` holds a global "open handler" slot, which it claims in its constructor and releases only if the slot is still its own. The tool asks that editor to open the path in a new tab that does not take focus (`open_new_tab`). Every edit therefore still arrives as an inline review, and your focus is never stolen. A bad proposal is rejected before anything is opened. `_get_diagnostics` does not open files, because a closed file has no language server attached, and its answer says so.
 
 ### Writing and checkpoints
 
-The agent never writes files directly. There is deliberately no general filesystem or shell tool, and every change is a plugin tool call that ends in a review. The chat also offers the engine's whole MCP tool catalogue through `agent_chat_tools::mcp_bridge`, refreshed for each request. Those tools are classified by their MCP annotations, as described in [Agent chat tool permissions](/docs/engine-dev/editor/agent-chat-permissions).
+The agent never edits files directly. There is deliberately no general filesystem or shell tool, and every edit to text is a plugin tool call that ends in a review. The `code_editor_save` tool then writes an open file to disk as the editor shows it. The chat also offers the engine's whole MCP tool catalogue through `agent_chat_tools::mcp_bridge`, refreshed for each request. Those tools are classified by their MCP annotations, as described in [Agent chat tool permissions](/docs/engine-dev/editor/agent-chat-permissions).
 
 When the agent completes a unit of work on files, it records it as a local commit with a name the AI chooses, using the git tools `git_status`, `git_diff`, `git_log`, `git_commit` and `git_restore` from `agent_chat_tools::git_tools`. Rewinding means reverting to a commit, not restoring a snapshot.
 
