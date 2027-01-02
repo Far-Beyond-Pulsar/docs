@@ -136,7 +136,7 @@ flowchart LR
   a["MediaComposite"] --> b["Transparent"] --> c["TSR / FXAA"] --> d["LensPass"] --> e["LensFlarePass"] --> f["PostProcess"]
 ```
 
-The lens works on scene-linear radiance, which means it runs before anything is metered, bloomed or tone mapped. The lens plugin places the pass in the frame. The pass reads the anti-aliasing output (the frame's scene colour) and the scene depth, writes `lens_color`, and publishes `lens_resolved` (a `ResolvedLens` of 88 bytes) for the flare pass. There is no separate depth of field pass.
+The lens works on scene-linear radiance (multiplied by the frame's [pre-exposure](/docs/engine-dev/rendering/render-graph)), which means it runs before anything is metered, bloomed or tone mapped. The lens plugin places the pass in the frame. The pass reads the anti-aliasing output (the frame's scene colour) and the scene depth, writes `lens_color`, and publishes `lens_resolved` (a `ResolvedLens` of 88 bytes) for the flare pass. There is no separate depth of field pass.
 
 ## What it costs
 

@@ -225,6 +225,20 @@ The **resource nodes** are:
 
 What the host supplies needs no node. It is a column that passes read. A format 1 file that still has a `core.external` node loses the node when it is converted.
 
+## Reading and writing the scene colour
+
+The scene colour is stored in 16-bit floating-point numbers, which are precise near 1 and coarse for very small values. A night scene stored as it is would show bands, and the sun would not fit. The renderer therefore stores light multiplied by the **pre-exposure**, a power of two that follows the exposure of the previous frame. Post-processing divides it out again when it applies the real exposure, so the pre-exposure changes the precision of the picture and not its brightness.
+
+A pass that forgets the factor looks right until the exposure changes, and then it is too bright or too dark. Use the functions of the shader prelude (`//!use helio_prelude`) wherever a shader touches the scene colour, and give them `view_info.z` of the frame's camera:
+
+| To | Call |
+|---|---|
+| Store light in the scene colour | `helio_scene_color(light, view_info_z)` |
+| Get light back out of it | `helio_scene_light(color, view_info_z)` |
+| Read the factor itself, for example for a blend that adds light | `helio_pre_exposure(view_info_z)` |
+
+The rule covers `SCENE_COLOR`, the glare texture and every texture between the lighting and post-processing. All other light stays in the units of the scene: emission in the G-buffer, reflections, light probes, fog and anything that a pass keeps for a later frame. A pass that does keep a copy of the scene colour must multiply it by the new pre-exposure and divide it by the old one when the two differ.
+
 ## Rules for code that builds graphs
 
 - A graph builder returns a **locked** graph (`graph.lock(w, h)`); `compile` locks it.
