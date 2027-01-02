@@ -16,7 +16,7 @@ The list of inspectable scenes is kept by `engine_backend::services::scene_direc
 
 The window has three panes.
 
-![The SceneDB Inspector with the Directional Light selected, its components listed and the Transform fields shown](/docs/assets/scene-inspector/01-inspector.png)
+![The SceneDB Inspector with the Directional Light selected, its components listed and the Transform fields shown](/docs/assets/scene-data-index/01-inspector.webp)
 
 *The SceneDB Inspector: objects on the left, the components of the selected entity in the middle and the fields of one component on the right.*
 

@@ -7,7 +7,7 @@ lastUpdated: "2026-12-29"
 
 A profiler records how long the parts of a program take, so that you can find out what makes it slow. Pulsar has one profiler for every kind of profiling: the editor, a running game and VR. It records events with the `profiling` library (Pulsar-Profiling, in `crates/external/pulsar-profiling`), stores them with `profiling_store` (in the same submodule) and shows them in the `ui_flamegraph` window.
 
-![The profiler window showing a recording of a game, with a frame strip, CPU and GPU lanes and a table of scopes](/docs/assets/profiling-and-problems/08-recording-timeline.png)
+![The profiler window showing a recording of a game, with a frame strip, CPU and GPU lanes and a table of scopes](/docs/assets/profiling-and-problems/08-recording-timeline.webp)
 
 *A recording of a game opened in the profiler.*
 
@@ -59,7 +59,7 @@ flowchart TB
 
 **Scopes** are `ProfileEvent` values.
 
-![The list of processes the profiler can record, with the recording options of the selected game](/docs/assets/profiling-and-problems/06-profiler-targets.png)
+![The list of processes the profiler can record, with the recording options of the selected game](/docs/assets/profiling-and-problems/06-profiler-targets.webp)
 
 *The processes that can be recorded, and the options for the selected one.*
 
@@ -97,7 +97,7 @@ For queries, `sql::open` presents a `.pprec` file as the old `profile_events` ta
 
 The viewer (`ui_flamegraph::view`) stays fast by reading only what it needs.
 
-![The profiler viewer on a slow frame, with the Call tree tab open under the timeline](/docs/assets/profiling-and-problems/09-next-spike-call-tree.png)
+![The profiler viewer on a slow frame, with the Call tree tab open under the timeline](/docs/assets/profiling-and-problems/09-next-spike-call-tree.webp)
 
 *The viewer on one frame, with the call tree below the timeline.*
 

@@ -141,11 +141,11 @@ The category headings of the Blueprint Add menu (`blueprint_editor`'s `canvas_pr
 
 The `ui_settings` crate has two windows, both built on one `SettingsScreen`.
 
-![Project Settings filtered by the search word reflection](/docs/assets/project-settings/06-search.png)
+![Project Settings filtered by the search word reflection](/docs/assets/project-settings/06-search.webp)
 
 *Searching the settings.*
 
-![The Game page of the Project Settings window with the page list on the left](/docs/assets/project-settings/02-game-page.png)
+![The Game page of the Project Settings window with the page list on the left](/docs/assets/project-settings/02-game-page.webp)
 
 *The Project Settings window on the Game page.*
 
@@ -157,6 +157,8 @@ The `ui_settings` crate has two windows, both built on one `SettingsScreen`.
 The tree on the left is at most four levels deep: the Plugins folder, a plugin's page, a setting group (owner) on that page, and the group's sections. A section is a schema `page` (the text after the last ` / `), and the advanced settings of a page form a section of their own. A page with only one section lists nothing under it. A group level appears on a page with several owners, for an owner with two or more sections; an owner with one section is a single row labelled `<group>: <section>`. Clicking a group opens it at its first section.
 
 The tree is drawn with a `uniform_list` over the flattened visible rows (`utils::model::tree_rows`). The page itself is a `gpui::list` with `measure_all`, so every row (page header, section heading or setting) is measured. A long description therefore makes its row taller instead of overlapping the next one, and jumping to a section scrolls to the measured heading (on another page, this happens after that page's first layout). As you scroll, the section in view is highlighted.
+
+A page can have tabs. A setting tagged `tab:<name>` (`pulsar_settings::project::TAB_PREFIX`) stands on the tab with that name, and settings without the tag share the first tab, **General**. Tabs appear only when a page has more than one. Choosing a section in the tree opens its tab. A search shows what it finds on every tab, without the tab bar. Language server pages use this: the server's own settings come first, and the settings that Pulsar gives every server, such as the executable path, are on **Language server**.
 
 When something in the open scene takes the place of a setting, the row says so underneath. Whoever applies the override publishes it to `pulsar_settings::overrides` (the setting, the object's name and the value in effect), and the Project Settings window reads it.
 
@@ -187,7 +189,13 @@ The editor state of a text, number or color control is kept per setting (namespa
 
 **Code Editor → Typography** uses the same font catalogue and applies its own font family, size and extra line spacing to open source and diff panes, through the shared `CodeFont` application global. The source renderer uses fixed-width columns, so monospaced fonts give the most consistent alignment of the caret and selection.
 
-**Code Editor → Display** sets the tab width, what Tab indents with, whether long lines wrap, whether brackets and quotes are closed as you type, and whether the minimap is shown. An editor reads these settings when it is created, so an editor that is already open keeps the values it had. In an open editor, Alt+Z turns word wrap on or off without changing the setting.
+**Code Editor → Display** sets the tab width, what Tab indents with, whether long lines wrap, whether brackets and quotes are closed as you type, and whether the minimap is shown. It also sets **Ruler Column**, the column after which a thin line is drawn (0 draws none). The ruler only marks the width: it does not wrap text and is not sent to the formatter, which keeps its own setting.
+
+**Code Editor → Saving** has **Format on Save**, **Trim Trailing Spaces** and **Insert Final New Line**, all off until you turn them on. Format on Save asks the language server to format the file when you press Save, and saves it unformatted if the server does not answer within two seconds. Saving every file at once, or saving from the question asked as a tab closes, does not format. Trimming leaves Markdown files alone, because trailing spaces break lines there.
+
+A project's `.editorconfig` files win over these settings. The editor reads `indent_style`, `indent_size`, `tab_width`, `end_of_line`, `trim_trailing_whitespace`, `insert_final_newline` and `max_line_length`, which sets the ruler. `end_of_line = cr` is ignored. What a save changes is one step of undo.
+
+An editor reads these settings when it is created, so an editor that is already open keeps the values it had. The ruler is the exception and moves as soon as the setting changes. In an open editor, Alt+Z turns word wrap on or off without changing the setting.
 
 **Code Editor → Background** uses the engine's file picker to choose an image on the local machine. Blur and transparency apply to open source and diff panes when the slider is released, and resetting Background Image removes the image. Save keeps these settings for future sessions. The image is streamed with a limit on decoded memory, and its blur and transparency are prepared on a worker thread when the settings change. The editor then paints the result as an image behind the document, and decoding errors are shown beside the image button.
 

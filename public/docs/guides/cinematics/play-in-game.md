@@ -13,7 +13,7 @@ A sequence plays in the game when something starts it. You can use a component f
 
 Add a **SequencePlayerComponent** to an object in the level.
 
-![The settings of the sequence player component](/docs/assets/cinematics/player-component.png)
+![The settings of the sequence player component](/docs/assets/cinematics/player-component.webp)
 
 | Setting | What it does |
 | --- | --- |
@@ -50,7 +50,7 @@ The sequence player component sends these events: `SequenceStarted`, `SequenceMa
 
 Click **Playback** in the toolbar of the sequence editor. A tick marks each setting that is on.
 
-![The Playback menu](/docs/assets/cinematics/playback-menu.png)
+![The Playback menu](/docs/assets/cinematics/playback-menu.webp)
 
 | Setting | What it does |
 | --- | --- |

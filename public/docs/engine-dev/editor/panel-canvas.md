@@ -17,7 +17,7 @@ For example, a card with the frame rate sits in the top right corner. You drag i
 
 A **canvas** is an area that holds cards. A **card** can sit anywhere on a free canvas, or it can be docked in a **slot**, which is a named place attached to an edge or corner. Slots can be lined up into **groups** that run along an edge. A canvas with no slots is a free area in which cards go anywhere inside its bounds.
 
-![The viewport with the Renderer diagnostics, Performance and Nerds cards floating over it](/docs/assets/panel-canvas/01-viewport-cards.png)
+![The viewport with the Renderer diagnostics, Performance and Nerds cards floating over it](/docs/assets/panel-canvas/01-viewport-cards.webp)
 
 *Cards over the level viewport: the toolbars, renderer diagnostics, performance and statistics.*
 

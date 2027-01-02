@@ -128,13 +128,13 @@ function run(script, env) {
   execFileSync("npm", ["run", script], { stdio: "inherit", env: { ...process.env, ...env } });
 }
 
-function build(entry, isRoot, shared) {
+function build(entry, isRoot, shared, logo) {
   console.log(`\n=== ${entry.name}, from ${entry.commit}, for ${entry.url}`);
   for (const folder of [...CONTENT, "public/guides", "out"]) fs.rmSync(folder, { recursive: true, force: true });
   git("restore", `--source=${entry.commit}`, "--worktree", "--", ...CONTENT);
+  if (!fs.existsSync("public/assets/pulsar.webp")) fs.writeFileSync("public/assets/pulsar.webp", logo);
   if (!isRoot) separatePictures(entry, pictures(entry.commit), shared);
 
-  run("generate:mermaid", {});
   run("build", {
     NEXT_PUBLIC_CUSTOM_BASE_PATH: entry.url,
     NEXT_PUBLIC_DOCS_VERSION: entry.name,
@@ -184,10 +184,11 @@ async function main() {
 
   fs.rmSync("site", { recursive: true, force: true });
   const shared = pictures(entries[0].commit);
+  const logo = fs.readFileSync("public/assets/pulsar.webp");
   try {
     // The root last: `out` then still holds its pages for the redirects.
-    for (const entry of entries.slice(1)) build(entry, false, shared);
-    build(entries[0], true, shared);
+    for (const entry of entries.slice(1)) build(entry, false, shared, logo);
+    build(entries[0], true, shared, logo);
     if (entries.length > 1) redirectNewest(entries[0].name);
   } finally {
     for (const folder of CONTENT) fs.rmSync(folder, { recursive: true, force: true });

@@ -7,7 +7,7 @@ lastUpdated: "2026-12-31"
 
 When you arrange the editor, you expect it to look the same the next time you open the project. The layout system remembers the dock tree (the arrangement of panels docked to the sides and centre), the tabs, the zoom state, the drawers, the window's size and position, pop-out windows, and every window of the project.
 
-![The editor with the chat docked on the left, the viewport in the middle and the hierarchy and properties on the right](/docs/assets/layout/01-docked-panels.png)
+![The editor with the chat docked on the left, the viewport in the middle and the hierarchy and properties on the right](/docs/assets/agent-chat-commands/01-composer.webp)
 
 *One arrangement of docked panels and tabs, which the layout file records.*
 

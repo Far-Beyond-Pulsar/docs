@@ -17,11 +17,11 @@ The two are separate assets for a reason. Your Blueprints listen to the action a
 
 Open the Files panel (**Ctrl+Space**), right-click an empty area and choose **New > Input > Input Action**.
 
-![The New > Input menu](/docs/assets/input/01-new-input-menu.png)
+![The New > Input menu](/docs/assets/input/01-new-input-menu.webp)
 
 Open the file you made. A banner says that the action was given an id. That message is expected for an action you have just made.
 
-![The action editor](/docs/assets/input/02-action-editor.png)
+![The action editor](/docs/assets/input/02-action-editor.webp)
 
 ## 2. Name it and choose when it fires
 
@@ -29,39 +29,39 @@ Set **Script name** to `horn`. Leave **Reports** on **Bool**, which is the choic
 
 A **trigger** is the rule for when the action fires. With no trigger, the action fires every frame that the key is held. A horn should fire once per press, so press **Add trigger** and choose **Pressed**. The **Preview** shows what will happen.
 
-![The trigger list](/docs/assets/input/03-add-trigger.png)
+![The trigger list](/docs/assets/input/03-add-trigger.webp)
 
 An action is silent while a script has paused the game. For an action that a pause menu needs, turn on **Works when paused**. The horn does not need it.
 
 Press **Save**.
 
-![The saved action](/docs/assets/input/04-action-saved.png)
+![The saved action](/docs/assets/input/04-action-saved.webp)
 
 ## 3. Create a mapping
 
 Right-click again, choose **New > Input > Input Mapping** and open the file. The list on the left holds every action in the project and its plugins.
 
-![The empty mapping editor](/docs/assets/input/05-mapping-editor.png)
+![The empty mapping editor](/docs/assets/input/05-mapping-editor.webp)
 
 ## 4. Bind a key
 
 To **bind** a key is to attach it to an action. Search for `horn` and double-click it. A **binding** appears with no key, and the Issues panel says so.
 
-![A binding with no key](/docs/assets/input/06-binding-added.png)
+![A binding with no key](/docs/assets/input/06-binding-added.webp)
 
 Click **Choose a key**. Search the list, or press **Listen for input** and use the control you want.
 
-![The key picker](/docs/assets/input/07-key-picker.png)
+![The key picker](/docs/assets/input/07-key-picker.webp)
 
 Gamepad and steering wheel controls are in the same list. Searching for `wheel` shows the **Steering**, **Throttle Pedal**, **Brake Pedal** and **Clutch Pedal** of a steering wheel, and also the mouse wheel.
 
-![Wheel controls in the key picker](/docs/assets/input/08-key-picker-wheel.png)
+![Wheel controls in the key picker](/docs/assets/input/08-key-picker-wheel.webp)
 
 A phone or tablet has touch controls instead of keys. The keys that start with **Touch** are the sticks and buttons that a widget draws on the screen (see [Game UI](./game-ui)). **Listen for input** does not hear them, so pick them from the list.
 
 Pick **H** and press **Save**.
 
-![The finished mapping](/docs/assets/input/09-mapping-saved.png)
+![The finished mapping](/docs/assets/input/09-mapping-saved.webp)
 
 ## 5. Give the mapping to the player
 
@@ -106,7 +106,7 @@ Wheels differ in their range and in how they number their controls, so you can a
 
 The same page holds the wheel settings. They are the range, steering lock, dead zones, pedal travel, which axis each control uses and which device to read. A **dead zone** is a small range of movement that the engine ignores.
 
-![Steering wheel settings](/docs/assets/input/10-steering-wheel-settings.png)
+![Steering wheel settings](/docs/assets/input/10-steering-wheel-settings.webp)
 
 Support for wheels depends on the platform, as the table shows.
 

@@ -32,7 +32,7 @@ The player also needs a key for it. The default character of the engine already 
 
 Create a Blueprint class named `SavePoint` and add an **InteractableComponent** to it. Then right-click the graph and search for `save game`. The **Save Game** group holds the nodes.
 
-![The Save Game nodes](/docs/assets/save-games/01-save-game-nodes.png)
+![The Save Game nodes](/docs/assets/save-games/01-save-game-nodes.webp)
 
 The table lists the ones you need most.
 
@@ -50,17 +50,17 @@ The table lists the ones you need most.
 
 An **event** is a node that starts a graph when something happens. **On Interacted** runs when a player uses this object. Add **On Interacted** and **Save Game**. Save Game has one input value, **slot**, which is the name of the save.
 
-![On Interacted and Save Game](/docs/assets/save-games/04-save-node.png)
+![On Interacted and Save Game](/docs/assets/save-games/04-save-node.webp)
 
 ## 3. Wire and compile
 
 Drag from **Body** to **exec**, so that the save runs when the event happens. Type `campfire` into the **slot** box, or connect a text value to it. A slot name has 1 to 64 letters, digits, spaces, `-` or `_`.
 
-![Connected](/docs/assets/save-games/05-wired.png)
+![Connected](/docs/assets/save-games/05-wired.webp)
 
 Set **Compile Mode: VM** in the gear menu and click **Compile**. To compile is to turn the graph into a form that the engine can run.
 
-![Compiled](/docs/assets/save-games/06-compiled.png)
+![Compiled](/docs/assets/save-games/06-compiled.webp)
 
 The slot box in these pictures is empty. Fill in yours before you use the graph.
 
@@ -68,7 +68,7 @@ The slot box in these pictures is empty. Fill in yours before you use the graph.
 
 Saving takes a moment, so the Save Game node does not know yet whether it worked. An event tells you afterwards. Search for `gamesaved` and add **On GameSaved**.
 
-![GameSaved events](/docs/assets/save-games/02-game-saved-events.png)
+![GameSaved events](/docs/assets/save-games/02-game-saved-events.webp)
 
 The event gives you the **slot** and an **error**. When the error text is empty, the save worked, and you can show a message such as "Game saved" with a [widget](./game-ui). **On GameLoaded** tells you the same about loading.
 
@@ -125,7 +125,7 @@ A variable of a Blueprint can be left out. Select the variable and set **Saved w
 
 **SaveGameComponent** on an object has a **Saved** setting that decides it for that object. To find its nodes, search for `savegame`.
 
-![SaveGameComponent nodes](/docs/assets/save-games/03-savegame-component.png)
+![SaveGameComponent nodes](/docs/assets/save-games/03-savegame-component.webp)
 
 The page [Saved games](/docs/engine-dev/gameplay/save-games) explains the rules in full, including what a server keeps in a multiplayer game.
 

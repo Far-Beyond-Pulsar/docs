@@ -54,7 +54,7 @@ The code is in `helio_textures/src/{texture_detail,texture_assets,texture_demand
 
 One bias for the whole process is applied to the *full* size of all textures, compared against `streaming.texture_vram_budget_mb` (3072 MB, or 0 for no limit). The bias rises when the total passes 100 % of the budget and falls when it drops below 85 %. It uses the full size, not what is currently in memory: otherwise the memory that demand had just freed would make the bias rise again, and the two mechanisms would fight. The budget is rebalanced when a texture is published, when a setting changes and within about 250 ms of textures being released.
 
-![Project Settings, Streaming page, with the texture video memory budget and size limits](/docs/assets/texture-streaming/01-streaming-settings.png)
+![Project Settings, Streaming page, with the texture video memory budget and size limits](/docs/assets/texture-streaming/01-streaming-settings.webp)
 
 *The texture settings under **Project Settings > Streaming**.*
 

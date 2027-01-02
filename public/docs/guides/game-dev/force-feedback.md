@@ -29,15 +29,15 @@ Think of driving a real car. In a corner the wheel pulls back toward the middle.
 
 The nodes need a Blueprint graph to live in. In the Files panel, right-click and choose **New > Blueprints > Blueprint Class**, then open it.
 
-![New Blueprint Class](/docs/assets/force-feedback/01-new-blueprint-class.png)
+![New Blueprint Class](/docs/assets/force-feedback/01-new-blueprint-class.webp)
 
-![The empty Event Graph](/docs/assets/force-feedback/02-empty-event-graph.png)
+![The empty Event Graph](/docs/assets/force-feedback/02-empty-event-graph.webp)
 
 ## 2. Find the nodes
 
 Right-click the graph and search `feedback`. The nodes are in the **Force Feedback** group.
 
-![The Force Feedback nodes](/docs/assets/force-feedback/03-palette-force-feedback.png)
+![The Force Feedback nodes](/docs/assets/force-feedback/03-palette-force-feedback.webp)
 
 ## 3. Wire a starting setup
 
@@ -46,17 +46,17 @@ This setup gives the wheel a light feel from the start and rumbles the gamepad w
 - Connect **On BeginPlay** → **Set Centering Spring** (strength 0.3, center 0) → **Set Damper** (strength 0.1). A center of 0 is straight ahead.
 - Connect **On input::horn.triggered** → **Set Gamepad Rumble** (low 0.2, high 0.5, seconds 0.3). This needs the [horn action](./input-actions). **low** drives the heavy motor of the gamepad and **high** the light one.
 
-![The wired graph](/docs/assets/force-feedback/04-graph-wired.png)
+![The wired graph](/docs/assets/force-feedback/04-graph-wired.webp)
 
 ## 4. Compile for the VM
 
 A Blueprint can be compiled in two modes. In Rust mode, a graph using On BeginPlay fails to compile, so use the VM (virtual machine) mode. Open the gear menu and switch **Compile Mode: Rust** to VM.
 
-![The compile mode setting](/docs/assets/force-feedback/05-compile-mode.png)
+![The compile mode setting](/docs/assets/force-feedback/05-compile-mode.webp)
 
 Press **Compile**.
 
-![Compiled](/docs/assets/force-feedback/06-compiled.png)
+![Compiled](/docs/assets/force-feedback/06-compiled.webp)
 
 A spring, damper or constant force stays on until you change or stop it, because the engine keeps sending it to the wheel while the game ticks. A **tick** is one update step of the running game. Vibration and rumble take a time in seconds.
 
@@ -66,7 +66,7 @@ A spring, damper or constant force stays on until you change or stop it, because
 
 The project settings cap how strong effects can be, whatever a graph asks for. Open **Project Settings > Plugins > Input > Force Feedback**.
 
-![Force feedback settings](/docs/assets/force-feedback/07-force-feedback-settings.png)
+![Force feedback settings](/docs/assets/force-feedback/07-force-feedback-settings.webp)
 
 The settings and their defaults are below.
 

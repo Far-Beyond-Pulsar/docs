@@ -12,7 +12,7 @@ A project is the folder that holds your game's settings, assets and code. Pulsar
 
 Press `Ctrl+N` to open the New Project dialog.
 
-![The New Project dialog](/docs/assets/getting-started/hub-new-project.png)
+![The New Project dialog](/docs/assets/getting-started/hub-new-project.webp)
 
 The dialog has these parts:
 

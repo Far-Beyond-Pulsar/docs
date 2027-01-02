@@ -25,6 +25,42 @@ Create a `Build` with a `BuildId`, add each job with a `JobSpec` and a closure, 
 
 Among the jobs that are ready, the executor starts the one with the longest chain of work waiting behind it. It judges that from `JobSpec::expected_ms`. A job that fails skips the jobs that need it, and the other jobs still run. If you run a `BuildId` a second time, the work does not run again and you receive the first report.
 
+### Builds that grow
+
+Some work finds its parts only as it goes, such as a cook that follows what each file names. For such work, call `Local::open`, which returns a `Live` build, and call `Live::run` for each part. Each part is a job with its own state, time and log, and it runs on the calling thread. The build ends when you drop the `Live`.
+
+A job of a growing build may run a build of its own, as a cook handler does. On a machine with one lane of the job's kind, the job therefore takes no lane.
+
+## The jobs of a package
+
+When the engine cooks and packs a project, most parts of the work are jobs of one build. Each job's title is its kind, a colon and a name:
+
+| Title | Job |
+|---|---|
+| `Scripts: <project>` | Compiling the project's scripts |
+| `Class: <name>` | Cooking one class |
+| `Level: <path>` | Cooking one level |
+| `Asset: <id>` | Running the cook handler of one asset. An asset that did not change since the last cook has no job |
+| `Pack: content` | Writing the pak set on your machine |
+
+Textures are cooked in a build of their own, and so is the pack when it runs on a cluster. The platform's packaging is not a job.
+
+## The units of a cargo build
+
+When the editor runs `cargo`, the command is a build that grows, and everything that it compiles is a job of that build:
+
+| Title | Job |
+|---|---|
+| `Crate: <package> <version>` | One library |
+| `Proc macro: <package> <version>` | One procedural macro |
+| `Build script: <package> <version>` | Compiling a build script |
+| `Run build script: <package> <version>` | Running it, with the time that it waited to start |
+| `Link: <program>` | Compiling and linking a program |
+
+A crate is the smallest part of a compile that can go to another machine. Crates that `cargo` found up to date have no job.
+
+On a cluster, `nebula-rustc` writes one line for each compile into a temporary file (`NEBULA_RUSTC_REPORT`), and the editor tells each line as a job with `Live::tell`. A job therefore appears when its compile ends. A job that ran on your machine has a log line that starts with `Kept on this PC:` and gives the reason. Without a cluster, the editor knows only when `cargo` began a package and when each part was done, so the start of such a job is an estimate.
+
 ## Builders
 
 A builder is a kind of work that a plugin registers, and it turns input bytes into output bytes. Because a builder reads only its input and what its host lends it, such as a graphics device, the same job can run on any machine that has the same builder. Register one from your plugin's root crate:
@@ -51,7 +87,7 @@ The following table lists the builders. A **cook handler** is the function of a 
 
 | Builder | Registered by | What it makes |
 |---|---|---|
-| `cook.texture`, `pack.content` | The engine | Cooked textures and the final pack |
+| `cook.texture`, `pack.compress` | The engine | Cooked textures and the compressed blocks of the final pack |
 | The lightmap and probe bakes | Lights plugin | [Baked lighting](/docs/engine-dev/rendering/baked-lighting) |
 | The visibility bake | Meshes plugin | Baked visibility |
 | `mesh.virtual_geometry` | Meshes plugin | [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry) of a mesh |
@@ -88,6 +124,14 @@ The merged result is the same, byte for byte, as the result of one job on the sa
 
 A split bake that fails runs again as one job. The output is stored once, as for one job, and a stored output is not baked again. In a cluster of cells the engine is not told which cards there are, so a lightmap stays one job, and the other bakes are cut for eight cards.
 
+## Splitting the pack
+
+Compression is most of the work of a pack, and a block of a file compresses the same wherever it is done. `pulsar_cook_builders::pack` therefore cuts the content into **shards**, which are `pack.compress` jobs. One more job, `Pack: assemble`, runs on your machine. It puts the blocks in place, encrypts them and writes the table of contents. The pak set is the same, byte for byte, as the set that one job writes into an empty folder. A test compares the two.
+
+A shard holds about 32 MiB of files, and more when the content is over 16 GiB, so that a large game does not become thousands of jobs. A file over 64 blocks (8 MiB) is cut into pieces, which can go to different shards. The bounds of a shard depend on the bytes near them. After an edit, the cluster therefore compresses only the shards near the change, and answers the others from its cache.
+
+The engine still builds the whole set on each cluster pack, and downloads all of the compressed blocks. Every input is uploaded before the first job starts.
+
 ## Running builds on a cluster
 
 A cluster is useful when a machine is too slow or too busy for a build. The cluster software is Nebula's own: `nebula-coordinator`, `nebula-agent` and the `nebula` command. This section says how the engine uses a cluster that already runs.
@@ -113,22 +157,47 @@ The following table shows what goes to the cluster.
 | A builder job, such as a bake, a texture or virtual geometry | On an agent |
 | A job that is a closure | On your machine, after the jobs that it needs |
 | A builder job that needs a closure job | On your machine |
-| The final pack, when you package with a cluster | On an agent, as one job |
+| The compression of the final pack, when you package with a cluster | On agents, as one job for each shard |
 | The compiles of `cargo` | On agents, through `nebula-rustc` |
 
 The engine uploads the input of each builder job, follows the events of the build and downloads the outputs. The events go to the same observers as local ones, so the Nebula window and recordings show the machine that ran each job.
 
-A builder reads only its input and the outputs of the jobs that it needs. A texture job therefore carries the image file, an impostor job carries the mesh, its materials and its textures, and the pack job carries every file of the game and the project's content key. Use a cluster only if you trust its machines with them.
+A builder reads only its input and the outputs of the jobs that it needs. A texture job therefore carries the image file, an impostor job carries the mesh, its materials and its textures, and the pack jobs together carry every file of the game. The project's content key stays on your machine. Use a cluster only if you trust its machines with them.
 
 ### Compiles
 
-For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. A release has it beside the editor. A build of the engine from source does not make it, so run `cargo build --release -p nebula-rustc` in `crates/external/nebula` and set `NEBULA_RUSTC` to the program. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. A release has it beside the editor, and `just build`, `just release` and `just build-linked` put it there. **Editor Settings > Build Cluster > nebula-rustc** names another one, and it comes before all of these. The program must be of the same Nebula version as the agents. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+
+When compiles that were meant for the cluster stay on your machine, the build window says how many and why, both while the build runs and when it ends.
 
 A compile runs only on an agent with the operating system, processor and compiler version of your machine. A Windows editor therefore needs an agent on Windows, and with Linux agents alone its Rust code compiles on your machine. The **Alerts** tab of the cluster view says so. A cluster of cells does not, because the window is not told every agent.
 
 ### When the cluster cannot run a build
 
-The build runs on your machine instead, and the log says why. That happens when no coordinator answers within 15 seconds, when the cluster does not have a builder or has another version of it, or when it refuses the submission.
+The work runs on your machine instead, or the build fails if its configuration says so. The log of each job says why. That happens when no coordinator takes a connection within 3 seconds, when the cluster does not have a builder or has another version of it, or when no agent is free in time. The engine first offers the work again, as many times as the configuration says.
+
+### Choose what a build sends
+
+Each build configuration has a **Build cluster** section. Its settings are saved with the project, so they never hold an address, a key or the path of a program.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Place | **Cluster** | **Cluster** sends everything that can run on another machine. **Mixed** lets you choose for compiling, linking, cooking and packing. **This PC** sends nothing |
+| When the cluster cannot do a job | **Run it on this PC** | Runs the job on your machine or fails the build |
+| Minutes to wait for a free machine | 10 | How long a job waits before it counts as one that the cluster cannot do |
+| Times to offer work to the cluster | 3 | How often a job is tried there |
+| Compiles at once | 0 | How many compiles `cargo` starts at the same time. 0 takes the lanes of the cluster or the threads of your machine, whichever is more |
+| Largest compile to send | 16384 MB | A compile that reads more runs on your machine |
+| Smallest crate to send | 0 KB | A crate with less Rust source is compiled on your machine |
+| Machines that may do the work | Any | The names of agents, separated by commas |
+| Priority | **Normal** | The jobs of a build with a higher priority start first |
+| Use results the cluster has kept | On | Off runs every job again |
+
+Work that is sent is compiled without incremental compiling, so a small edit compiles whole crates again. A cluster whose agents all run on one machine is no faster than that machine.
+
+Some work always stays on your machine: running build scripts and the C and C++ compiles inside them, `cargo` itself, and compiles with options such as `target-cpu=native`.
+
+In code, the choice is a `BuildPolicy`. Whoever runs a build holds `pulsar_nebula::set_policy` for its length.
 
 ### Offer your builders to the cluster
 
@@ -157,6 +226,23 @@ The script builds one image that holds Nebula's programs, the builder host and e
 
 In **Editor Settings > Build Cluster**, set **Coordinators** to `127.0.0.1:7440,127.0.0.1:7441,127.0.0.1:7442` and **Submit Key** to the `NEBULA_SUBMIT_KEY` line of `cluster.env`. The ports are published on `127.0.0.1` only, so other machines cannot reach the cluster.
 
+### Windows agents
+
+The containers run Linux, so they cannot compile for Windows. After `up.ps1`, `windows.ps1` beside it runs one agent on the Windows machine itself, passes its port on to the containers and stops the two Linux agents:
+
+```text
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 start
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 check
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 build
+powershell -ExecutionPolicy Bypass -File tools\pulsar_builder_host\cluster\windows.ps1 stop
+```
+
+`check` builds a few small libraries on the agent, which shows within minutes whether it works. `build` builds the editor from nothing on it, with the packages and features of `just build-linked`, as a release build. The agent uses the processors of the same machine, so that build is not faster than a local one.
+
+`start -LinuxAgents` keeps the Linux agents running. They cannot compile for Windows, but the cluster keeps copies of files on them, which writes each file to the disk again. `-StoreGiB` sets the most that an agent stores, 50 by default. A whole engine build needs more than the 10 GiB default of `nebula-agent`.
+
+A file that an agent was asked for in the last 15 minutes is not removed, even over the limit, until the store holds twice its limit.
+
 Set these variables before you run the script to change its limits:
 
 | Variable | Default | What it limits |
@@ -177,8 +263,10 @@ To stop the cluster, run `docker compose -f tools/pulsar_builder_host/cluster/co
 - An agent cannot bake an impostor whose files are outside the project folder. The job fails and names the files.
 - An agent bakes an impostor with the default device settings and no user settings, and it keeps no checkpoint. The tasks window shows no progress bar for it.
 - A pack on a cluster writes the whole pak set. A pack on your machine keeps what did not change.
+- The split pack has no measurement on a real cluster. Its tests run a coordinator and an agent in one process.
 - Some cook handlers stay on your machine because they only copy bytes or list dependencies. These are the handlers of navigation meshes, NPC types, skeletal meshes, sprites, material graphs and mesh assets. A job would send the bytes to an agent and receive the same bytes.
-- Level cooking and the render graph rewrite in `pulsar_package` are not jobs.
+- The render graph rewrite in `pulsar_package` is not a job.
+- The jobs of a package build run on the machine that packages. Only the builds of their own that they start go to a cluster.
 - A package cooks its assets one job at a time, so a cluster does not make many small cooks faster.
 - The NPC behaviour builder compiles graphs with the Blueprint plugin, so its agent needs that plugin too.
 - The texture and pack builders are tested on a cluster with a builder host. The Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
@@ -225,28 +313,46 @@ The window asks the cluster for news in the background, so a slow coordinator do
 
 | Tab | What it shows |
 |---|---|
-| **Overview** | The coordinators and which one leads, the builds, and each agent with its lanes, memory and graphics cards. With cells, the agents are grouped by cell |
-| **Build lanes** | The jobs of the last 30 minutes and the running jobs, by cell, machine and lane. A closed group shows one load bar |
-| **Statistics** | Counts of agents, lanes, jobs and builds, and the lanes and memory in use for each platform |
+| **Overview** | How busy the lanes are, what compiles now, the latest builds, how each machine is and which coordinator leads. With cells, a click on a cell shows its agents and lanes too |
+| **Build lanes** | [The lanes of this machine and of every agent](#the-build-lanes-of-a-cluster) |
+| **Statistics** | The latest build: how much of the lanes it used, where the time of the lanes went, why compiles stayed on this machine and the slowest compiles |
 | **Plugins** | The cluster's plugin set, how many agents have each plugin, why an agent refused one, whether signatures are required and the build check |
-| **Alerts** | Coordinators, cells and agents that are gone, lost quorum, agents that cannot take the plugin set, refused plugins, plugins still being fetched and failed builds |
-| **Log** | The output of the build that you click in **Overview** |
+| **Alerts** | Coordinators, cells and agents that are gone, lost quorum, agents that cannot take the plugin set, refused plugins, plugins still being fetched and each compile that failed |
+| **Log** | What started, ended, failed and stayed on this machine, newest first. A click on a compile shows the output of its build, and a click on one that failed shows everything that is known of it |
+
+The window looks and works like the [web page of the cluster](#watch-a-cluster-in-a-browser). It also shows what only the editor knows, such as the names of its builds. When you change how one of the two looks, change the other. [`UI-SPEC.md`](https://github.com/Far-Beyond-Pulsar/Nebula/blob/main/crates/nebula-web/UI-SPEC.md) describes the look.
 
 An agent that cannot fetch a plugin tries again, and jobs that need the plugin wait for it. The window says that the agent is still fetching the plugin. It says that a plugin is refused only when the agent will not try again.
 
 The **build check** asks the cluster whether it can run the builders of this editor. The answer says that the builders run, run slowly or do not run, and names what is missing.
 
-In **Build lanes** of the cluster view, each job is a bar that says the unit it builds, such as the crate name. A name that does not fit is cut short, and pointing at a bar shows the full title, how long the job took and whether it failed. The lanes span the last 30 minutes, with now at the right. To see short jobs, choose the **1 min** or **5 min** span: in 30 minutes, a job of a few seconds is too thin to hold a name.
-
-The window asks for job details only for the machines that are open. It opens the first 16 machines by itself, and you can close any of them. A large cluster therefore costs little beyond those.
-
 The cluster view has these limits:
 
-- A coordinator remembers only its last 128 finished builds, and each compiled crate is one build. A window that you open after a large compile cannot show the jobs that were forgotten before then. The window keeps the jobs that it has seen for 30 minutes.
-- A job that the cache answered runs in no lane, so it has no bar.
-- Only the lanes have a history. The other tabs show the present state.
+- The cluster keeps the last 20,000 jobs that ran on its lanes, for every window to read. It does not say when a job had fetched its inputs.
+- The cluster keeps the last 128 builds that finished, and each compiled crate is one build. Only those tell the window why a job failed and which compiles the cache answered, so a window that you open after a large compile does not know it of older ones.
 - A cell can borrow jobs from another cell. The window is not told which lane runs a borrowed job until the job ends.
 - A coordinator stops listing an agent that it loses. The window reports the agent as lost only if it saw the agent while it was open.
+
+### The build lanes of a cluster
+
+The lanes show this machine first, then the compiles that the cluster's cache answered and then the agents. Each has a panel with one line for each lane, and a click on its head folds it. The time runs from left to right. The graph above the lanes shows how many of them were busy over the same time.
+
+- **Choose the time.** The buttons show the last 30 seconds to 30 minutes. To zoom around the moment under the pointer, hold **Ctrl** and scroll. On Windows you can also pinch on the touchpad. To show the present again, click **Follow the builds**.
+- **Each bar is a job**, and it says the unit that the job builds, such as a crate. Pointing at a bar shows its full title, its build, its lane, how long it took and, if it was not given to the cluster, why.
+- **Short jobs that follow one another share a paler bar.** It says the names of the longest ones and how many more there are, and a line along its foot shows each job. To zoom in until they have bars of their own, click it.
+- **The colour of a bar is its build.** To point a build out, click it in the legend, or choose it in the menu of the session. The line below the legend then says how many of its jobs ran on each machine and what kept jobs on this machine. Purple is a compile from the cache, grey is the time a job spent fetching its inputs, and an outline with moving stripes is a job that still runs.
+- **Red is a job that failed, and amber is one that was run again.** Amber means that an agent gave the job up and the cluster ran it again, that the compile failed on the cluster and worked when `nebula-rustc` sent it there again, or that it failed on the cluster and then worked on this machine. Pointing at the bar says why, and a click opens its record in the **Log**.
+- **The number of a lane is coloured by the load of the core with that number**, from blue for idle to orange for full. Jobs are not tied to cores, so it is the load of the machine's core and not that of the job beside it. A number without a colour has no core, because the machine has more lanes than cores. The number of a GPU lane has the load of its graphics card, when the machine tells it.
+
+Agents that were started together on one computer, such as `windows-1` to `windows-4`, are one panel, with their lanes numbered straight through. The window takes agents for one computer when their names differ only in the number at the end and their platform, memory, disk and number of cores are the same. Two equal computers with such names therefore share a panel too. Give them different names to keep them apart.
+
+A compile that Cargo asked for reaches the cluster as a build of its own, so the cluster alone cannot say which build it is part of. Those that this editor asked for are shown as part of its build. The others are together under **Rust compiles**. **Build & Run** is one build on the lanes, although the editor gives the cluster several for it.
+
+The top of the window says how the cluster is and how many lanes are busy. The line at the bottom names the leader and the plugin set. Once this editor has built something, it also says how many of its jobs the cache answered.
+
+### Watch a cluster in a browser
+
+Every coordinator can serve the cluster view as a web page, so you can watch a build without the editor. Start it with `--web 127.0.0.1:7480` (`NEBULA_WEB`) and open <http://127.0.0.1:7480/>. The page only reads the cluster. A browser on the same machine is let in, and any other needs the view key, `NEBULA_VIEW_KEY`. A coordinator in a container also needs `--web-published-locally`, with its port published on the host's 127.0.0.1. [Its README](https://github.com/Far-Beyond-Pulsar/Nebula/blob/main/crates/nebula-web/README.md) says what it shows.
 
 ### Long recordings
 

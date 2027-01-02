@@ -64,7 +64,7 @@ The occlusion cull tests against the previous frame's depth pyramid and passes e
 
 Choosing a pipeline sends the request to every viewport. A pooled task named "Build Helio renderer" starts an off-thread graph build, and the new graph is installed when it is ready. A newer request replaces one that is in flight. The camera jitter setting is taken from the new graph when it is installed.
 
-![World Settings with the Render Pipeline section open, set to Deferred](/docs/assets/forward-pipeline/01-world-settings.png)
+![World Settings with the Render Pipeline section open, set to Deferred](/docs/assets/forward-pipeline/01-world-settings.webp)
 
 *The pipeline selector in **World Settings**.*
 

@@ -26,11 +26,11 @@ A **class** is a Blueprint that describes a kind of object. A **component** is a
 
 A **HealthComponent** holds hit points and reports when they run out. Open your class and click **Add Component** in the Components panel. A searchable list opens.
 
-![The component list](/docs/assets/blueprint-gameplay/01-add-component.png)
+![The component list](/docs/assets/blueprint-gameplay/01-add-component.webp)
 
 Type `health` and click **HealthComponent**.
 
-![HealthComponent added](/docs/assets/blueprint-gameplay/02-health-component.png)
+![HealthComponent added](/docs/assets/blueprint-gameplay/02-health-component.webp)
 
 Select the component to see its settings in Properties:
 
@@ -47,27 +47,27 @@ A **ScoreComponent** holds points. Add it the same way. Its one setting is **Sco
 
 An **event** is a node that starts part of the graph when something happens. **On Died** fires when health reaches 0. Right-click the graph, search `on died` and click **On Died**.
 
-![ScoreComponent and the On Died node](/docs/assets/blueprint-gameplay/03-score-and-on-died.png)
+![ScoreComponent and the On Died node](/docs/assets/blueprint-gameplay/03-score-and-on-died.webp)
 
 ## 3. Add Respawn Player
 
 To bring the player back, right-click the graph and search `respawn player`.
 
-![Finding Respawn Player](/docs/assets/blueprint-gameplay/04-find-respawn.png)
+![Finding Respawn Player](/docs/assets/blueprint-gameplay/04-find-respawn.webp)
 
 Click the result to add the node.
 
-![The Respawn Player node](/docs/assets/blueprint-gameplay/05-respawn-node.png)
+![The Respawn Player node](/docs/assets/blueprint-gameplay/05-respawn-node.webp)
 
 ## 4. Wire and compile
 
 The pins named **Body** and **exec** carry the order in which nodes run. Drag from **Body** on On Died to **exec** on Respawn Player. Respawn Player then runs when On Died fires.
 
-![Connected](/docs/assets/blueprint-gameplay/06-wired.png)
+![Connected](/docs/assets/blueprint-gameplay/06-wired.webp)
 
 Set **Compile Mode: VM** (gear menu) and click **Compile**. VM stands for virtual machine. The other mode, Rust, fails for a class with an event.
 
-![Compiled](/docs/assets/blueprint-gameplay/07-compiled.png)
+![Compiled](/docs/assets/blueprint-gameplay/07-compiled.webp)
 
 This page checks the graph up to a successful compile. Dying and respawning in a running game was not tested.
 
@@ -79,13 +79,13 @@ For the spikes, connect **On BeginOverlap** to the node **apply_damage**. Its **
 
 Overlap events come from physics. The objects therefore need a physics collider, which is the shape that physics uses for an object. The PhysicsComponent has a **Generate Overlap Events** setting. A working trigger volume was not built for this page.
 
-![Overlap nodes](/docs/assets/blueprint-gameplay/08-overlap-nodes.png)
+![Overlap nodes](/docs/assets/blueprint-gameplay/08-overlap-nodes.webp)
 
 ## Score
 
 The **Add Points** node of ScoreComponent raises the score. A negative number lowers it. A coin, for example, is a trigger whose **On BeginOverlap** leads to Add Points with the value 1.
 
-![Add Points](/docs/assets/blueprint-gameplay/09-add-points.png)
+![Add Points](/docs/assets/blueprint-gameplay/09-add-points.webp)
 
 To show the score on screen, see [Game UI](./game-ui).
 

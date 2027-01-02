@@ -17,7 +17,7 @@ The setting that every game needs is **Default Level**. A new game does not know
 
 Choose **Project > Project Settings**.
 
-![The Project menu](/docs/assets/project-settings/01-project-menu.png)
+![The Project menu](/docs/assets/project-settings/01-project-menu.webp)
 
 The window lists its pages on the left, with one group for plugins.
 
@@ -31,17 +31,17 @@ The **Game** page has these settings:
 - **Ship Only Used Package Files**: leave out the files of your [packages](/docs/engine-dev/foundations/packages) that the game's levels, classes and assets do not use. It is off at first, so every file of every package ships. Turn it on for a smaller game, unless a script loads a package file by its name.
 - **Always Include**: files that ship even if no level, class or asset names them. The build finds a file by its name in your levels, assets and scripts. It cannot find a name that a script puts together, such as `"door_" + number`, or one that is only in Rust code, and the file is then missing from the finished game. Type the path of a file or folder, or a pattern, and click **Add**. For example, `assets/doors/door_*.png` ships all door pictures, and `assets/ui/**` ships a folder with everything in it.
 
-![The Game page](/docs/assets/project-settings/02-game-page.png)
+![The Game page](/docs/assets/project-settings/02-game-page.webp)
 
 ## Change a rendering setting
 
 The **Rendering** page covers upscaling, render scale, reflections and more. **Upscaling** draws the picture at a lower resolution and then enlarges it ([Upscaling and frame rate](./upscaling) helps you choose). A setting that has no effect at present says so. For example, **Render Scale** says so while **Upscaling** is Automatic.
 
-![The Rendering page](/docs/assets/project-settings/03-rendering-page.png)
+![The Rendering page](/docs/assets/project-settings/03-rendering-page.webp)
 
 Turn on **Screen Space Reflections**. A dot marks the changed setting, the arrow beside it puts the default back, and **Save** appears at the top. Click **Save**. Many rendering settings take some seconds to apply.
 
-![A changed setting](/docs/assets/project-settings/04-changed-setting.png)
+![A changed setting](/docs/assets/project-settings/04-changed-setting.webp)
 
 The editor saves rendering settings in `.pulsar/project/rendering.toml`. If you close the window without saving, you lose your changes.
 
@@ -57,17 +57,17 @@ The editor has a **Graphics Backend** of its own in **Editor Settings**. If your
 
 To see only what this project changes, tick **Changed from default**. **Reset all** puts the listed settings back to default, after it asks you to confirm.
 
-![Changed from default](/docs/assets/project-settings/05-changed-from-default.png)
+![Changed from default](/docs/assets/project-settings/05-changed-from-default.webp)
 
 To find a setting by name, type in **Search settings**.
 
-![Searching for "reflection"](/docs/assets/project-settings/06-search.png)
+![Searching for "reflection"](/docs/assets/project-settings/06-search.webp)
 
 ## Plugin settings
 
 Plugins have their own pages under **Plugins**. For example, the **NPCs** page has the time that NPCs, the characters the game controls, may use per frame.
 
-![A plugin's page](/docs/assets/project-settings/07-plugin-page.png)
+![A plugin's page](/docs/assets/project-settings/07-plugin-page.webp)
 
 ## See and free disk space
 

@@ -83,7 +83,7 @@ The default sampler for materials (`filter`, `anisotropy` and `wrap`: trilinear 
 
 No single tool covers a process in which half of the "RAM" is actually video memory, so the Memory Explorer (a tab in Mission Control) offers five views.
 
-![The Memory Explorer tab of Mission Control with cache and load budget figures and heap tracking off](/docs/assets/memory/01-memory-explorer.png)
+![The Memory Explorer tab of Mission Control with cache and load budget figures and heap tracking off](/docs/assets/memory/01-memory-explorer.webp)
 
 *The Memory Explorer in Mission Control, opened from the Tools menu. Heap tracking starts off.*
 

@@ -30,7 +30,7 @@ The goal the stored path was built towards is: full lighting as the project conf
 | `solid` | Trunks and rocks are in the way of what moves. On unless you turn it off, also in older levels |
 | `solid_kinds` | Which stored kinds are solid, where not all of them are to be |
 
-![A FoliageVolume component selected in the editor, with its plant settings in the Properties panel and grass in the viewport](/docs/assets/foliage/05-grass.png)
+![A FoliageVolume component selected in the editor, with its plant settings in the Properties panel and grass in the viewport](/docs/assets/foliage/05-grass.webp)
 
 *A foliage volume and its plant settings.*
 

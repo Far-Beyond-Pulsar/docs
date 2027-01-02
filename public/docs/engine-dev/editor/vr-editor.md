@@ -27,7 +27,7 @@ Panels are not windows of their own, and there is no second user interface rende
 
 The VR page of Editor Settings has three groups.
 
-![The VR options menu with dominant hand and the placement of the content drawer, hierarchy and properties](/docs/assets/vr-editor/01-vr-options.png)
+![The VR options menu with dominant hand and the placement of the content drawer, hierarchy and properties](/docs/assets/vr-editor/01-vr-options.webp)
 
 *The **VR options** menu: the dominant hand and where each panel sits.*
 

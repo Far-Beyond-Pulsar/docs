@@ -29,23 +29,23 @@ An object at `0, 2, 0` is therefore 2 m above the centre of the level. **Positio
 
 Open **Project** in the level toolbar and choose **New Scene**.
 
-![The Project menu](/docs/assets/first-level/01-new-scene-menu.png)
+![The Project menu](/docs/assets/first-level/01-new-scene-menu.webp)
 
 The new scene is not empty. It opens with a starter cathedral, which may look strongly pink.
 
-![The starter scene](/docs/assets/first-level/02-starter-level.png)
+![The starter scene](/docs/assets/first-level/02-starter-level.webp)
 
 ## 2. Clear it
 
 You build from an empty level, so remove the starter objects. The **Hierarchy** is the list of every object in the level. In it, click the trash button on each top-level row until the list is empty. Deleting a group also deletes what is inside it.
 
-![An empty level](/docs/assets/first-level/03-empty-level.png)
+![An empty level](/docs/assets/first-level/03-empty-level.webp)
 
 ## 3. Add a floor
 
 Choose **Create > Plane**. A plane is a flat rectangle.
 
-![The Create menu](/docs/assets/first-level/04-create-menu.png)
+![The Create menu](/docs/assets/first-level/04-create-menu.webp)
 
 The floor should be 20 m wide. You set the size of an object with its **scale**, which multiplies the size of its shape. The built-in shapes are 200 m across at scale 1, so the scale is the size you want divided by 200:
 
@@ -57,7 +57,7 @@ The floor should be 20 m wide. You set the size of an object with its **scale**,
 
 With the plane selected, set **Scale** in Properties to X `0.1` and Z `0.1`. Leave Y as it is, because a plane has no thickness.
 
-![The scaled floor](/docs/assets/first-level/05-plane-added.png)
+![The scaled floor](/docs/assets/first-level/05-plane-added.webp)
 
 The floor is not visible because the level has no light. That is what the next step adds. The pictures of this guide were made with a plane of scale `0.2`, so the floor in them is twice as wide as yours.
 
@@ -65,11 +65,11 @@ The floor is not visible because the level has no light. That is what the next s
 
 A **directional light** shines in one direction over the whole level, as the sun does. Choose **Create > Directional Light**. Its default intensity is so high that the view turns white.
 
-![The default light is far too bright](/docs/assets/first-level/06-light-default.png)
+![The default light is far too bright](/docs/assets/first-level/06-light-default.webp)
 
 In Properties, set **Rotation** to X `-45`, Y `30`, Z `0`. The X value tips the light down, so that it shines onto the floor at an angle, and the Y value turns it to the side. Then find **Intensity** (type `intensity` in the properties search box) and set it to `3`.
 
-![The light after setting rotation and intensity](/docs/assets/first-level/07-light-set.png)
+![The light after setting rotation and intensity](/docs/assets/first-level/07-light-set.webp)
 
 The position of a directional light makes no difference, because it shines the same way everywhere. Only its rotation counts.
 
@@ -79,7 +79,7 @@ Choose **Create > Cube**. Set **Scale** to `0.005` on all three axes, which make
 
 The position of an object is the position of its centre. A 1 m cube at height 0 is therefore half below the floor. Set **Position** Y to `0.5`, half the height of the cube, so that it stands on the floor.
 
-![The box casting a shadow on the floor](/docs/assets/first-level/08-cube-placed.png)
+![The box casting a shadow on the floor](/docs/assets/first-level/08-cube-placed.webp)
 
 The box in the picture has a scale of `0.01`. It is 2 m wide and stands half in the floor, which is what happens when the height does not match the size.
 

@@ -8,7 +8,7 @@ lastUpdated: "2026-12-29"
 
 Pulsar uses a small number of ideas everywhere: projects, levels, objects, components, assets, classes and plugins. Once you know what each of them is for, the menus and panels of the editor make sense, because each one works on one of these. This page explains them by following one example, a torch on the wall of a dungeon.
 
-![The level editor with the Overlays menu open over the viewport](/docs/assets/editor-tour/08-overlays-menu.png)
+![The level editor with the Overlays menu open over the viewport](/docs/assets/editor-tour/08-overlays-menu.webp)
 
 *The level editor, the window where you use most of the engine systems.*
 

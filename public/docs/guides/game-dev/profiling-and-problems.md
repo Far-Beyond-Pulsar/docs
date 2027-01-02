@@ -15,19 +15,19 @@ This page shows two tools for finding out what is wrong with your game. The **Pr
 
 To open the panel, click the problem count in the status bar at the bottom of the editor.
 
-![The Problems window](/docs/assets/profiling-and-problems/01-problems-window.png)
+![The Problems window](/docs/assets/profiling-and-problems/01-problems-window.webp)
 
 The window has four tabs, one for each kind of problem. **Code** is about the code of your project. **Project** lists warnings about the project as a whole, such as something that a plugin needs and does not get. It also names each file that objects of the open level use and that cannot be loaded, for example a mesh that was deleted. **Select these objects** then selects the objects that use the file.
 
-![The Project tab](/docs/assets/profiling-and-problems/02-problems-project-tab.png)
+![The Project tab](/docs/assets/profiling-and-problems/02-problems-project-tab.webp)
 
 **Editor** lists failed tasks, such as a build that failed, and slow spots in the editor itself. **Performance** holds performance findings.
 
-![The Editor tab](/docs/assets/profiling-and-problems/03-problems-editor-tab.png)
+![The Editor tab](/docs/assets/profiling-and-problems/03-problems-editor-tab.webp)
 
 To read a problem in full, click its row. For a failed build, you see the errors from the compiler, and a button for each of the first five places they point at. The button opens that file at that line.
 
-![A problem's details](/docs/assets/profiling-and-problems/04-problem-details.png)
+![A problem's details](/docs/assets/profiling-and-problems/04-problem-details.webp)
 
 To narrow the list, use **All severities** and **Search problems**.
 
@@ -35,11 +35,11 @@ To narrow the list, use **All severities** and **Search problems**.
 
 The profiler records something that is running, so start your game first, for example with [Build & Run](./build-and-package). Then click the profiler button in the status bar.
 
-![The profiler button](/docs/assets/profiling-and-problems/05-profiler-button.png)
+![The profiler button](/docs/assets/profiling-and-problems/05-profiler-button.webp)
 
 Pick your game under **Running on this machine**.
 
-![Choosing what to record](/docs/assets/profiling-and-problems/06-profiler-targets.png)
+![Choosing what to record](/docs/assets/profiling-and-problems/06-profiler-targets.webp)
 
 The options change what the recording contains.
 
@@ -51,13 +51,13 @@ The options change what the recording contains.
 
 Click **Record**.
 
-![Recording](/docs/assets/profiling-and-problems/07-recording.png)
+![Recording](/docs/assets/profiling-and-problems/07-recording.webp)
 
 ## Read the recording
 
 The recording opens as a timeline, as in the picture.
 
-![The timeline](/docs/assets/profiling-and-problems/08-recording-timeline.png)
+![The timeline](/docs/assets/profiling-and-problems/08-recording-timeline.webp)
 
 Read it from the top:
 
@@ -68,7 +68,7 @@ Read it from the top:
 
 A **spike** is a frame that takes much longer than the others. Click **Next spike** to jump to one. The tabs at the bottom break the time down: **Functions**, **Call tree**, **Sync waits**, **Scripts** and **Memory changes**.
 
-![A spike and its call tree](/docs/assets/profiling-and-problems/09-next-spike-call-tree.png)
+![A spike and its call tree](/docs/assets/profiling-and-problems/09-next-spike-call-tree.webp)
 
 ## From a slow frame to its cause
 

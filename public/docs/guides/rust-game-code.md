@@ -47,7 +47,7 @@ MyGame/
 
 The engine writes the generated files again, so an edit to them is lost.
 
-![The Files drawer showing the src folder of a project with spinner.rs, door.rs and a motion folder](/docs/assets/rust-game-code/01-src-folder.png)
+![The Files drawer showing the src folder of a project with spinner.rs, door.rs and a motion folder](/docs/assets/rust-game-code/01-src-folder.webp)
 
 *The game code of a project in the Files drawer: each Rust file and folder under `src/`.*
 
@@ -307,7 +307,7 @@ The class can be placed only after the engine has built your code:
 3. Drag `Spinner.class` into the viewport.
 4. Select the object and set its properties in the Properties panel.
 
-![A level with a cube of the Spinner class selected, its components listed in the Properties panel](/docs/assets/rust-game-code/02-spinner-placed.png)
+![A level with a cube of the Spinner class selected, its components listed in the Properties panel](/docs/assets/rust-game-code/02-spinner-placed.webp)
 
 *A placed object of the `Spinner` class. The Properties panel lists its class instance, the class component and its static mesh.*
 
@@ -349,7 +349,7 @@ A `path` dependency must be written relative to the project folder.
 configuration (Build & Run), turn on **Hot reload**. Then save a file in `src/`
 while the game runs.
 
-![The Build steps of a build configuration with the Hot reload switch turned on](/docs/assets/rust-game-code/03-hot-reload-step.png)
+![The Build steps of a build configuration with the Hot reload switch turned on](/docs/assets/rust-game-code/03-hot-reload-step.webp)
 
 *The **Hot reload** switch among the build steps of a configuration. With it on, the pipeline preview shows the `hot-reload` feature in the build command.*
 
@@ -378,7 +378,7 @@ The table below lists common symptoms and their likely causes.
 | a warning about a module name | the file or folder name is not a Rust identifier |
 | your edit to a generated file vanished | generated files are rewritten; edit `src/` only |
 
-![The Build Dashboard after a failed Check, showing a Rust compile error for a misspelled field in spinner.rs](/docs/assets/rust-game-code/04-check-error.png)
+![The Build Dashboard after a failed Check, showing a Rust compile error for a misspelled field in spinner.rs](/docs/assets/rust-game-code/04-check-error.webp)
 
 *A failed **Check** in the Build Dashboard. The compiler names the file, the line and the field that does not exist.*
 

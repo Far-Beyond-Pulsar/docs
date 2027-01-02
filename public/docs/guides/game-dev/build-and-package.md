@@ -25,7 +25,7 @@ The build compiles your game from source code, so your machine needs two things:
 - A working Rust toolchain, which is the Rust compiler and its tools, and your system's C++ build tools. If something is missing, Build and Play open a window that names it, and an **Install** button gets it where the editor can. The first build compiles a lot and takes a while.
 - The engine software development kit (SDK), which is the copy of the engine source that your game is built with. If the editor cannot find one, the build fails with "no engine SDK". Set the `PULSAR_SDK` environment variable to an SDK and start the editor again.
 
-![The missing SDK error](/docs/assets/build-and-package/04-build-error-dialog.png)
+![The missing SDK error](/docs/assets/build-and-package/04-build-error-dialog.webp)
 
 Engine releases up to 0.3.3 do not include an SDK, so packaging needs a newer engine or an engine run from source. [From install to a packaged game](/docs/getting-started/from-install-to-game) lists the tools to install and the steps in order.
 
@@ -47,11 +47,11 @@ Plan to release on Windows x64. If you try another platform, test on a real devi
 
 A **build configuration** is a saved choice of how and for what to build. Open the arrow beside the build button to see them.
 
-![The build menu](/docs/assets/build-and-package/01-build-configurations.png)
+![The build menu](/docs/assets/build-and-package/01-build-configurations.webp)
 
 Start with **Build & Run**. **Edit Configurations...** opens the list, where you can change the build mode, the platforms and the steps.
 
-![Build configurations](/docs/assets/build-and-package/02-configuration-editor.png)
+![Build configurations](/docs/assets/build-and-package/02-configuration-editor.webp)
 
 The **build mode** trades the time it takes to compile against the speed of the finished game.
 
@@ -69,25 +69,25 @@ Fat link-time optimisation (LTO) and one codegen unit both let the compiler opti
 
 Select **Build & Run** and press the button.
 
-![Build & Run selected](/docs/assets/build-and-package/03-build-and-run-selected.png)
+![Build & Run selected](/docs/assets/build-and-package/03-build-and-run-selected.webp)
 
 The **Build Dashboard** shows the log, the progress and the processes. **Cancel Build** stops the build.
 
-![Building](/docs/assets/build-and-package/06-building.png)
+![Building](/docs/assets/build-and-package/06-building.webp)
 
 If the build fails, the status says **Failed** and the log says why.
 
-![A failed build](/docs/assets/build-and-package/05-build-dashboard.png)
+![A failed build](/docs/assets/build-and-package/05-build-dashboard.webp)
 
 ## 3. Run
 
 The game starts in its own window. It first prepares its renderer, the part that draws the picture, so you see a dark picture with a bar. Then it loads the first level behind a progress bar.
 
-![The game loading](/docs/assets/build-and-package/07-game-loading.png)
+![The game loading](/docs/assets/build-and-package/07-game-loading.webp)
 
 Then the game runs.
 
-![The running game](/docs/assets/build-and-package/08-packaged-game.png)
+![The running game](/docs/assets/build-and-package/08-packaged-game.webp)
 
 ## 4. Find the package
 

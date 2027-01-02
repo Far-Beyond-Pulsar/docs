@@ -7,7 +7,7 @@ lastUpdated: "2026-12-31"
 
 An inspector, or properties panel, shows the settings of whatever you have selected and lets you change them. Selections can contain very large data, such as an array with a million entries, so Pulsar builds every properties panel on one **virtualized list**. A virtualized list creates only the rows that are on screen. No scroll area is nested inside another and nothing is split into pages: content of any size, with rows of any height, is handled by the single `gpui::list` that the panel owns.
 
-![The Properties panel of a cube that has a transform, an icon slot and three components](/docs/assets/physics/05-collider-added.png)
+![The Properties panel of a cube that has a transform, an icon slot and three components](/docs/assets/physics/05-collider-added.webp)
 
 *The Properties panel of the selected object: its name and transform, then its components.*
 

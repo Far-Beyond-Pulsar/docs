@@ -40,7 +40,7 @@ The table lists the main files and folders in a project.
 | `.pulsar/sdk/` | A local copy of the engine's development libraries. |
 | `.pulsar/build/` | Generated build files for compiling and running your game. |
 
-![The Files drawer showing the top folder of a project, with the assets, scene, scripts and src folders and Pulsar.toml](/docs/assets/editor-tour/06-files.png)
+![The Files drawer showing the top folder of a project, with the assets, scene, scripts and src folders and Pulsar.toml](/docs/assets/editor-tour/06-files.webp)
 
 *The top folder of a project in the Files drawer. Hidden items such as the .pulsar folder are not shown.*
 

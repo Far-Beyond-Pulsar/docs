@@ -101,7 +101,7 @@ A compacted BLAS took about 19.5 bytes for each triangle on this card. While a l
 
 The VRAM Map (`crates/editor/ui_vram_map`) is a window of its own, opened from the Tools menu or the status bar under "VRAM Map". It draws the snapshot as a *treemap*, a picture in which each allocation is a box whose area is proportional to its size (using the squarified method of Bruls, Huizing and van Wijk), and refreshes every second.
 
-![The VRAM Map with allocations nested under the render passes that own them](/docs/assets/vram/01-vram-map.png)
+![The VRAM Map with allocations nested under the render passes that own them](/docs/assets/memory-index/01-vram-map.webp)
 
 *The VRAM Map by owner: each rectangle is sized by the memory it holds.*
 

@@ -9,7 +9,7 @@ lastUpdated: "2026-12-29"
 
 A **sequence** is a timeline that moves objects, changes their properties, plays sounds and switches between cameras. You use sequences for cutscenes, scripted moments in a level and movies you share outside the game. These guides show how to make a sequence, play it in your game and render it to image files.
 
-![The sequence editor with a sequence of eight shots](/docs/assets/cinematics/overview.png)
+![The sequence editor with a sequence of eight shots](/docs/assets/cinematics/overview.webp)
 
 *A finished sequence. The Program panel shows the picture, and the timeline below shows the shots and tracks.*
 
@@ -31,11 +31,11 @@ The **playhead** is the red line on the timeline. It marks the time you are look
 
 The first half of the toolbar holds the level of the sequence, the playback buttons and the time.
 
-![The level button, playback buttons and time](/docs/assets/cinematics/toolbar-transport.png)
+![The level button, playback buttons and time](/docs/assets/cinematics/toolbar-transport.webp)
 
 The other half holds the buttons for preview, playback settings, recording and adding things.
 
-![Preview, playback, recording and add buttons](/docs/assets/cinematics/toolbar-tools.png)
+![Preview, playback, recording and add buttons](/docs/assets/cinematics/toolbar-tools.webp)
 
 ## The guides
 

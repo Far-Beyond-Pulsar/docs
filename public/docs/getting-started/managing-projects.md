@@ -7,13 +7,13 @@ icon: LayoutGrid
 
 The Home screen of Pulsar Hub lists every project you have opened or added. This page shows how to find a project, act on it and manage engine versions. Each project card shows a thumbnail when the project has one, its folder path and how long ago it was last open.
 
-![The Hub's Home screen](/docs/assets/getting-started/hub-home.png)
+![The Hub's Home screen](/docs/assets/getting-started/hub-home.webp)
 
 ## Search
 
 To filter the grid by name, type in the search box. The counter beside it reports the number of matches, for example `1 of 19 projects`.
 
-![Searching projects](/docs/assets/getting-started/hub-search.png)
+![Searching projects](/docs/assets/getting-started/hub-search.webp)
 
 ## Project actions
 
@@ -28,7 +28,7 @@ Right-click a card to see its actions:
 | Copy Path | Copies the folder path to the clipboard. |
 | Remove from Recent | Takes the project off the Home grid. The folder on disk is untouched. |
 
-![Project card actions](/docs/assets/getting-started/hub-project-menu.png)
+![Project card actions](/docs/assets/getting-started/hub-project-menu.webp)
 
 ## Git Manager
 
@@ -58,7 +58,7 @@ To delete a local branch, press its bin button. The Git Manager tells you how ma
 
 The **Versions** page in the sidebar lists every engine installed on this machine, with its size, install date and path. Each version offers launch, open-folder, remove and settings actions. **Install** fetches a release. **Add src** registers a local copy of the engine's source code as an engine that you can build and run.
 
-![The Engine Versions page](/docs/assets/getting-started/hub-versions.png)
+![The Engine Versions page](/docs/assets/getting-started/hub-versions.webp)
 
 A download can be cut short or damaged, so the Hub checks each engine before it installs it. For releases from 0.3.0, the Hub first checks the signature on the release's list of checksums, and then checks the download against that list. A **checksum** is a short value computed from a file, so a changed file has a different one. The signature shows that Pulsar's release workflow made the list. To check it, the Hub asks `rekor.sigstore.dev`, a public log of signatures. If your network blocks that address, the install fails and says so. For older releases and nightly builds, the Hub compares the download with the checksum that GitHub publishes, where there is one.
 

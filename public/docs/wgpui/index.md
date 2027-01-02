@@ -9,7 +9,7 @@ lastUpdated: "2026-12-31"
 
 WGPUI is a Rust framework for building the windows, controls and text of an application. The Pulsar editor is made with it, but WGPUI does not depend on Pulsar, so you can use it for any program. This section teaches it by building one small application, a task list, and is for people who know Rust and have not used WGPUI before.
 
-![A small window with a count of three tasks, the buttons Add and Load, the three tasks with the second one ticked, and a line at the bottom that says which task was finished](/docs/assets/wgpui/01-task-list.png)
+![A small window with a count of three tasks, the buttons Add and Load, the three tasks with the second one ticked, and a line at the bottom that says which task was finished](/docs/assets/wgpui/01-task-list.webp)
 
 *The task list that these pages explain.*
 

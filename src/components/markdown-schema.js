@@ -18,6 +18,11 @@ export const customSchema = {
       'className',
       'dir',
     ],
+    img: [
+      ...(defaultSchema.attributes?.img || []),
+      'loading',
+      'decoding',
+    ],
     svg: [
       'className',
       'viewBox',

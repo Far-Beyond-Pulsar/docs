@@ -100,8 +100,6 @@ A plugin is a package that adds features to the engine, and it is often shipped 
 2. The loading screen then installs the prepared libraries with `install_prepared_plugin` and hands the plugin manager over with `stage_manager`.
 3. `ui_core` takes the staged manager in `create_plugin_manager`. If no manager was staged, it creates a new one and prepares the libraries itself, calling `prepare_plugins_in_dir` and then `install_prepared_plugin`.
 
-`PluginManager::load_plugins_from_dir` and `load_plugin` have no callers in the workspace, and you should not add startup code that uses them.
-
 By default every plugin except `render_bps` is loaded this way. A build with the `link-plugins` feature has the plugins inside the executable and loads only whatever else is in the folder. See [linked mode](/docs/engine-dev/foundations/plugin-system) on the plugin system page.
 
 ## EngineBackend

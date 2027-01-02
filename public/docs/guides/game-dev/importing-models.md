@@ -14,7 +14,7 @@ A model file from a 3D tool has to be turned into engine assets before you can u
 
 A glTF model can keep its data in separate files. Copy the model, with its `.bin` and textures, into your project, for example into `assets/models`. The editor notices the file and offers to import it. Keep the `.bin` files in the folder of the model or in a folder inside it, because the editor does not read them from anywhere else.
 
-![The import notification](/docs/assets/importing-models/01-import-toast.png)
+![The import notification](/docs/assets/importing-models/01-import-toast.webp)
 
 To choose settings, click **Import...**. To skip the import window, click **Import with last settings**.
 
@@ -22,7 +22,7 @@ To choose settings, click **Import...**. To skip the import window, click **Impo
 
 The import window holds the settings.
 
-![The import window](/docs/assets/importing-models/02-import-window.png)
+![The import window](/docs/assets/importing-models/02-import-window.webp)
 
 3D tools do not all use the same units and directions, so a model can arrive at the wrong size or lying down. The table lists the settings you are most likely to change.
 
@@ -60,11 +60,11 @@ Click **Import 1 file**.
 
 The window lists the assets it made.
 
-![The import result](/docs/assets/importing-models/03-import-done.png)
+![The import result](/docs/assets/importing-models/03-import-done.webp)
 
 Open **Files** and go to the folder. You see the `.mesh` and `.material` files next to the source files.
 
-![The imported assets](/docs/assets/importing-models/04-files-models.png)
+![The imported assets](/docs/assets/importing-models/04-files-models.webp)
 
 The screenshot also shows a second copy of the model, `crate_small`, which was imported separately.
 
@@ -90,7 +90,7 @@ When you save a new version of the source file, right-click it in Files and reim
 
 Drag the `.mesh` from Files into the viewport and release it where you want it. An object appears with a **StaticMeshComponent**, the part that shows a mesh which does not bend. Set its Position in Properties. Here the crate is at X `1.5`, Y `0.5`, Z `0`.
 
-![The crate in the level](/docs/assets/importing-models/05-crate-placed.png)
+![The crate in the level](/docs/assets/importing-models/05-crate-placed.webp)
 
 The component shows the **Mesh Asset** and one **Material Slots** entry per surface.
 

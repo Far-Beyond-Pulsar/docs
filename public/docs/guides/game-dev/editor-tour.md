@@ -15,7 +15,7 @@ The level editor is where you build the levels of a game. A **level** is one sce
 
 The picture shows the level editor with a cube selected.
 
-![The level editor with a cube selected](/docs/assets/editor-tour/01-overview.png)
+![The level editor with a cube selected](/docs/assets/editor-tour/01-overview.webp)
 
 The window is made of these parts:
 
@@ -63,33 +63,33 @@ Some things need no mode. In **Level Edit**, a selected object shows handles for
 
 The plugins of your project add most of the modes, so a mode is missing when its plugin is disabled. If the mouse does not do what you expect, look at this menu first.
 
-![The tool mode menu](/docs/assets/editor-tour/02-tool-modes.png)
+![The tool mode menu](/docs/assets/editor-tour/02-tool-modes.webp)
 
 ## Creating objects
 
 The **Create** menu adds an object to the level. You can add empty objects and folders, cameras, characters, lights, basic shapes, a sky, wind and 2D objects.
 
-![The Create menu](/docs/assets/editor-tour/03-create-menu.png)
+![The Create menu](/docs/assets/editor-tour/03-create-menu.webp)
 
 ## Tools and View
 
 The **Tools** menu in the menu bar opens windows for looking into your project and working on it. They include the profiler, memory and scene inspectors, the Git Manager, a terminal and the audio mixer.
 
-![The Tools menu](/docs/assets/editor-tour/04-tools-menu.png)
+![The Tools menu](/docs/assets/editor-tour/04-tools-menu.webp)
 
 The **View** menu opens panels such as File Explorer and Problems, and the Command Palette. It also controls full screen and zoom.
 
-![The View menu](/docs/assets/editor-tour/05-view-menu.png)
+![The View menu](/docs/assets/editor-tour/05-view-menu.webp)
 
 The **Command Palette** lets you find an action by its name, so you do not have to remember which menu holds it.
 
-![The command palette](/docs/assets/editor-tour/07-command-palette.png)
+![The command palette](/docs/assets/editor-tour/07-command-palette.webp)
 
 ## Project files
 
 To show or hide the files of your project, click **Files** at the bottom left or press **Ctrl+Space**. Double-click a folder to open it, or double-click a file to open its editor.
 
-![The Files drawer](/docs/assets/editor-tour/06-files.png)
+![The Files drawer](/docs/assets/editor-tour/06-files.webp)
 
 To find a file, type part of its name in **Filter files**. To see one type of file only, click the filter button beside it and choose the type. Folders stay visible, so that you can still open them. Choose **All types** to see everything again.
 
@@ -123,7 +123,7 @@ These keys work on whole lines, and they are also in the **Edit** menu:
 | Shift+Alt+Up, Shift+Alt+Down | Copy the lines above or below |
 | Ctrl+Shift+K | Delete the lines |
 
-Alt+Z, or **View > Word Wrap**, wraps long lines at the width of the editor. When you type an opening bracket or quote, the editor adds the closing one, and it marks the partner of the bracket at the caret. To turn either setting on or off for good, see **Code Editor > Display** in the editor settings.
+Alt+Z, or **View > Word Wrap**, wraps long lines at the width of the editor. When you type an opening bracket or quote, the editor adds the closing one, and it marks the partner of the bracket at the caret. To turn either setting on or off for good, see **Code Editor > Display** in the editor settings. The same page sets a ruler, a line at the width you want to keep to, and **Code Editor > Saving** can format and tidy files as you save them. A project's `.editorconfig` wins over these settings.
 
 If another program changed a file after you opened it, saving it asks whether to overwrite the file, load it again from disk, or cancel.
 
@@ -196,7 +196,7 @@ An **overlay** is information or a control drawn on top of the 3D view. The **Ov
 
 The same menu sets how sharply that viewport draws. **Resolution: 100%**, **75%**, **67%**, **50%** and **33%** draw the picture at that share of the viewport's width and height and scale it up. A split viewport has its own choice, so a large view can stay sharp while small ones draw fast. With none checked, the viewport follows the project's graphics settings.
 
-![The Overlays menu](/docs/assets/editor-tour/08-overlays-menu.png)
+![The Overlays menu](/docs/assets/editor-tour/08-overlays-menu.webp)
 
 ## Moving the camera
 

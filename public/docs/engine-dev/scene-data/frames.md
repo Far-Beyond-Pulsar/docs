@@ -2,7 +2,7 @@
 title: "Object groups, rigid frames and sublevels"
 description: "How an object's position is resolved through its parents, and how rigid frames and sublevels move large groups cheaply."
 order: 50
-lastUpdated: "2026-12-30"
+lastUpdated: "2027-01-01"
 ---
 
 Objects in a level can contain other objects. When you move a container, everything inside it has to move with it, and the renderer has to do this cheaply. This page explains how Pulsar resolves those positions, what a *rigid frame* is, how sublevels are shown, and what the limits are.
@@ -152,7 +152,7 @@ The renderer hands it to render-host parts before a frame is drawn, so something
 
 ## Limits and known problems
 
-- At most 255 spaces are drawn through a slot, because the id is 8 bits of the instance flags. A rigid frame beyond that is still a frame, with a pose and a key, but it is drawn as an ordinary group. Moving such a frame rewrites every member's row, so a moving rigid frame without a slot takes one from a rigid frame that is still. Placed sublevels keep their slots.
+- At most 255 spaces are drawn through a slot, because the id is 8 bits of the instance flags. A rigid frame beyond that is still a frame, with a pose and a key, but it is drawn as an ordinary group. Moving such a frame rewrites every member's row, so the slots go to the frames that gain most. A moving rigid frame without a slot takes one from a rigid frame that is still, the one with the fewest objects first. When every slot holder moves, it takes the slot of a frame that holds less than half as many objects as it does (a frame counts as one object, and what is in a nested frame counts for that frame). Placed sublevels keep their slots. How near a frame is to the camera plays no part.
 - Every tick looks at every rigid frame. The cost with thousands of them has not been measured.
 - The changed-ancestor scan is proportional to the number of rows in a frame with a change, although rewriting is proportional to the number that moved.
 - When the frame origin moves in a camera-relative scene, every row is resolved again.

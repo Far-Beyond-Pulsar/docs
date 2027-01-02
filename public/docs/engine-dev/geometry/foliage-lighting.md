@@ -75,7 +75,7 @@ The time of a ray hardly depends on the radius. Memory and build time grow with 
 - Leaves and blades take no contact shadow from a traced sun, because the search in the depth buffer meets the leaf itself. Where the sun casts contact shadows, opaque receivers take the smaller of traced and contact visibility (`with_traced_contact` in `deferred_lighting.wgsl`).
 - A per-plant colour tint comes from the plant's record: the variant carries a seed (0 means none), flagged by `INSTANCE_FLAG_TINT_SEED`, and the impostor's `impostor_tree_tint` in the `mesh_impostor_mean` snippet applies it, so crowns are not all one colour.
 
-![Grass blades from a foliage volume casting shadows around a cube and a crate](/docs/assets/foliage/06-taller.png)
+![Grass blades from a foliage volume casting shadows around a cube and a crate](/docs/assets/foliage/06-taller.webp)
 
 *Grass blades of a foliage volume under a directional light.*
 
