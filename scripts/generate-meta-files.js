@@ -24,7 +24,7 @@ async function getMarkdownFiles(dir) {
     return entries
       .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
       .map((entry) => entry.name);
-  } catch (error) {
+  } catch {
     return [];
   }
 }
@@ -38,7 +38,7 @@ async function getSubdirectories(dir) {
     return entries
       .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
       .map((entry) => entry.name);
-  } catch (error) {
+  } catch {
     return [];
   }
 }
@@ -51,7 +51,7 @@ async function readMarkdownFrontmatter(filePath) {
     const content = await fs.readFile(filePath, "utf8");
     const { data } = matter(content);
     return data;
-  } catch (error) {
+  } catch {
     console.warn(`Warning: Could not read frontmatter from ${filePath}`);
     return {};
   }

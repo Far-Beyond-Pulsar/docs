@@ -101,20 +101,6 @@ export default function ZoomableMermaid({ svg, width }) {
     }
   };
 
-  const handleMouseMove = (e) => {
-    if (isDragging) {
-      const viewport = isFullscreen ? modalContainerRef.current : containerRef.current;
-      if (viewport) {
-        viewport.scrollLeft = dragStart.x - e.clientX;
-        viewport.scrollTop = dragStart.y - e.clientY;
-      }
-    }
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
   const handleWheel = (e) => {
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
@@ -133,14 +119,21 @@ export default function ZoomableMermaid({ svg, width }) {
   };
 
   useEffect(() => {
-    if (isDragging) {
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-      return () => {
-        document.removeEventListener("mousemove", handleMouseMove);
-        document.removeEventListener("mouseup", handleMouseUp);
-      };
-    }
+    if (!isDragging) return;
+    const move = (e) => {
+      const viewport = isFullscreen ? modalContainerRef.current : containerRef.current;
+      if (viewport) {
+        viewport.scrollLeft = dragStart.x - e.clientX;
+        viewport.scrollTop = dragStart.y - e.clientY;
+      }
+    };
+    const up = () => setIsDragging(false);
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", up);
+    return () => {
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseup", up);
+    };
   }, [isDragging, dragStart, isFullscreen]);
 
   useEffect(() => {

@@ -20,7 +20,7 @@ Before diving into the technical stuff, let's talk about what makes this framewo
 
 If you're ready to jump in, here's what you'll need:
 
-- Node.js installed on your computer (version 14 or newer)
+- Node.js 26 installed on your computer with nvm
 - A GitHub account (for publishing your blog)
 - Basic familiarity with the command line (don't worry, we'll keep it simple!)
 
@@ -34,9 +34,8 @@ If you're ready to jump in, here's what you'll need:
 
 2. Install everything your blog needs to run:
    ```bash
-   npm install
-   # or if you prefer yarn
-   yarn install
+   nvm install
+   npm ci
    ```
 
 3. Start up your blog on your computer:

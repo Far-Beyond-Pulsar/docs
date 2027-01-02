@@ -1,5 +1,13 @@
 // src/utils/extract-headings.js
-import slugify from "slugify";
+
+const SLUG_REPLACEMENTS = {
+  "&": "and",
+  "<": "less",
+  ">": "greater",
+  "%": "percent",
+  $: "dollar",
+  "|": "or",
+};
 
 /**
  * Extracts headings from markdown content
@@ -97,9 +105,12 @@ export function extractHeadings(content, options = {}) {
  * @returns {string} URL-safe slug
  */
 export function generateSlug(text) {
-  return slugify(text, {
-    lower: true,
-    strict: true,
-    remove: /[*+~.()'"!:@]/g,
-  });
+  return text
+    .normalize()
+    .replace(/[&<>%$|]/g, (char) => SLUG_REPLACEMENTS[char])
+    .replace(/-/g, " ")
+    .replace(/[^A-Za-z0-9\s]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .toLowerCase();
 }

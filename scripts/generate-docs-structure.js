@@ -16,7 +16,7 @@ async function readMetaFile(dirPath) {
   try {
     const content = await fs.readFile(metaPath, "utf8");
     return JSON.parse(content);
-  } catch (error) {
+  } catch {
     return null;
   }
 }

@@ -1,5 +1,5 @@
 import React from "react";
-import { Github } from "lucide-react";
+import GithubIcon from "./GithubIcon";
 
 const SECTIONS = [
   {
@@ -43,7 +43,10 @@ const SECTIONS = [
   },
 ];
 
+// The main website, outside the docs. A Next link would add the docs path to it.
+const MAIN_SITE = "/";
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
+const YEAR = new Date().getFullYear();
 
 function PulsarMark() {
   return (
@@ -86,7 +89,7 @@ const Footer = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-14">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
-            <a href="/" className="flex items-center gap-2 mb-4">
+            <a href={MAIN_SITE} className="flex items-center gap-2 mb-4">
               <PulsarMark />
               <span className="text-sm font-semibold text-white">Pulsar</span>
             </a>
@@ -102,7 +105,7 @@ const Footer = () => {
                 className="text-muted hover:text-muted transition-colors"
                 aria-label="GitHub"
               >
-                <Github className="w-4 h-4" />
+                <GithubIcon className="w-4 h-4" />
               </a>
             </div>
           </div>
@@ -123,9 +126,7 @@ const Footer = () => {
         />
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <p className="text-xs text-muted">
-            © {new Date().getFullYear()} Far Beyond Dev. Open source under MPL 2.0.
-          </p>
+          <p className="text-xs text-muted">© {YEAR} Far Beyond Dev. Open source under MPL 2.0.</p>
           <div className="flex items-center gap-4">
             <a
               href="https://www.githubstatus.com/"

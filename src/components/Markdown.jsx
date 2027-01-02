@@ -133,7 +133,7 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
   const byPosition = new Map(headings.map((heading) => [heading.position, heading.slug]));
   const components = {
     "math-zoom": ({ children }) => <MathZoom>{children}</MathZoom>,
-    img({ node, src, alt, ...props }) {
+    img({ node: _node, src, alt, ...props }) {
       const size = imageSize(src);
       return (
         <img
@@ -147,7 +147,7 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
         />
       );
     },
-    a({ node, href, children, ...props }) {
+    a({ node: _node, href, children, ...props }) {
       if (!href || href.startsWith("#") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href))
         return (
           <a href={href} {...props}>
@@ -168,7 +168,7 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
         </Link>
       );
     },
-    pre({ node, children, ...props }) {
+    pre({ node: _node, children, ...props }) {
       const child = React.Children.toArray(children)[0];
       if (!React.isValidElement(child)) return <pre {...props}>{children}</pre>;
       const language = /language-([\w+-]+)/.exec(child.props.className || "")?.[1] || "text";
@@ -195,19 +195,14 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
         />
       );
     },
-    table({ node, children, ...props }) {
+    table({ node: _node, children, ...props }) {
       return (
-        <div
-          className="doc-table-scroll"
-          tabIndex={0}
-          role="region"
-          aria-label="Documentation table"
-        >
+        <section className="doc-table-scroll" tabIndex={0} aria-label="Documentation table">
           <table {...props}>{children}</table>
-        </div>
+        </section>
       );
     },
-    code({ node, className, children, ...props }) {
+    code({ node: _node, className, children, ...props }) {
       return (
         <code className={`${className || ""} inline-code`} {...props}>
           {children}

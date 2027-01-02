@@ -23,7 +23,7 @@ export default function CodeBlock({
         <span>{label}</span>
         <CopyCodeButton code={code} />
       </div>
-      <div className="docs-code-scroll" tabIndex={0} role="region" aria-label={label + " code"}>
+      <section className="docs-code-scroll" tabIndex={0} aria-label={label + " code"}>
         {showLineNumbers && (
           <div className="docs-code-line-numbers" aria-hidden="true">
             {code.split("\n").map((_, i) => (
@@ -34,7 +34,7 @@ export default function CodeBlock({
         <pre>
           <code className={"language-" + language}>{highlighted ?? code}</code>
         </pre>
-      </div>
+      </section>
     </div>
   );
 }

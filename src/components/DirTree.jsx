@@ -10,29 +10,10 @@ import {
   FileJson,
   File,
   ChevronRight,
-  ChevronDown,
+  Database,
+  Container,
+  GitBranch,
 } from "lucide-react";
-import {
-  IconBrandJavascript,
-  IconBrandTypescript,
-  IconBrandPython,
-  IconBrandCpp,
-  IconBrandHtml5,
-  IconBrandCss3,
-  IconBrandRust,
-  IconBrandGolang,
-  IconBrandSwift,
-  IconBrandPhp,
-  IconBrandReact,
-  IconBrandVue,
-  IconBrandAngular,
-  IconBrandNodejs,
-  IconSql,
-  IconMarkdown,
-  IconBrandDocker,
-  IconBrandGit,
-  IconCode,
-} from "@tabler/icons-react";
 import FilePreviewModal from "./FilePreviewModal";
 
 const getFileIcon = (name) => {
@@ -41,51 +22,51 @@ const getFileIcon = (name) => {
 
   const icons = {
     // JavaScript/TypeScript
-    js: <IconBrandJavascript size={size} style={{ color: "#F7DF1E" }} />,
-    mjs: <IconBrandJavascript size={size} style={{ color: "#F7DF1E" }} />,
-    cjs: <IconBrandJavascript size={size} style={{ color: "#F7DF1E" }} />,
-    jsx: <IconBrandReact size={size} style={{ color: "#61DAFB" }} />,
-    ts: <IconBrandTypescript size={size} style={{ color: "#3178C6" }} />,
-    tsx: <IconBrandReact size={size} style={{ color: "#61DAFB" }} />,
+    js: <FileCode size={size} style={{ color: "#F7DF1E" }} />,
+    mjs: <FileCode size={size} style={{ color: "#F7DF1E" }} />,
+    cjs: <FileCode size={size} style={{ color: "#F7DF1E" }} />,
+    jsx: <FileCode size={size} style={{ color: "#61DAFB" }} />,
+    ts: <FileCode size={size} style={{ color: "#3178C6" }} />,
+    tsx: <FileCode size={size} style={{ color: "#61DAFB" }} />,
 
     // Python
-    py: <IconBrandPython size={size} style={{ color: "#FFD43B" }} />,
-    pyc: <IconBrandPython size={size} style={{ color: "#FFD43B" }} />,
-    pyd: <IconBrandPython size={size} style={{ color: "#FFD43B" }} />,
-    pyw: <IconBrandPython size={size} style={{ color: "#FFD43B" }} />,
+    py: <FileCode size={size} style={{ color: "#FFD43B" }} />,
+    pyc: <FileCode size={size} style={{ color: "#FFD43B" }} />,
+    pyd: <FileCode size={size} style={{ color: "#FFD43B" }} />,
+    pyw: <FileCode size={size} style={{ color: "#FFD43B" }} />,
 
     // Rust
-    rs: <IconBrandRust size={size} style={{ color: "#CE422B" }} />,
+    rs: <FileCode size={size} style={{ color: "#CE422B" }} />,
 
     // Go
-    go: <IconBrandGolang size={size} style={{ color: "#00ADD8" }} />,
+    go: <FileCode size={size} style={{ color: "#00ADD8" }} />,
 
     // C/C++
-    c: <IconBrandCpp size={size} style={{ color: "#A8B9CC" }} />,
-    cpp: <IconBrandCpp size={size} style={{ color: "#659AD2" }} />,
-    cxx: <IconBrandCpp size={size} style={{ color: "#659AD2" }} />,
-    cc: <IconBrandCpp size={size} style={{ color: "#659AD2" }} />,
-    h: <IconBrandCpp size={size} style={{ color: "#A8B9CC" }} />,
-    hpp: <IconBrandCpp size={size} style={{ color: "#659AD2" }} />,
+    c: <FileCode size={size} style={{ color: "#A8B9CC" }} />,
+    cpp: <FileCode size={size} style={{ color: "#659AD2" }} />,
+    cxx: <FileCode size={size} style={{ color: "#659AD2" }} />,
+    cc: <FileCode size={size} style={{ color: "#659AD2" }} />,
+    h: <FileCode size={size} style={{ color: "#A8B9CC" }} />,
+    hpp: <FileCode size={size} style={{ color: "#659AD2" }} />,
 
     // Web
-    html: <IconBrandHtml5 size={size} style={{ color: "#E34F26" }} />,
-    htm: <IconBrandHtml5 size={size} style={{ color: "#E34F26" }} />,
-    css: <IconBrandCss3 size={size} style={{ color: "#1572B6" }} />,
-    scss: <IconBrandCss3 size={size} style={{ color: "#CF649A" }} />,
-    sass: <IconBrandCss3 size={size} style={{ color: "#CF649A" }} />,
+    html: <FileCode size={size} style={{ color: "#E34F26" }} />,
+    htm: <FileCode size={size} style={{ color: "#E34F26" }} />,
+    css: <FileCode size={size} style={{ color: "#1572B6" }} />,
+    scss: <FileCode size={size} style={{ color: "#CF649A" }} />,
+    sass: <FileCode size={size} style={{ color: "#CF649A" }} />,
 
     // Frameworks
-    vue: <IconBrandVue size={size} style={{ color: "#4FC08D" }} />,
+    vue: <FileCode size={size} style={{ color: "#4FC08D" }} />,
 
     // Other languages
-    php: <IconBrandPhp size={size} style={{ color: "#8892BF" }} />,
-    rb: <IconCode size={size} style={{ color: "#FF6B6B" }} />,
-    java: <IconCode size={size} style={{ color: "#FF8C00" }} />,
-    kt: <IconCode size={size} style={{ color: "#A97BFF" }} />,
-    swift: <IconBrandSwift size={size} style={{ color: "#FA7343" }} />,
-    cs: <IconCode size={size} style={{ color: "#68217A" }} />,
-    lua: <IconCode size={size} style={{ color: "#51A0CF" }} />,
+    php: <FileCode size={size} style={{ color: "#8892BF" }} />,
+    rb: <FileCode size={size} style={{ color: "#FF6B6B" }} />,
+    java: <FileCode size={size} style={{ color: "#FF8C00" }} />,
+    kt: <FileCode size={size} style={{ color: "#A97BFF" }} />,
+    swift: <FileCode size={size} style={{ color: "#FA7343" }} />,
+    cs: <FileCode size={size} style={{ color: "#68217A" }} />,
+    lua: <FileCode size={size} style={{ color: "#51A0CF" }} />,
 
     // Data formats
     json: <FileJson size={size} style={{ color: "#FFA500" }} />,
@@ -95,21 +76,21 @@ const getFileIcon = (name) => {
     xml: <FileCode size={size} style={{ color: "#FF6600" }} />,
 
     // Markdown/Docs
-    md: <IconMarkdown size={size} style={{ color: "#A3A3A3" }} />,
-    mdx: <IconMarkdown size={size} style={{ color: "#A3A3A3" }} />,
+    md: <FileText size={size} style={{ color: "#A3A3A3" }} />,
+    mdx: <FileText size={size} style={{ color: "#A3A3A3" }} />,
     txt: <FileText size={size} style={{ color: "#9CA3AF" }} />,
 
     // Database
-    sql: <IconSql size={size} style={{ color: "#4285F4" }} />,
+    sql: <Database size={size} style={{ color: "#4285F4" }} />,
 
     // Shell scripts
-    sh: <IconCode size={size} style={{ color: "#4EAA25" }} />,
-    bash: <IconCode size={size} style={{ color: "#4EAA25" }} />,
-    ps1: <IconCode size={size} style={{ color: "#5391FE" }} />,
-    bat: <IconCode size={size} style={{ color: "#5391FE" }} />,
+    sh: <FileCode size={size} style={{ color: "#4EAA25" }} />,
+    bash: <FileCode size={size} style={{ color: "#4EAA25" }} />,
+    ps1: <FileCode size={size} style={{ color: "#5391FE" }} />,
+    bat: <FileCode size={size} style={{ color: "#5391FE" }} />,
 
     // Docker/Git
-    dockerfile: <IconBrandDocker size={size} style={{ color: "#2496ED" }} />,
+    dockerfile: <Container size={size} style={{ color: "#2496ED" }} />,
 
     // Shaders
     wgsl: <FileCode size={size} style={{ color: "#FF69B4" }} />,
@@ -119,7 +100,7 @@ const getFileIcon = (name) => {
 
   // Special case for gitignore and other dot files
   if (name.startsWith(".git")) {
-    return <IconBrandGit size={size} style={{ color: "#F05032" }} />;
+    return <GitBranch size={size} style={{ color: "#F05032" }} />;
   }
 
   return icons[ext] || <File size={size} style={{ color: "#9CA3AF" }} />;
