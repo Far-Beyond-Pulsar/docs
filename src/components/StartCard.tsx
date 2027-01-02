@@ -2,7 +2,14 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { docRoute } from "@/utils/doc-routes";
 
-export default function StartCard({ title, desc, href, badge }) {
+interface StartCardProps {
+  title: string;
+  desc?: string;
+  href: string;
+  badge?: string;
+}
+
+export default function StartCard({ title, desc, href, badge }: StartCardProps) {
   return (
     <Link
       href={docRoute(href)}

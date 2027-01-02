@@ -8,7 +8,7 @@ export default function PrefetchLinks() {
   useEffect(() => {
     const base = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
     const prefetch = (event: Event) => {
-      const link = (event.target as Element | null)?.closest?.("a[href]");
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
       if (!link) return;
       const href = link.getAttribute("href") || "";
       if (!href.startsWith("/") || href.startsWith("//")) return;

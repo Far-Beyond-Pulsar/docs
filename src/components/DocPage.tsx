@@ -9,16 +9,60 @@ import { docRoute } from "@/utils/doc-routes";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import TableOfContents from "@/components/TableOfContents";
 
+interface DocLink {
+  slug: string;
+  title: string;
+  description?: string;
+}
+
+interface Doc extends DocLink {
+  content: string;
+  path: string[];
+  sourceFile: string;
+  lastUpdated: string;
+  readingTime: number;
+  tags?: string[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isDocLink(value: unknown): value is DocLink {
+  return (
+    isRecord(value) &&
+    typeof value.slug === "string" &&
+    typeof value.title === "string" &&
+    (value.description === undefined || typeof value.description === "string")
+  );
+}
+
+function isDoc(value: unknown): value is Doc {
+  return (
+    isDocLink(value) &&
+    isRecord(value) &&
+    typeof value.content === "string" &&
+    typeof value.sourceFile === "string" &&
+    typeof value.lastUpdated === "string" &&
+    typeof value.readingTime === "number" &&
+    Array.isArray(value.path) &&
+    value.path.every((part) => typeof part === "string") &&
+    (value.tags === undefined ||
+      (Array.isArray(value.tags) && value.tags.every((tag) => typeof tag === "string")))
+  );
+}
+
 export async function docMetadata(slug: string[]) {
   try {
-    const doc = (await getDocByPath(slug)) as any;
+    const result: unknown = await getDocByPath(slug);
 
-    if (!doc) {
+    if (!isDoc(result)) {
       return {
         title: "Page Not Found",
         description: "The requested documentation page could not be found.",
       };
     }
+    const doc = result;
 
     return {
       title: `${doc.title} | Pulsar Docs`,
@@ -44,15 +88,18 @@ export default async function DocPage({ slug }: { slug: string[] }) {
     redirect(docRoute(slug.slice(1).join("/")));
   }
 
-  const doc = (await getDocByPath(slug)) as any;
-  if (!doc) notFound();
+  const result: unknown = await getDocByPath(slug);
+  if (!isDoc(result)) notFound();
+  const doc = result;
 
   const headings = extractHeadings(doc.content);
-  const [adjacent, related] = (await Promise.all([
+  const [adjacent, relatedResult]: [unknown, unknown] = await Promise.all([
     getAdjacentDocs(slug),
     getRelatedDocs(doc, 3),
-  ])) as any;
-  const { prev, next } = adjacent;
+  ]);
+  const prev = isRecord(adjacent) && isDocLink(adjacent.prev) ? adjacent.prev : null;
+  const next = isRecord(adjacent) && isDocLink(adjacent.next) ? adjacent.next : null;
+  const related = Array.isArray(relatedResult) ? relatedResult.filter(isDocLink) : [];
 
   return (
     <main className="docs-main h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0">
@@ -111,7 +158,7 @@ export default async function DocPage({ slug }: { slug: string[] }) {
                 <div className="mt-12 pt-8 border-t border-divider">
                   <h2 className="text-2xl font-semibold mb-4">Related Documentation</h2>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {related.map((relatedDoc: any) => (
+                    {related.map((relatedDoc) => (
                       <Link
                         key={relatedDoc.slug}
                         href={docRoute(relatedDoc.slug)}

@@ -11,9 +11,7 @@ export default async function DocsSectionLayout({
   dev: boolean;
 }) {
   const structure = await getNavigationTree();
-  const sections = (structure.navigation || []).filter(
-    (section: any) => isDevDoc(section.slug) === dev,
-  );
+  const sections = (structure.navigation || []).filter((section) => isDevDoc(section.slug) === dev);
   return (
     <DocsReadingLayout navigation={drawIcons(sections || [], "FileText")} dev={dev}>
       {children}

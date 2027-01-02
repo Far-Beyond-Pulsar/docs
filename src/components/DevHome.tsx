@@ -7,7 +7,13 @@ import VersionMenu from "@/components/VersionMenu";
 import { docRoute } from "@/utils/doc-routes";
 import { DEV_SECTION } from "@/utils/audience";
 
-export default function DevHome({ pages = [] }) {
+interface DevPage {
+  title: string;
+  path: string;
+  description?: string;
+}
+
+export default function DevHome({ pages = [] }: { pages?: DevPage[] }) {
   return (
     <div className="dev-only">
       <div className="docs-home-hero">
@@ -37,8 +43,13 @@ export default function DevHome({ pages = [] }) {
         <section>
           <h2 className="docs-section-title mb-6">Developer pages</h2>
           <div className="grid sm:grid-cols-2 gap-3">
-            {pages.map((p) => (
-              <StartCard key={p.path} title={p.title} desc={p.description} href={p.path} />
+            {pages.map((page) => (
+              <StartCard
+                key={page.path}
+                title={page.title}
+                desc={page.description}
+                href={page.path}
+              />
             ))}
           </div>
         </section>
