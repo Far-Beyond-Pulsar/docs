@@ -12,6 +12,7 @@ import rehypeKatex from "rehype-katex";
 import { customSchema } from "./markdown-schema";
 import { generateSlug } from "@/utils/extract-headings";
 import { docRoute } from "@/utils/doc-routes";
+import { refractor } from "refractor/all";
 import { render } from "pele";
 import { styleMermaidSource } from "./mermaidTheme";
 import { interMeasurer } from "./interMetrics";
@@ -21,6 +22,15 @@ import DirTree from "./DirTree";
 import MathZoom from "./MarkdownInteractions";
 import "katex/dist/katex.min.css";
 import "./markdown.css";
+
+function renderToken(node, key) {
+  if (node.type === "text") return node.value;
+  return (
+    <span key={key} className={(node.properties?.className || []).map(name => `syntax-${name}`).join(" ")}>
+      {node.children?.map(renderToken)}
+    </span>
+  );
+}
 
 const imageSizes = new Map();
 
@@ -131,7 +141,8 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
         return <ZoomableMermaid svg={diagram.svg} width={diagram.width} />;
       }
       if (language === "dirtree") return <DirTree content={code} />;
-      return <CodeBlock language={language} code={code} showLineNumbers={!["text", "plaintext", "markdown"].includes(language)} />;
+      const tokens = refractor.registered(language) ? refractor.highlight(code, language).children : null;
+      return <CodeBlock language={language} code={code} highlighted={tokens ? tokens.map(renderToken) : code} showLineNumbers={!["text", "plaintext", "markdown"].includes(language)} />;
     },
     table({ node, children, ...props }) {
       return <div className="doc-table-scroll" tabIndex={0} role="region" aria-label="Documentation table"><table {...props}>{children}</table></div>;
