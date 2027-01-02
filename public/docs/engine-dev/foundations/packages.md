@@ -46,27 +46,43 @@ In the file browser the rocks are under `plugins/acme.rocks/`. You can place the
 
 ## Finding a package
 
-A public repository, [Far-Beyond-Pulsar/Plugins](https://github.com/Far-Beyond-Pulsar/Plugins), keeps a list of packages. **Browse** in the Extensions window, `pulsar search` and the chat agent's `packages_search` all read it. A search finds the packages that have every word you type somewhere in their name, id, description, author, repository or tags. Without words you get the whole list.
+A public repository, [Far-Beyond-Pulsar/Plugins](https://github.com/Far-Beyond-Pulsar/Plugins), keeps a list of packages. **Browse** in the Extensions window, `pulsar search` and the chat agent's `packages_search` all read it. A search finds the packages that have every word you type somewhere in their name, id, description, publisher, repository, tags, categories or file types. A file type is found with or without the dot. Without words you get the whole list.
 
-A listing says where a package is and nothing more. Being listed does not mean that anyone reviewed the package. What you add comes from the package's own repository, and it is checked and reviewed like any other. A package does not have to be listed to be added.
+Being listed does not mean that anyone reviewed the package. What you add comes from the package's own repository, and it is checked and reviewed like any other. A package does not have to be listed to be added.
 
-The engine asks GitHub for the list only when you browse or search, and at most once an hour. **Read again** in the window and `--refresh` on the command line ask at once. When GitHub cannot be reached, you get the list as it was last read, with a note that says so.
+The engine asks GitHub for the list when you browse or search, and when it chooses a version for an add or an update. It asks at most once an hour. **Read again** in the window and `--refresh` on the command line ask at once. When GitHub cannot be reached, you get the list as it was last read, with a note that says so.
 
-To list a package, open a pull request there that adds a file `packages/<name>.json`:
+### Listing a package
+
+To list a package, open a pull request there that adds a file `packages/<name>.json`. It says only where the package is:
 
 ```json
-{
-  "id": "acme.rocks",
-  "name": "Rocks",
-  "repo_url": "https://github.com/acme/packs",
-  "folder": "rocks",
-  "description": "Forty scanned rocks with materials.",
-  "author": "Acme",
-  "tags": ["rocks", "nature"]
-}
+{ "id": "acme.rocks", "repo_url": "https://github.com/acme/packs", "folder": "rocks" }
 ```
 
-`id`, `name` and `repo_url` are required, and `id` is the one in the package's `pulsar-package.toml`. `folder` is for a package that is not at the top of its repository. A file that cannot be used, or that repeats an id, is left out of the list, and the others stay. The reader is `package_manager::registry`.
+`id` is the one in the package's `pulsar-package.toml`. `folder` is for a package that is not at the top of its repository.
+
+A workflow of that repository reads everything else from the newest release of each package and writes one file, `index.json`, which the engine downloads. A new release therefore shows up without a change to the list. The workflow only reads files. It never builds or runs a package, because anyone can ask to be listed. The reader of the file is `package_manager::registry`.
+
+| A listing shows | Read from |
+|---|---|
+| Name, one sentence | `pulsar-package.toml`, or `pulsar-plugin.toml` |
+| Icon (PNG, JPEG or WebP, at most 32 KB) | `icon` in `pulsar-plugin.toml` |
+| Publisher | The owner of the GitHub repository |
+| Newest version and its date | The release tag |
+| Oldest version of Pulsar | `engine` in `pulsar-package.toml` |
+| Code or content only | `plugins` in `pulsar-package.toml` |
+| Categories | `categories` in `pulsar-package.toml` |
+| File types | `[contributes] extensions` in `pulsar-plugin.toml` |
+
+`categories` takes `languages`, `rendering`, `gameplay`, `assets` and `editor-tools`. The list in the window can be filtered by them.
+
+### Deprecated packages and withdrawn versions
+
+The owner of a listing can add two keys to its file:
+
+- `"replaced_by": "other.id"` marks the package as deprecated. The list says which package to use instead. The package stays installed where it is used.
+- `"withdrawn": ["1.2.0"]` takes a release back. An add or an update without a version does not choose it. An add that names the version still works, with a note. A project that has the release in `Pulsar.lock` restores it as before.
 
 ## Private repositories
 
@@ -80,7 +96,7 @@ Everyone who opens the project needs access to the repository. For someone witho
 
 Packages are in the **Installed** group of the list: those the project asked for come first, then those they brought in. A package that is not downloaded is in the **Needs attention** group. Each row shows the name and the first sentence of the description, and marks a package that has an update or needs attention. The package's details show its version, its repository and its state.
 
-- **Browse** shows the [list of packages](#finding-a-package) with a search box, up to 100 at a time. **Details** on one opens the add form filled in for it and shows its page, as below. A package that the project already has is marked.
+- **Browse** shows the [list of packages](#finding-a-package) with a search box and a filter by category, up to 100 at a time. Each row shows the newest version, its date, the publisher and whether the package has code. It also says when the newest release needs a newer Pulsar. **Details** on one opens the add form filled in for it and shows its page, as below. A package that the project already has is marked.
 - **Show details first**, on the add form, finds the commit that an add would start from (by the release tags, or the commit you gave), reads its `pulsar-package.toml` and `README.md` from `raw.githubusercontent.com` and shows the page of the package. For a package with plugins it also reads the `pulsar-plugin.toml` and `Cargo.toml` of the first one, for the authors and links. Nothing is built or run. No file of the content is downloaded and the project does not change. A private repository is fetched into the app data cache instead, so that the sign-in goes to `github.com` only. What is added is decided again from the downloaded files. **Back** returns to the form.
 - The **page** of a package is the same before and after you add it, apart from the main button, which is **Add** or **Update**. It has the header, the README as formatted text, and the version, license and links. Images and HTML are left out of the README, and links open in your browser.
 - **Add** takes a repository and, if you want, a version, a commit, a folder or a package id. **Download and review** fetches the package into the app data cache and shows its files, their sizes and what it needs. The project changes only when you confirm.
@@ -96,6 +112,23 @@ Packages are in the **Installed** group of the list: those the project asked for
 - When a project opens with packages that are not downloaded, or with files that disagree, a notice offers **Restore**, and the Problems panel lists a finding. Nothing is downloaded until you press it, unless you turned on **Download Packages on Open** (Editor Settings, Source Control; off by default). With it on, opening a project whose only problem is missing files downloads what `Pulsar.lock` names, without a review, and changes neither `Pulsar.toml` nor `Pulsar.lock`. A moved or removed release tag then goes to the log, and a failed download shows the notice. Files that disagree are never resolved unasked.
 
 The texts of this part are in `crates/editor/ui_plugin_manager/locales`. Messages from `package_manager`, such as why a package is refused, are in English.
+
+## Suggested plugins
+
+The editor suggests plugins from two sources. Nothing is turned on or installed without a click.
+
+**A file that is missing something.** When you open a file that has no editor or no language server, the editor looks for a plugin that handles it. It looks at the plugins that are installed but off, and at the listed packages in the copy of the list that was already read. It sends nothing anywhere. The message offers **Yes**, **No** and **Never**. **No** asks again the next time the project is open. **Never** stops the offer for that plugin when you open files in this project.
+
+**What the project recommends.** A project can list plugins that its team should have:
+
+```toml
+[recommended]
+plugins = ["pulsar.json", "acme.rocks"]
+```
+
+The list is a suggestion. `[packages]` stays the list of what the project needs, and `[plugins]` stays what is on or off. When the project opens, one message lists the recommended plugins that are off or not installed. Installed ones start checked and the others start unchecked. **Apply** turns on or adds the checked ones and remembers the unchecked ones. **Not now** changes nothing.
+
+A plugin that you turn on works after you open the project again. A package that you choose to add opens in the Extensions window, with the usual review. The **Recommended** section of that window shows what you answered and can undo it. Your answers are kept for you, in `plugin_recommendations.json` in the app data folder, not in the project.
 
 ## The project's files
 
@@ -311,7 +344,7 @@ Every file of every package ships with the game, because a script may name any o
 | `<app data>/package_code_trust.json` | What you allowed of packages' plugins | 512 entries |
 | `<app data>/package_review/` | A copy of the game's crates while what packages compile is checked | 256 MiB, removed after each check |
 
-The network is used by `add`, `update` and `remove` when a version is not yet downloaded, by `restore` when a commit is missing, and by a search when the list of packages was last read more than an hour ago.
+The network is used by `add`, `update` and `remove` when a version is not yet downloaded, by `restore` when a commit is missing, and by a search when the list of packages was last read more than an hour ago. An add or an update also reads the list then, to skip withdrawn releases.
 
 ## What is not there yet
 

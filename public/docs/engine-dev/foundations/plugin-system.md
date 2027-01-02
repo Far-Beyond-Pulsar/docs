@@ -61,6 +61,7 @@ name = "Fog"
 description = "Global and local fog media ..."
 enabled_by_default = true
 root = "fog_plugin"               # its root crate: the package in this directory
+# contributes = { extensions = ["fog"] }  # file types, for readers of this file alone
 # editor_only = true              # an editor tool: a game never links it
 # client_only = true              # it only draws or plays sound: a game links it, the game's
                                   # dedicated server does not. It defines no component class.
@@ -71,6 +72,8 @@ requires = [                      # contracts it uses: never another plugin's id
     { id = "pulsar.lights.rows", optional = true },
 ]
 ```
+
+The optional `contributes` table says which file types the plugin handles, without a dot. The engine learns that from the plugin's registrations. The table is for readers that cannot run the plugin, such as the workflow that fills in the [list of packages](/docs/engine-dev/foundations/packages), so keep the two equal. An engine from before this key refuses a descriptor that has it. A package that uses it should say which `engine` it needs.
 
 A project lists what it turns on or off in its `Pulsar.toml`, for example `[plugins] "pulsar.fog" = false`. The function `pulsar_plugins::resolve` combines that list with the descriptors to produce the set of enabled plugins (see [Contracts](#contracts)), and `activate_project` makes it the set used by the running process.
 
