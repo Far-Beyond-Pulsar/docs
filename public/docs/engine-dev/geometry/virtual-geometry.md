@@ -2,7 +2,7 @@
 title: "Virtual geometry"
 description: "How very detailed meshes are cut into clusters and drawn at the detail their size on screen needs, and how to use and change the feature."
 order: 50
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-30"
 ---
 
 **Virtual geometry** (VG) draws a very detailed mesh as many small **clusters** of triangles. For each part of the mesh, and for each frame, the GPU picks a level of detail that is as simple as possible while still differing from the original by less than a set number of pixels. The cost of a mesh then follows the pixels it covers rather than the number of triangles in its source.
@@ -159,9 +159,12 @@ The cluster data is a `.vgeo` image. It is stored as an optional chunk inside th
 | Cluster record (`GpuCluster`, 64 bytes) | Own and parent error spheres, backface cone, own and parent error, triangle and vertex counts with the material slot, stream offsets, producing group, flags. |
 | Cluster bounds (`GpuClusterBounds`, 28 bytes) | The box of the cluster's own vertices and its longest edge. |
 | Attributes (16 bytes a vertex) | Normal and tangent (snorm8), UV0 and UV1 (f16). A cell stores its cover in the fourth byte of the normal. |
+| Vertex colours (4 bytes a vertex, painted meshes only) | One block for each cluster, after its attributes. The cluster flag `FLAG_COLORED` says that the block exists. sRGB red, green and blue, and alpha. |
 | Positions | Quantised on an 18-bit lattice for the whole asset, so that neighbouring clusters decode to identical values. |
 
 On disk each page is **coded** without loss (`vg/codec`): triangles refer to shared edges, positions and attributes store what a prediction leaves, and zstd packs the result. Files take roughly 8 to 19 bytes for each source triangle, including every level; uncoded they took 42 to 68. Decoding one page takes about 0.6 ms on one core and happens on loading threads. Predictions use only integers and exactly rounded operations, so every platform decodes the same bytes.
+
+A mesh is **painted** when at least one of its vertices has a colour other than white. The other meshes store no colours, so their files do not grow. The builder counts a change of colour as an error of the surface, like a change of normal, so that a pattern does not fade before the mesh is far away. A skinned mesh cannot have colours in its clusters: the builder refuses it.
 
 The two error spheres and the culling bounds have different jobs. All clusters of a group must be cut at the same distance, so the error is projected at the group's sphere. That sphere is several times larger than a cluster, so culling uses the cluster's own box instead.
 

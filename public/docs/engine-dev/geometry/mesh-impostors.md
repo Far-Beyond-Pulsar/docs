@@ -71,7 +71,7 @@ The maps are:
 | Normal | The averaged normal and its spread |
 | Material | Roughness, metallic and transmission |
 
-An atlas of a glowing mesh has a second colour layer that holds emission.
+An atlas of a glowing mesh has a second colour layer that holds emission. The albedo includes the mesh's vertex colours where its material uses them.
 
 The size of a view follows the size of the mesh: a texel is 5.5 cm by default (`bake_texel_cm`), up to 448 texels a side (`bake_max_resolution`). Every mesh changes to its impostor at the same width on screen, though, and not at the same distance. A grass tuft 3.5 m across would get only 64 texels, and would be drawn from them when it is still 680 pixels wide, so that each texel shows as a block about 10 pixels wide. For this reason a mesh gets at least 192 texels a side (`bake_min_resolution`), which is what a tree 10 m across gets.
 
