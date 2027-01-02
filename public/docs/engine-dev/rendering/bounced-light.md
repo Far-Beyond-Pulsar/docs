@@ -69,7 +69,7 @@ GI follows rays through the scene and looks at what they meet. It does not know 
 
 If no tracer runs, GI adds no passes and surfaces keep the ambient light of the sky. A scene of meshes on a card without ray queries therefore has no bounced light from this plugin. A voxel world still has it there, but its rays do not meet the meshes.
 
-The [Forward pipeline](/docs/engine-dev/rendering/forward-pipeline) has no bounced light on any card.
+The [Forward pipeline](/docs/engine-dev/rendering/forward-pipeline) takes bounced light from the probes at each surface it draws. It never traces it from the pixels.
 
 ## Choose a quality
 
