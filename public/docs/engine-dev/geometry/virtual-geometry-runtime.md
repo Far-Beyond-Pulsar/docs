@@ -89,13 +89,13 @@ There are two rasterisers, both writing a visibility id and depth:
 - **Hardware.** The vertex shader fetches clusters itself (vertex pulling) through indirect draws. Bins are a surface family (one-sided, two-sided, cut-out) times a triangle class of 32, 64, 96 or 128 triangles.
 - **Compute.** A cluster whose longest triangle edge on screen is under `compute_edge` pixels is rasterised in a compute shader with 64-bit `atomicMax`. Without 64-bit atomics a tiled shared-memory kernel is used instead, and masked clusters fall back to the hardware path. An edge over 128 pixels is never sent to compute. Along each row of pixels, a triangle's thread visits only the span that the triangle can cover.
 
-Alpha testing happens at raster time, before a pixel can compete for depth, with the same rule as classic drawing (`helio_mats::vg_alpha`). Two-sided materials skip the backface cone test.
+Alpha testing happens at raster time, before a pixel can compete for depth, with the same rule as classic drawing (`helio_mats::vg_alpha`). The hardware rasteriser and the shadow maps only read the leaf texture. They do not note its mip level for texture streaming, because a fragment shader that writes memory loses early depth rejection, and hidden leaves would then be shaded too. The shading of the visible pixels notes it, and so does the compute rasteriser, where each pixel takes its turn once in sixteen frames. Two-sided materials skip the backface cone test.
 
 ### Shading
 
 A compute pass recomputes perspective-correct barycentrics from the three vertices of each visible triangle and writes the same G-buffer and depth as classic meshes, so lighting and everything after it are unchanged. Materials are shaded by kernels binned by material program, at most 256 programs with visible pixels in a frame. A program that has no bin yet is shaded through the material table until the GPU's request has been read back.
 
-While virtual geometry is drawing an instance, the classic main view skips it (`classic_suppressed`). Shadow maps decide for themselves, as the next section describes.
+While virtual geometry is drawing an instance, the classic main view skips it (`classic_suppressed`). The editor's [selection outline](/docs/engine-dev/rendering/render-graph#the-selection-outline) still draws the fallback copy into its mask. Shadow maps decide for themselves, as the next section describes.
 
 ### Characters
 
@@ -139,7 +139,7 @@ The hierarchy and the root pages are always resident, so streaming only adds det
 - A full pool gives up unused pages, then prefetched ones, then pages in use whose error is at least two classes smaller than the one waiting. A rule based on how often a page was requested starved meshes near the camera and must not return.
 - With `page_budget_mb` 0, the limit follows the card's free memory less a reserve of an eighth of the budget (512 to 2048 MiB), and is at least 512 MiB.
 
-Statistics are named `meshes.vg_detail_*` (held, limit, wanted and the largest error waiting), and the Problems panel reports "Detail Memory is full". The Memory Explorer lists each asset's fallback, classic and page bytes.
+Statistics are named `meshes.vg_detail_*` (held, limit, wanted and the largest error waiting), and the Problems panel reports "Detail Memory is full". A mesh whose coarsest level does not fit in the memory at all is drawn with its simple fallback instead. The Problems panel names these meshes, says what they are drawn with and which setting to raise, and the mesh gets its detail as soon as there is room. The Memory Explorer lists each asset's fallback, classic and page bytes.
 
 ## Rules for changes
 

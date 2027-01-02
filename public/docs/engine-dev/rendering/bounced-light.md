@@ -2,7 +2,7 @@
 title: "Bounced light and traced reflections"
 description: "How light that bounces between surfaces is computed while the game runs, what each GI quality does, how reflections are traced, and which settings and limits apply."
 order: 9
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 Light that reaches a surface straight from a lamp or the sun is **direct light**. Light that has first bounced off another surface is **bounced light**, also called indirect light or **global illumination** (GI). The plugin `pulsar.gi` computes bounced light and traced reflections while the game runs, so both follow lights and objects that move and ground that is dug. This page explains how the plugin works, how to choose its settings and where its limits are. For bounced light that is computed in advance, read [Baked lighting](/docs/engine-dev/rendering/baked-lighting).
@@ -95,6 +95,8 @@ The denoiser then smooths the result. A surface rougher than **Reflection Roughn
 
 By default a ray ends at the first surface it meets, so a mirror seen in a mirror shows the light of the probes, unless the last frame showed that mirror. **Reflection Bounces** lets the ray go on for up to three more surfaces, and each step costs up to one more ray per traced pixel.
 
+Where traced and screen-space reflections are both on, the traced ones are drawn over the screen-space ones. On a card without ray queries the order is the other way round. There the reflection rays do not meet meshes, so a ray that finds nothing may have passed through one. The screen-space reflection then shows wherever it found something, and the traced reflection fills the rest, with the sky where its ray found nothing.
+
 If screen-space reflections and planar reflections are both on, no place is left for traced reflections. They then turn off, and the log says so.
 
 ## Settings
@@ -105,7 +107,7 @@ All settings are on the page **Global Illumination** in the project settings, in
 |---|---|---|---|
 | Global Illumination | `enabled` | on | Off, nothing is traced and surfaces take the ambient light alone |
 | GI Probe Spacing | `probe_spacing` | 0, which means 0.5 m | Distance between the finest probes. Use 1 m for open ground, where reach matters more than detail |
-| Radiance Cache Size | `radiance_cache_slots` | 0, which means 18 | Slots as a power of two, from 12 to 24. The default of 262,144 slots takes about 40 MiB |
+| Radiance Cache Size | `radiance_cache_slots` | 0, which means 18 | Slots as a power of two, from 12 to 24. The default of 262,144 slots takes about 40 MiB. A graphics device that cannot bind buffers of the size gets fewer slots, with a warning in the log |
 | Radiance Cache Rays | `radiance_cache_rays` | 0, which means 32,768 | The most rays that light cells in a frame at 60 frames per second. A faster frame has a smaller share. More rays settle a moving view sooner |
 | Radiance Cache Cell Angle | `radiance_cache_cell_angle` | 0, which means 40 at the default cache size | Size of a cell as seen from the camera, in thousandths of its distance. At 0, a cache with more slots has smaller cells |
 | GI Quality | `quality` | `pixels_16` | See [Choose a quality](#choose-a-quality) |

@@ -2,7 +2,7 @@
 title: "Building a game: what the engine generates, and how it builds"
 description: "How the engine turns a project's code, scripts and content into a playable program."
 order: 3
-lastUpdated: "2026-12-30"
+lastUpdated: "2027-01-01"
 ---
 
 A user of the engine writes code in the project's `src/` folder and scripts anywhere in the project, and then presses Play or Build. They never edit a file that the engine generates. This page explains what happens in between: what the engine generates, how it copies itself into the project, how Rust classes work, when Cargo actually runs, and how content is cooked and packed. To learn how to *write* a game in Rust, read [Rust game code](/docs/guides/rust-game-code) instead.
@@ -106,9 +106,9 @@ No Cargo file in a project holds a path that is specific to one machine. The eng
 - The installed plugins are the normal dependencies of the engine's `installed_plugins` crate (the set the editor links), not every workspace member that has a descriptor, because the workspace also holds test fixture plugins.
 - For a source checkout, the index is built on demand and cached in the mirror's record, keyed by a hash of the workspace manifest, the lockfile, and the manifest and descriptor of each indexed package (a package can only become reachable through a change to one of these). For an exported SDK it is the file `pulsar-sdk.json`, written by `EngineSdk::export` from the same code. The release packaging calls it through `pulsar-sdk-export`. `EngineSdk::export` removes whatever else is in its destination, so it refuses a folder that is not empty and is not an earlier export.
 
-**The SDK source** on the machine is found by `EngineSdk::locate()`. It uses `PULSAR_SDK` when set, then an install's `sdk/` folder (`InstallLayout::sdk_dir`, which is part of the contract between the Hub and the engine, or `Contents/Resources/sdk` in a signed macOS app), and then the source checkout, found by walking up from the running executable to a workspace root whose `[workspace.dependencies]` has `pulsar_game` at a path. It never uses `CARGO_MANIFEST_DIR`. If no source is found, you get a clear error and nothing is written.
+**The SDK source** on the machine is found by `EngineSdk::locate()`. It uses `PULSAR_SDK` when set, then an install's `sdk/` folder (`InstallLayout::sdk_dir`, which is part of the contract between the Hub and the engine, or `Contents/Resources/sdk` in a signed macOS app), and then the source checkout, found by walking up from the running executable to a workspace root whose `[workspace.dependencies]` has `pulsar_game` at a path. It never uses `CARGO_MANIFEST_DIR`. If no source is found, you get a clear error and nothing is written. That happens when you build the engine into a target folder outside the checkout, such as a folder that you share with `CARGO_TARGET_DIR`. Set `PULSAR_SDK` to the checkout's folder.
 
-**The mirror** (`.pulsar/sdk/`, ignored by Git) holds each indexed package copied under its SDK-relative directory, so that the index's relative paths only need a `.pulsar/sdk/` prefix. Everything in a package directory is copied except `target/`, dot-files and dot-directories, the package's top-level `tests/`, `benches/` and `examples/`, and nested packages (which are mirrored on their own when the game uses them). Each manifest is **normalized** in the way `cargo package` does it: inherited `workspace = true` values are resolved (with path dependencies rebased onto the package), and dev-dependencies, lints, test, bench and example targets, and workspace root tables are removed. The lints of an SDK package are not the game's, so its `deny` lints must not fail a game build. Normalizing is idempotent, so an exported (already normalized) SDK mirrors through the same code.
+**The mirror** (`.pulsar/sdk/`, ignored by Git) holds each indexed package copied under its SDK-relative directory, so that the index's relative paths only need a `.pulsar/sdk/` prefix. Everything in a package directory is copied except `target/`, dot-files and dot-directories, the package's top-level `tests/`, `benches/` and `examples/`, and nested packages (which are mirrored on their own when the game uses them). Each manifest is **normalized** in the way `cargo package` does it: inherited `workspace = true` values are resolved (with path dependencies rebased onto the package), and dev-dependencies, lints, test, bench and example targets, and workspace root tables are removed. Optional dependencies on packages that a game does not get, such as editor crates, are removed too, and a feature that turned one on is no longer a default feature. That way a package's plugin or a scripts crate can take an engine crate as `{ workspace = true }`, which cannot turn default features off, and still compile. The lints of an SDK package are not the game's, so its `deny` lints must not fail a game build. Normalizing is idempotent, so an exported (already normalized) SDK mirrors through the same code.
 
 Mirroring is incremental. The file `.pulsar/sdk/sdk.json` records, for each file, the size and modification time of the source and the size of the output. A file is rewritten when its source changed, its output is missing or has a different size, or (for manifests) the index changed. Files that the SDK no longer has are deleted, along with any folder left empty. A fresh clone, a new machine or an engine upgrade rebuilds the mirror on the next sync, and an unchanged mirror costs a walk over timestamps. The mirror is an input to Cargo that is specific to the machine, so it is written to the real disk (`sdk/fs.rs`, the only `std::fs` module of the crate) and never through a remote project's provider.
 
@@ -124,10 +124,11 @@ The root manifest carries over from the engine only what applies to the game's g
 
 A Rust class is the same kind of thing as a Blueprint or TypeScript class: it is listed, placed, overridden per instance, spawned and called in the same way. The attribute `#[pulsar::class]` (`pulsar_game::class`) makes a component with its lifecycle (`pulsar_game::Class`) and a class definition (`pulsar_class::code`). The attribute `#[pulsar::methods]` makes its methods callable from scripts. A class is made of components and traits, and there is no inheritance.
 
-- **Id.** The id comes from the name, or from `renamed_from`, which keeps the id across a rename.
+- **Id.** The id comes from the name, or from `renamed_from`, which keeps the id across a rename. Two classes must therefore not share a name, even in different modules, nor may a new class take the name that another one was renamed from. Objects placed as one class would run the other. `pulsar_class::code::check` finds this when the game starts and when the build lists the game's natives. Both stop with an error that names the two classes, their files and their lines.
 - **Components.** `requires(SomeComponent)` takes the type. The generated module `crate::plugins` re-exports the component crate of each enabled plugin (`plugins/vendor/<kind>/component`), which exports its components at its root. A plugin that is a single crate and provides classes (physics and input) is its own component crate.
 - **Discovery.** The editor learns the classes when the game first runs (Play or Run), not after a Build alone. A packaged game does not depend on this.
-- `end_play` is not called for an object that is despawned.
+- `end_play` runs before an object is destroyed with `world::destroy` or moved to another zone. It does not run when Rust code despawns the entity itself, when a region streams out, or on a multiplayer client following the server.
+- **Panics.** A method that panics stops that one instance. It is not called again until the next session, its value is kept, and the other objects go on. The log and, in Play in the editor, the problems panel name the class and the method.
 
 A script class whose `compile_target` is `rust` is generated as Rust into the game crate and compiled, but the game still runs its module, because nothing yet binds a placed object to the compiled form.
 
@@ -155,11 +156,27 @@ Cargo does run when anything differs or cannot be read, when a file changed whil
 
 Play has its own, simpler check. It reuses its library when the engine's stamp matches and no `.rs` or `.toml` file under the project is newer (`any_source_newer` in `pie.rs`). A project with no code of its own needs no library, so Play just compiles its scripts and starts.
 
-**An editor built on shared libraries runs a project with Rust code in its own window.** Such an editor cannot load the project's code. The names of the symbols in the shared libraries depend on the Cargo workspace that a crate is built in, and a project builds in its own workspace ([Pulsar-Native#2663](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2663)). For a project for which `pulsar_project::has_code` is true, Play therefore does not build a library. It writes the open level, unsaved edits included, to `target/pie/play.level`. Then it runs Build & Run on this machine with hot reload (`ui_build::run_for_play`) and passes the game `--play-level` and `--play-level-name`. The editor stays in edit mode, and **Stop** closes the game. Pause, step and the events panel do not reach such a game. A static editor, which has no shared libraries, still loads the library itself.
+**An editor built on shared libraries runs a project with Rust code in its own window.** Such an editor cannot load the project's code. The names of the symbols in the shared libraries depend on the Cargo workspace that a crate is built in, and a project builds in its own workspace ([Pulsar-Native#2663](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues/2663)). For a project for which `pulsar_project::has_code` is true, Play therefore does not build a library. It writes the open level, unsaved edits included, to `target/pie/play.level`. Then it runs Build & Run on this machine with hot reload (`ui_build::run_for_play`) and passes the game `--play-level` and `--play-level-name`. The editor stays in edit mode, and **Stop** closes the game. **Pause**, **Step** and the Game tab's events panel work on it too: the game connects to the editor over the game line (`engine_backend::services::game_line`), Build & Run opens that line with `open_for_play`, and the game's tick loop answers the question `host.play` (`services::game_play`) between ticks, paused or not. The editor asks it a few times a second, and the toolbar's controls stay dimmed until the first answer. A static editor, which has no shared libraries, still loads the library itself.
 
 The editor never unloads a game library it has loaded (`pie_host/loaded.rs`). The library is a second copy of the engine, and after it has run, threads, thread-local destructors, `inventory` registrations and component data point into it, so freeing it crashes the editor. Pressing Play again on an unchanged build uses the loaded copy, which means the game's `static` variables keep their values between those Plays. A rebuilt library is loaded as another copy, as is the library of a Play that follows the loss of the GPU device, and every copy stays in memory until the editor is closed. Restart the editor to release them.
 
 **A generated project must not build into the engine's target directory.** It compiles the engine from the copy, and the shared libraries have the same names, so each build would overwrite the other's libraries. Play and the tests set their own target directories. Build & Run and `pulsar package` honour `CARGO_TARGET_DIR`, so an editor started with that variable pointing at the engine's target would damage the engine's build.
+
+## Ask what the game can do
+
+Game code asks with `pulsar_game::capabilities::report()`, and a tool runs the game with `--capabilities`, which prints the same report as JSON and exits. The report names the operating system and processor, how many threads run at once, whether the build draws, whether it takes hot reloads, and the graphics card.
+
+The card's part says its name, backend, kind and driver, whether shaders can trace rays, whether the card's time can be measured, and the longest side of a texture. Inside a game it describes the device that the game draws with, so it is empty until there is one. With `--capabilities` no game starts, so it describes the card that the system offers by itself.
+
+## Run the runtime inside your own program
+
+A packaged game lets `pulsar_game::standalone::run` own the program and its loop. A program that wants to own them, such as a tool or a test bench, calls the runtime itself. The example `crates/core/pulsar_game/examples/embed_runtime.rs` is the smallest such host, and it draws nothing:
+
+```text
+cargo run -p pulsar_game --example embed_runtime -- <project folder> [frames]
+```
+
+Its comment says what the host owns and in which order: install the content and prepare the engine once for the process, make and start a `TickLoop`, call `tick_once` for each frame, and call `end_session` before you drop the loop. Without `end_session`, components and scripts do not hear that they end, and saves that are being written are not waited for. The test `tests/embed_example.rs` runs the example.
 
 ## Content: cook and pack
 
@@ -175,6 +192,8 @@ The format is defined in `pulsar_content::pak`. A set consists of `Content/game.
 - **Updating.** `write_pak_set` reuses every entry whose hash is unchanged. Changed and new entries go into new containers numbered after every existing one. The table of contents is replaced with a single rename, and only then are containers that nothing references deleted. When dead bytes would exceed 35% of the set (0% for shipping), the whole set is rewritten. An interrupted or cancelled write leaves the previous set working.
 - **Key.** There is one key per project, `.pulsar/content.key`, created on first use. The platform's entry program (`pulsar_platforms::entry`) compiles it in and installs it (`pulsar_game::standalone::install_content_key`) before content is found. `ContentRoot::packaged` refuses a pak set without it.
 
+The same project packages into the same bytes, wherever the project is and whenever it is built: the table of contents and the containers of a pak set, and the files of a loose `Content/`. A test in `pulsar_package` (`tests/smoke.rs`) packages one project twice and compares them, so a cook handler or an export that writes things in the order of a hash set fails it. The copies have to share the project's content key, which encrypts the pak. The compiled program and libraries are the same too when the project is built twice in the same folder (checked with two Shipping builds on Linux; no test does this, because it takes two full builds). From a different folder they differ: the entry package that a build makes is a Cargo workspace of its own under `target/pulsar/entry/`, the engine crates are outside it, and Cargo hashes the full path of such a crate into the names the compiler gives its symbols.
+
 ### What the cook reads
 
 - **Memory.** A cooked asset is recorded as its length, its hash and where its bytes come from (`pulsar_package::shipped::ShippedFile`): either the source file, or its cook handler run again, which must then produce the same bytes (`CookCallback`), or the pack fails and names the asset. The bytes are released once they have been hashed and searched for ids and machine paths, except text that a handler wrote (which is small and the most likely to differ between calls). `pulsar_content::write_pak_set_from` loads only the entries it writes, in batches of 64 MiB, and checks each against its hash. A file edited in between fails the pack (`PakError::Changed`), and the previous set stays.
@@ -183,6 +202,51 @@ The format is defined in `pulsar_content::pak`. A set consists of `Content/game.
 - Shipping builds use no record.
 
 The effect was measured with `pulsar package --skip-build` on 2,423 files totalling 4.2 GB on Windows, with the files in the disk cache. An unchanged project packed in 4.2 seconds before and 2.0 seconds after. Peak memory was 8.9 GB before and 0.05 GB after (0.2 GB for a first pack, which takes as long as before).
+
+### Textures ready for the GPU
+
+A graphics card reads a texture fastest in a block-compressed format, with a chain of smaller copies (mips). Making that form from a PNG or JPEG file is slow, and a game that does it on the player's computer has a long first start. A shipping build therefore does it while it packs (`pulsar_package`, `content/textures.rs`), and the game reads the result.
+
+- **When.** Textures are prepared when the build's profile is shipping, or when `pulsar package` runs with `--optimization optimized`, which is its default. A development build from the editor leaves the work to the game. So does a build for a phone or the web, because those devices may not be able to sample the BC formats, and a server build, which draws nothing.
+- **What.** Each shipped image is cooked for every size that the project's texture quality can ask for, including the small first version. With the `auto` preset, that covers all three device tiers. A size that is a mip of a larger one needs no file. An image whose sides are not multiples of 4 is stored uncompressed, as the game would hold it.
+- **For which use.** A normal map is cooked differently from a colour. A plugin whose assets sample textures says which is which through a `TextureUseReader`, as the materials plugin does for material graphs. An image that no reader mentions is cooked as a colour.
+- **Where.** The files are in `assets/.textures/` in the package. A name is a hash of the image's path and length, the size, the format, the use and the version of the cook, so there is no index. `helio_textures::shipped_textures` owns both the names and the lookup.
+- **When a file is missing.** The game cooks the texture from the image, as a game run from the project does. This also happens for a file that is damaged, and for a use that packaging did not foresee, such as a decal's roughness texture. The images therefore still ship, and a shipping package is larger than one without prepared textures.
+
+The packer reads what the editor already cooked from the project's derived-data cache (`.pulsar/cache/derived`), so only textures that nobody has opened are cooked during the build.
+
+The effect was measured on a forest level packaged as loose files, on a 16-core Ryzen 9 9950X3D with an RTX 4090. Both packages were the same, except that one had its prepared textures removed (88 files, 259 MB). These are medians of three first starts, each with an empty game cache. The level loaded after 5.0 seconds with prepared textures and after 5.8 seconds without them. Without them, the game went on making textures until 8.9 seconds. The processor time of the first 13 seconds was 36.5 seconds with prepared textures and 81.3 seconds without them, added up over all cores. A processor with fewer cores has not been measured.
+
+The project's settings for single textures (`.pulsar/texture_groups.json`) ship too, and the prepared sizes follow them. The packager writes a file for the game, because an image has another path there: `textures/ui/a.png` in the project is `assets/textures/ui/a.png` in the game, and a rule for `textures/ui/**` would match nothing. The game's file therefore has one entry for each shipped texture that an entry or a rule of the project applies to, and no rules. The build gives a warning when the project's file cannot be read, or when the game's file is over the limit in **Streaming > Texture Overrides File Limit**.
+
+### Secrets in what ships
+
+`pulsar_package` looks for private keys and access tokens (`secrets.rs`). `ShippedFile` records what each file seems to hold as its bytes are hashed, and `hashes.json` keeps that for files that are not read again. `cook_content` refuses a Shipping game that is not a server with `PackageError::Secrets`, and warns otherwise. After `package` builds the program, it also reads the output folder, apart from `Content/`, and only warns, since an engine library is not the project's to change. The editor's build runs the content check, not the output check.
+
+## A Linux game packaged on Windows
+
+Linux starts a program only when the file is marked as executable. Windows file systems have no such mark, so a folder made on Windows does not carry it. When the editor packages a Linux game on Windows, it therefore also writes `<name>.tar.gz` beside the folder, with the program and its shared libraries marked (`pulsar_platforms::folder`). The build's log names the archive. Copy the archive to the Linux machine and run, with your game's name:
+
+```bash
+tar -xzf "My Game.tar.gz"
+./"My Game/My Game"
+```
+
+If you copy the folder itself instead, mark the program first with `chmod +x "My Game"`.
+
+## What makes a build a Shipping one
+
+Build & Run and `pulsar package` both build Shipping as the release profile plus the variables of `BuildProfile::cargo_env_for` (`engine_state::build_config`): fat LTO, one codegen unit, and stripped symbols. A program built for an MSVC target is not stripped, because its symbols are in a `.pdb` file beside it, which a crash report needs, and it is built without LTO: a game links libraries that stay separate files, and with LTO the link fails there with unresolved external symbols (LNK2019). Change these settings there, so that the two builds stay the same.
+
+## Folders of the maker's machine
+
+A compiler writes source paths into a program, for example the place a panic happened. A path below your home folder contains your user name, and players receive it. A Shipping build (in the editor or with `pulsar package --profile shipping`) therefore does three things:
+
+1. It tells the compiler to write other text for your folders (`--remap-path-prefix`). The home folder reads `~`, the Cargo folder reads `cargo`, the folder of the Rust toolchain reads `toolchain`, and the project reads `game`.
+2. It sets `PULSAR_NO_SOURCE_PATHS` while it compiles. The compiler does not remap `env!("CARGO_MANIFEST_DIR")`, so engine code that looks for its own sources uses `helio_core::source_dir!()`, which is empty when the variable is set. Use it, or `option_env!("PULSAR_NO_SOURCE_PATHS")`, in any new code of that kind.
+3. It reads the built program and its libraries for your folders, and warns about each file that still names one. The content has its own check.
+
+The first two steps are in `pulsar_platforms::keep_paths_out`, and the check is in `pulsar_platforms::maker_paths_in`. A native library that a plugin ships ready-built, and C code compiled during the build, are not remapped. The check names them too.
 
 ## What is not built
 
@@ -196,7 +260,7 @@ The effect was measured with `pulsar package --skip-build` on 2,423 files totall
 ## Known problems
 
 - **A path from the engine's machine can end up in a game.** `helio_component/src/subsystems.rs` looks for built-in assets under `CARGO_MANIFEST_DIR/../../../assets`, which in a game is `.pulsar/sdk/assets`. Files that a crate embeds from outside its own folder must be listed in the root `Cargo.toml` (`[workspace.metadata.pulsar] sdk-files`), and the SDK gate (`cargo repo-check sdk`, part of `just arch` and CI) fails when one is not.
-- **Native extension crates** (`native/<crate>/`, `native_libs.rs`) are a second convention for user Rust code, outside the workspace.
+- **Native extension crates** (`native/<crate>/`, `native_libs.rs`) are a second convention for user Rust code, outside the workspace. The game loads their libraries only after you allow the project in the Extensions window (see [Plugins in a project](/docs/engine-dev/foundations/plugin-system)). A packaged game does not include these libraries, and packaging warns about it. Put code that a shipped game needs in `src/`.
 - **A game's build prints the engine's warnings**, because the copied crates are path dependencies and Cargo does not cap the lints of path dependencies.
 - **The first sync on a machine needs the network**, because `cargo tree --target all` downloads the crates of other platforms.
 - **A remote project** has no local folder for its SDK copy, and where that copy should live is undecided.

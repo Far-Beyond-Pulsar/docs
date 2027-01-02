@@ -2,7 +2,7 @@
 title: "Level loading: what blocks, and the rule"
 description: "How a level loads without freezing the editor or the game, and the rule every new load must follow."
 order: 5
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 Opening a level means reading files, parsing them, creating thousands of objects and fetching textures and meshes. If any of that happened on the thread that draws the screen, the program would freeze. This page explains how Pulsar loads levels and assets without stalling, what it costs and what is still unfinished. Read it before you add any new kind of load.
@@ -34,6 +34,8 @@ Loading is split into two halves so that each can run on the right thread.
 
 `apply_prepared` never waits for assets. The renderer's per-frame `pump_assets` step binds them as they arrive, and sublevels are requested from workers (`sublevel_display::sync_level_instances_deferred`).
 
+What a sublevel display shows is read only in the editor. A scene command that would change one of those objects, or put something inside one, does nothing, and neither the gizmo nor a nudge moves one. Each is marked `LevelInstanceMember`, and is edited by opening the sublevel's own level.
+
 Blocking versions still exist, named and documented as blocking, for headless runs, tools and tests. These are `RuntimeLevel::load_into` (and `load_into_with_classes`), `load`, the `from_scene_file` family, `sublevel_display::sync_level_instances` and `scene::resolve_level_assets`, which waits up to `LEVEL_ASSET_WAIT` (120 seconds).
 
 ## Where loads happen
@@ -48,6 +50,27 @@ An audit of every place that loads a level led to the following behaviour.
 - **Dragging a class into the viewport** (`helio_viewport/assets.rs`) reads the class on an editor task, not on the user interface thread. The preview appears when the class has been read. If you release the mouse before that, the object is placed at the point of release once the read finishes, as one undo step. It is not placed if another level has been opened, if a game is playing or the level is loading, or if the class changed in the meantime. This has not been compiled or run.
 - **The render-graph preview** (`render_bps` `preview.rs`) used to block the UI thread for the load and up to 120 seconds of assets. It now calls `prepare` and `apply_prepared` and does not wait for assets.
 - **Refreshing the hierarchy** for a sublevel that arrives during a frame is handled by the level editor's 50 ms loop, which polls `sublevel_display::applied_generation` and bumps the scene revision. This did not exist before, when loading was synchronous.
+
+## The loading screen
+
+A game with a picture covers a level that is on its way with a **loading screen**: a dark picture with a progress bar. Without it, the player would see an empty world that fills up piece by piece. The windowed game, a headset and Play-in-Editor show it. The code is in `pulsar_game/src/tick/levels/loading.rs`.
+
+- **When it shows.** If no level is in the world, the screen shows from the request on. If a level is being played, that level stays in view while the worker reads the next one, and the screen shows once the old level has ended.
+- **What it waits for.** When the level is whole, gameplay still waits for its meshes and textures, in every quality tier and up to their copy to the GPU. After 30 seconds the level begins without the rest, which appears as it arrives. A level that streams waits only for the cells around its start.
+- **What the window shows.** In the windowed game, gameplay also waits until the window shows the level whole. A render pipeline that is still building is waited for without a limit, because nothing of the game can be seen before it is there. After that, three frames in a row must need nothing more: no shader compiles, no texture that still sharpens and no content that is still settling (`SceneRenderer::picture_pending`). This part ends after 5 seconds at the latest, or when the window draws no frames. The window tells the tick of its frames through `GameControl`.
+- **Who draws it.** The tick asks for the screen through `Presentation::show_loading` in `pulsar_scene_model::presentation`, and the UI plugin draws it. The other screen widgets are hidden meanwhile, except those of the game instance, which draw over the screen. A game makes a loading screen of its own that way.
+- **How far it is.** `TickLoop::level_load_progress` goes from 0 to 1 and never back within one load. Creating the objects is the first half and the assets are the second. Without a loading screen, creating the objects is all of it.
+
+Nobody else binds assets while the wait runs. In the windowed game that is the render loop, and a minimised window draws no frames. When the render loop has bound nothing for half a second, the tick calls `scene::pump_assets` itself (`scene::asset_pumps` counts the calls).
+
+The key `loading_screen` in `Pulsar/project.json` turns the screen off, and with it the waits for the assets and the window. Blocking loads (headless runs, dedicated servers and recorded movies) never show the screen.
+
+These limits are known:
+
+- The screen appears only after the render pipeline is built. Until then the renderer shows its own status screen. In a packaged game it draws the same dark picture with a bar, which counts the build (`SceneRendererOptions::for_players`). Elsewhere it names the pipeline and what is being built. A pipeline that does not build is named in a packaged game too.
+- A headset does not tell the tick of its frames, so a level there can begin before the first picture.
+- A pipeline without the node `Output: Screen Widgets` does not draw the screen. Gameplay waits all the same.
+- The levels that a sublevel display shows are asked for during the wait, but the wait does not include reading their files.
 
 ## Asking about assets ahead
 
@@ -75,7 +98,7 @@ Each call to `scene::pump_assets` applies and binds at most `streaming.asset_bin
 
 ### Memory budget for loading
 
-Kinds that register a load cost with `register_load_cost` (meshes do, computing it from the file's header in `meshes_component::load_cost`) are held together to `streaming.load_budget_mb`, a single budget for the whole process. The cost counts from the start of the load until what it produced is bound and a frame has uploaded it, so a level's peak memory is what it keeps plus the budget. A load that would exceed the budget waits without occupying a thread, in the order loads were started. A load larger than the whole budget runs alone, and one under 1 MiB is not counted. Finished loads that nobody binds (for example from a preview that stopped drawing) stop counting after 10 seconds if others are waiting. The log records the peak when a level settles. The budget does not cover geometry read for an instance that turns virtual geometry off, authored level-of-detail files fetched by a view, preparation of impostors and virtual geometry, or other kinds of asset.
+Kinds that register a load cost with `register_load_cost` (meshes and textures do, computing it from the file's header in `meshes_component::load_cost` and `helio_textures::texture_assets::load_cost`) are held together to `streaming.load_budget_mb`, a single budget for the whole process. The cost counts from the start of the load until what it produced is bound and a frame has uploaded it, so a level's peak memory is what it keeps plus the budget. A load that would exceed the budget waits without occupying a thread, in the order loads were started. A load larger than the whole budget runs alone, and one under 1 MiB is not counted. Finished loads that nobody binds (for example from a preview that stopped drawing) stop counting after 10 seconds if others are waiting. The log records the peak when a level settles. The budget does not cover geometry read for an instance that turns virtual geometry off, authored level-of-detail files fetched by a view, preparation of impostors and virtual geometry, or other kinds of asset.
 
 ### Texture size changes
 
@@ -103,7 +126,7 @@ Profiling a level with 560 textures (the Bistro scene, recorded under "Streaming
 
 Some work still happens on the frame thread: the renderer's first-use work such as pipeline creation (which the renderer owns), the SceneDB mirror's scatter writes for rows that a step changed (10 to 21 ms at worst), and the per-instance copy of mesh geometry when a static mesh component binds (issue 8 in the game performance log).
 
-When you run the application on a level with many textures, the textures should appear blurry within moments and then sharpen, nearest first, while the frame time stays flat (check the `scene::pump_assets` scope in the Tasks window). The test `plugins/installed/tests/texture_heavy_level_probe.rs` (which reads `PROBE_PROJECT`, `PROBE_LEVEL` and optionally `PROBE_FRAME_BUDGET_MS`) now streams the level and prints the median, 99th percentile and worst frame times and when assets settled. It has **not been run**: no project heavy in textures was available, and the workspace did not build `installed_plugins` while `plugins/vendor/materials` had other changes in progress.
+When you run the application on a level with many textures, the textures should appear blurry within moments and then sharpen, nearest first, while the frame time stays flat (check the `scene::pump_assets` scope in the Tasks window). The test `plugins/installed/tests/gpu_local/texture_heavy_level_probe.rs` (which reads `PROBE_PROJECT`, `PROBE_LEVEL` and optionally `PROBE_FRAME_BUDGET_MS`) now streams the level and prints the median, 99th percentile and worst frame times and when assets settled. It has **not been run**: no project heavy in textures was available, and the workspace did not build `installed_plugins` while `plugins/vendor/materials` had other changes in progress.
 
 The following are not done:
 
@@ -142,7 +165,6 @@ This was not measured on a real level, where components, their GPU rows and `end
 - `level_pipeline::select_level_pipeline` still reads the startup level, and may build render graphs on the event loop before the first renderer exists, because the renderer takes its pipeline when it is constructed. A level switch does this on the prepare worker.
 - Headless level loads block by design, since there is no user interface.
 - Not yet audited: capturing the Play in Editor snapshot (`enter_play_mode`), the `class_reload_events` scan in `pie.rs` and the startup tasks in `ui_loading_screen`.
-- A windowed game has no loading screen. It renders an empty world until the level arrives.
 
 ## Tests
 

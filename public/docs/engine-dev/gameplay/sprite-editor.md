@@ -64,7 +64,7 @@ Every panel is a `SpritePanel { editor: WeakEntity<SpriteEditor>, kind }`. It ob
 
 ### Saved layout
 
-A `DockEvent::LayoutChanged` event schedules a write 600 ms after the last change. The dock's own `DockAreaState` (tree, tabs, sizes and open docks) is written to `<appdata>/configs/sprite_editor_layout.json` and rewritten in place (it is declared under `configs` in `engine_fs::disk_budget`, so no new location is added). One layout is shared by all sprite editors of a user.
+A `DockEvent::LayoutChanged` event schedules a write 600 ms after the last change. The dock's own `DockAreaState` (tree, tabs, sizes and open docks) is written to `<appdata>/configs/sprite_editor_layout.json` and rewritten in place (it is declared under `configs` in `disk_locations`, so no new location is added). One layout is shared by all sprite editors of a user.
 
 When the editor opens, `read_layout` accepts the file only if it is smaller than 256 KB and every leaf is one of this editor's panels; otherwise the default arrangement is built. Restoring goes through the dock's global panel registry: `register_panels` registers each panel name once, and a `Restoring` global names the editor that the restore is building for (set around `DockArea::load`, which is synchronous).
 

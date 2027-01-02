@@ -2,7 +2,7 @@
 title: "Layout persistence"
 description: "How the editor remembers your panels, tabs and windows from one session to the next."
 order: 2
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 When you arrange the editor, you expect it to look the same the next time you open the project. The layout system remembers the dock tree (the arrangement of panels docked to the sides and centre), the tabs, the zoom state, the drawers, the window's size and position, pop-out windows, and every window of the project.
@@ -49,6 +49,8 @@ The layout is stored per user in `<project>/.pulsar/layout.json`. It is written 
 }
 ```
 
+A second window belongs to the same project. An editor process holds one project for its whole life: choosing another project in the project switcher starts another editor on it and leaves this one open.
+
 In this example, `...` stands for structures serialised by the dock crate. Open a real file to see the exact output. Parts that are empty or have their default value are left out: `chrome`, `sidebar`, `zoomed`, `popouts`, `dormant` and `window`.
 
 ### How the file is read and written
@@ -67,13 +69,15 @@ In this example, `...` stands for structures serialised by the dock crate. Open 
 
 Each editor window of a project owns one slot. The slots are managed by `LayoutStore` in `store.rs`, of which there is one for the whole process. When a window is built it claims the lowest number that no live window of the project holds, so the primary window is slot `0`. Each window reads and writes only its own slot. Each write reads, changes and rewrites the file under a single in-process lock, followed by the atomic rename. If two engine **processes** open the same project, there is no lock between them, and the last write to a slot wins.
 
+The same is true of the project settings and of levels that are saved as one file, so the editor warns about a second process. An editor process holds an operating system lock on `.pulsar/editor.lock` while it has the project open (`engine_fs::editor_lock`). When another process holds the lock, the editor shows the warning **This project is open in another editor** and blocks nothing. The system releases the lock when a process ends, so a crash leaves no false warning. A folder that cannot hold the lock gives no warning.
+
 Closing a secondary window while others remain drops its slot. Closing the primary window, closing the last window, or closing anything while the application is quitting keeps all slots (`on_app_quit` records that the application is quitting before the windows are torn down). A slot is released when the window's entity is released, so a close that is refused loses nothing.
 
 At startup, the primary window reopens the other recorded slots, once per process, through `PulsarRoot::open_additional`. Each reopened window restores its own slot and geometry.
 
 No feature yet creates a second editor window for the same project, so only slot `0` occurs today. The support for more windows is written and unit tested but has never run with two windows.
 
-A window with no level editor tab (an empty anchor group) accepts any centre. The first level panel loads the level that the saved layout shows (`layout/saved_level.rs`). Failing that it loads the project's `default_map`, and failing that `scene/default.level` (`ui_level_editor`, `ui/panel/startup_level.rs`). This ensures that the restore gives that panel to the matching tab. The first level panel chooses its level after the first window frame, so an earlier restore tells it which level to expect. If a saved tree lists the same file twice, the active tab is kept, or the first when neither is active.
+A window with no level editor tab (an empty anchor group) accepts any centre. The first level panel loads the level that the saved layout shows (`layout/saved_level.rs`). Failing that it loads the project's own `startup_level`, then the editor's `default_map`, then a default level that the project already has (including `scene/default` with the extension of a registered level kind, such as a 2D level). Only when there is none of these does it make `scene/default.level` from the starter content (`ui_level_editor`, `ui/panel/startup_level.rs`). This ensures that the restore gives that panel to the matching tab. The first level panel chooses its level after the first window frame, so an earlier restore tells it which level to expect. If a saved tree lists the same file twice, the active tab is kept, or the first when neither is active.
 
 ## Saving
 
@@ -103,6 +107,10 @@ A saved tab is resolved by trying these in order (`resolve_in_order`):
 2. A live singleton panel with the same `panel_name` (such as the agent chat or the level editor) is claimed by its entity id. Only roots of the main window can claim singletons; pop-outs never do. A singleton showing a file reserved for another saved tab cannot be claimed.
 3. A restorer registered for the tab's restore `kind` is used.
 4. Otherwise a file editor is created through the plugin manager (`create_editor_for_file`).
+
+## Named layouts of the level editor
+
+The level editor has a dock of its own inside its tab, and `layout.json` does not record it. A person can save its right dock under a name from **View ▸ Panel Layouts** (`ui_level_editor::ui::panel::layout_presets`). A layout is the dock's own `DockState`. Applying one rebuilds the dock from the panels that are alive, so they keep their scroll and search; a panel the layout does not name joins its last group, and a popped-out panel is left in its window. The layouts are kept in `configs/level_layouts.json` in the per-user app data folder, at most 32, so every project offers them. The file is read and written in editor tasks, and a file that cannot be parsed is never written over.
 
 ## Restorable, ephemeral and dormant tabs
 
@@ -163,7 +171,7 @@ A save stores each live pop-out as `{ id, bounds, dock, zoomed }`: its geometry 
 
 ## Keeping the file out of git
 
-`layout.json` contains personal things such as window geometry and open tabs, so it should not be committed. Nothing prevents this today: the ignore list that a new project receives (`crates/core/pulsar_project/src/paths.rs`) does not name the file. Add `.pulsar/layout.json` and `.pulsar/layout.json.bak` to the project's `.gitignore`.
+`layout.json` contains personal things such as window geometry and open tabs, so it should not be committed. The ignore list that a project receives (`crates/core/pulsar_project/src/paths.rs`) therefore names `.pulsar/layout.json` and `.pulsar/layout.json.bak`.
 
 ## What has not been exercised at run time
 
@@ -181,4 +189,14 @@ The restore (`Resolver::sleeping`) restores every eligible tab asleep, so all ta
 
 A tab goes back to sleep after 10 minutes without being displayed (`SLEEP_AFTER`), checked once a minute (`start_tab_sleep_sweeper`). It stays awake if it is one of the last 3 used (`KEEP_AWAKE_RECENT`), has unsaved changes, cannot be rebuilt from its saved state, or owns panels that sit in another tab group.
 
-Tabs opened with a separate editor project root (used for browsing the engine source as a developer) and pop-out tabs are still built immediately. The older queue that built one deferred tab per frame (`DeferredTab` and `build_deferred_tabs`) is no longer used by the resolver.
+Tabs opened with a separate editor project root (used for browsing the engine source as a developer) and pop-out tabs are still built immediately.
+
+## When a panel cannot be built
+
+A panic while a panel is being built costs that panel and not the editor. The level editor (with its viewport), agent chat and manual tool panels are built through `build_or_placeholder` in `ui_core::app`, which puts a message in the panel's place under the same panel name, so a saved layout restores the real panel on the next start. A lazy tab whose builder panics stays asleep and says it could not be opened. Both report the panic as a survived one.
+
+This uses `App::catch_panic` in WGPUI, which puts back any entity, global or window that was being updated when the panic unwound. Their state may be half changed.
+
+A panic while a panel is drawn costs that panel too. The dock draws each tab's content inside `gpui::panic_boundary`. When the panel panics in its render, layout, prepaint or paint, or in a popover it opened, the window throws the whole frame away and draws it again with every view rebuilt, so nothing half built is presented or replayed. The panel is then replaced by a message and a **Try Again** button. The boundary covers drawing only: a panic in an event listener, a task, a tooltip or a tab's title goes where it went before. A panel must leave shared state usable when it panics, because a lock that it poisons stays poisoned.
+
+To crash a panel on purpose, start the editor with the environment variable `PULSAR_CRASH_PANEL=<panel>:<phase>:<times>`, where `<panel>` is the panel's name (such as `properties` or `hierarchy`), `<phase>` is `layout`, `prepaint` or `paint`, and `<times>` is how many draws of it panic (1 if left out). After those draws the panel works again.

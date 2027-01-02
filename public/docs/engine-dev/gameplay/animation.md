@@ -2,7 +2,7 @@
 title: "Animation"
 description: "This page explains how animation assets are stored and checked, how they run, and how the animation editors work."
 order: 7
-lastUpdated: "2026-12-30"
+lastUpdated: "2026-12-31"
 ---
 
 This page describes the engine's skeletal animation system. It explains how animation assets are stored, linked and checked; how they run (compiled graphs, state machines, Montages, inverse kinematics, retargeting and Pose Search); how notifies, events, root motion and physics ownership behave; and what the animation editors offer. Read it before you work on anything that poses a character.
@@ -122,6 +122,8 @@ The mesh asset names its targets once (`SkeletalMeshAsset::morph_targets`), and 
 
 **An animation curve with the name of a morph target is its weight.** There is no second kind of track. Curves already blend, layer, retarget and bake with the pose, so a face does all of that too. A target that no curve names is at 0, which is also what blending assumes for a curve that one side lacks.
 
+Skeletons come from all three rigged formats. For USD the reader (`solid-usd`, in the Solid3D repository) turns a `Skeleton` into joint nodes posed by `restTransforms`, moves the points of a bound mesh to skeleton space by `geomBindTransform`, keeps the four strongest weights of each point, and turns the `SkelAnimation` named by `skel:animationSource` into one clip. Characters whose clips share a name share the clip. Dual quaternion skinning is read as linear, and layer time offsets are not applied.
+
 The importer reads morph targets from glTF and FBX (in `helio_asset_compat`'s `rig_morphs.rs`):
 
 - Meshes of one skin that have a target of the same name, such as a head and its lashes, share that target.
@@ -135,6 +137,12 @@ The importer reads morph targets from glTF and FBX (in `helio_asset_compat`'s `r
 ### Notify payload schemas and states
 
 A **notify** is a marker on a timeline that raises an event when playback passes it, and a **notify state** covers a range of time. Both can carry data. In `notify_schema.rs`, a `NotifyPayloadSchema` (a stable id and typed fields of bool, int, float or string, with defaults and required flags) is referenced by notifies and notify states through `schema`. `check` enforces names, types (an int widens to a float) and required fields, and `resolve` fills in defaults to give the payload that an event carries. A notify without a schema keeps free-form fields. Within one asset, notifies and states share a single id space, because the Blueprint descriptor `animseq::<sequence>.<id>` must name exactly one of them.
+
+## Sockets while the game runs
+
+`SocketAttachmentComponent` (`component/src/sockets.rs`) sits on the object that is held. It names the holder, a socket or bone, and an offset. `follow_sockets` runs in the tick phase `skeletal_animation_sockets`, after the scripts. At that point physics and scripts have moved the holder and the animation phase has posed it, so the held object is never a tick behind. The bone comes from the pose on the mesh, including the bones that physics drives, or from the shared pose when the character shows one with others.
+
+The script methods `anim_attach_to_socket` and `anim_detach_from_socket` on `AnimationComponent` add and remove that component on the held object.
 
 ## The animation graph model
 
@@ -234,6 +242,8 @@ Pose Search picks the recorded pose that best matches what the character is doin
 
 The query's path is the character's own path (`runtime/trajectory.rs`): where it was in the last two seconds and, ahead of it, the way that whoever moves it says it will take (`pulsar_scene_model::motion::Course`). The path goes around corners, never speeds up or brakes faster than it can, and ends with a stop. The animation places a `Course` on its object and on the objects above it, and an NPC's agent and the character component fill it in every frame. When nothing does, the character is assumed to carry on as it is. A speed or direction given to the node replaces all of this with a steady one.
 
+A Bool parameter can fill itself too. **Filled by** offers **Whether it crouches**, **Whether it swims** and **Whether it is in the air**. The values come from `pulsar_scene_model::motion::Posture`, which the character component places on its object every frame. The animation reads the `Posture` of its object or of an object above it. The example humanoid's `humanoid_locomotion.animgraph` uses these for its crouch, swim and falling states.
+
 Clips move along +z of the object that shows the mesh, while objects look along -z. A mesh that faces +z therefore goes on a child object turned by 180 degrees. Mirrored sources use a left and right table derived from bone **names** (`Left`/`Right`, `_L`/`_R`, `.L`/`.R`, `L_`/`R_`), and sided bones without a partner are reported by `MirrorTable::unpaired`.
 
 Nobody who was recorded walks at exactly the character's speed, and the feet would slide by the difference. The found motion therefore plays up to 1.3 times faster or 0.75 times slower, chosen at each search (`rate_in_step`). With *Root Motion From Everything*, the clip moves the character and plays as recorded.
@@ -317,7 +327,7 @@ Pausing is `playing = false` (or a zero time step), and `playback_rate` scales t
 
 ### The gameplay API
 
-The component offers `set_animation_float`, `bool`, `int` and `vector` (which validate the name, type and finiteness), `play_montage` (which compiles and caches per skeleton) and `play_compiled_montage`, `stop_montage` and `stop_montage_group`, `pause_montage`, `set_montage_rate`, `jump_to_montage_section`, `set_montage_next_section`, `take_montage_events`, `animation_trace` and `animation_root_motion`.
+The component offers `set_animation_float`, `bool`, `int` and `vector` (which validate the name, type and finiteness), `play_montage` (which compiles and caches per skeleton) and `play_compiled_montage`, `stop_montage` and `stop_montage_group`, `pause_montage`, `set_montage_rate`, `jump_to_montage_section`, `set_montage_next_section`, `take_montage_events` and `animation_root_motion`.
 
 Notifies from every playback that the instance reports (graph players, blend space samples, Pose Search, Montage segment clips and Montage timelines) go through the component's `NotifyTracker`, and are published with the canonical descriptor of the owning asset. Blueprint discovery (`component_animation_notify_events`) resolves the component's graph and everything it can reach through the asset index, without walking the whole project: Sequence Players, blend space samples, pose database sources, linked graphs, and the sequences of Montages that have a track on one of the graph's slots.
 
@@ -401,9 +411,15 @@ Precedence is decided per Montage: `montage` replaces the graph's motion by blen
 
 ### Networked root motion
 
-The inspector property `root_motion_authority` (`RootMotionAuthoritySetting`) states who owns root motion. The default, `Standalone`, is the behavior described above. `Authority` (the server) and `AutonomousProxy` (the owning client) apply the movement and log each advance as a `RootMotionMove` (with `sequence`, `delta_seconds`, the `delta` after the policy, the `montage_delta`, and the id and position of the playing Montage), which `drain_root_motion_moves()` returns. The same input gives identical logs on both sides, so the server can replay or verify, and the client can reconcile by sequence number. `SimulatedProxy` never moves its owner by animation (the transform arrives through replication), although the pose still animates. Root motion owned by a Montage works the same way: its part is separated, and the Montage playback it came from is named so the server can start the same Montage at the same position.
+In a multiplayer game the server decides what plays and where things are.
 
-This is **not connected** yet. A networked game replicates transforms, values and calls (see [the multiplayer game page](/docs/engine-dev/multiplayer/multiplayer-game)), but nothing sends these moves or starts a Montage on another machine. The moves described here are the data that such a connection would carry.
+**Montages.** What the server asks of a Montage (play, stop, rate, pause, jump and next section) is written to `AnimationComponent::net_montages`, a replicated property, and every player's machine does the same (`component/src/montage_net.rs`). Each machine runs its own clock, so positions are not sent every frame; they are said again twice a second for a player who joins while something plays. A player's machine that started a Montage itself, before the server answered, takes the server's word for that one and does not start it again. A Montage the server never plays keeps playing on that machine only. Graph parameters are not sent this way; replicate the variables that drive them.
+
+**Root motion.** An object the server moves (`motion::Mirrored`, on players' machines) is not moved by its animation too. A character that a player controls ([control of characters](/docs/engine-dev/multiplayer/multiplayer-game#control-of-characters)) is turned by its root motion at once, but how far it goes is left in `motion::Drawn` on the character. The character plugin shares that out among its next movement steps (`piloted::Step::drawn`), and the physics plugin walks it with the rest of the step. So the movement collides like walking, the player's own character does not wait for the server, and a correction plays it again. Both machines play the Montage on their own clocks, so during it the two can differ by a few frames of movement, which the usual soft correction evens out. They agree once it ends.
+
+A Montage that only the server starts (a hit reaction) begins on the player's machine one trip later, so their character is pulled along until it catches up. To have it start at once, play it on the player's machine as well as on the server.
+
+`root_motion_authority` (`RootMotionAuthoritySetting`) is not needed for any of this and stays `Standalone`. Its other values make the component log each advance as a `RootMotionMove` (`drain_root_motion_moves()`), or, for `SimulatedProxy`, never move its owner. Nothing in the engine reads the log.
 
 ### Physics authority
 
@@ -453,11 +469,11 @@ The mesh holds whatever it showed when a rig first drove it: the skeleton's rest
 
 - A mesh with morph targets is drawn as an ordinary mesh with levels of detail, and never as virtual geometry.
 - The default weights that a source file gives its morph targets are not kept. The import logs a warning when it has any that are not 0.
-- An FBX in-between shape is not kept: only the last shape of its channel is. Morph targets are not read from USD.
+- An FBX in-between shape is not kept: only the last shape of its channel is. Morph targets (blend shapes) are not read from USD.
 - Characters that share a pose in a crowd are told apart by their clips and by the weights held on them, but not by a curve that only a **Modify Curve** node sets.
 - Notify state ticks happen once per update, not once per `tick_interval` sub-step inside an update, so a large step gives one tick with the whole `delta`.
 - In a looping Montage segment, a notify state that covers the whole trimmed range keeps running across each loop seam as one activation (ticks continue), while states that do not span the seam begin and end each cycle as authored. A segment can opt out (`restart_states_on_loop`, the inspector toggle *Notify states on loop*) to end and begin every state each cycle. An instant notify exactly at the cycle start is still not fired again at the restart.
-- Root motion between processes is not connected (see "Networked root motion").
+- A Montage that a player's machine plays and the server refuses is not taken back there (see "Networked root motion").
 
 ## The animation editors
 
@@ -511,7 +527,7 @@ A preview of a Montage, blend space or graph is a temporary `AnimInstance` that 
 - `cargo test -p skeletal_assets` covers codecs, migration, validators, the dependency closure and the whole runtime, including formats and pose search. Setting `REGEN_FIXTURES=1` rewrites the generated `v2/` fixtures.
 - The plugin's `component` crate tests component links, notifies, Montages through the component, teardown and hot reload from disk.
 - `cargo test -p engine_fs --lib asset_dep` and `cargo test -p pulsar_reflection --lib animation_kind` cover the dependency index and the reference kinds.
-- `plugins/installed/tests/node_animations.rs` runs the component in a world with every plugin.
+- `plugins/installed/tests/integration/node_animations.rs` runs the component in a world with every plugin.
 - `cargo test --release -p skeletal_animation_editor` (with the implementation DLLs; see [build lessons](/docs/engine-dev/building/build-lessons)) covers every editor model, canvas layout and hit tests, the runtime previews and the renderer. GPU tests are skipped when there is no adapter.
 - `editor/examples/studio.rs` opens one asset in its own window and plays a script (`STUDIO_SCRIPT`: click, drag, type and take a picture), which lets you look at a change without starting the editor.
 - `cargo test -p installed_plugins --test plugin_contracts skeletal_component_property_editors` checks the component's property editors and optional references.

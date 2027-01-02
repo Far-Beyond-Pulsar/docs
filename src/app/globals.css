@@ -1217,7 +1217,7 @@ html { font-size: 87.5%; }
   footer { background: var(--background); }
 }
 @media screen and (max-width: 800px) {
-  .docs-home-hero { grid-template-columns: 1fr; gap: 36px; padding: 48px 0; }
+  .docs-home-hero { grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 48px 0; }
   .docs-home-index section { padding: 36px 0; }
 }
 .high-contrast { --muted: #fff; --accent: #ffff00; --border: #fff; --surface: #111; }
@@ -1351,6 +1351,57 @@ html.dev-mode .doc-content h1::before { content: "// "; color: var(--accent); }
 .dev-switch[aria-checked="true"] { border-color: var(--accent); color: var(--accent); }
 .dev-switch[aria-checked="true"] .dev-switch-track { background: var(--accent); }
 .dev-switch[aria-checked="true"] .dev-switch-knob { transform: translateX(13px); }
+
+/* The version menu: a row like the switch below it, and a list with a search field. */
+.version-menu { position: relative; }
+.version-button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+.version-button:hover, .version-button[aria-expanded="true"] { border-color: var(--accent); }
+.version-current { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--muted); }
+.version-chevron { flex-shrink: 0; color: var(--muted); transition: transform .18s ease; }
+.version-button[aria-expanded="true"] .version-chevron { transform: rotate(180deg); }
+.version-popup {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .55);
+}
+.version-search { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--background); font-size: 13px; color: var(--foreground); outline: none; }
+.version-search:focus { border-color: var(--accent); }
+.version-list { max-height: 240px; margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; }
+.version-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; padding: 6px 10px; border-radius: 4px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.version-list li[data-active="true"] { background: rgba(255, 255, 255, .07); color: var(--foreground); }
+.version-list li[aria-selected="true"] { color: var(--accent); }
+.version-none { padding: 8px 10px; font-size: 13px; color: var(--muted); }
+/* Phones: larger targets, and 16px so that the field does not zoom the page. */
+@media (pointer: coarse) {
+  .version-search { font-size: 16px; }
+  .version-list li { min-height: 44px; }
+}
+
+/* The home page: the switch and the version menu share a row, and stack where it is too narrow. */
+.hero-controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 18px; }
+.hero-controls > .dev-switch { height: 42px; margin-top: 0; }
+.hero-controls > .version-menu { width: 240px; max-width: 100%; margin-bottom: 0; }
+.hero-controls .version-button { height: 42px; }
 
 .dev-badge {
   position: fixed;

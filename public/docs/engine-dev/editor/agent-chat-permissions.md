@@ -15,7 +15,7 @@ Every tool belongs to one of two risk classes, defined by the type `agent_chat_t
 
 Your approval decisions are remembered per tool name in the file `.pulsar/agent_permissions.json`, which has the form `{ "allow": [...], "deny": [...] }`. A deny rule wins over everything else. An explicit "always allow" decision replaces an older deny rule for the same tool.
 
-Some tools only forward a call to a plugin tool. These router tools are `call_plugin_tool` and `execute_plugin_tool`. The function `policy::effective_tool` reads the `tool_name` argument and classifies the call by the plugin tool it actually reaches. This means that approving one review-gated edit does not approve every plugin capability. A router call whose target cannot be resolved keeps its own name, and therefore asks.
+The tool `call_plugin_tool` is a router: it only forwards a call to a plugin tool. The function `policy::effective_tool` reads the `tool_name` argument and classifies the call by the plugin tool it actually reaches. This means that approving one review-gated edit does not approve every plugin capability. A router call whose target cannot be resolved keeps its own name, and therefore asks.
 
 Running without approval is not the same as changing nothing. Plan mode and subagents (described below) use a separate and stricter mark, `policy::is_read_only`.
 
@@ -85,7 +85,7 @@ The approval card (`DisplayItem::ToolApproval`, drawn in `render_items.rs`) show
 
 ## How rules are saved
 
-The rules file `.pulsar/agent_permissions.json` is declared in `engine_fs::disk_budget::locations` as a setting that is rewritten in place, in the same way as `keybindings.json`. Without an open project a rule cannot be saved. The editor logs this and the tool asks again next time, and it is never allowed silently. If the file is missing, corrupt or unreadable, the editor assumes there are no rules, so every Mutating tool asks. It never guesses at the contents.
+The rules file `.pulsar/agent_permissions.json` is declared in the `disk_locations` crate as a setting that is rewritten in place, in the same way as `keybindings.json`. Without an open project a rule cannot be saved. The editor logs this and the tool asks again next time, and it is never allowed silently. If the file is missing, corrupt or unreadable, the editor assumes there are no rules, so every Mutating tool asks. It never guesses at the contents.
 
 ## Plan mode
 

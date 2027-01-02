@@ -2,10 +2,10 @@
 title: "Baked lighting"
 description: "How a scene's bounced light, reflections and visibility are computed in advance, what a scene needs for it, how to run a bake and what it cannot do."
 order: 53
-lastUpdated: "2026-12-29"
+lastUpdated: "2027-01-01"
 ---
 
-To **bake** is to compute something about a scene once, before it is shown, so that a frame only reads the result. The baked lighting plugin (`pulsar.bake`) bakes three things: the light that bounces between surfaces, reflections, and which parts of a scene can see each other. This page explains what each of them does, how to run a bake from code and where the limits are.
+To **bake** is to compute something about a scene once, before it is shown, so that a frame only reads the result. Pulsar bakes three things: the light that bounces between surfaces, reflections, and which parts of a scene can see each other. Each bake belongs to the plugin whose objects it serves. The lights plugin (`pulsar.lights`) bakes bounced light and reflections, and the meshes plugin (`pulsar.meshes`) bakes visibility. This page explains what each bake does, how to run one from code and where the limits are.
 
 Take a room with one window. Sunlight falls on a patch of the floor, bounces to the ceiling and from there into the corners. To compute this well takes minutes. If neither the room nor the sun moves, the answer is the same in every frame, so it is enough to compute it once and store how bright each spot of the walls is. That is a bake. The price is that the stored light does not know about later changes: open a second window, and the corners stay as dark as before until you bake again.
 
@@ -15,9 +15,9 @@ There is no panel or component for baking in the editor. A program that hosts th
 
 ## What a bake holds
 
-A bake has up to three parts, called **passes**. Each can be left out.
+There are three bakes. Each one is separate, so you run only those that you need.
 
-| Pass | What it holds | What reads it |
+| Bake | What it holds | What reads it |
 |---|---|---|
 | Lightmap | The bounced light that arrives at each surface, in one large texture (an **atlas**) with a region for each object | The frame's indirect diffuse light |
 | Reflection probes | What the scene looks like from chosen points, as cube maps with a blurred copy for each roughness | Reflections on surfaces |
@@ -31,35 +31,42 @@ A mesh needs a second set of texture coordinates (UV1) for its lightmap, in whic
 
 ## Run a bake
 
-The crate `helio-bake-host` has what a program needs. The frame's features must include `helio_bake_host::features()`, because they contain the nodes that show the bake. The code below bakes the scene that is in the world and shows the result from the next frame.
+Each bake is a [Nebula builder](/docs/engine-dev/foundations/nebula#builders): the scene and the settings go in as bytes, and the result comes out. The two plugins register the builders `bake.lightmap`, `bake.probes` and `bake.visibility`, and builders for the pieces of a bake. On a cluster with several graphics cards, a bake [runs as pieces](/docs/engine-dev/foundations/nebula#splitting-a-bake-across-graphics-cards) with the same result. A program that hosts the renderer runs them on the graphics card of the renderer with the crates `helio-light-host` and `helio-mesh-host`. The features of those crates contain the nodes that show a bake, so a preset made with `helio_mesh_host::presets` needs nothing more.
+
+The code below bakes the scene that is in the world and shows the result from the next frame.
 
 ```rust
-let config = BakeConfig::fast("my_scene")
-    .with_store(helio_bake_host::disk_store("bake_cache"))
-    .with_pvs();
-let scene = helio_bake_host::bake_scene_from_world(&world);
-helio_bake_host::bake(&mut renderer, scene, config)?;
+let scene = helio_mesh_host::bake_scene_from_world(&world);
+let store = std::sync::Arc::new(helio_light_host::DirStore::new("bake_cache"));
+
+let light = LightBakeConfig::fast("my_scene").with_store(store.clone());
+helio_light_host::bake_lighting(&mut renderer, &scene, &light)?;
+
+let visibility = PvsConfig::default();
+helio_mesh_host::bake_visibility(
+    &mut renderer, &scene, &visibility, "my_scene", Some(store.as_ref()),
+)?;
 ```
 
-The first lines say what to bake: the quick preset, a folder that keeps the results, and the visibility pass in addition. `bake_scene_from_world` then collects the meshes and lights of the level, and `bake` computes the result and gives it to the renderer.
+`bake_scene_from_world` collects the meshes and lights of the level. `bake_lighting` bakes the lightmap and gives it to the renderer, and `bake_visibility` does the same for the visible set. `DirStore` is the folder that keeps the results.
 
-`bake` waits until the bake is finished. To install a result yourself, call `helio_bake::run_bake_blocking` and pass what it returns to `Renderer::set_feature` as `BakedLighting::new(...)`. The render graph is then built again with the nodes of the bake.
+Both calls wait until the bake is finished. To install a result yourself, call `run_bake_blocking` of `helio-pass-baked-light` or `helio-pass-baked-visibility`, and pass what it returns to `Renderer::set_feature` as `BakedLighting::new(...)` or `BakedVisibility::new(...)`. The render graph is then built again with the nodes of the bake.
 
-Three presets cover common needs.
+Three presets cover common needs for the light.
 
-| Preset | Lightmap | Probes | Visibility |
-|---|---|---|---|
-| `BakeConfig::fast` | 512 by 512, 32 samples per texel, one bounce | none | none |
-| `BakeConfig::medium` | 1024 by 1024, 64 samples per texel, two bounces | none | none |
-| `BakeConfig::ultra` | The baker's highest settings | one, at 0, 2, 0 | default settings |
+| Preset | Lightmap | Probes |
+|---|---|---|
+| `LightBakeConfig::fast` | 512 by 512, 32 samples per texel, one bounce | none |
+| `LightBakeConfig::medium` | 1024 by 1024, 64 samples per texel, two bounces | none |
+| `LightBakeConfig::ultra` | The baker's highest settings | one, at 0, 2, 0 |
 
-`with_probes` and `with_pvs` add a pass to any preset. The single probe of `ultra` is a placeholder, so give the positions that suit your scene. One probe for each room at head height is a good start.
+`with_probes` adds probes to any preset. The single probe of `ultra` is a placeholder, so give the positions that suit your scene. One probe for each room at head height is a good start.
 
 ### Keep bakes between runs
 
-A bake is kept only if the program gives it a store (`BakeStore`), which reads and writes bytes by name. `disk_store` keeps one file for each pass, `<scene>_<pass>.bin`, in the folder that you name. Without a store, every run bakes again.
+A bake is kept only if the program gives it a store (`ByteStore`), which reads and writes bytes by name. `DirStore` keeps one file for each bake, `<scene>_<pass>.bin`, in the folder that you name. A new result replaces the old file, so the folder does not grow when you edit a scene. Without a store, every run bakes again.
 
-Each file begins with a version and a hash of the scene and the settings of its pass. When either changes, that pass is baked again. You do not have to delete old files after an edit.
+Each file records the builder, its version and a hash of the scene and the settings of its bake. When any of them changes, that bake runs again. You do not have to delete old files after an edit.
 
 ## Baked visibility
 
@@ -93,24 +100,24 @@ The bake removes an object from a frame only when every cell that its bounds tou
 
 ## How it reaches the frame
 
-The bake adds two nodes to the render graph. `bake_inject` publishes the lightmap regions, the reflection probes and the visibility once a frame, and does no work on the GPU. `baked_irradiance` runs after the GI probes and writes the lightmap's light into the frame's indirect diffuse light, at the pixels that have a lightmap. All other pixels keep the light of the probes. No lighting model reads a lightmap itself.
+A bake adds nodes to the render graph only while it is installed. `bake_inject` publishes the lightmap regions and the reflection probes once a frame, and does no work on the GPU. `baked_visibility` does the same for the visible set. `baked_irradiance` runs after the GI probes and writes the lightmap's light into the frame's indirect diffuse light, at the pixels that have a lightmap. All other pixels keep the light of the probes. No lighting model reads a lightmap itself.
 
-The mesh drawer has to know where a pixel lies in the atlas. The bake therefore asks for one more value in the G-buffer (`LIGHTMAP_UV`), which the mesh drawer fills from the region of each object (`LIGHTMAP_REGIONS`). Both names are in `helio-bake-api`, the crate that other plugins use.
-
-The plugin's crates are in `plugins/vendor/bake`.
+The mesh drawer has to know where a pixel lies in the atlas. The lightmap bake therefore asks for one more value in the G-buffer (`LIGHTMAP_UV`), which the mesh drawer fills from the region of each object (`LIGHTMAP_REGIONS`). These names, and the visible set (`BAKED_PVS`), are in `helio-mesh-api`, the contract of the meshes plugin that reads them.
 
 | Crate | Folder | Contents |
 |---|---|---|
-| `helio-bake-api` | `api/` | What other plugins read: the lightmap coordinates, the regions and the visibility grid |
-| `helio-bake` | `feature/` | The bakes, their stored files and the two graph nodes |
-| `helio-bake-host` | `host/` | Baking from a program, and the store on disk |
-| `bake_plugin` | `.` | The registration of the plugin |
-| Nebula | `vendor/nebula/` | The baker, in a Cargo workspace of its own |
+| `helio-pass-baked-light` | `plugins/vendor/lights/feature/baked` | The lightmap and probe builders, and their two graph nodes |
+| `helio-light-host` | `plugins/vendor/lights/host` | Baking the light from a program |
+| `helio-pass-baked-visibility` | `plugins/vendor/meshes/feature/baked-visibility` | The visibility builder and its graph node |
+| `helio-mesh-host` | `plugins/vendor/meshes/host` | What a bake reads of a world, and baking visibility from a program |
 
-To test a change, run the following command from the root of Pulsar-Native. The tests in `host/tests` draw frames and need a GPU.
+The bakers themselves are in [Nebula](/docs/engine-dev/foundations/nebula). The plugins reach them through `pulsar_nebula`, and each bake that the store does not already answer is a job in the GPU lane. Two bakes therefore take turns on the graphics card.
+
+To test a change, run the following command from the root of Pulsar-Native. The tests in `plugins/vendor/meshes/host/tests` draw frames and need a GPU. The implementation libraries are part of the command, because the tests load them.
 
 ```bash
-cargo test -p helio-bake-api -p bake_plugin -p helio-bake -p helio-bake-host
+cargo build -p helio-mesh-host -p helio-pass-baked-light -p profiling_impl -p scenedb_impl -p pulsar_workspace_hack --features scenedb_impl/gpu --lib
+cargo test -p helio-mesh-host -p helio-pass-baked-light -p profiling_impl -p scenedb_impl -p pulsar_workspace_hack --features scenedb_impl/gpu
 ```
 
 ## Known limits

@@ -2,7 +2,7 @@
 title: "Render pipelines and render graphs"
 description: "How a level chooses a render pipeline, how render graph files are built from pass nodes, and how the editor and engine work with them."
 order: 1
-lastUpdated: "2026-12-29"
+lastUpdated: "2026-12-31"
 ---
 
 A **render pipeline** is the whole recipe for turning a scene into a picture. In Pulsar, a pipeline is usually a **render graph**: a graph of **pass nodes**, where each node builds one rendering pass (one step of GPU work), and the pins of a node come from what its pass declares. 
@@ -47,22 +47,11 @@ A level chooses its render pipeline in World Settings, in the first section, by 
 
 A pass declares typed ports (`Ports::declare`), and its feature declares the node's ports (`NodeDescriptor::with_ports`, or `ports(&params)`), so a graph editor can show pins without a device or a probe. A port names the column it wires to by default, and has a type. The file records what each port is bound to. A port that the file leaves out is wired by default, and an empty string keeps it disconnected. A node's bindings apply to every pass it adds. The design is described in `crates/renderer/helio/docs/architecture/typed-bindings.md`.
 
-### Pin types and shapes
-
-The editor compares pin type strings (`tex:pre_aa`, `ptex:history`, `depth:…`, `buf:…`, `pbuf:…`, `scene:…`; the flow type is `execution`). Two pins connect only when their kind, persistence and resource name match, because Helio binds resources by name.
-
-| Kind | Shape | Persistent |
-|---|---|---|
-| Flow | Arrow | Not applicable |
-| Texture | Circle | A second outline |
-| Depth | Diamond | Not applicable |
-| Buffer | Square | A second outline |
-| Scene (host input) | Hexagon | Not applicable |
-| Frame (the presented image) | Screen (rounded rectangle) | Not applicable |
-
 ### Execution and data wires
 
-There are two kinds of wire. **Flow** wires (arrow pins) form the execution chain. **On Frame Start** is the first node, every pass that executes hangs from it in order, and the chain ends at the Output node. **Data** pins carry resources. The compiler orders the graph by both kinds of wire, breaking ties by authoring order. A node that executes but is not on the chain from On Frame Start gets a warning. A graph needs exactly one On Frame Start and one Output. Nodes that only supply data (host inputs, SceneDB buffers and resources) have no flow pins and sit outside the chain.
+A connection in the file is a **flow** wire. Flow wires form the execution chain: **On Frame Start** is the first node, every pass hangs from it in order, and the chain ends at the Output node. The compiler orders the graph by this chain alone and breaks ties by authoring order. A graph needs exactly one On Frame Start and one Output. A node that the chain does not reach still builds, with a warning.
+
+Data is not wired. Each port names the column that it reads or writes, so a pass finds its data through the table of columns and not through a connection.
 
 ### Wiring checks
 
@@ -112,24 +101,32 @@ The tests are in `plugins/vendor/default_pipelines/tests/` (the files for a regi
 
 It shows the graph as a table. Passes are listed down the side in run order and grouped into collapsible groups (sections). There is one column for each `(name, type)` that passes are wired to, and a mark shows where a pass writes, reads, does both, reads the previous frame, or reads something that nothing writes. A cell for which the pass has no port is hatched and inert, and an empty plain cell connects when clicked. Pins and parameters come from each node's declaration (`NodeDescriptor::ports`), and the wiring shown is what Helio's `from_records`, `bind_defaults`, `check` and `run_set` give. Edits write column bindings and the flow chain (format 2). Wiring that was left to its default is written with the first edit, so that a later edit cannot rewire it. A format 1 file is migrated on open and rewritten when it is writable, with the original kept under `.pulsar/trash/rendergraph-v1/`. Graphs in plugin folders are never written.
 
+The editor is split into these files:
+
 | File | What it contains |
 |---|---|
 | `model.rs` | The order, groups, resolved table and edits, as pure logic over `GraphAsset` |
 | `layout.rs` | Row and column geometry, line spans and marks, computed once per edit |
 | `table.rs` | The virtualized table: only the rows and columns in view are built; cells, lines and pegs are one canvas, hit testing is arithmetic and there is one hatch quad |
-| `panels.rs`, `dialogs.rs` | Toolbar, docks and status bar; menus, search, Add pass, column picker and Reorder (lists are `uniform_list`) |
+| `panels.rs`, `dialogs.rs` | Toolbar, right panel and status bar; menus, search, Find a buffer, Add pass, column picker and Reorder (lists are `uniform_list`) |
 | `editor.rs`, `editor/sharing.rs` | State, undo (keyed JSON diffs), save, compile and GPU times; the multi-user model |
 | `document.rs` | Load, migrate, save and copy |
 | `seam.rs` | The Helio API that is still being converted to typed bindings, in one place |
 | `preview.rs` | The pipeline preview |
 
-The **preview** in the right dock is a Helio renderer on the editor's shared device that draws a private test scene through the graph. Compile and Save apply the graph; a graph with errors is reported and not applied. The measured GPU times fill the table's GPU column and are matched to a node by pass name (`helio.pass.<name>`). Helio has no mapping from a node to its pass, so a node whose pass has a different name shows no time.
+The **preview** in the right panel is a Helio renderer on the editor's shared device that draws a private test scene through the graph. Compile and Save apply the graph; a graph with errors is reported and not applied. The measured GPU times fill the table's GPU column and are matched to a node by pass name (`helio.pass.<name>`). Helio has no mapping from a node to its pass, so a node whose pass has a different name shows no time.
 
-### Pin spacing, hidden pins and tooltips
+### Finding a buffer in the table
 
-- **Space Pins** (`GraphAsset::space_pins`, a toolbar button, saved with the graph). A node with several pin rows gets every row at the height of the smallest node (`LayoutMetrics::spaced_row_h`), so that a small node placed at its pin's height tiles with its neighbours and its wire is straight. New graphs have this on. A file without the key loads with it off, because its nodes were placed without the extra room. It is not part of the build key. `helio_graph_asset::layout` (`node_height`, `pin_center`, `min_node_height`) mirrors Graphy's metrics for the headless auto layout, and a `render_bps` test keeps them equal. Auto layout puts each data node (Get, Set, host) at the height of the pin it is wired to, and nodes that share a pin fall back to a block. The sectioned main graph is one row and never wraps, because a wrapped row would send the execution wire back across the graph.
-- **Wired Pins** (a toolbar button that affects only the view and is not saved) hides quiet pins (`Presenter::pin_quiet`: Scene inputs, SceneDB buffers and reads of the previous frame) while nothing is wired to them. A node shows "+N pins" in its header. A wire always shows its pin.
-- **Pin tooltip.** Hovering over a pin shows `Presenter::pin_tooltip`. By default this is the name and type; for render graphs it is the kind, persistence, resource and who binds it.
+A full pipeline has far more columns than fit on a screen. The table therefore keeps related columns together and hides the ones that you do not need, so that you rarely scroll sideways.
+
+- **Order of the columns.** A column stands where the pass that first writes it runs, and columns that nothing writes come first. Columns of one family stay together. A **family** is two or more columns whose names share their first part, up to `_` or `.`. The editor works families out from the names (`model::arrange`), so no list of them exists in the code. Each family has a coloured band above its headers.
+- **Headers.** A header is one line and as wide as its name, between 44 and 200 pixels. Its tooltip gives the full name and the type. The line of a column runs only from its first use to its last use in the rows shown.
+- **Find a buffer.** To see who uses a column, choose it in **Find a buffer** in the toolbar, or click its header. The table then shows only the passes that use the column, with their columns. A chip above the table clears the choice.
+- **Folded groups.** A folded group hides the columns that only its own passes use, unless a selected pass uses them too (`model::internal_to_folded`). The status bar counts the hidden columns.
+- **Toolbar switches.** **Order by first write** changes to an order by name when it is off. **Family bands** and **Hide group-internal** turn the two behaviours above on or off.
+
+The panel on the right shows the preview and, below it, the selected pass. You wire a pass there: each input lists the columns of its type that an earlier pass or the host provides, last frame's value where only a later pass writes the column, and the choice of no connection. Each output says how many passes read it. With no pass selected, the panel gives an overview that includes the values changed from their defaults.
 
 ## The layers of the system
 
@@ -211,7 +208,7 @@ Each feature declares which of its pass types shader hot reload may swap alone (
 
 ## Layout
 
-`helio_graph_asset::auto_layout` is a layered layout for execution graphs. Executing nodes are ranked by a stable topological sort of the flow and data wires and run from left to right. A node that only supplies data is placed in a column directly to the left of the first node that uses it. Runs of one palette category form **lanes** (Scene Prep, Geometry, Lighting, Overlays, Post, Output), each a row that wraps when it becomes wide and is surrounded by a labelled comment box. Sizes are estimated with the editor's own metrics so that nothing overlaps. The layout replaces its own comments (their ids start with `lane:`) and keeps the author's.
+`helio_graph_asset::auto_layout` is a layered layout for execution graphs. Nodes are ordered by a stable topological sort of the flow wires and run from left to right. Runs of one palette category form **lanes** (Scene Prep, Geometry, Lighting, Overlays, Post, Output), each a row that wraps when it becomes wide and is surrounded by a labelled comment box. Sizes are estimated with the editor's own metrics so that nothing overlaps. The layout replaces its own comments (their ids start with `lane:`) and keeps the author's.
 
 Node titles read as `Group: Action`, such as `Shadows: Render Atlas` or `Culling: Depth Pyramid (Hi-Z)`, so that a title says what a node does and sorts with its group in the palette.
 
@@ -224,8 +221,9 @@ The data that a graph carries is described by its column table (`GraphAsset::col
 The **resource nodes** are:
 
 - `core.texture` and `core.depth` allocate a texture that the graph recycles, by name.
-- `core.persistent_texture` and `core.persistent_buffer` own a GPU object that survives across frames and graph rebuilds at the same size (`inherit_persistent_state`), and publish it by name (`write_texture_binding` or `write_buffer_binding`).
-- `core.external` declares an input that the host supplies.
+- `core.persistent_texture` and `core.persistent_buffer` own a GPU object that survives across frames and graph rebuilds at the same size (`inherit_persistent_state`), and publish it by name through their port.
+
+What the host supplies needs no node. It is a column that passes read. A format 1 file that still has a `core.external` node loses the node when it is converted.
 
 ## Rules for code that builds graphs
 
@@ -233,6 +231,25 @@ The **resource nodes** are:
 - A pipeline installs a `GraphRebuilder` so that a resize and a shader reload rebuild it. `GraphAssetPipeline` does this.
 - A graph that fails to compile is reported (the editor shows the diagnostics from Compile). In the engine it is not offered (`refresh_project_pipelines` records why, as `PipelineState::Invalid`), and a renderer asked to run it shows the reason. No other pipeline replaces it.
 - A new pass registers a node with `NodeRegistry::register` (`pass_node` shows the shape). `helio-graph-asset` must stay free of pass types.
+- A pass whose picture keeps improving after the last change returns how many frames that takes from `RenderPass::settling_frames` (0 by default). A host that draws only on demand, such as the editor's viewport, draws at least that many more frames. `capture_settling_frames` is the same for a screenshot, and is the same number unless the pass says otherwise.
+- `Renderer::set_still_capture` says that the frames from here on repeat one moment and only the last is kept. A pass that follows something over time, such as eye adaptation, then takes the final value at once. It is off by default and must stay off for a movie.
+- A shader stage on a Mac takes at most 29 buffers (`helio_core::METAL_STAGE_BUFFERS`). Uniform buffers, storage buffers and acceleration structures count together, over all bind groups. To find a pass that goes over it on another system, create the test's device with `helio::with_metal_stage_limits`. Such a device refuses what a Mac would refuse, and also holds a stage to 96 sampled textures, 32 storage textures and 16 samplers.
+
+## When a pass fails
+
+An error that a pass returns from `prepare` or `execute` ends its frame: nothing of that frame is submitted, and the screen keeps the picture before it. A pass that fails in every frame, for example because of a broken file, would therefore freeze the picture for good.
+
+After three such frames in a row, the graph runs without the pass if the others can do without it (`helio_core::graph::ports::can_do_without`). They can when no other pass loses an input or a texture that it draws over, and when the pass is not the one that makes the final picture. The log names the pass and its error once, and `RenderGraph::pass_states` reports `RunState::Failed`. The pass gets another try when the size of the graph changes or the graph is rebuilt. A pass that the others need continues to fail the frame, and the picture returns when the pass recovers.
+
+## Structs shared with shaders
+
+A shader reads a buffer through a WGSL struct, and Rust fills the same buffer through a struct of its own. The two languages place members differently: a WGSL `vec3<f32>` starts at a multiple of 16 bytes, while a Rust `[f32; 3]` starts at a multiple of 4. When the two disagree, the shader reads the wrong numbers and nothing reports an error.
+
+The command `cargo repo-check shaders`, which is part of `just arch` and of continuous integration (CI), compares them. For every struct that a shader binds as a uniform or storage buffer, indirect draw arguments included, it finds the Rust struct, works out both layouts, and fails when the size differs or a member with the same name is at another offset.
+
+To add a buffer, declare a `#[repr(C)]` struct in the same plugin and give it the name of the WGSL struct, with or without `Gpu` in front. If the names must differ, add a line to `architecture/shader-rows.txt` that names both.
+
+The same file lists the structs that have no Rust struct, marked `-`. Most of them are data that only shaders write and read. The others are uniforms that Rust writes as plain numbers, and the check cannot compare those. The check reads `.wgsl` files only, and it does not read tests or the interface library in `crates/ui`.
 
 ## Lighting models and the unlit stand-in
 
@@ -284,7 +301,9 @@ The tables below are a map of the frame and not the registry. The render graph e
 | Helio | `media_composite` | Media: Composite | `Media` 100. Every medium over the scene, in depth order (`helio_frame_api::media`). |
 | water | `water_transmission` | Water: Caustics | `LightingInputs` 20 (nothing when lighting runs first) |
 | water | `water_sim` | Water: Simulate + Draw | `Overlay` drawer 30 |
+| water | `wet_shore` | Water: Wet Shore | `GBuffer` drawer 110. Wets the ground that waves run up, after every other drawer. |
 | water | `water_reactivity` | Water: TSR Reactivity | `Transparent` drawer 50 (nothing without a reactive mask) |
+| water | `water_spray` | Water: Spray | `Transparent` drawer 55. After the media, so that droplets are seen through them. |
 | foliage | `foliage_place` | Foliage: Place Blades | Before `GBuffer`, 0 |
 | foliage | `foliage_boxes` | Foliage: Expand Boxes | Before `GBuffer`, 5. Takes what placement made. |
 | foliage | `foliage_gbuffer` | Foliage: Draw to GBuffer | `GBuffer` drawer 20. Takes what placement made. |
@@ -292,6 +311,7 @@ The tables below are a map of the frame and not the registry. The render graph e
 | particles | `corona_feedback` | Feedback: Particle Textures | `Feedback` 60 |
 | voxel | `voxel_chunks` | Voxel: Chunk Terrain | `GBuffer` drawer 40, once per frame: residency, generation, G-buffer, the cut that ray streams walk and the sun pages |
 | voxel | `voxel_capture` | Voxel: Terrain in Views | `GBuffer` drawer 41, secondary views only; draws from the chunk node's world |
+| voxel | `voxel_portals` | Voxel: Terrain through Portals | `GBuffer` drawer 70, primary view only, a member only while the frame has portal chains; draws from the chunk node's world |
 | voxel | `voxel_bodies` | Voxel: Bodies | `GBuffer` drawer 30 |
 | voxel | `voxel_feedback` | Feedback: Voxel Textures | `Feedback` 30. Records texture demand of the terrain on screen, one pixel of each 4x4 block |
 | post | `camera_capture` | Views: Camera Captures | `Display` 0. See "Camera captures" in [Render runtimes](/docs/engine-dev/rendering/render-runtimes). |
@@ -336,6 +356,15 @@ Light that crosses a glass body bends, so the pass follows the bent ray through 
 
 `helio.pass.transparent_composite` takes the opaque scene behind, refracts it and blurs it behind rough glass (the blur levels are made only while the scene has glass), multiplies it by the transmittance, adds the radiance of the transparent layers and writes the result into the advancing scene colour. Its settings are in the group `transparency` (refraction, blur levels and opaque glass sun shadows).
 
+#### Particles, water and glass
+
+The `Transparent` drawers run in this order: the transparent meshes (their accumulation, then their composite), the water (50) and the particles (60). What a particle hides behind is decided by the depth buffer alone, and this gives two limits:
+
+- **Particles behind glass are drawn over it.** Transparent meshes write no depth, so smoke behind a window shows in front of the pane, without its tint, its refraction or its blur.
+- **Particles under water are not seen.** The water surface writes depth, so everything under it fails the particles' depth test, for example bubbles in a pond seen from above.
+
+To avoid them, place effects in front of glass and above water. Drawing the particles earlier would not mend this, because the particles in front of a pane would then be tinted and refracted by it. A correct picture needs the particles to be part of the order-independent transparency of the meshes, which is not built.
+
 #### Multi-pass nodes
 
 The virtual geometry node builds the whole chain (stream begin, BVH, inputs, early and late cull and raster, stream end and shade) as one unit, because these passes hand each other runtime state and buffers. It builds only for a `VgSettings` runtime and where the device supports it, and it declares the ports of the whole chain. The sprite overlay is likewise one node for its cull and batch passes.
@@ -353,9 +382,8 @@ Splines draw through the debug lines and have no pass of their own. The tests ar
 | lens | `helio.pass.lens_flare` | Lens: Flares | Slot Resolved, 10 |
 | gi | `helio.pass.gi` | GI: Probe Update | Slot Geometry, 20. Every kind's tracer traces its ray streams between its passes. |
 | gi | `helio.pass.gi_resolve` | GI: Resolve | Slot LightingInputs, 0 |
-| portals | `helio.pass.portal_cull` | Portals: Cull | Before `GBuffer`, -10 |
-| portals | `helio.pass.portal_mask` | Portals: Footprint Mask | `GBuffer` drawer 10 |
-| portals | `helio.pass.portal_instance` | Portals: Draw Through | `GBuffer` drawer 11 (needs Portal Cull) |
+| portals | `helio.pass.portal_chains` | Portals: Chains | Slot Prepare, -50. The routes through portals that the camera sees this frame. |
+| portals | `helio.pass.portal_mask` | Portals: Aperture Mask | `GBuffer` drawer 60. After it, each kind's own node draws what its objects show through portals (70 and 75). |
 | portals | `helio.pass.portal_editor_overlay` | Overlay: Portal Openings (Editor) | `Overlay` drawer 20 |
 | kernel (spine) | `gbuffer_clear`, `background`, `hiz`, `unlit`, `tsr`, `post_process` | Scene: Clear G-Buffer, Scene: Clear Background, Culling: Depth Pyramid (Hi-Z), Lighting: Unlit, Anti-Aliasing: TSR, Post: Tone Map + Grade | As the preset places them |
 | kernel | `ssr`, `ssr_composite`, `planar_reflection`, `fxaa`, `buffer_view`, `perf_overlay`, `debug_draw_scene`, `debug_draw` | Provided by feature crates and `helio-presets` `RendererNodes` | See their features |
@@ -387,10 +415,10 @@ Some shared services are not nodes. They are added automatically by the first pa
 The editor outlines selected objects in yellow, and Helio draws the outline from world state. Selection is recorded as `Selected { order }` on each selected object (`pulsar_scene_model`). Its derived GPU row, `ObjectSelected`, is published as `object_selected` (`helio_frame_api::selection::OBJECT_SELECTED`), one row per object entity, so a click writes only the rows of objects whose selection changed.
 
 - **The phase.** `Phase::SelectionMask` (after post-processing and before the Display slot) has one attachment, `selection_depth` (`helio_frame_api::selection::MASK_DEPTH`, Depth32Float, reversed Z, without jitter). The kernel's `selection_mask_clear` opens it, and every kind that can be selected draws its selected geometry into it, in the same way that a kind draws its shadow casters.
-- **Meshes.** The scene join publishes `static_object_owners` (`helio_mesh_api::STATIC_OBJECT_OWNERS`: each object row's owner entity plus one), along with the structure of the rows. `mesh_selection_select` turns this frame's culled draws of selected objects into one indirect draw per instance (one invocation per visible draw). `mesh_selection_mask` draws them depth only, placed as the G-buffer places them but without the TSR jitter. A change of selection never reruns the join or sorts the batch again.
+- **Meshes.** The scene join publishes `static_object_owners` (`helio_mesh_api::STATIC_OBJECT_OWNERS`: each object row's owner entity plus one), along with the structure of the rows. `mesh_selection_select` turns this frame's culled draws of selected objects into one indirect draw per instance (one invocation per visible draw). The cull leaves out the instances that [virtual geometry](/docs/engine-dev/geometry/virtual-geometry-runtime) or an [impostor](/docs/engine-dev/geometry/impostor-rendering) draws, so the pass takes those from the batch instead, and an object has its outline whatever draws it. The mask of a mesh drawn as clusters is its fallback copy, which may differ from the clusters by up to 1 % of the mesh's radius and at most 2 cm, so close up the line can sit a few pixels off the surface. `mesh_selection_mask` draws them depth only, placed as the G-buffer places them but without the TSR jitter. A change of selection never reruns the join or sorts the batch again.
 - **The outline.** `selection_outline` draws a 2-pixel line around the mask over the final image. It is at full strength where the selected surface is in front of the scene and dimmed where the scene hides it.
 - **Editor only.** Every selection pass reads `RenderPass::set_editor_mode` and records nothing outside the editor.
-- **Not yet drawn into the mask:** kinds other than meshes (light icons, sprites, voxels and foliage), and cut-out materials, which outline as their whole quad.
+- **Not yet drawn into the mask:** kinds other than meshes and stored foliage plants (light icons, sprites and voxels), and cut-out materials, which outline as their whole quad.
 
 The tests are `a_selected_mesh_is_outlined_in_the_editor_and_the_outline_leaves_with_the_selection` in `plugins/installed/tests/render_acceptance.rs`, `plugins/vendor/meshes/feature/gbuffer/tests/selection_shaders.rs` and the shader test of `helio-pass-selection-outline`.
 
@@ -417,7 +445,7 @@ Editor markers are things an editor shows inside the scene that are not scene co
 
 **Not built:** orthographic views (the minimum size assumes a perspective projection), names outside ASCII and a frustum outline.
 
-The tests are in `plugins/installed/tests/render_acceptance.rs` (`another_participants_avatar_is_drawn_in_the_scene_with_a_view_plane_a_laser_and_a_name_tag_dimmed_behind_geometry_and_gone_when_withdrawn`, which writes `editor_markers_*.png` images at 3x when `RENDER_ACCEPTANCE_DUMP_DIR` is set) and `plugins/installed/tests/editor_markers.rs` (the shader program validates, the row matches the program's struct, and the node is editor only).
+The tests are in `plugins/installed/tests/render_acceptance.rs` (`another_participants_avatar_is_drawn_in_the_scene_with_a_view_plane_a_laser_and_a_name_tag_dimmed_behind_geometry_and_gone_when_withdrawn`, which writes `editor_markers_*.png` images at 3x when `RENDER_ACCEPTANCE_DUMP_DIR` is set) and `plugins/installed/tests/plugin_contracts/editor_markers.rs` (the shader program validates, the row matches the program's struct, and the node is editor only).
 
 ## Known gaps
 
@@ -427,7 +455,7 @@ The tests are in `plugins/installed/tests/render_acceptance.rs` (`another_partic
 - `Forward` draws only static and skeletal meshes, with no shadows on them and no ambient light (see [Forward pipeline and pipeline switching](/docs/engine-dev/rendering/forward-pipeline)).
 - The preview has no sky, no gizmos or picking, and simple pacing.
 - Project render graphs (including plugin folders) are compiled and registered by the engine the first time a renderer or the picker asks for a pipeline of the open project (`pipelines::ensure_project_pipelines`), and again on each `.rendergraph` change (the "Render pipeline assets" service). A game registers them in `load_level`. A packaged game needs the `.rendergraph` files in its content.
-- The level stores the asset's path relative to the project, not a typed `AssetRef` id, so moving or renaming the file breaks the reference (the panel says so). A typed `AssetKind` for render graphs is the next step.
+- The level stores the asset's path relative to the project, not a typed `AssetRef` id, so moving or renaming the file outside the editor breaks the reference (the panel says so). A rename or a move in the Files drawer writes the new path into the levels that name it. A typed `AssetKind` for render graphs is the next step.
 - Blueprints that declare `IntoGraph` are not yet listed as pipelines.
 
 ## Related pages

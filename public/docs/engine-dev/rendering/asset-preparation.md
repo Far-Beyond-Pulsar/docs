@@ -59,11 +59,17 @@ Impostors and virtual geometry can be turned on for a single placed instance, an
 
 Before packaging gathers the asset files, it asks through `prepare_placed` about every component of every level it ships and of every class prefab (because a class can be spawned at run time). Placed classes are included with their instance overrides. Components that are equal are asked about only once.
 
+Some components place further things that have no component of their own. A foliage volume places the plants of its file, and a plant far away is drawn from an impostor with the materials the volume gives it. The plugin that owns such a class registers a `PlacingClass`, which returns what one component places as the components that would draw each thing alone. Packaging then asks about those as well, so a game ships a current atlas for every plant. A game that has no current atlas for a plant cannot make one, and does not draw that plant at a distance.
+
 Levels that are displayed by a packaged level or class (through `SubLevelDisplayComponent`), at any depth, are cooked and shipped too. Their world settings, such as the render pipeline and input mapping, do not apply and are not followed.
+
+## Preparation and Nebula
+
+The expensive part of each preparation is a job of [Nebula](/docs/engine-dev/foundations/nebula), so the Nebula window shows it. A virtual geometry build is the builder `mesh.virtual_geometry`. It reads only the mesh that it is given, so on a configured cluster it runs on an agent. An impostor bake is the builder `mesh.impostor`, which carries the mesh, materials and textures that the bake reads, so it also runs on an agent with a graphics card. Plant data (Clade) is the builder `mesh.clade`.
 
 ## Cancelling
 
-Calling `Ticket::cancel` gives up one request, and `wait_unless` does this when a build is cancelled. Work that nobody else is waiting for then stops: a queued job never runs, and a running job has its task cancelled. A job that another request shares, including one the editor asked for, continues. A job that was stopped by cancelling is not recorded as failed. Jobs check `TaskContext::is_cancelled` between their steps. The one exception to stopping early is a virtual geometry cluster build, which runs to its end once it has started.
+Calling `Ticket::cancel` gives up one request, and `wait_unless` does this when a build is cancelled. Work that nobody else is waiting for then stops: a queued job never runs, and a running job has its task cancelled. A job that another request shares, including one the editor asked for, continues. A job that was stopped by cancelling is not recorded as failed. Jobs check `TaskContext::is_cancelled` between their steps. The one exception to stopping early is a virtual geometry cluster build on your own machine, which runs to its end once it has started. An impostor bake that waits for the graphics card notices the cancel only when it gets the card.
 
 ## Queues, ordering and concurrency
 

@@ -2,7 +2,7 @@
 title: "Crate layout"
 description: "This page is a map of the engine's crates and plugins, the layering rules between them, and how submodule versions are pinned."
 order: 2
-lastUpdated: "2026-12-30"
+lastUpdated: "2027-01-01"
 ---
 
 Pulsar is written in Rust and is split into many *crates*, which are Rust's unit of compilation and packaging. This page explains how those crates are organised, which of them may depend on which, and what each one does. Use it as a map when you need to find where something lives, or decide where new code belongs.
@@ -47,7 +47,7 @@ The central design rule is that the core and the editor know nothing about any p
 | Layer | What belongs to it |
 |---|---|
 | Kernel | `crates/core`, `crates/editor`, `crates/subsystems`, and the chat's `agent_chat_core` and `agent_chat_tools` |
-| Tool | The optional editor tools: `ui_git_manager`, `ui_live_edit`, `ui_flamegraph`, `ui_log_viewer`, `ui_fab_search` |
+| Tool | The optional editor tools: `ui_git_manager`, `ui_live_edit`, `ui_flamegraph`, `ui_nebula`, `ui_log_viewer`, `ui_fab_search` |
 | Plugin | `plugins/vendor` |
 | Host | The `engine` binary, `plugins/installed`, `plugins/linked` (what the editor links: `render_bps`, and every installed plugin with `--features link-plugins`), `pulsar_package`, `level_migrate`, `scene_inventory` |
 | Foundation | The UI crates, vendored and external crates, and Helio |
@@ -66,12 +66,13 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 |---|---|
 | `engine` | The program's entry point, the startup graph and creation of the GPUI application |
 | `engine_backend` | The window and rendering backend, and the points where plugins hook into the engine (render features, scene rows, game hooks, level rules) |
+| `helio_textures` | Textures: decoding, cooking, texture assets and their residency, texture groups and streaming tiles. It depends on `helio_component`, which does not depend on it, so a texture change does not rebuild what only wants the basic component types |
 | `engine_state` | The typed resource system: `StateStore`, `ResourceHandle` and `EngineContext` (see [engine lifecycle](/docs/engine-dev/foundations/engine-lifecycle)) |
 | `window_manager` | Management of multiple windows and window definitions |
 | `editor_task_queue` | The editor's [task system](/docs/engine-dev/foundations/editor-tasks) |
 | `pulsar_findings` | What the [Problems panel](/docs/engine-dev/foundations/problems) lists besides code errors |
 | `pulsar_mcp` | The [MCP server](/docs/engine-dev/building/mcp): the registration of tools and the transport |
-| `pulsar_error` | The shared error type |
+| `pulsar_nebula` | The one way to [Nebula](/docs/engine-dev/foundations/nebula), the build system: jobs in CPU and GPU lanes, their events and their recordings |
 | `pulsar_crash` | Catching a native crash and naming the code it happened in, without a memory dump (see [crash reports](/docs/engine-dev/building/crash-reports)) |
 | `pulsar_secrets` | A user's secrets, kept in the operating system's own store |
 | `pulsar_dialog_embed` | The dialog helper program that the engine carries inside itself |
@@ -91,11 +92,15 @@ The crates in `crates/core/` form the heart of the engine. They are grouped belo
 | `pulsar_download` | The single HTTPS downloader for things the engine installs on request, such as language servers and platform tools, checking each against a pinned size and SHA-256 hash |
 | `asset_preparation` | Making what an asset needs before it can be used, such as impostors (see [Preparing assets](/docs/engine-dev/rendering/asset-preparation)) |
 | `level_files` | A level as one file or as one file for each object (see [level files](/docs/engine-dev/scene-data/level-files)) |
+| `pulsar_fuzz` | Damaged copies of a valid file, for tests that a reader refuses them without crashing; a dev-dependency only |
 | `pulsar_content` | The content of a packaged game: pak files, the provider that serves them and the project settings that a game reads |
 | `pulsar_localization` | A game's translation files, its language, and the fonts of its languages (see [Translated games](/docs/engine-dev/gameplay/localization)) |
 | `pulsar_project` | Every file that the engine generates in a game project (see [Building a game](/docs/engine-dev/building/game-build)) |
 | `pulsar_install_layout` | Where the Hub puts an engine's files and where the engine looks for them |
+| `pulsar_project_trust` | Which projects' own native code the user allowed on this machine: their plugins and their native extension crates (see [plugins in a project](/docs/engine-dev/foundations/plugin-system)) |
 | `package_manager` | The [packages](/docs/engine-dev/foundations/packages) a project adds from GitHub: its files, choosing versions, fetching, and add, remove, update and restore |
+| `package_interface` | The data and operations of `package_manager` that `pulsar_project` uses without depending on it; `package_manager` submits the operations. A program that does not link it reports an error for a project with a `Pulsar.lock` |
+| `disk_locations` | Every folder the engine writes to, with [what bounds it](/docs/engine-dev/foundations/disk-usage). Only the program's top level depends on it |
 
 `engine_fs` provides `virtual_fs`, with local, remote and peer-to-peer providers and the plugin folders layered over them (`plugins/<display name>/`, with the plugin ID as a legacy alias, provided and changed only by their owner), as well as the project file index and its watcher. Using `std::fs` directly is disallowed elsewhere by the root `clippy.toml`.
 
@@ -135,6 +140,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_air` | The level's wind, and how much water its clouds hold, take, give and rain |
 | `pulsar_treads` | What comes down on the ground, such as feet and wheels, and how deep it sinks into soft ground |
 | `pulsar_timeline` | Clips on a timeline: plugins play, scrub and bake their assets at the time a sequence says |
+| `pulsar_keyframes` | Keys on a timeline: their file format, the value between them, their easing and the edits of a list of keys. Sequences and widget animations use it |
 | `pulsar_movie` | Offline movie rendering without the renderer: the job, the driver a plugin registers, the image files and the progress lines |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
@@ -149,6 +155,7 @@ Different readers ask for different things:
 - Things that collide, as in physics, take a source's surface instead, as blocks of triangles around their bodies, in the source's own frame of reference. A source that moves, such as a planet, therefore keeps its bodies.
 - Solid things that move together with an object, such as doors and lifts, appear in neither of these. A reader that asks for them, such as sound, receives them as boxes.
 - What wants to know a whole planet at once, such as the simulated weather, asks for its map (`SolidSource::round_map`): the height and the material of the natural ground, smoothed over the width of a place on the map.
+- What lies on a planet, such as its sea, asks whether the ground there was drawn yet (`SolidSource::undrawn`). A large planet takes a while to build and to draw for the first time, and its sea alone would look like a ball of water. The water plugin therefore shows a planet's sea and lakes together with its ground. Swimming and floating do not wait.
 - Things that are still, upright and thinner than a reader's columns, such as a pane of glass or a fence, are given as flat panels (`SolidSource::panels`).
 
 Each may name the surface type it is made of (a collider names the one from its `.physmat`, and a voxel terrain says what stands in each column), and code that hits a source's blocks asks for the surface type at that place with `SolidSource::surface_at`. A source also says which object it belongs to (`PlacedSource::of`), so a body that lands on it hits that object, and whatever stands on a moving one is carried with it. Things that lead elsewhere instantly, such as portals, register their `Passage`s (`PassagesRegistration`). A planet declares itself a ball and answers for columns extending from its centre all the way round, in its own frame (`round`). What physics moves without there being an object, such as the rocks of an asteroid field or debris that fell off a terrain, is handled by the `loose` module: physics takes in the bodies near things that move and bodies that are falling, and reports where they went.
@@ -269,6 +276,8 @@ A project can hold raw source files next to the native assets built from them. T
 
 There are two import modes. With `ImportMode::Link`, the source stays in place and receives a record, so that later edits are detected and the source is imported again with the same options. With `ImportMode::ConvertInPlace`, the native asset replaces the source, which is moved to `.pulsar/trash/<timestamp>/`, and no record is kept.
 
+An option whose meaning depends on an earlier import is fixed by `Importer::settle_options` before the import runs, so the record holds what was used. The mesh importer's `file_units` (apply the unit an FBX or USD file states) turns `auto` into `file` for a new import and into what the earlier import did otherwise, where a record without the option counts as `ignore`.
+
 Linked imports store their importer options on the corresponding record in `.pulsar/import_db.json`. Existing linked records take over their options from the older `.pulsar/import_options.json` when loaded. Older entries for assets converted in place remain available as a fallback, because those assets have no link record.
 
 ### The import window
@@ -312,6 +321,8 @@ A model with skinned mesh nodes is imported as one linked set of assets for each
 
 `ImportRecord::asset` is the first `.skmesh`, and the optional `outputs` list records every file (path, kind, ID, source skin index and, for sequences, the source animation name). A reimport reads these back, so each file keeps its ID. An output that was moved or renamed is found by its ID and rewritten where it now is, a deleted one is recreated with the same ID, and material slots and preview meshes chosen since are kept. A static source is imported exactly as it was before rigs were supported.
 
+A static source with several meshes becomes one `.mesh` for each, and `outputs` records every one of them, the first too, with the mesh's name in the source. A reimport writes a mesh of the same name to the path its record holds, and meshes that share a name are paired in the source's order. A new mesh is named `<source>_<mesh>.mesh`. A file that another source's record names is not written. The records do not yet change when a mesh is renamed or moved in Files.
+
 `helio_asset_compat::extract_rigs` reads the skeletons, weights and animations from the loaded scene (`ConvertedScene::rigs`). Meshes shared by nodes that use the same skin reuse their geometry, while different skins keep separate joint palettes and inverse bind matrices. Node instances without a skin still produce static `.mesh` outputs. The glTF decoder combines duplicate joints, keeps the strongest four influences across all `JOINTS_n` and `WEIGHTS_n` pairs, and normalizes them again. A warning for each source mesh counts the vertices that lost positive influences.
 
 ### Animation assets
@@ -332,6 +343,7 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 |---|---|
 | `ui_core` | The editor shell: tabs, plugin wiring, the status bar (with tool buttons from `ui_common::editor_tools`) and saving of the [layout](/docs/engine-dev/editor/layout) (`app/layout/`, `app/chrome.rs`) |
 | `ui_common` | Shared widgets, translation, styling, the generic asset picker, the typed asset-reference editor and the registration points for editor tools (`editor_tools`) |
+| `ui_asset_editor` | What the editors of asset files in plugins share, so that none of them keeps a copy: the dock layout of the panels (`panel`), the document of one asset file with its undo history and saving (`document`), and its toolbar controls, status tag and banners (`toolbar`). A plugin implements `document::Kind` on a type of its own to say what differs. The vehicle editors keep their own document, which follows the file on disk. It knows no kind of asset. A document with nothing unsaved reads its file again when it changes on disk; a save over a file that no longer holds what was read or written writes nothing and asks whether to keep the editor's version or take the file's. |
 | `ui_types_common` | Data-only types shared between editor and runtime (asset kinds, window requests, drag payloads), with no dependency on GPUI |
 | `ui_shell` | What every Pulsar window uses, shared with the Hub: opening a window, the account menu and the theme picker |
 | `ui_auth` | Signing in |
@@ -365,6 +377,7 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 | `ui_git_manager` | Git integration: a status bar button, sync state in the title bar, Git Settings and syncing of hooks on load |
 | `ui_live_edit` | The Reload Code button for `just live` |
 | `ui_flamegraph` | The [profiler](/docs/engine-dev/editor/profiler): recorder, session screen and MCP tools |
+| `ui_nebula` | The [Nebula window](/docs/engine-dev/foundations/nebula#the-nebula-window): the recorder of the editor's builds and the view of their recordings |
 | `ui_log_viewer` | Mission Control, the editor's log and memory tracking, the Tasks window (`components/task_panel.rs`) and `LogDrawer::for_task` |
 | `ui_fab_search` | The Sketchfab viewer for discovery and the account's library |
 
@@ -384,18 +397,17 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 
 ### Asset thumbnails
 
-`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_mesh_thumbnail_renderer` installs Helio's model renderer, along with every `ThumbnailRendererRegistration` linked into the binary. A crate that knows a format that `ui_common` cannot depend on contributes its renderer at link time:
+`ui_common::thumbnails` renders and caches the thumbnails shown in the file browser, with one renderer for each file extension. `ui_common::asset_thumbnails::register_thumbnail_renderers` installs the renderer of every enabled plugin. `ui_common` cannot depend on the crates that know the formats, so a plugin contributes its renderer from its root crate, in `build`, where `p` is the `PluginBuilder`:
 
 ```rust
-pulsar_reflection::inventory::submit! {
-    ui_common::asset_thumbnails::ThumbnailRendererRegistration {
-        extension: "mesh", // lower-case, no dot
-        render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
-    }
-}
+p.add(ui_common::asset_thumbnails::ThumbnailRendererRegistration {
+    origin: p.origin(),
+    extension: "mesh", // lower-case, no dot
+    render: render_thumbnail, // fn(&Path) -> Option<image::RgbaImage>
+});
 ```
 
-The reference implementation is `helio_component::mesh_thumbnail`, which handles `.mesh` files.
+A disabled plugin's renderers are left out. The reference implementation is the meshes plugin, which registers `render_mesh_thumbnail` for `.mesh` files in `plugins/vendor/meshes/src/editor.rs`.
 
 ## Subsystem, agent and vendored crates
 
@@ -407,7 +419,7 @@ These are kernel crates for scene management. There is no subsystem registry any
 
 `agent_chat_core` (the contract for AI providers: `ProviderCrate`, `ChatProvider`, `AgentProviderRegistration`) and `agent_chat_tools` (tool execution) belong to the editor's kernel. The chat panel is built in and names no provider.
 
-The providers come from the `pulsar.ai` plugin (`plugins/vendor/ai`), which has one crate for each provider under `providers/`, all registered by the root `ai_plugin`. An editor without this plugin, because its library was not built or it is disabled, offers no providers. The providers are anthropic, aws_bedrock, demo_random, docker_model_runner, gemini, github_copilot, openai, opencode and vertex_ai.
+The providers come from the `pulsar.ai` plugin (`plugins/vendor/ai`), which has one crate for each provider under `providers/`, all registered by the root `ai_plugin`. An editor without this plugin, because its library was not built or it is disabled, offers no providers. The providers are anthropic, demo_random, docker_model_runner, gemini, github_copilot, openai and opencode. `providers/openai_wire` (`agent_openai_wire`) is not a provider: it holds the OpenAI message format, the event stream and the HTTP client, which the providers that speak that format share.
 
 ### The user interface framework
 
@@ -447,20 +459,25 @@ Each *object kind* (a sort of thing that can exist in a scene, such as a light o
 
 Helio knows nothing about any kind (see Helio's `docs/architecture/plugin-migration.md`).
 
+### The example plugin
+
+`plugins/examples/tint` is the plugin to copy when you start your own. It is in this repository, the workspace builds it, and the test host links it, but it is not in the installed set, so no editor or game has it. A test also gives a copy of it to a project as the project's own plugin.
+
+`plugins/examples/example_scene` is the scene setup that plugins' standalone Helio examples share: a SceneDB world with its GPU mirror, a renderer for a preset, meshes, materials, objects, lights and an offscreen capture. A plugin's `examples/common.rs` adds the columns, features and preset of its own kinds. The fog examples use it; the other plugins' examples still have their own copies.
+
 ### Repositories and the workspace
 
-Every plugin except two editor tools is its own repository, embedded as a git submodule at the same path. The plugins' crates are still members of this workspace, using `workspace = true` dependencies. The root `Cargo.toml` names each one by path and never by a glob pattern, so they can only be built inside a Pulsar-Native checkout. This includes crates that a plugin vendors under its own directory, such as Nebula's in `bake/vendor/nebula`: Cargo's `exclude` cannot override a member path above them, so they are named too. Clone with `--recursive`, or run `just submodule-init`, because Cargo cannot load the workspace without the submodules.
+Every plugin except two editor tools is its own repository, embedded as a git submodule at the same path. The plugins' crates are still members of this workspace, using `workspace = true` dependencies. The root `Cargo.toml` names each one by path and never by a glob pattern, so they can only be built inside a Pulsar-Native checkout. The crates of [Nebula](/docs/engine-dev/foundations/nebula), in `crates/external/nebula`, are members as well, so that its bakers build with the engine's `wgpu`. Clone with `--recursive`, or run `just submodule-init`, because Cargo cannot load the workspace without the submodules.
 
 ### Rendering and world plugins
 
 | Path | Plugin | What it provides |
 |---|---|---|
 | [`materials`](https://github.com/Far-Beyond-Pulsar/Plugin_Materials) | `pulsar.materials` | Material assets and instances, the material table, templates, the graph compiler and graph editor |
-| [`meshes`](https://github.com/Far-Beyond-Pulsar/Plugin_Meshes) | `pulsar.meshes` | Static, skeletal and virtual-geometry meshes, their drawers, culling, import and levels of detail |
-| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows and lighting models ([Shadows](/docs/engine-dev/rendering/shadows)) |
+| [`meshes`](https://github.com/Far-Beyond-Pulsar/Plugin_Meshes) | `pulsar.meshes` | Static, skeletal and virtual-geometry meshes, their drawers, culling, baked visibility, import and levels of detail |
+| [`lights`](https://github.com/Far-Beyond-Pulsar/Plugin_Lights) | `pulsar.lights` | Lights and reflection captures, the light list, shadows, lighting models and baked lightmaps and probes ([Shadows](/docs/engine-dev/rendering/shadows), [Baked lighting](/docs/engine-dev/rendering/baked-lighting)) |
 | [`sky`](https://github.com/Far-Beyond-Pulsar/Plugin_Sky) | `pulsar.sky` | The atmosphere, clouds and the sky's lighting inputs (see [sky](/docs/engine-dev/rendering/sky)) |
 | [`gi`](https://github.com/Far-Beyond-Pulsar/Plugin_GI) | `pulsar.gi` | Global illumination: the probe clipmap and the frame's radiance cache (publishing Helio's `rays::radiance_cache`), traced through the frame's ray streams ([Bounced light](/docs/engine-dev/rendering/bounced-light)) |
-| [`bake`](https://github.com/Far-Beyond-Pulsar/Plugin_Bake) | `pulsar.bake` | Baked lighting (indirect lightmaps, reflection probes, potentially visible sets) through the frame's contracts; vendors the Nebula baker |
 | [`fog`](https://github.com/Far-Beyond-Pulsar/Plugin_Fog) | `pulsar.fog` | Global and local fog, volumetric fog, and the smoke and flames that other plugins simulate (`helio-fog-api`) |
 | [`water`](https://github.com/Far-Beyond-Pulsar/Plugin_Water) | `pulsar.water` | Water volumes, their simulation and caustics |
 | [`fluids`](https://github.com/Far-Beyond-Pulsar/Plugin_Fluids) | `pulsar.fluids` | Water, lava, smoke and fire in one fluid world with exact amounts, its components and the `.fluid` editor (`fluids_editor`) (see [fluids](/docs/engine-dev/gameplay/fluids)) |
@@ -508,7 +525,7 @@ The gameplay plugin mounts a read-only default player character class (`PlayerCh
 
 [`audio`](https://github.com/Far-Beyond-Pulsar/Plugin_Audio) (`pulsar.audio`) provides:
 
-- sound source components and the nodes that play sounds;
+- sound source components and the nodes that play sounds, with an optional Doppler effect (the `doppler` project setting, `0` by default);
 - the mixer (from Quasar's `quasar-audio`) with the project's buses, saved mixes and ducking (`.mixer` files), and the Audio Mixer window;
 - sound graphs (`.sound` files), which say what recordings a sound is made of according to chance, surface, speed or any value in the game, and their editor;
 - music that follows the game (`.music` files), with sections and layers that change on the beat, and its editor;
@@ -544,7 +561,7 @@ The code editor hosts Mockaco (`WgpuiEditorView`), and `text_editor/lsp.rs` answ
 
 The package `typescript/compiler` is `pulsar_script_ts`, which compiles a subset of TypeScript to script modules. It uses the oxc parser, checks types against the native function registry and lowers code through `pulsar_script_vm::module_builder`. It is tested byte for byte against reference output, generates `.d.ts` files and handles field identity. It was moved there from `crates/core`.
 
-**Rust** ([`rust`](https://github.com/Far-Beyond-Pulsar/Plugin_Rust), `pulsar.rust`, root crate `rust_plugin`) is enabled by default and is editor only. It provides the Rust `Language` (`.rs`, `Cargo.toml`, `rust-project.json`) and rust-analyzer's `LanguageServerSpec`: discovery and installation, initialization options, readiness from `serverStatus`, progress wording, quick fixes and the commands Go to Parent Module, Open Cargo.toml, Expand Macro and Reload Workspace. Its server settings were moved here from `engine.pulsar_lsp` (`SettingsMove`). Rust is not a script language here, so it has no compiler and no class markers.
+**Rust** ([`rust`](https://github.com/Far-Beyond-Pulsar/Plugin_Rust), `pulsar.rust`, root crate `rust_plugin`) is enabled by default and is editor only. It provides the Rust `Language` (`.rs`, `Cargo.toml`, `rust-project.json`) and rust-analyzer's `LanguageServerSpec`: discovery and installation, initialization options, readiness from `serverStatus`, progress wording, quick fixes and the commands Go to Parent Module, Open Cargo.toml, Expand Macro and Reload Workspace. Its server settings were moved here from `engine.pulsar_lsp` (`SettingsMove`). Rust is not a script language here, so it has no compiler and no class markers. The servers start with `RUSTUP_AUTO_INSTALL=0`, so opening a project never makes rustup download a toolchain. A pinned toolchain that is missing makes the server or its cargo report an error, and Build offers to install it.
 
 ### Platform and publishing plugins
 
@@ -559,11 +576,11 @@ All of these are marked `editor_only`.
 | [`platform_android`](https://github.com/Far-Beyond-Pulsar/Plugin_Android) | `pulsar.platform_android` | Android as a target. Its `api` crate (`platform_android_api`) has the SDK, NDK, JDK and `cargo-apk` checks, NDK build settings, the `android_main` entry point, APK packaging, the `project.android` settings, and `adb` devices and installation |
 | [`platform_quest`](https://github.com/Far-Beyond-Pulsar/Plugin_Quest) | `pulsar.platform_quest` | Meta Quest headsets, built on `platform_android_api` |
 | [`platform_web`](https://github.com/Far-Beyond-Pulsar/Plugin_Web) | `pulsar.platform_web` | The web (WebAssembly) target; it reports that web games cannot be built yet |
-| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Publishes packaged builds to Steam through SteamCMD, with app, depot and branch settings in Project Settings > Plugins > Steam |
+| [`publisher_steam`](https://github.com/Far-Beyond-Pulsar/Plugin_Steam) | `pulsar.publisher_steam` | Steam in a running game (the `steam::` functions for achievements, stats and the overlay, and saves in Steam Cloud) through Valve's library, which is loaded at run time and never in a repository. In the editor it publishes packaged builds through SteamCMD. The settings are in Project Settings > Plugins > Steam |
 
 ### The installed set and continuous integration
 
-`plugins/installed`, the generated installed set, is part of this repository. Its tests are the editor's and the game's tests run with every plugin. The editor-tool plugins (the asset viewer, the render graph, trait and Blueprint editors, the code, matter and table editors, and TypeScript) remain plugins of their own. The optional editor tools under `crates/` (git, flamegraph, Mission Control, the Sketchfab viewer and the chat's providers) are tools that the editor binary links, as described under [The layers](#the-layers).
+`plugins/installed`, the generated installed set, is part of this repository. Its tests are the editor's and the game's tests run with every plugin. The editor-tool plugins (the asset viewer, the render graph, trait and Blueprint editors, the code, matter and table editors, and TypeScript) remain plugins of their own. The optional editor tools under `crates/` (git, flamegraph, Nebula, Mission Control, the Sketchfab viewer and the chat's providers) are tools that the editor binary links, as described under [The layers](#the-layers).
 
 A change to a plugin is committed in its own repository and then pinned here, like any submodule. The plugin repository's CI (continuous integration) checks it inside a Pulsar-Native checkout, running rustfmt, clippy and nextest's `ci` profile. Pulsar's CI does not check the formatting of submodules (`scripts/fmt-check.sh`) but still lints and tests them as workspace members. The rules for object kinds come from Helio's `helio-architecture` skill (`AGENTS.md`). The one-owner check (`crates/core/one_owner`), the installed set, `absent_plugins` and the `scene_inventory` ledger all read the checked-out plugins at these paths.
 
