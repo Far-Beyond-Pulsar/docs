@@ -24,7 +24,7 @@ export default function Breadcrumbs({ customItems }: BreadcrumbsProps) {
       aria-label="Breadcrumb"
     >
       <Link href="/" className="flex items-center gap-1 transition-colors hover:text-primary">
-        <Home className="h-4 w-4" />
+        <Home className="size-4" />
         <span>Docs</span>
       </Link>
 
@@ -33,7 +33,7 @@ export default function Breadcrumbs({ customItems }: BreadcrumbsProps) {
 
         return (
           <div key={item.href} className="flex items-center gap-2">
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <ChevronRight className="size-4 text-muted-foreground" />
             {isLast ? (
               <span className="font-semibold text-foreground">{item.label}</span>
             ) : (

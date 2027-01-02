@@ -43,11 +43,11 @@ export default function BackToTop() {
       {isVisible && (
         <button
           onClick={scrollToTop}
-          className="fixed right-4 bottom-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary/80"
+          className="fixed right-4 bottom-4 z-40 flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary/80"
           aria-label="Back to top"
           title="Back to top"
         >
-          <ArrowUp className="h-5 w-5" />
+          <ArrowUp className="size-5" />
         </button>
       )}
     </>

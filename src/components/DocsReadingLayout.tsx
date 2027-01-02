@@ -147,7 +147,7 @@ export default function DocsReadingLayout({
         style={{ top: `${topOffset - 48}px`, left: "1rem" }}
         aria-label="Toggle menu"
       >
-        {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
       </button>
 
       {/* Mobile Navigation Overlay */}
@@ -189,7 +189,7 @@ export default function DocsReadingLayout({
           aria-orientation="vertical"
         >
           <div
-            className="h-10 w-0.5 rounded bg-border-strong transition-colors group-hover:bg-primary"
+            className="h-10 w-0.5 rounded-sm bg-border-strong transition-colors group-hover:bg-primary"
             aria-hidden="true"
           />
         </div>

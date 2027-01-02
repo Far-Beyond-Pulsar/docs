@@ -95,7 +95,7 @@ const Footer = () => {
               <PulsarMark />
               <span className="text-sm font-semibold text-foreground">Pulsar</span>
             </a>
-            <p className="max-w-[220px] text-sm leading-relaxed text-muted-foreground">
+            <p className="max-w-[220px] text-sm/relaxed text-muted-foreground">
               A high-performance game engine built entirely in Rust — custom GPU-driven renderer,
               ECS core, visual scripting. Open source.
             </p>
@@ -107,7 +107,7 @@ const Footer = () => {
                 className="text-muted-foreground transition-colors hover:text-muted-foreground"
                 aria-label="GitHub"
               >
-                <GithubIcon className="h-4 w-4" />
+                <GithubIcon className="size-4" />
               </a>
             </div>
           </div>
