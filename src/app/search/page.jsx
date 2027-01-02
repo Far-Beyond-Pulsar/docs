@@ -51,13 +51,13 @@ function Results() {
 
   return (
     <section className="docs-search-page">
-      <Link href="/" className="text-primary text-sm">
+      <Link href="/" className="text-sm text-primary">
         ← Documentation
       </Link>
       <h1>{dev ? "Search developer docs" : "Search documentation"}</h1>
       <DevModeSwitch className="dev-switch-inline" />
       <DocsSearchForm query={query} />
-      <p className="text-muted-foreground my-8" role="status">
+      <p className="my-8 text-muted-foreground" role="status">
         {failed
           ? "The search index could not load. Try refreshing."
           : !docs

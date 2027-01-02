@@ -152,8 +152,8 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
 
   return (
     <div className="p-6 pt-8">
-      <h3 className="text-sm font-semibold text-foreground mb-4  flex items-center gap-2">
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -174,13 +174,13 @@ export default function TableOfContents({ headings }: TableOfContentsProps) {
                 href={`#${heading.slug}`}
                 onClick={(e) => handleClick(e, heading.slug)}
                 title={heading.text}
-                className={`flex items-center gap-1.5 text-sm py-1 border-l-2 pl-3 transition-colors ${
+                className={`flex items-center gap-1.5 border-l-2 py-1 pl-3 text-sm transition-colors ${
                   isActive
-                    ? "border-primary text-primary font-semibold"
+                    ? "border-primary font-semibold text-primary"
                     : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground"
                 }`}
               >
-                <span className="flex-1 min-w-0 truncate">{heading.text}</span>
+                <span className="min-w-0 flex-1 truncate">{heading.text}</span>
               </a>
             </li>
           );

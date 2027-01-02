@@ -143,23 +143,23 @@ export default function DocsReadingLayout({
       {/* Mobile Menu Button */}
       <button
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        className="lg:hidden fixed z-50 p-2 bg-card border border-border rounded-lg hover:bg-card transition-colors"
+        className="fixed z-50 rounded-lg border border-border bg-card p-2 transition-colors hover:bg-card lg:hidden"
         style={{ top: `${topOffset - 48}px`, left: "1rem" }}
         aria-label="Toggle menu"
       >
-        {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
       </button>
 
       {/* Mobile Navigation Overlay */}
       {mobileMenuOpen && (
         <>
           <div
-            className="lg:hidden fixed inset-0 bg-background/50 backdrop-blur-sm z-40"
+            className="fixed inset-0 z-40 bg-background/50 backdrop-blur-sm lg:hidden"
             style={{ top: `${topOffset}px` }}
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside
-            className="lg:hidden fixed left-0 bottom-0 w-80 max-w-[85vw] border-r border-border bg-background z-50 overflow-y-scroll"
+            className="fixed bottom-0 left-0 z-50 w-80 max-w-[85vw] overflow-y-scroll border-r border-border bg-background lg:hidden"
             style={{ top: `${topOffset}px` }}
           >
             <DocsSidebar navigation={navigation} />
@@ -169,7 +169,7 @@ export default function DocsReadingLayout({
 
       {/* Desktop Layout */}
       <div
-        className="grid fixed inset-0 overflow-hidden overscroll-none min-w-0 docs-reading-grid"
+        className="docs-reading-grid fixed inset-0 grid min-w-0 overflow-hidden overscroll-none"
         style={
           {
             top: `${topOffset}px`,
@@ -177,35 +177,35 @@ export default function DocsReadingLayout({
           } as React.CSSProperties
         }
       >
-        <aside className="hidden lg:block border-r border-border bg-background h-full overflow-y-scroll overflow-x-hidden overscroll-contain">
+        <aside className="hidden h-full overflow-x-hidden overflow-y-scroll overscroll-contain border-r border-border bg-background lg:block">
           <DocsSidebar navigation={navigation} />
         </aside>
 
         <div
-          className="hidden lg:flex group relative items-center justify-center cursor-col-resize z-10 bg-transparent hover:bg-primary/10 transition-colors"
+          className="group relative z-10 hidden cursor-col-resize items-center justify-center bg-transparent transition-colors hover:bg-primary/10 lg:flex"
           onPointerDown={(e) => handleResizeStart(e)}
           aria-label="Resize left sidebar"
           role="separator"
           aria-orientation="vertical"
         >
           <div
-            className="w-0.5 h-10 bg-border-strong rounded group-hover:bg-primary transition-colors"
+            className="h-10 w-0.5 rounded bg-border-strong transition-colors group-hover:bg-primary"
             aria-hidden="true"
           />
         </div>
 
         <main
           ref={mainRef}
-          className="h-full overflow-y-scroll overflow-x-hidden overscroll-contain min-w-0"
+          className="h-full min-w-0 overflow-x-hidden overflow-y-scroll overscroll-contain"
         >
-          <div className="flex justify-center items-start lg:px-[2%]">
-            <div className="flex-[0_1_62.325rem] min-w-0 px-5 lg:px-8 xl:px-12 py-8 lg:py-12">
+          <div className="flex items-start justify-center lg:px-[2%]">
+            <div className="min-w-0 flex-[0_1_62.325rem] px-5 py-8 lg:px-8 lg:py-12 xl:px-12">
               <Breadcrumbs />
               {children}
             </div>
             <nav
               aria-label="On this page"
-              className="docs-toc hidden lg:block sticky top-6 shrink-0 w-60 overflow-y-auto overscroll-contain"
+              className="docs-toc sticky top-6 hidden w-60 shrink-0 overflow-y-auto overscroll-contain lg:block"
               style={{ maxHeight: `calc(100vh - ${topOffset}px - 3rem)` }}
             >
               <TableOfContents headings={headings} />

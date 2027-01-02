@@ -166,13 +166,13 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
           {hasChildren ? (
             <button
               onClick={() => toggleSection(item.slug)}
-              className="p-1 hover:bg-card rounded mr-1 flex-shrink-0"
+              className="mr-1 flex-shrink-0 rounded p-1 hover:bg-card"
               aria-label={isExpanded ? "Collapse" : "Expand"}
             >
               {isExpanded ? (
-                <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                <ChevronDown className="h-4 w-4 text-muted-foreground" />
               ) : (
-                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                <ChevronRight className="h-4 w-4 text-muted-foreground" />
               )}
             </button>
           ) : (
@@ -182,10 +182,10 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
           {hasPath ? (
             <Link
               href={docRoute(item.path)}
-              className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
+              className={`flex flex-1 items-center gap-2 rounded-lg px-3 py-2 transition-colors ${
                 isActive
-                  ? "bg-accent text-primary font-semibold"
-                  : "hover:bg-card text-muted-foreground hover:text-foreground"
+                  ? "bg-accent font-semibold text-primary"
+                  : "text-muted-foreground hover:bg-card hover:text-foreground"
               }`}
               onClick={() => setIsMobileOpen(false)}
             >
@@ -193,7 +193,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
               <span className="text-sm">{item.title}</span>
             </Link>
           ) : (
-            <div className="flex-1 flex items-center gap-2 px-3 py-2 text-muted-foreground cursor-default">
+            <div className="flex flex-1 cursor-default items-center gap-2 px-3 py-2 text-muted-foreground">
               {item.icon}
               <span className="text-sm">{item.title}</span>
             </div>
@@ -216,7 +216,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       <button
         type="button"
         onClick={() => openSearch()}
-        className="flex w-full cursor-pointer items-center justify-between border border-border rounded-md px-3 py-2.5 text-sm text-muted-foreground mb-6 hover:text-foreground"
+        className="mb-6 flex w-full cursor-pointer items-center justify-between rounded-md border border-border px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground"
       >
         Search documentation{" "}
         <kbd className="text-xs" aria-hidden="true">
@@ -229,10 +229,10 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       {/* Logo/Title */}
       <Link
         href="/"
-        className="flex items-center gap-2 mb-4 text-sm font-semibold text-foreground hover:text-primary transition-colors "
+        className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground transition-colors hover:text-primary"
         onClick={() => setIsMobileOpen(false)}
       >
-        <BookOpen className="w-4 h-4" />
+        <BookOpen className="h-4 w-4" />
         <span>{dev ? "Developer documentation" : "Documentation"}</span>
       </Link>
 
@@ -255,20 +255,20 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                   <div className="flex items-center">
                     <button
                       onClick={() => toggleSection(section.slug)}
-                      className="p-1 hover:bg-card rounded mr-1 flex-shrink-0"
+                      className="mr-1 flex-shrink-0 rounded p-1 hover:bg-card"
                       aria-label={isExpanded ? "Collapse" : "Expand"}
                     >
                       {isExpanded ? (
-                        <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
                       ) : (
-                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
                       )}
                     </button>
 
                     {hasIndexPage ? (
                       <Link
                         href={docRoute(sectionPath)}
-                        className={`flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
+                        className={`flex flex-1 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
                           isSectionActive
                             ? "bg-accent text-primary"
                             : "text-foreground hover:bg-card hover:text-foreground"
@@ -279,7 +279,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                         <span>{section.title}</span>
                       </Link>
                     ) : (
-                      <div className="flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold text-muted-foreground cursor-default">
+                      <div className="flex flex-1 cursor-default items-center gap-2 px-3 py-2 text-sm font-semibold text-muted-foreground">
                         {section.icon}
                         <span>{section.title}</span>
                       </div>
@@ -299,7 +299,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
             })}
         </div>
       ) : (
-        <div className="text-muted-foreground text-sm">
+        <div className="text-sm text-muted-foreground">
           <p>Loading navigation...</p>
         </div>
       )}
@@ -311,10 +311,10 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       {/* Mobile toggle button */}
       <button
         onClick={() => setIsMobileOpen(!isMobileOpen)}
-        className="lg:hidden fixed bottom-4 right-4 z-50 p-3 bg-accent text-primary rounded-full shadow-lg hover:bg-border"
+        className="fixed right-4 bottom-4 z-50 rounded-full bg-accent p-3 text-primary shadow-lg hover:bg-border lg:hidden"
         aria-label="Toggle navigation"
       >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -328,10 +328,10 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       {isMobileOpen && (
         <>
           <div
-            className="lg:hidden fixed inset-0 bg-background/50 z-40"
+            className="fixed inset-0 z-40 bg-background/50 lg:hidden"
             onClick={() => setIsMobileOpen(false)}
           />
-          <div className="lg:hidden fixed inset-y-0 left-0 w-80 bg-background z-50 shadow-xl">
+          <div className="fixed inset-y-0 left-0 z-50 w-80 bg-background shadow-xl lg:hidden">
             {sidebarContent}
           </div>
         </>
