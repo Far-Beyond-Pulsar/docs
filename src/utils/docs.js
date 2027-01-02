@@ -2,43 +2,9 @@
 import fs from "fs/promises";
 import { isDevDoc } from "./audience";
 import path from "path";
-import matter from "gray-matter";
+import { listMarkdownFiles, parseFrontmatter } from "./markdown";
 
 const docsDirectory = path.join(process.cwd(), "public/docs");
-
-/**
- * Get all markdown files recursively from a directory
- * @param {string} dir - Directory to search
- * @param {string} basePath - Base path for URL generation
- * @returns {Promise<Array>} Array of file paths
- */
-async function getAllMarkdownFiles(dir, basePath = "") {
-  const files = [];
-
-  try {
-    const entries = await fs.readdir(dir, { withFileTypes: true });
-
-    for (const entry of entries) {
-      const fullPath = path.join(dir, entry.name);
-      const relativePath = basePath ? path.join(basePath, entry.name) : entry.name;
-
-      if (entry.isDirectory()) {
-        const subFiles = await getAllMarkdownFiles(fullPath, relativePath);
-        files.push(...subFiles);
-      } else if (entry.name.endsWith(".md")) {
-        files.push({
-          fullPath,
-          relativePath: relativePath.replace(/\\/g, "/"),
-          fileName: entry.name,
-        });
-      }
-    }
-  } catch (error) {
-    console.error(`Error reading directory ${dir}:`, error);
-  }
-
-  return files;
-}
 
 /**
  * Parse doc path from array to string parts
@@ -102,10 +68,7 @@ export async function getDocByPath(pathInput) {
 
     // Read and parse the file
     const fileContents = await fs.readFile(filePath, "utf8");
-    const { data, content, excerpt } = matter(fileContents, {
-      excerpt: true,
-      excerpt_separator: "<!-- excerpt -->",
-    });
+    const { data, content, excerpt } = parseFrontmatter(fileContents);
 
     // Generate excerpt if not explicitly provided
     let docExcerpt = data.excerpt || data.description;
@@ -214,7 +177,7 @@ export async function getNavigationTree() {
  */
 async function getAllDocs() {
   try {
-    const files = await getAllMarkdownFiles(docsDirectory);
+    const files = await listMarkdownFiles(docsDirectory);
     const docs = [];
 
     for (const file of files) {
@@ -349,7 +312,7 @@ export async function getRelatedDocs(doc, limit = 5) {
  */
 export async function getDocSlugs() {
   try {
-    const files = await getAllMarkdownFiles(docsDirectory);
+    const files = await listMarkdownFiles(docsDirectory);
 
     return files.map((file) => {
       // Convert file path to slug array

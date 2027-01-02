@@ -1,7 +1,8 @@
 {
-  "name": "tech-blog",
+  "name": "pulsar-docs",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -19,7 +20,6 @@
   },
   "dependencies": {
     "@fontsource/opendyslexic": "^6.0.1",
-    "gray-matter": "^4.0.3",
     "lucide-react": "^1.98.0",
     "next": "16.5.3",
     "pele": "^1.13.0",
@@ -27,7 +27,8 @@
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
-    "shiki": "^4.8.3"
+    "shiki": "^4.8.3",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

@@ -9,8 +9,8 @@
  * whole app is mounted at /docs/).
  */
 
-const fs = require("fs");
-const path = require("path");
+import fs from "node:fs";
+import path from "node:path";
 
 const structurePath = path.join(process.cwd(), "public/docs-structure.json");
 
