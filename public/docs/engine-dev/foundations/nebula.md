@@ -271,7 +271,7 @@ To stop the cluster, run `docker compose -f tools/pulsar_builder_host/cluster/co
 - The jobs of a package build run on the machine that packages. Only the builds of their own that they start go to a cluster.
 - A package cooks its assets one job at a time, so a cluster does not make many small cooks faster.
 - The NPC behaviour builder compiles graphs with the Blueprint plugin, so its agent needs that plugin too.
-- The texture and pack builders are tested on a cluster with a builder host. The Clade builder and the impostor builder were not run through a cluster agent. Their tests run the builder in this process or in a second process.
+- The texture and pack builders are tested on a cluster with a builder host. The lightmap, probe and Clade builders have also run on a cluster agent on Linux, on a software graphics device. The visibility, virtual geometry and impostor builders were not run through a cluster agent. Their tests run the builder in this process or in a second process.
 - The builder host is tried on Linux only.
 - `just nebula-plugins` makes a manifest for the platform of the machine that runs it.
 
