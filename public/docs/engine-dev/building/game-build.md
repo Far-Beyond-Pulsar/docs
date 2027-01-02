@@ -238,6 +238,10 @@ If you copy the folder itself instead, mark the program first with `chmod +x "My
 
 Build & Run and `pulsar package` both build Shipping as the release profile plus the variables of `BuildProfile::cargo_env_for` (`engine_state::build_config`): fat LTO, one codegen unit, and stripped symbols. A program built for an MSVC target is not stripped, because its symbols are in a `.pdb` file beside it, which a crash report needs, and it is built without LTO: a game links libraries that stay separate files, and with LTO the link fails there with unresolved external symbols (LNK2019). Change these settings there, so that the two builds stay the same.
 
+## Prefabs saved in an older form
+
+A packaged game cannot write its files. The packager saves a project's old prefabs in the current form before it cooks them, and writes a plugin's or package's old prefabs in the current form into the game. In the repository, `plugins/installed/tests/shipped_prefabs.rs` fails when a prefab that ships with a plugin or an example is old.
+
 ## Folders of the maker's machine
 
 A compiler writes source paths into a program, for example the place a panic happened. A path below your home folder contains your user name, and players receive it. A Shipping build (in the editor or with `pulsar package --profile shipping`) therefore does three things:
@@ -246,7 +250,7 @@ A compiler writes source paths into a program, for example the place a panic hap
 2. It sets `PULSAR_NO_SOURCE_PATHS` while it compiles. The compiler does not remap `env!("CARGO_MANIFEST_DIR")`, so engine code that looks for its own sources uses `helio_core::source_dir!()`, which is empty when the variable is set. Use it, or `option_env!("PULSAR_NO_SOURCE_PATHS")`, in any new code of that kind.
 3. It reads the built program and its libraries for your folders, and warns about each file that still names one. The content has its own check.
 
-The first two steps are in `pulsar_platforms::keep_paths_out`, and the check is in `pulsar_platforms::maker_paths_in`. A native library that a plugin ships ready-built, and C code compiled during the build, are not remapped. The check names them too.
+The first two steps are in `pulsar_platforms::keep_paths_out`, and the check is in `pulsar_platforms::maker_paths_in`. C and C++ compiled during the build get the same treatment through `CFLAGS_<target>` and `CXXFLAGS_<target>`: `/d1trimfile` with MSVC, which cuts the folder off `__FILE__`, and `-ffile-prefix-map` with GCC and Clang. A native library that a plugin ships ready-built is not remapped. The check names it.
 
 ## What is not built
 
