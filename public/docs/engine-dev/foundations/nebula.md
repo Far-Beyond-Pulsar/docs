@@ -43,7 +43,23 @@ When the engine cooks and packs a project, most parts of the work are jobs of on
 | `Asset: <id>` | Running the cook handler of one asset. An asset that did not change since the last cook has no job |
 | `Pack: content` | Writing the pak set on your machine |
 
-Textures are cooked in a build of their own, and so is the pack when it runs on a cluster. The `cargo` build and the platform's packaging are not jobs.
+Textures are cooked in a build of their own, and so is the pack when it runs on a cluster. The platform's packaging is not a job.
+
+## The units of a cargo build
+
+When the editor runs `cargo`, the command is a build that grows, and everything that it compiles is a job of that build:
+
+| Title | Job |
+|---|---|
+| `Crate: <package> <version>` | One library |
+| `Proc macro: <package> <version>` | One procedural macro |
+| `Build script: <package> <version>` | Compiling a build script |
+| `Run build script: <package> <version>` | Running it, with the time that it waited to start |
+| `Link: <program>` | Compiling and linking a program |
+
+A crate is the smallest part of a compile that can go to another machine. Crates that `cargo` found up to date have no job.
+
+On a cluster, `nebula-rustc` writes one line for each compile into a temporary file (`NEBULA_RUSTC_REPORT`), and the editor tells each line as a job with `Live::tell`. A job therefore appears when its compile ends. A job that ran on your machine has a log line that starts with `Kept on this PC:` and gives the reason. Without a cluster, the editor knows only when `cargo` began a package and when each part was done, so the start of such a job is an estimate.
 
 ## Builders
 
@@ -71,7 +87,7 @@ The following table lists the builders. A **cook handler** is the function of a 
 
 | Builder | Registered by | What it makes |
 |---|---|---|
-| `cook.texture`, `pack.content` | The engine | Cooked textures and the final pack |
+| `cook.texture`, `pack.compress` | The engine | Cooked textures and the compressed blocks of the final pack |
 | The lightmap and probe bakes | Lights plugin | [Baked lighting](/docs/engine-dev/rendering/baked-lighting) |
 | The visibility bake | Meshes plugin | Baked visibility |
 | `mesh.virtual_geometry` | Meshes plugin | [Virtual geometry](/docs/engine-dev/geometry/virtual-geometry) of a mesh |
@@ -108,6 +124,14 @@ The merged result is the same, byte for byte, as the result of one job on the sa
 
 A split bake that fails runs again as one job. The output is stored once, as for one job, and a stored output is not baked again. In a cluster of cells the engine is not told which cards there are, so a lightmap stays one job, and the other bakes are cut for eight cards.
 
+## Splitting the pack
+
+Compression is most of the work of a pack, and a block of a file compresses the same wherever it is done. `pulsar_cook_builders::pack` therefore cuts the content into **shards**, which are `pack.compress` jobs. One more job, `Pack: assemble`, runs on your machine. It puts the blocks in place, encrypts them and writes the table of contents. The pak set is the same, byte for byte, as the set that one job writes into an empty folder. A test compares the two.
+
+A shard holds about 32 MiB of files, and more when the content is over 16 GiB, so that a large game does not become thousands of jobs. A file over 64 blocks (8 MiB) is cut into pieces, which can go to different shards. The bounds of a shard depend on the bytes near them. After an edit, the cluster therefore compresses only the shards near the change, and answers the others from its cache.
+
+The engine still builds the whole set on each cluster pack, and downloads all of the compressed blocks. Every input is uploaded before the first job starts.
+
 ## Running builds on a cluster
 
 A cluster is useful when a machine is too slow or too busy for a build. The cluster software is Nebula's own: `nebula-coordinator`, `nebula-agent` and the `nebula` command. This section says how the engine uses a cluster that already runs.
@@ -133,22 +157,47 @@ The following table shows what goes to the cluster.
 | A builder job, such as a bake, a texture or virtual geometry | On an agent |
 | A job that is a closure | On your machine, after the jobs that it needs |
 | A builder job that needs a closure job | On your machine |
-| The final pack, when you package with a cluster | On an agent, as one job |
+| The compression of the final pack, when you package with a cluster | On agents, as one job for each shard |
 | The compiles of `cargo` | On agents, through `nebula-rustc` |
 
 The engine uploads the input of each builder job, follows the events of the build and downloads the outputs. The events go to the same observers as local ones, so the Nebula window and recordings show the machine that ran each job.
 
-A builder reads only its input and the outputs of the jobs that it needs. A texture job therefore carries the image file, an impostor job carries the mesh, its materials and its textures, and the pack job carries every file of the game and the project's content key. Use a cluster only if you trust its machines with them.
+A builder reads only its input and the outputs of the jobs that it needs. A texture job therefore carries the image file, an impostor job carries the mesh, its materials and its textures, and the pack jobs together carry every file of the game. The project's content key stays on your machine. Use a cluster only if you trust its machines with them.
 
 ### Compiles
 
-For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. A release has it beside the editor. A build of the engine from source does not make it, so run `cargo build --release -p nebula-rustc` in `crates/external/nebula` and set `NEBULA_RUSTC` to the program. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+For a compile, the editor and `pulsar_package` set `RUSTC_WRAPPER` to `nebula-rustc` on the `cargo` command. The engine looks for the program in `NEBULA_RUSTC`, then beside its own executable and then on `PATH`. A release has it beside the editor, and `just build`, `just release` and `just build-linked` put it there. **Editor Settings > Build Cluster > nebula-rustc** names another one, and it comes before all of these. The program must be of the same Nebula version as the agents. It also passes the coordinators and the submit key in the environment of `cargo`, so build scripts of your dependencies can read the key. The engine leaves a `RUSTC_WRAPPER` that you set yourself.
+
+When compiles that were meant for the cluster stay on your machine, the build window says how many and why, both while the build runs and when it ends.
 
 A compile runs only on an agent with the operating system, processor and compiler version of your machine. A Windows editor therefore needs an agent on Windows, and with Linux agents alone its Rust code compiles on your machine. The **Alerts** tab of the cluster view says so. A cluster of cells does not, because the window is not told every agent.
 
 ### When the cluster cannot run a build
 
-The build runs on your machine instead, and the log says why. That happens when no coordinator answers within 15 seconds, when the cluster does not have a builder or has another version of it, or when it refuses the submission.
+The work runs on your machine instead, or the build fails if its configuration says so. The log of each job says why. That happens when no coordinator takes a connection within 3 seconds, when the cluster does not have a builder or has another version of it, or when no agent is free in time. The engine first offers the work again, as many times as the configuration says.
+
+### Choose what a build sends
+
+Each build configuration has a **Build cluster** section. Its settings are saved with the project, so they never hold an address, a key or the path of a program.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Place | **Cluster** | **Cluster** sends everything that can run on another machine. **Mixed** lets you choose for compiling, linking, cooking and packing. **This PC** sends nothing |
+| When the cluster cannot do a job | **Run it on this PC** | Runs the job on your machine or fails the build |
+| Minutes to wait for a free machine | 10 | How long a job waits before it counts as one that the cluster cannot do |
+| Times to offer work to the cluster | 3 | How often a job is tried there |
+| Compiles at once | 0 | How many compiles `cargo` starts at the same time. 0 takes the lanes of the cluster or the threads of your machine, whichever is more |
+| Largest compile to send | 16384 MB | A compile that reads more runs on your machine |
+| Smallest crate to send | 0 KB | A crate with less Rust source is compiled on your machine |
+| Machines that may do the work | Any | The names of agents, separated by commas |
+| Priority | **Normal** | The jobs of a build with a higher priority start first |
+| Use results the cluster has kept | On | Off runs every job again |
+
+Work that is sent is compiled without incremental compiling, so a small edit compiles whole crates again. A cluster whose agents all run on one machine is no faster than that machine.
+
+Some work always stays on your machine: running build scripts and the C and C++ compiles inside them, `cargo` itself, and compiles with options such as `target-cpu=native`.
+
+In code, the choice is a `BuildPolicy`. Whoever runs a build holds `pulsar_nebula::set_policy` for its length.
 
 ### Offer your builders to the cluster
 
@@ -210,6 +259,7 @@ To stop the cluster, run `docker compose -f tools/pulsar_builder_host/cluster/co
 - An agent cannot bake an impostor whose files are outside the project folder. The job fails and names the files.
 - An agent bakes an impostor with the default device settings and no user settings, and it keeps no checkpoint. The tasks window shows no progress bar for it.
 - A pack on a cluster writes the whole pak set. A pack on your machine keeps what did not change.
+- The split pack has no measurement on a real cluster. Its tests run a coordinator and an agent in one process.
 - Some cook handlers stay on your machine because they only copy bytes or list dependencies. These are the handlers of navigation meshes, NPC types, skeletal meshes, sprites, material graphs and mesh assets. A job would send the bytes to an agent and receive the same bytes.
 - The render graph rewrite in `pulsar_package` is not a job.
 - The jobs of a package build run on the machine that packages. Only the builds of their own that they start go to a cluster.
