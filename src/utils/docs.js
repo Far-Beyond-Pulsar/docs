@@ -131,6 +131,7 @@ export async function getDocByPath(pathInput) {
     return {
       slug,
       path: pathArray,
+      sourceFile: path.relative(process.cwd(), filePath),
       category,
       content,
       title: data.title || 'Untitled',

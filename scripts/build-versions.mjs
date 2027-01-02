@@ -134,7 +134,6 @@ function build(entry, isRoot, shared) {
   git("restore", `--source=${entry.commit}`, "--worktree", "--", ...CONTENT);
   if (!isRoot) separatePictures(entry, pictures(entry.commit), shared);
 
-  run("generate:mermaid", {});
   run("build", {
     NEXT_PUBLIC_CUSTOM_BASE_PATH: entry.url,
     NEXT_PUBLIC_DOCS_VERSION: entry.name,

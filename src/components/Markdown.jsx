@@ -10,7 +10,9 @@ import rehypeKatex from "rehype-katex";
 import { customSchema } from "./markdown-schema";
 import { generateSlug } from "@/utils/extract-headings";
 import { docRoute } from "@/utils/doc-routes";
-import { loadCompiledDiagram } from "@/utils/compiled-diagrams";
+import { render } from "pele";
+import { styleMermaidSource } from "./mermaidTheme";
+import { interMeasurer } from "./interMetrics";
 import ZoomableMermaid from "./ZoomableMermaid";
 import CodeBlock from "./CodeBlock";
 import DirTree from "./DirTree";
@@ -66,8 +68,8 @@ function rehypeMathZoom() {
   return visit;
 }
 
-/** @param {{ content: string, pathname: string, headings?: Array<{position: number, slug: string}> }} props */
-export default function Markdown({ content, pathname, headings = [] }) {
+/** @param {{ content: string, pathname: string, sourceFile?: string, headings?: Array<{position: number, slug: string}> }} props */
+export default function Markdown({ content, pathname, sourceFile, headings = [] }) {
   const byPosition = new Map(headings.map(heading => [heading.position, heading.slug]));
   const components = {
     "math-zoom": ({ children }) => <MathZoom>{children}</MathZoom>,
@@ -84,9 +86,13 @@ export default function Markdown({ content, pathname, headings = [] }) {
       const language = /language-([\w+-]+)/.exec(child.props.className || "")?.[1] || "text";
       const code = String(child.props.children ?? "").replace(/\n$/, "");
       if (language === "mermaid") {
-        const diagramKey = `mermaid-${pathname}-${node?.position?.start?.offset ?? 0}`;
-        const compiled = loadCompiledDiagram(code, diagramKey);
-        return <ZoomableMermaid diagramKey={diagramKey} content={compiled ? undefined : code} initialDiagram={compiled} />;
+        let diagram;
+        try {
+          diagram = render(styleMermaidSource(code), { measurer: interMeasurer });
+        } catch (error) {
+          throw new Error(`Invalid Mermaid diagram in ${sourceFile || pathname}: ${error.message}`);
+        }
+        return <ZoomableMermaid svg={diagram.svg} width={diagram.width} />;
       }
       if (language === "dirtree") return <DirTree content={code} />;
       return <CodeBlock language={language} code={code} showLineNumbers={!["text", "plaintext", "markdown"].includes(language)} />;

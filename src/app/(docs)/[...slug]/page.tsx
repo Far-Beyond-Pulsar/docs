@@ -116,7 +116,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
           </div>
 
           <div className="prose prose-lg max-w-none">
-            <Markdown content={doc.content} pathname={`/${doc.path.join("/")}`} headings={headings} />
+            <Markdown content={doc.content} pathname={`/${doc.path.join("/")}`} sourceFile={doc.sourceFile} headings={headings} />
           </div>
 
           {related.length > 0 && (
