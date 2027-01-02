@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint --deny-warnings",
+    "typecheck": "tsc --noEmit",
     "prebuild": "npm run generate:meta && npm run generate:docs && npm run generate:search && npm run generate:redirects",
     "predev": "npm run generate:meta && npm run generate:docs && npm run generate:search && npm run generate:redirects",
     "generate:meta": "node scripts/generate-meta-files.js",
@@ -45,6 +46,6 @@
     "@types/react-dom": "^19.3.0",
     "oxlint": "^1.100.0",
     "tailwindcss": "^4.1.18",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   }
 }
