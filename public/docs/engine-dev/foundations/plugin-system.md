@@ -820,12 +820,18 @@ The following table shows where each value comes from.
 | Homepage | `homepage` | `homepage` in `Cargo.toml` | Not shown |
 | Repository | `repository` | `repository` in `Cargo.toml` | Not shown |
 | Documentation | `documentation` | none | Not shown |
-| Report a problem | `issues` | the issues page of the repository, if it is on GitHub | Not shown |
+| Report a problem | `issues` | none | Not shown |
 
-For most plugins one line in `Cargo.toml` is enough, because it gives both **Repository** and **Report a problem**:
+For most plugins one line in `Cargo.toml` gives **Repository**:
 
 ```toml
 repository = "https://github.com/Far-Beyond-Pulsar/Plugin_Fog"
+```
+
+**Report a problem** needs its own line in `pulsar-plugin.toml`. Give the page that lists the issues, so that a person sees whether a problem is known before writing a new one. Pulsar does not guess it from the repository, whose issues can be elsewhere or turned off.
+
+```toml
+issues = "https://github.com/Far-Beyond-Pulsar/Plugin_Fog/issues"
 ```
 
 `documentation` is only in `pulsar-plugin.toml`, because Cargo does not pass that value to a crate while it builds. Every address must start with `https://`. As in Cargo, `homepage` is for a site of its own: it is not shown when it is the same as the repository. A plugin without an address for problems shows no link to report one.
@@ -848,6 +854,7 @@ Opening a page must not contact another server, so the page changes a few things
 - HTML is left out, together with the text inside an HTML block.
 - A relative link, such as `docs/setup.md`, goes to that file in the plugin's repository on GitHub. Without a GitHub repository it is plain text.
 - A link to a heading of the same page is plain text.
+- A part that would still load something after these changes, such as HTML mixed with a formula, is shown as its source.
 
 ### The page's tabs and the changelog
 
