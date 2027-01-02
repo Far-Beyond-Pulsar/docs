@@ -189,7 +189,13 @@ The editor state of a text, number or color control is kept per setting (namespa
 
 **Code Editor → Typography** uses the same font catalogue and applies its own font family, size and extra line spacing to open source and diff panes, through the shared `CodeFont` application global. The source renderer uses fixed-width columns, so monospaced fonts give the most consistent alignment of the caret and selection.
 
-**Code Editor → Display** sets the tab width, what Tab indents with, whether long lines wrap, whether brackets and quotes are closed as you type, and whether the minimap is shown. An editor reads these settings when it is created, so an editor that is already open keeps the values it had. In an open editor, Alt+Z turns word wrap on or off without changing the setting.
+**Code Editor → Display** sets the tab width, what Tab indents with, whether long lines wrap, whether brackets and quotes are closed as you type, and whether the minimap is shown. It also sets **Ruler Column**, the column after which a thin line is drawn (0 draws none). The ruler only marks the width: it does not wrap text and is not sent to the formatter, which keeps its own setting.
+
+**Code Editor → Saving** has **Format on Save**, **Trim Trailing Spaces** and **Insert Final New Line**, all off until you turn them on. Format on Save asks the language server to format the file when you press Save, and saves it unformatted if the server does not answer within two seconds. Saving every file at once, or saving from the question asked as a tab closes, does not format. Trimming leaves Markdown files alone, because trailing spaces break lines there.
+
+A project's `.editorconfig` files win over these settings. The editor reads `indent_style`, `indent_size`, `tab_width`, `end_of_line`, `trim_trailing_whitespace`, `insert_final_newline` and `max_line_length`, which sets the ruler. `end_of_line = cr` is ignored. What a save changes is one step of undo.
+
+An editor reads these settings when it is created, so an editor that is already open keeps the values it had. The ruler is the exception and moves as soon as the setting changes. In an open editor, Alt+Z turns word wrap on or off without changing the setting.
 
 **Code Editor → Background** uses the engine's file picker to choose an image on the local machine. Blur and transparency apply to open source and diff panes when the slider is released, and resetting Background Image removes the image. Save keeps these settings for future sessions. The image is streamed with a limit on decoded memory, and its blur and transparency are prepared on a worker thread when the settings change. The editor then paints the result as an image behind the document, and decoding errors are shown beside the image button.
 
