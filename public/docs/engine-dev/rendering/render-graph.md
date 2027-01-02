@@ -329,6 +329,7 @@ Every pass that the default deferred pipeline can hold from these plugins is a n
 | meshes | `helio.pass.occlusion_cull` | Culling: Frustum + Occlusion | Slot Visibility, 10. Needs the spine's Hi-Z node. |
 | meshes | `helio.pass.shadow_dirty` | Shadows: Find Stale Faces | Before phase ShadowCasters (when lights built the shadow atlas) |
 | meshes | `helio.pass.shadow` | Shadows: Draw Mesh Casters | ShadowCasters drawer, 0. Draws into the lights' shadow atlas; builds nothing when there is no atlas. |
+| meshes | `helio.pass.mesh_sun_page_resolve` | Shadows: Keep Sun Pages | ShadowCasters drawer, 50. Copies the mesh casters drawn this frame into the sun's shadow pages. |
 | meshes | `helio.pass.gbuffer` | Geometry: GBuffer | Opens phase GBuffer |
 | meshes | `helio.pass.forward_lit` | Geometry: Forward Lit | Opens phase Forward (builds only where no G-buffer phase runs) |
 | meshes | `helio.pass.virtual_geometry` | Geometry: Virtual Geometry | GBuffer drawer, 30 |
