@@ -154,7 +154,7 @@ Before writing the first line that reaches another plugin, read "Using another p
 - Write unit tests in the root called `registers_its_feature` and `every_registration_resolves_to_the_plugin` (the second checks that every contribution with this origin resolves to the plugin id), as in `plugins/vendor/fog/src/runtime.rs`.
 - Write integration tests of the plugin the way a game links it, in `<dir>/tests/`. The line `use mykind_plugin as _;` links the descriptor and the build function.
 - A test that needs more than one plugin, or the whole installed set, belongs in `plugins/installed/tests`, because a core or editor crate cannot depend on a plugin, not even as a development dependency.
-- For reflection metadata, add a snapshot test in the root (see `plugins/vendor/physics_plugin/src/golden_metadata.rs`, regenerated with `PULSAR_UPDATE_SNAPSHOT=1`).
+- For reflection metadata, add a snapshot test in the root (see `plugins/vendor/physics_plugin/src/golden_metadata.rs`, where `cargo insta review` accepts a wanted change).
 - The leak audit and catalogue tests in `plugins/installed/tests` cover every installed class automatically.
 
 ```bash
