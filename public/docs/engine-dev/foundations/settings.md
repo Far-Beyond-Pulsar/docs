@@ -112,7 +112,15 @@ The editor loads the open project's `project` files in `publish_project_path` (`
 
 When Project Settings saves, only values that differ from their registered defaults are written to disk. Unchanged defaults are left out so that the project can pick up future changes to engine defaults.
 
-For a local project, the file index watcher reloads each registered `plugin` group's TOML file after it is saved by another program, including when it is replaced by a rename. The project's override wins over the default, and removing a key or deleting the file restores the defaults for the removed values. An unsaved edit in the editor takes precedence for that group. If the TOML is malformed, or fails validation (such as invalid JSON in a language server's `initialization_options`), the previous values are kept. The group's listeners are notified only when an effective value changes.
+For a local project, the file index watcher reloads each registered `plugin` group's TOML file after it is saved by another program, including when it is replaced by a rename. The project's override wins over the default, and removing a key or deleting the file restores the defaults for the removed values. An unsaved edit in the editor takes precedence for that group. If the TOML is malformed, or fails validation (such as a `trace` level that does not exist), the previous values are kept. The group's listeners are notified only when an effective value changes.
+
+### Secret settings
+
+A **secret setting** is an editor setting that must not be readable on disk, such as a key. `pulsar_settings::editor::is_secret` lists them. The only one today is the submit key of the [build cluster](/docs/engine-dev/foundations/nebula).
+
+The Editor Settings window masks a secret. `GlobalSettings` never writes a secret to a settings file. It keeps the value in the `SecretStore` that the program installs with `engine_state::set_secret_store`. The editor installs the credential store of the operating system (`pulsar_secrets`) before it loads the settings. A program that installs no store neither writes nor removes a secret.
+
+When `GlobalSettings` finds a secret in a settings file, it moves the value to the store and removes it from the file. The value stays in the file if the store cannot take it. Read a secret as you read any other setting, and never log its value.
 
 ## Reading a setting
 
@@ -149,6 +157,8 @@ The `ui_settings` crate has two windows, both built on one `SettingsScreen`.
 The tree on the left is at most four levels deep: the Plugins folder, a plugin's page, a setting group (owner) on that page, and the group's sections. A section is a schema `page` (the text after the last ` / `), and the advanced settings of a page form a section of their own. A page with only one section lists nothing under it. A group level appears on a page with several owners, for an owner with two or more sections; an owner with one section is a single row labelled `<group>: <section>`. Clicking a group opens it at its first section.
 
 The tree is drawn with a `uniform_list` over the flattened visible rows (`utils::model::tree_rows`). The page itself is a `gpui::list` with `measure_all`, so every row (page header, section heading or setting) is measured. A long description therefore makes its row taller instead of overlapping the next one, and jumping to a section scrolls to the measured heading (on another page, this happens after that page's first layout). As you scroll, the section in view is highlighted.
+
+A page can have tabs. A setting tagged `tab:<name>` (`pulsar_settings::project::TAB_PREFIX`) stands on the tab with that name, and settings without the tag share the first tab, **General**. Tabs appear only when a page has more than one. Choosing a section in the tree opens its tab. A search shows what it finds on every tab, without the tab bar. Language server pages use this: the server's own settings come first, and the settings that Pulsar gives every server, such as the executable path, are on **Language server**.
 
 When something in the open scene takes the place of a setting, the row says so underneath. Whoever applies the override publishes it to `pulsar_settings::overrides` (the setting, the object's name and the value in effect), and the Project Settings window reads it.
 
@@ -226,6 +236,12 @@ A typing error, or a merge that left its marks in a file, must not change a proj
 - Packaging stops with the same message, because the game would otherwise ship with the defaults.
 
 `engine_state::unreadable_settings` finds and reads these files, and `ProjectSettings` in `engine_state/src/settings.rs` keeps the list of those that were not loaded.
+
+## Project trust
+
+The editor asks before it loads anything from a project that it has not been told to trust on this computer. The question comes before the engine version check and the loading screen, and "Don't open" leaves the project untouched. The answer is kept in `trusted_projects.json` in the user's app data, outside every project, so a project cannot trust itself (`pulsar_project_trust::ProjectTrust`, `ui_loading_screen`). A project whose own plugins and native libraries the user already allowed is not asked about again. Trusting a project to open it does not allow its own native code, which is a separate permission.
+
+A run that skips the startup notices cannot be asked and does not open a project that is not trusted. A script that names the project itself passes `--trust-project` (see [quiet launch](/docs/engine-dev/building/quiet-launch)).
 
 ## Known issues of graphics cards and drivers
 

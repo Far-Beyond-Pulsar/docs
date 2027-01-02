@@ -92,7 +92,7 @@ Describe the server with a `static` `LanguageServerSpec` (in `server.rs`). It su
 - Hooks named `readiness` and `progress`.
 - `prepare_workspace`.
 
-The host runs the process. The standard settings group (`enabled`, `path`, `args`, `initialization_options`, `trace` and `start`) is derived from your registration.
+The host runs the process. The standard settings groups are derived from your registration: `enabled`, `trace` and `start` for the project, and `path`, `args` and `initialization_options` as editor settings.
 
 ## Step 6: wire it up and test it
 
