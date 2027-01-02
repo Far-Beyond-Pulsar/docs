@@ -182,14 +182,14 @@ export default function VersionMenu() {
         </div>
       )}
       {released && released.name !== CURRENT && (
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-2 text-xs text-muted-foreground">
           {CURRENT === "next"
             ? "These pages describe work that is not released yet. "
             : "These pages describe an older version. "}
           <button
             type="button"
             onClick={() => open(released.name)}
-            className="cursor-pointer text-accent hover:underline"
+            className="cursor-pointer text-primary hover:underline"
             style={{ fontSize: "inherit" }}
           >
             Go to {released.name}

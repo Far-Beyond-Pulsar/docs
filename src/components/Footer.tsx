@@ -64,14 +64,16 @@ function FooterCol({ title, links }: { title: string; links: { label: string; hr
   const isExternal = (href: string) => href.startsWith("http");
   return (
     <div>
-      <p className="text-xs font-semibold tracking-widest uppercase text-muted mb-4">{title}</p>
+      <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4">
+        {title}
+      </p>
       <ul className="space-y-2.5">
         {links.map(({ label, href }) => (
           <li key={label}>
             <a
               href={href}
               {...(isExternal(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="text-sm text-muted hover:text-white/80 transition-colors"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               {label}
             </a>
@@ -84,16 +86,16 @@ function FooterCol({ title, links }: { title: string; links: { label: string; hr
 
 const Footer = () => {
   return (
-    <footer className="border-t border-white/[0.07] bg-background">
+    <footer className="border-t border-border bg-background">
       <div className="max-w-7xl mx-auto px-5 pt-16 pb-10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-14">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
             <a href={MAIN_SITE} className="flex items-center gap-2 mb-4">
               <PulsarMark />
-              <span className="text-sm font-semibold text-white">Pulsar</span>
+              <span className="text-sm font-semibold text-foreground">Pulsar</span>
             </a>
-            <p className="text-sm text-muted leading-relaxed max-w-[220px]">
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-[220px]">
               A high-performance game engine built entirely in Rust — custom GPU-driven renderer,
               ECS core, visual scripting. Open source.
             </p>
@@ -102,7 +104,7 @@ const Footer = () => {
                 href="https://github.com/Far-Beyond-Pulsar"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted hover:text-muted transition-colors"
+                className="text-muted-foreground hover:text-muted-foreground transition-colors"
                 aria-label="GitHub"
               >
                 <GithubIcon className="w-4 h-4" />
@@ -126,13 +128,15 @@ const Footer = () => {
         />
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <p className="text-xs text-muted">© {YEAR} Far Beyond Dev. Open source under MPL 2.0.</p>
+          <p className="text-xs text-muted-foreground">
+            © {YEAR} Far Beyond Dev. Open source under MPL 2.0.
+          </p>
           <div className="flex items-center gap-4">
             <a
               href="https://www.githubstatus.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-muted hover:text-muted transition-colors"
+              className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
             >
               Status
             </a>
@@ -140,7 +144,7 @@ const Footer = () => {
               href="https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-muted hover:text-muted transition-colors"
+              className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
             >
               Support
             </a>

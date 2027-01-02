@@ -19,8 +19,11 @@ export default function Breadcrumbs({ customItems }: BreadcrumbsProps) {
   }
 
   return (
-    <nav className="flex items-center gap-2 text-sm text-muted mb-6" aria-label="Breadcrumb">
-      <Link href="/" className="flex items-center gap-1 hover:text-accent transition-colors">
+    <nav
+      className="flex items-center gap-2 text-sm text-muted-foreground mb-6"
+      aria-label="Breadcrumb"
+    >
+      <Link href="/" className="flex items-center gap-1 hover:text-primary transition-colors">
         <Home className="w-4 h-4" />
         <span>Docs</span>
       </Link>
@@ -30,11 +33,11 @@ export default function Breadcrumbs({ customItems }: BreadcrumbsProps) {
 
         return (
           <div key={item.href} className="flex items-center gap-2">
-            <ChevronRight className="w-4 h-4 text-muted" />
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
             {isLast ? (
-              <span className="font-semibold text-gray-100">{item.label}</span>
+              <span className="font-semibold text-foreground">{item.label}</span>
             ) : (
-              <Link href={item.href} className="hover:text-accent transition-colors">
+              <Link href={item.href} className="hover:text-primary transition-colors">
                 {item.label}
               </Link>
             )}

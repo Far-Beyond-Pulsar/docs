@@ -18,8 +18,6 @@ export const metadata = {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const accentFor = () => "var(--accent-light)";
-
 /** Recursively collect all leaf pages from a nav node */
 function collectPages(node) {
   const pages = [];
@@ -46,17 +44,19 @@ function PageRow({ title, path, description }) {
   return (
     <Link
       href={docRoute(path)}
-      className="group flex items-start justify-between gap-4 py-3 border-b border-white/[0.05] last:border-0 -mx-4 px-4 hover:bg-white/[0.025] rounded transition-colors"
+      className="group flex items-start justify-between gap-4 py-3 border-b border-border last:border-0 -mx-4 px-4 hover:bg-card rounded transition-colors"
     >
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-white/75 group-hover:text-white transition-colors mb-0.5 truncate">
+        <p className="text-sm font-semibold text-foreground transition-colors mb-0.5 truncate">
           {title}
         </p>
         {description && (
-          <p className="text-xs text-muted leading-relaxed line-clamp-1">{description}</p>
+          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-1">
+            {description}
+          </p>
         )}
       </div>
-      <ArrowRight className="w-3.5 h-3.5 text-muted group-hover:text-muted transition-colors mt-0.5 shrink-0" />
+      <ArrowRight className="w-3.5 h-3.5 text-muted-foreground transition-colors mt-0.5 shrink-0" />
     </Link>
   );
 }
@@ -217,29 +217,26 @@ export default async function DocsHome() {
             <section id="reference">
               <div className="flex items-center gap-3 mb-8">
                 <h2 className="docs-section-title">Reference</h2>
-                <span className="text-xs text-muted ml-1">{coreSections.length} sections</span>
+                <span className="text-xs text-muted-foreground ml-1">
+                  {coreSections.length} sections
+                </span>
               </div>
 
               <div className="grid md:grid-cols-2 gap-x-12 gap-y-10">
                 {coreSections
                   .filter((section) => !section.single)
-                  .map((section) => {
-                    const color = accentFor(section.slug);
-                    return (
-                      <div key={section.slug}>
-                        <div className="flex items-center gap-2 mb-3">
-                          <h3 className="text-xl font-semibold" style={{ color }}>
-                            {section.title}
-                          </h3>
-                        </div>
-                        <div className="border-t border-white/15 px-4 divide-y divide-white/[0.04]">
-                          {section.pages.map((p) => (
-                            <PageRow key={p.path} {...p} />
-                          ))}
-                        </div>
+                  .map((section) => (
+                    <div key={section.slug}>
+                      <div className="flex items-center gap-2 mb-3">
+                        <h3 className="text-xl font-semibold text-primary">{section.title}</h3>
                       </div>
-                    );
-                  })}
+                      <div className="border-t border-border px-4">
+                        {section.pages.map((p) => (
+                          <PageRow key={p.path} {...p} />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
               </div>
             </section>
           )}
@@ -251,7 +248,7 @@ export default async function DocsHome() {
                 {coreSections
                   .filter((section) => section.single)
                   .map((section) => (
-                    <div key={section.slug} className="border-t border-divider px-4">
+                    <div key={section.slug} className="border-t border-border px-4">
                       <PageRow {...section.pages[0]} />
                     </div>
                   ))}
@@ -284,14 +281,14 @@ export default async function DocsHome() {
                 href="https://github.com/Far-Beyond-Pulsar/Pulsar-Native"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-start gap-4 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] transition-all"
+                className="group flex items-start gap-4 bg-background border border-border rounded-lg p-5 hover:border-border-strong transition-all"
               >
-                <GithubIcon className="w-5 h-5 text-muted group-hover:text-muted mt-0.5 shrink-0 transition-colors" />
+                <GithubIcon className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0 transition-colors" />
                 <div>
-                  <p className="text-sm font-semibold text-white/80 group-hover:text-white mb-1 transition-colors">
+                  <p className="text-sm font-semibold text-foreground mb-1 transition-colors">
                     GitHub — Pulsar-Native
                   </p>
-                  <p className="text-xs text-muted leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Source code, open issues, pull requests, and release history.
                   </p>
                 </div>
@@ -300,14 +297,14 @@ export default async function DocsHome() {
                 href="https://github.com/orgs/Far-Beyond-Pulsar/discussions"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-start gap-4 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] transition-all"
+                className="group flex items-start gap-4 bg-background border border-border rounded-lg p-5 hover:border-border-strong transition-all"
               >
-                <MessageSquare className="w-5 h-5 text-muted group-hover:text-muted mt-0.5 shrink-0 transition-colors" />
+                <MessageSquare className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0 transition-colors" />
                 <div>
-                  <p className="text-sm font-semibold text-white/80 group-hover:text-white mb-1 transition-colors">
+                  <p className="text-sm font-semibold text-foreground mb-1 transition-colors">
                     GitHub Discussions
                   </p>
-                  <p className="text-xs text-muted leading-relaxed">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Ask questions, share ideas, and connect with contributors.
                   </p>
                 </div>

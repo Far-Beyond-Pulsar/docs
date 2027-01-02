@@ -109,7 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
 
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-gray-100`}
+        className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-foreground`}
       >
         <DevModeProvider>
           <Header />
