@@ -162,7 +162,9 @@ An object also stays for as long as leaving would lose something. The engine loo
 
 Objects that come and go together wait for each other. If the script of one cannot leave, all of them stay.
 
-In a multiplayer session and in a [kept world](/docs/engine-dev/gameplay/save-games), all objects of script classes stay in the world, because others follow what their scripts do.
+A server lets these objects leave too, also one that keeps its [world](/docs/engine-dev/gameplay/save-games), which holds the variables of those that are away. Players are told nothing of an object that has no `ReplicationComponent`, so each player's machine keeps its own copy of the object loaded, with its script. An object with a `ReplicationComponent`, or one that a script replicates, stays on the server.
+
+Objects of script classes stay in the world on a player's machine, and on every server of a [world that is divided into zones](#in-a-multiplayer-session), which hands objects on to other servers.
 
 No `end_play` runs for an object that is away when the level ends. An object that is destroyed while it is away does not come back.
 
@@ -514,4 +516,4 @@ In a debug build, 1,000 objects of a script class, each with a child object, lef
 - Keeping what play changed on disk while it is out. It is held in memory, without its entities.
 - A fade between a stand-in and the objects it stands for.
 - Stand-ins that show what play moved at its new place.
-- Letting objects of script classes leave in a multiplayer session or in a kept world.
+- Letting objects of script classes leave on a player's machine, or in a world that several servers share.
