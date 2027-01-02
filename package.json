@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "oxlint --deny-warnings",
     "prebuild": "npm run generate:meta && npm run generate:docs && npm run generate:search && npm run generate:redirects",
     "predev": "npm run generate:meta && npm run generate:docs && npm run generate:search && npm run generate:redirects",
     "generate:meta": "node scripts/generate-meta-files.js",
@@ -36,13 +36,11 @@
     "slugify": "^1.6.6"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.3",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/node": "^25.0.10",
     "@types/react": "^19.2.9",
     "@types/react-dom": "^19.2.3",
-    "eslint": "^9.39.2",
-    "eslint-config-next": "^16.1.4",
+    "oxlint": "^1.100.0",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3"
   }

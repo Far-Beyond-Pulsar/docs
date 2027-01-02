@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { Github } from "lucide-react";
 
 const SECTIONS = [
@@ -32,6 +33,7 @@ const SECTIONS = [
 ];
 
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || '';
+const YEAR = new Date().getFullYear();
 
 function PulsarMark() {
   return (
@@ -74,10 +76,10 @@ export const Footer = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-14">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
-            <a href="/" className="flex items-center gap-2 mb-4">
+            <Link href="/" className="flex items-center gap-2 mb-4">
               <PulsarMark />
               <span className="text-sm font-semibold text-white">Pulsar</span>
-            </a>
+            </Link>
             <p className="text-sm text-muted leading-relaxed max-w-[220px]">
               A high-performance game engine built entirely in Rust — custom GPU-driven renderer, ECS core, visual scripting. Open source.
             </p>
@@ -110,7 +112,7 @@ export const Footer = () => {
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <p className="text-xs text-muted">
-            © {new Date().getFullYear()} Far Beyond Dev. Open source under MPL 2.0.
+            © {YEAR} Far Beyond Dev. Open source under MPL 2.0.
           </p>
           <div className="flex items-center gap-4">
             <a

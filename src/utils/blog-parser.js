@@ -13,7 +13,7 @@ function parseBlogPosts() {
 
   // Get all markdown files from the blogs directory
   const fileNames = fs.readdirSync(BLOGS_DIRECTORY)
-    .filter(fileName => /\.md$/.test(fileName));
+    .filter(fileName => fileName.endsWith('.md'));
 
   // Parse each markdown file
   const blogPosts = fileNames.map(fileName => {

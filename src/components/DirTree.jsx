@@ -9,8 +9,7 @@ import {
   FileCode,
   FileJson,
   File,
-  ChevronRight,
-  ChevronDown
+  ChevronRight
 } from 'lucide-react';
 import {
   IconBrandJavascript,
@@ -25,8 +24,6 @@ import {
   IconBrandPhp,
   IconBrandReact,
   IconBrandVue,
-  IconBrandAngular,
-  IconBrandNodejs,
   IconSql,
   IconMarkdown,
   IconBrandDocker,

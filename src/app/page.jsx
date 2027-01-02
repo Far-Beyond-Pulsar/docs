@@ -1,6 +1,4 @@
-import { Search, ArrowRight, Github, MessageSquare, ChevronRight } from "lucide-react";
-
-const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || '';
+import { ArrowRight, Github, MessageSquare } from "lucide-react";
 import Link from "next/link";
 import DocsSearchForm from "@/components/DocsSearchForm";
 import { docRoute } from "@/utils/doc-routes";
@@ -32,43 +30,6 @@ function collectPages(node) {
     pages.unshift({ title: node.indexPage.title, path: node.indexPage.path, description: node.description });
   }
   return pages;
-}
-
-/** Return top-level display sections from a category's children */
-function buildSections(category) {
-  // Each direct child that is a sub-category becomes its own section
-  // Direct page children are grouped into an "Other" bucket
-  const sections = [];
-  const loosePages = [];
-
-  for (const child of (category.children ?? [])) {
-    if (child.type === "page") {
-      loosePages.push({ title: child.title, path: child.path, description: child.description });
-    } else if (child.children?.length || child.indexPage) {
-      // Sub-category: use its own children + index as pages
-      const pages = [];
-      if (child.indexPage?.path) {
-        pages.push({ title: child.title, path: child.indexPage.path, description: child.description });
-      }
-      for (const grandchild of (child.children ?? [])) {
-        if (grandchild.type === "page" && grandchild.path) {
-          pages.push({ title: grandchild.title, path: grandchild.path });
-        } else if (grandchild.children?.length || grandchild.indexPage) {
-          // Nested sub-category — add its index
-          if (grandchild.indexPage?.path) {
-            pages.push({ title: grandchild.title, path: grandchild.indexPage.path, description: grandchild.description });
-          }
-        }
-      }
-      sections.push({ title: child.title, slug: child.slug ?? "", pages });
-    }
-  }
-
-  if (loosePages.length) {
-    sections.push({ title: category.title, slug: category.slug ?? "", pages: loosePages, isLoose: true });
-  }
-
-  return sections;
 }
 
 // ─── Components ───────────────────────────────────────────────────────────────
@@ -116,26 +77,6 @@ function PageRow({ title, path, description }) {
   );
 }
 
-function SectionBlock({ section, color }) {
-  if (!section.pages?.length) return null;
-  return (
-    <div>
-      {!section.isLoose && (
-        <div className="flex items-center gap-2 mb-3">
-          <h3 className="text-xs font-semibold tracking-[0.18em] uppercase" style={{ color }}>
-            {section.title}
-          </h3>
-        </div>
-      )}
-      <div className="border-t border-white/15 px-4 divide-y divide-white/[0.04]">
-        {section.pages.map((p) => (
-          <PageRow key={p.path} {...p} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function DocsHome() {
@@ -177,7 +118,6 @@ export default async function DocsHome() {
         single: true,
       });
     } else {
-      const sections = buildSections(child);
       // Treat the sub-category itself as one section
       const pages = [];
       if (child.indexPage?.path) {
@@ -208,8 +148,6 @@ export default async function DocsHome() {
 
   const engineDev = nav.find(c => c.slug === DEV_SECTION);
   const devPages = engineDev ? collectPages(engineDev).filter(p => p.path !== engineDev.indexPage?.path) : [];
-
-  const totalPages = structure.totalPages ?? (nav.reduce((s, c) => s + (c.children?.length ?? 0), 0));
 
   return (
     <div className="docs-home">

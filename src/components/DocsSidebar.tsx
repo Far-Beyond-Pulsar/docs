@@ -41,6 +41,16 @@ interface DocsSidebarProps {
   navigation: NavSection[];
 }
 
+function hasActivePage(section: NavSection | NavItem, currentPath: string): boolean {
+  if ('path' in section && section.path && currentPath.startsWith(section.path)) {
+    return true;
+  }
+  if (section.children) {
+    return section.children.some(child => hasActivePage(child, currentPath));
+  }
+  return false;
+}
+
 export default function DocsSidebar({ navigation }: DocsSidebarProps) {
   const rawPathname = usePathname();
   const { dev } = useDevMode();
@@ -134,16 +144,6 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       }
       return next;
     });
-  };
-
-  const hasActivePage = (section: NavSection | NavItem, currentPath: string): boolean => {
-    if ('path' in section && section.path && currentPath.startsWith(section.path)) {
-      return true;
-    }
-    if (section.children) {
-      return section.children.some(child => hasActivePage(child, currentPath));
-    }
-    return false;
   };
 
   const renderNavItem = (item: NavItem, depth: number = 0) => {

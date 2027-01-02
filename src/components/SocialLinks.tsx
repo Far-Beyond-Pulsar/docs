@@ -1,11 +1,6 @@
 import {
     IconBrandGithub,
     IconBrandDiscord,
-    IconBrandX,
-    IconBrandYoutube,
-    IconBrandTwitch,
-    IconBrandLinkedin,
-    IconBrandReddit,
   } from "@tabler/icons-react";
   
   const SocialIcon = ({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) => (
