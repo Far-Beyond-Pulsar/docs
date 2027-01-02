@@ -445,7 +445,7 @@ Choose the same entry again to stop. The weather goes back to the clouds that a 
 - Water that a game takes from the clouds or gives to them changes the clouds, and not the simulation.
 - Lightning comes only from the simulated weather. The rain that you set with `rain_mm_per_hour` has none.
 - The view of a second player on the same machine shows the lightning that is near the first one's camera.
-- Every substance that rains makes lightning in the same way as water, and all of it has the same colour. Ash and dust make none.
+- Each substance says how many flashes its storms have next to water's, and in which colour: **Lightning Amount** and **Lightning Colour** on the substance. Methane has none and acid a quarter as many as water, in a yellow white. Ash and dust make none.
 - A storm is round and does not split, and none grows out of another. Cold air that flows out from under it does not reach the wind.
 - Falling dust and hail are not drawn, and drops run down no window.
 - Mirrors and the light that bounces between surfaces still see wet ground as dry. Decals stay dry on a wet wall.
