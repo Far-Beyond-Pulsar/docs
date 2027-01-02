@@ -123,7 +123,7 @@ function generateExcerpt(content, length = 200) {
 async function processFile(file) {
   try {
     const fileContents = await fs.readFile(file.fullPath, "utf8");
-    const { data, content, excerpt } = parseFrontmatter(fileContents);
+    const { data, content } = parseFrontmatter(fileContents);
 
     // Generate slug from path
     const pathWithoutExt = file.relativePath.replace(".md", "");
@@ -153,7 +153,7 @@ async function processFile(file) {
     return {
       id: slug.replace(/\//g, "-"),
       title: data.title || "Untitled",
-      description: data.description || excerpt || generateExcerpt(content),
+      description: data.description || generateExcerpt(content),
       url,
       slug,
       category,

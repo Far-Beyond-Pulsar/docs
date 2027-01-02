@@ -28,7 +28,8 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "shiki": "^4.8.3",
-    "yaml": "^2.9.1"
+    "vfile": "^6.0.4",
+    "vfile-matter": "^5.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

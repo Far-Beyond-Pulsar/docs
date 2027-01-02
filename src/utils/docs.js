@@ -68,18 +68,14 @@ export async function getDocByPath(pathInput) {
 
     // Read and parse the file
     const fileContents = await fs.readFile(filePath, "utf8");
-    const { data, content, excerpt } = parseFrontmatter(fileContents);
+    const { data, content } = parseFrontmatter(fileContents);
 
     // Generate excerpt if not explicitly provided
     let docExcerpt = data.excerpt || data.description;
     if (!docExcerpt) {
-      if (excerpt) {
-        docExcerpt = excerpt.trim();
-      } else {
-        // Take first paragraph or first 200 chars
-        const firstPara = content.split("\n\n")[0];
-        docExcerpt = (firstPara || content).slice(0, 200).trim() + "...";
-      }
+      // Take first paragraph or first 200 chars
+      const firstPara = content.split("\n\n")[0];
+      docExcerpt = (firstPara || content).slice(0, 200).trim() + "...";
     }
 
     // Calculate reading time (average 200 words per minute)
