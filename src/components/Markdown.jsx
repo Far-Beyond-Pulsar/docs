@@ -18,7 +18,6 @@ import { styleMermaidSource } from "./mermaidTheme";
 import { interMeasurer } from "./interMetrics";
 import ZoomableMermaid from "./ZoomableMermaid";
 import CodeBlock from "./CodeBlock";
-import DirTree from "./DirTree";
 import MathZoom from "./MarkdownInteractions";
 import "katex/dist/katex.min.css";
 import "./markdown.css";
@@ -182,7 +181,6 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
         }
         return <ZoomableMermaid svg={diagram.svg} width={diagram.width} />;
       }
-      if (language === "dirtree") return <DirTree content={code} />;
       const tokens = refractor.registered(language)
         ? refractor.highlight(code, language).children
         : null;
