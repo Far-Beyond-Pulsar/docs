@@ -1,11 +1,13 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { Cog, Wrench, X } from "lucide-react";
-import DevGears from "@/components/DevGears";
-import SearchDialog from "@/components/SearchDialog";
 import { DEV_SECTION, isDevDoc } from "@/utils/audience";
+
+const DevGears = dynamic(() => import("@/components/DevGears"), { ssr: false });
+const SearchLauncher = dynamic(() => import("@/components/SearchLauncher"), { ssr: false });
 
 const STORAGE_KEY = "pulsar-docs-dev-mode";
 
@@ -57,8 +59,8 @@ export function DevModeProvider({ children }: { children: React.ReactNode }) {
   return (
     <DevModeContext.Provider value={{ dev, toggle }}>
       {dev && <DevGears />}
+      <SearchLauncher />
       {children}
-      <SearchDialog />
       {dev && (
         <button
           type="button"

@@ -16,7 +16,7 @@ import { highlight, loadHighlighter } from "@/utils/highlight";
 import { render } from "pele";
 import { styleMermaidSource } from "./mermaidTheme";
 import { interMeasurer } from "./interMetrics";
-import ZoomableMermaid from "./ZoomableMermaid";
+import MermaidDiagram from "./MermaidDiagram";
 import CodeBlock from "./CodeBlock";
 import DirTree from "./DirTree";
 import MathZoom from "./MarkdownInteractions";
@@ -169,7 +169,7 @@ export default async function Markdown({ content, pathname, sourceFile, headings
         } catch (error) {
           throw new Error(`Invalid Mermaid diagram in ${sourceFile || pathname}: ${error.message}`);
         }
-        return <ZoomableMermaid svg={diagram.svg} width={diagram.width} />;
+        return <MermaidDiagram svg={diagram.svg} width={diagram.width} />;
       }
       if (language === "dirtree") return <DirTree content={code} />;
       return (

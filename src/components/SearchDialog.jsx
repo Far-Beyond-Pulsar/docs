@@ -1,68 +1,39 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { docRoute } from "@/utils/doc-routes";
 import { useDevMode } from "@/components/DevMode";
 import { isDevDoc } from "@/utils/audience";
 
 const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
-const EVENT = "docs-search";
 
-/** Opens the search over the current page, optionally with a query filled in. */
-export function openSearch(query = "") {
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: query }));
-}
-
-export default function SearchDialog() {
+export default function SearchDialog({ open, initialQuery = "", onOpenChange }) {
   const dialog = useRef(null);
   const input = useRef(null);
   const router = useRouter();
-  const pathname = usePathname();
   const { dev } = useDevMode();
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [docs, setDocs] = useState(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState(0);
 
   useEffect(() => {
-    const show = (event) => {
-      if (typeof event.detail === "string" && event.detail) setQuery(event.detail);
-      setOpen(true);
-    };
-    // Ctrl+K anywhere; "/" when the reader is not typing somewhere.
-    const keys = (event) => {
-      const typing = event.target.closest?.("input, textarea, select, [contenteditable]");
-      if (
-        ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") ||
-        (event.key === "/" && !typing)
-      ) {
-        event.preventDefault();
-        setOpen(true);
-      }
-    };
-    window.addEventListener(EVENT, show);
-    window.addEventListener("keydown", keys);
-    return () => {
-      window.removeEventListener(EVENT, show);
-      window.removeEventListener("keydown", keys);
-    };
-  }, []);
+    if (!open) return;
+    setQuery(initialQuery);
+    if (dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+    }
+    input.current?.select();
+  }, [open, initialQuery]);
 
   useEffect(() => {
-    if (open && !dialog.current.open) {
-      dialog.current.showModal();
-      input.current.select();
-    } else if (!open && dialog.current.open) {
+    if (!open && dialog.current?.open) {
       dialog.current.close();
     }
   }, [open]);
 
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
   useEffect(() => {
     setSelected(0);
   }, [query, dev]);
@@ -90,13 +61,13 @@ export default function SearchDialog() {
           )
           .sort(
             (a, b) =>
-              Number(b.title.toLowerCase().includes(wanted)) -
-              Number(a.title.toLowerCase().includes(wanted)),
+              Number(b.title.toLowerCase().includes(query.toLowerCase())) -
+              Number(a.title.toLowerCase().includes(query.toLowerCase())),
           )
       : [];
 
   const go = (doc) => {
-    setOpen(false);
+    onOpenChange(false);
     router.push(docRoute(doc.url || doc.slug));
   };
 
@@ -119,9 +90,9 @@ export default function SearchDialog() {
       ref={dialog}
       className="docs-search-dialog"
       aria-label="Search documentation"
-      onClose={() => setOpen(false)}
+      onClose={() => onOpenChange(false)}
       onClick={(event) => {
-        if (event.target === dialog.current) setOpen(false);
+        if (event.target === dialog.current) onOpenChange(false);
       }}
     >
       <div className="docs-search-panel">
@@ -136,7 +107,7 @@ export default function SearchDialog() {
             placeholder={dev ? "Search developer docs" : "Search documentation"}
             aria-label="Search documentation"
           />
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close search">
+          <button type="button" onClick={() => onOpenChange(false)} aria-label="Close search">
             <X size={18} />
           </button>
         </div>

@@ -1930,3 +1930,141 @@ html.dev-mode .doc-content h1::before {
   color: #8b949e;
   margin-top: 2px;
 }
+
+/* Page frame, docs grid and native disclosure widgets */
+:root {
+  --header-height: 57px;
+}
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--header-height);
+}
+.docs-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.docs-reading-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1024px) {
+  .docs-reading-grid {
+    grid-template-columns: var(--docs-left-width, 272px) 8px minmax(0, 1fr);
+  }
+}
+.docs-sidebar-panel {
+  display: none;
+  min-height: 0;
+}
+@media (min-width: 1024px) {
+  .docs-sidebar-panel {
+    display: block;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+}
+.docs-main {
+  min-height: 0;
+}
+.docs-mobile-menu-button {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 30;
+}
+.docs-mobile-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.5);
+}
+@media (max-width: 1023px) {
+  .docs-layout.mobile-nav-open .docs-sidebar-panel {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 20rem;
+    max-width: 85vw;
+    z-index: 50;
+    overflow-y: auto;
+    background: var(--background);
+  }
+}
+.docs-nav-details > summary,
+.dirtree-details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.docs-nav-details > summary::-webkit-details-marker,
+.dirtree-details > summary::-webkit-details-marker {
+  display: none;
+}
+.docs-nav-chevron {
+  display: flex;
+  align-items: center;
+  transition: transform 0.15s ease;
+}
+.docs-nav-details[open] > .docs-nav-summary .docs-nav-chevron {
+  transform: rotate(90deg);
+}
+.dirtree {
+  margin: 1.5em 0;
+  padding: 1rem;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+.dirtree-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+  font-size: 0.9em;
+  font-family: "JetBrains Mono", monospace;
+  color: #e6edf3;
+  user-select: none;
+}
+.dirtree-row:hover {
+  background-color: rgba(177, 186, 196, 0.12);
+}
+.dirtree-file-link {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.dirtree-chevron {
+  display: flex;
+  align-items: center;
+  color: #8b949e;
+  transition: transform 0.2s ease;
+}
+.dirtree-details[open] > .dirtree-row .dirtree-chevron {
+  transform: rotate(90deg);
+}
+.dirtree-icon-open {
+  display: none;
+  align-items: center;
+}
+.dirtree-details[open] > .dirtree-row .dirtree-icon-open {
+  display: flex;
+}
+.dirtree-details[open] > .dirtree-row .dirtree-icon-closed {
+  display: none;
+}

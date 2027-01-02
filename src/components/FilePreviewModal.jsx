@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import CodeBlock from "./CodeBlock";
 
@@ -15,6 +15,19 @@ const FilePreviewModal = React.memo(function FilePreviewModal({
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [position, setPosition] = useState(() => initialPosition ?? { x: 100, y: 100 });
+  const drag = useRef(null);
+
+  const startDrag = (event) => {
+    if (event.button !== 0 || event.target.closest("button")) return;
+    const start = { x: event.clientX - position.x, y: event.clientY - position.y };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = (move) => setPosition({ x: move.clientX - start.x, y: move.clientY - start.y });
+  };
+  const moveDrag = (event) => drag.current?.(event);
+  const endDrag = () => {
+    drag.current = null;
+  };
 
   useEffect(() => {
     // Prepend basePath if it exists
@@ -87,8 +100,8 @@ const FilePreviewModal = React.memo(function FilePreviewModal({
       style={{
         zIndex: zIndex,
         position: "fixed",
-        left: initialPosition?.x ?? 100,
-        top: initialPosition?.y ?? 100,
+        left: position.x,
+        top: position.y,
         margin: 0,
         padding: 0,
         width: "min(800px, calc(100vw - 2rem))",
@@ -110,6 +123,10 @@ const FilePreviewModal = React.memo(function FilePreviewModal({
       {/* Header */}
       <div
         className="modal-header"
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         style={{
           padding: "12px 16px",
           backgroundColor: "#252526",
@@ -118,6 +135,8 @@ const FilePreviewModal = React.memo(function FilePreviewModal({
           justifyContent: "space-between",
           alignItems: "center",
           userSelect: "none",
+          cursor: "move",
+          touchAction: "none",
         }}
       >
         <span style={{ color: "#cccccc", fontSize: "14px", fontWeight: "500" }}>{fileName}</span>

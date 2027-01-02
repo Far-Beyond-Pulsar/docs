@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Search } from "lucide-react";
-import { openSearch } from "@/components/SearchDialog";
+import { openSearch } from "@/components/search-events";
 
 export default function DocsSearchForm({ query = "" }) {
   return (

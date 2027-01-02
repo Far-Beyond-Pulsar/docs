@@ -1,17 +1,12 @@
-"use client";
-
 import Link from "next/link";
 import { ChevronRight, Home } from "lucide-react";
-import { usePathname } from "next/navigation";
 
 interface BreadcrumbsProps {
+  pathname: string;
   customItems?: Array<{ label: string; href: string }>;
 }
 
-export default function Breadcrumbs({ customItems }: BreadcrumbsProps) {
-  const pathname = usePathname();
-
-  // Generate breadcrumb items from pathname if not provided
+export default function Breadcrumbs({ pathname, customItems }: BreadcrumbsProps) {
   const items = customItems || generateBreadcrumbsFromPath(pathname);
 
   if (items.length === 0) {
@@ -46,8 +41,6 @@ export default function Breadcrumbs({ customItems }: BreadcrumbsProps) {
 }
 
 function generateBreadcrumbsFromPath(pathname: string): Array<{ label: string; href: string }> {
-  // Strip any /docs prefix (handles both old and new route structures).
-  // Hrefs are built for next/link — basePath is prepended automatically.
   const path = pathname.replace(/^\/docs\/?/, "");
   const segments = path.split("/").filter(Boolean);
 
