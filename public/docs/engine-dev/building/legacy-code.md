@@ -2,6 +2,7 @@
 title: "Legacy and compatibility code"
 description: "Code marked legacy or deprecated, which of it can be removed, and which still reads data that exists on disk."
 order: 53
+lastUpdated: "2027-01-02"
 ---
 
 The source code uses words such as "legacy", "deprecated" and "for compatibility" for two different things: code that is dead and can be removed, and code that reads data written by an older version of the engine. This page separates them so that nobody deletes a reader that old projects still need. Search by name, since line numbers change.
@@ -12,12 +13,6 @@ A marker found by the word "compatible" in its ordinary sense (for example OpenA
 
 | Where | What | Action |
 |---|---|---|
-| `crates/editor/ui_common/src/generic_window.rs` | `drawer_window!`, an alias of `pulsar_drawer_window!` with no callers | Remove |
-| `engine_backend/src/subsystems/render/mod.rs` | The stub `WgpuRenderer` and `Framebuffer` (re-exported as `RenderFramebuffer`), used only by the re-export | Remove both and the re-export |
-| `helio_renderer/renderer.rs`, `services/gpu_renderer.rs` | `RendererCommand` and `send_renderer_command`: the renderer drains and ignores the queue, and nothing sends | Remove the enum, channel and method |
-| `ui_level_editor/src/workspace/panels/properties.rs` | `editing_property` and `property_input`, passed on as unused parameters | Remove the fields and parameters |
-| `crates/core/engine/src/init/graph.rs` | Commented-out `window_tx` and `window_rx` | Remove the comments |
-| `crates/core/pulsar_game/src/lib.rs` | The comment "Legacy tick loop" above `pub mod tick`; that loop is the live one | Fix the comment |
 | `crates/core/pulsar_content/src/pak/writer.rs` | `LEGACY_PAK_FILE` (`game.pak`), removed from the output directory when a pack is written | Keep for one more release, then remove |
 
 ## Readers of old data that must be kept
