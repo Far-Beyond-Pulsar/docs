@@ -15,7 +15,7 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark text-size-large">
       <body
         className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-gray-100`}
       >

@@ -116,19 +116,19 @@ samp {
   scroll-behavior: auto !important;
 }
 
-/* Text size scales */
-.text-size-large .prose {
+/* Text size scales, only on documentation pages */
+html.text-size-large:has(.docs-layout) .prose {
   font-size: 1.1rem !important;
 }
-.text-size-large nav,
-.text-size-large button {
+html.text-size-large:has(.docs-layout) nav,
+html.text-size-large:has(.docs-layout) button {
   font-size: 1.05rem;
 }
-.text-size-larger .prose {
+html.text-size-larger:has(.docs-layout) .prose {
   font-size: 1.25rem !important;
 }
-.text-size-larger nav,
-.text-size-larger button {
+html.text-size-larger:has(.docs-layout) nav,
+html.text-size-larger:has(.docs-layout) button {
   font-size: 1.1rem;
 }
 
