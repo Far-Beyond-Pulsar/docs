@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Github } from "lucide-react";
+import GithubIcon from "./GithubIcon";
 
 const SECTIONS = [
   {
@@ -104,7 +104,7 @@ const Footer = () => {
                 className="text-muted hover:text-muted transition-colors"
                 aria-label="GitHub"
               >
-                <Github className="w-4 h-4" />
+                <GithubIcon className="w-4 h-4" />
               </a>
             </div>
           </div>

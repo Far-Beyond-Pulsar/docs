@@ -10,7 +10,8 @@
 
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, Download, Github, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Download, Menu, X } from "lucide-react";
+import GithubIcon from "./GithubIcon";
 
 const GITHUB = "https://github.com/Far-Beyond-Pulsar/Pulsar-Native";
 
@@ -271,7 +272,7 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
             rel="noopener noreferrer"
             className="hidden md:flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-white/55 hover:text-white transition-colors"
           >
-            <Github className="w-3.5 h-3.5" />
+            <GithubIcon className="w-3.5 h-3.5" />
             <span>GitHub</span>
           </a>
           <a
@@ -354,7 +355,7 @@ export function SiteHeader({ current, prefix = "", logoSrc, solid = false }: Sit
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-3 py-2.5 text-sm text-white/60 hover:text-white"
             >
-              <Github className="w-4 h-4" /> GitHub
+              <GithubIcon className="w-4 h-4" /> GitHub
             </a>
             <a
               href={url("/download")}

@@ -1,4 +1,5 @@
-import { ArrowRight, Github, MessageSquare } from "lucide-react";
+import { ArrowRight, MessageSquare } from "lucide-react";
+import GithubIcon from "@/components/GithubIcon";
 import Link from "next/link";
 import DocsSearchForm from "@/components/DocsSearchForm";
 import { docRoute } from "@/utils/doc-routes";
@@ -341,7 +342,7 @@ export default async function DocsHome() {
                 rel="noopener noreferrer"
                 className="group flex items-start gap-4 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] transition-all"
               >
-                <Github className="w-5 h-5 text-muted group-hover:text-muted mt-0.5 shrink-0 transition-colors" />
+                <GithubIcon className="w-5 h-5 text-muted group-hover:text-muted mt-0.5 shrink-0 transition-colors" />
                 <div>
                   <p className="text-sm font-semibold text-white/80 group-hover:text-white mb-1 transition-colors">
                     GitHub — Pulsar-Native
