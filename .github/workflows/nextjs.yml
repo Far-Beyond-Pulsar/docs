@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "26"
       - id: look
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,7 +74,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "26"
           cache: ${{ steps.detect-package-manager.outputs.manager }}
       # No `static_site_generator`: it would write one base path into next.config.js, and each version has its own.
       - name: Setup Pages
