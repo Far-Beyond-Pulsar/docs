@@ -28,15 +28,15 @@ This page uses the floor and box from [Your first level](./first-level).
 
 Choose **Create > Directional Light**.
 
-![The Create menu](/docs/assets/first-level/04-create-menu.png)
+![The Create menu](/docs/assets/first-level/04-create-menu.webp)
 
 The default intensity, or brightness, is so high that the view looks washed out.
 
-![The default light is far too bright](/docs/assets/first-level/06-light-default.png)
+![The default light is far too bright](/docs/assets/first-level/06-light-default.webp)
 
 To fix it, set two values in Properties. Set the light's **Rotation** to X `-45`, Y `30`, Z `0`, which decides the direction the light comes from. Then set **Intensity** to `3`. To find a setting by name, type it in the search box in Properties.
 
-![Intensity set to 3](/docs/assets/lighting-and-sky/03-light-intensity.png)
+![Intensity set to 3](/docs/assets/first-level/07-light-set.webp)
 
 The light's component also has the following settings:
 
@@ -68,11 +68,11 @@ A low value gives a red light and a high value gives a blue one. The brightness 
 
 A sky belongs to the level as a whole, so you find it with the level's settings. Open the **World** tab next to Properties and expand **Sky**. With no sky, the panel says that the level renders black.
 
-![World Settings with no sky](/docs/assets/lighting-and-sky/01-world-settings.png)
+![World Settings with no sky](/docs/assets/lighting-and-sky/01-world-settings.webp)
 
 Click **Create Sky**. The settings for the atmosphere appear.
 
-![The sky's settings](/docs/assets/lighting-and-sky/02-create-sky-button.png)
+![The sky's settings](/docs/assets/lighting-and-sky/02-create-sky-button.webp)
 
 The new Sky object has its own sun light (intensity 2) and moon light. If you also keep your own directional light, both lights light the level. The scene is then too bright and every object has two shadows. Delete your own light, or turn off its **Enabled**.
 

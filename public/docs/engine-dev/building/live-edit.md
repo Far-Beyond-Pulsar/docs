@@ -63,19 +63,19 @@ These pictures come from one edit of a panel title in `ui_level_editor`, in a re
 
 Right-clicking the button opens its menu.
 
-![The menu of the Reload Code button with Apply on save ticked](/docs/assets/live-edit/01-menu.png)
+![The menu of the Reload Code button with Apply on save ticked](/docs/assets/live-edit/01-menu.webp)
 
 With **Apply on save** off, a saved file is only counted.
 
-![The status bar button reading Reload Code 1](/docs/assets/live-edit/02-waiting.png)
+![The status bar button reading Reload Code 1](/docs/assets/live-edit/02-waiting.webp)
 
 Pressing the button compiles the crate and applies it. The label names the package.
 
-![The status bar button reading Applying ui_level_editor](/docs/assets/live-edit/03-applying.png)
+![The status bar button reading Applying ui_level_editor](/docs/assets/live-edit/03-applying.webp)
 
 The panel then shows the new title, and a message says how long it took.
 
-![The edited panel title and the message that ui_level_editor is live in 36.9 seconds](/docs/assets/live-edit/04-live.png)
+![The edited panel title and the message that ui_level_editor is live in 36.9 seconds](/docs/assets/live-edit/04-live.webp)
 
 ## A new start
 

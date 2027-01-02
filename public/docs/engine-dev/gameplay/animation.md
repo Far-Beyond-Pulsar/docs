@@ -39,7 +39,7 @@ Several rules apply everywhere, and knowing them up front explains much of what 
 
 ## Assets
 
-![The Files drawer showing a robot model imported into a skeletal mesh, a skeleton and animation sequences](/docs/assets/animation/03-imported-files.png)
+![The Files drawer showing a robot model imported into a skeletal mesh, a skeleton and animation sequences](/docs/assets/animation/03-imported-files.webp)
 
 *The assets made by importing one rigged model: the skeletal mesh, the skeleton and its sequences.*
 
@@ -148,7 +148,7 @@ The script methods `anim_attach_to_socket` and `anim_detach_from_socket` on `Ani
 
 The file `anim_graph/catalogue.rs` lists the nodes and pins that the editor profile draws and the compiler lowers. It has 48 node types, each with pins, typed properties (`PropKind`), the kinds of graph it may appear in, and an `EvalContract` (an evaluation summary, how root motion and curves flow, the source of notifies, whether it keeps state, and whether it needs a skeleton).
 
-![An animation graph in which a parameter drives a Blend Space Player that feeds the Output Pose](/docs/assets/animation/12-anim-graph.png)
+![An animation graph in which a parameter drives a Blend Space Player that feeds the Output Pose](/docs/assets/animation/12-anim-graph.webp)
 
 *A small animation graph. The parameter on the left drives the blend space.*
 
@@ -479,11 +479,11 @@ The mesh holds whatever it showed when a rig first drove it: the skeleton's rest
 
 All ten animation editors are in `plugins/vendor/skm_editor/editor/src/` and are built into the editor application. They were rebuilt in December 2026 on one shared framework called the **animation studio**, so every editor has the same command row, docks, transport controls, 3D stage, property rows and status bar. The rules and open issues are in the plugin's `docs/STUDIO.md`, and the approved look is in `docs/mockups/`.
 
-![The blend space editor with an Idle and a Walk sample on a speed axis and a preview of the blended pose](/docs/assets/animation/09-blend-space-preview.png)
+![The blend space editor with an Idle and a Walk sample on a speed axis and a preview of the blended pose](/docs/assets/animation/09-blend-space-preview.webp)
 
 *The blend space editor.*
 
-![The sequence editor with the bone list, a preview of the walking robot and the key timeline](/docs/assets/animation/04-sequence-editor.png)
+![The sequence editor with the bone list, a preview of the walking robot and the key timeline](/docs/assets/animation/04-sequence-editor.webp)
 
 *The sequence editor.*
 

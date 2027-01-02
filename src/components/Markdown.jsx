@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import React from "react";
 import ReactMarkdown from "react-markdown";
 import Link from "next/link";
@@ -19,6 +21,36 @@ import DirTree from "./DirTree";
 import MathZoom from "./MarkdownInteractions";
 import "katex/dist/katex.min.css";
 import "./markdown.css";
+
+const imageSizes = new Map();
+
+function imageSize(src) {
+  if (typeof src !== "string" || imageSizes.has(src)) return imageSizes.get(src);
+  const match = /\/assets\/([^?#]+)/.exec(src);
+  let size = null;
+  if (match) {
+    try {
+      const data = fs.readFileSync(path.join(process.cwd(), "public/assets", decodeURIComponent(match[1])));
+      if (data.toString("ascii", 1, 4) === "PNG") {
+        size = { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
+      } else if (data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP") {
+        const chunk = data.toString("ascii", 12, 16);
+        if (chunk === "VP8X") {
+          size = { width: 1 + data.readUIntLE(24, 3), height: 1 + data.readUIntLE(27, 3) };
+        } else if (chunk === "VP8 ") {
+          size = { width: data.readUInt16LE(26) & 0x3fff, height: data.readUInt16LE(28) & 0x3fff };
+        } else if (chunk === "VP8L") {
+          const bits = data.readUInt32LE(21);
+          size = { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff) };
+        }
+      }
+    } catch {
+      size = null;
+    }
+  }
+  imageSizes.set(src, size);
+  return size;
+}
 
 function plainText(node) {
   if (typeof node === "string") return node;
@@ -73,6 +105,10 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
   const byPosition = new Map(headings.map(heading => [heading.position, heading.slug]));
   const components = {
     "math-zoom": ({ children }) => <MathZoom>{children}</MathZoom>,
+    img({ node, src, alt, ...props }) {
+      const size = imageSize(src);
+      return <img src={src} alt={alt || ""} {...props} loading="lazy" decoding="async" width={size?.width ?? props.width} height={size?.height ?? props.height} />;
+    },
     a({ node, href, children, ...props }) {
       if (!href || href.startsWith("#") || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) return <a href={href} {...props}>{children}</a>;
       const url = new URL(href, "https://docs.local" + pathname);

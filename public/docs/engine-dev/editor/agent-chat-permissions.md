@@ -91,7 +91,7 @@ The rules file `.pulsar/agent_permissions.json` is declared in the `disk_locatio
 
 The mode menu in the composer offers a **Plan** mode, for investigating a problem without changing anything. In this mode `request_prep` offers the model only the tools for which `policy::is_read_only` is true, and adds a system message telling the model to investigate and write out a plan. `execute_tool_calls` also refuses any call to another tool.
 
-![The mode menu under the chat composer listing Agent, Plan and AFK](/docs/assets/agent-chat-permissions/01-mode-menu.png)
+![The mode menu under the chat composer listing Agent, Plan and AFK](/docs/assets/agent-chat-permissions/01-mode-menu.webp)
 
 *The mode menu under the composer. **Plan** investigates and proposes without making changes.*
 

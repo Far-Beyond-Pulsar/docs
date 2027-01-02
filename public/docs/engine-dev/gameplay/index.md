@@ -8,7 +8,7 @@ collapsed: true
 
 This section explains how a game is written and how it runs. The pages build on one another, so reading them roughly in the order below works well.
 
-![A game running inside the level editor, with a guard walking its patrol](/docs/assets/npcs/05-playing-patrol.png)
+![A game running inside the level editor, with a guard walking its patrol](/docs/assets/npcs/05-playing-patrol.webp)
 
 *A game running in the editor with Play in Editor.*
 

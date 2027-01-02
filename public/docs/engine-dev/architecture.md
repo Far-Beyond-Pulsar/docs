@@ -25,7 +25,7 @@ Pulsar is a game engine written in Rust, and its editor is the program that runs
 
 The diagram below shows the major pieces of a running editor. The open level lives in a single in-memory database called the SceneDB World. The editor's interface is built on the GPUI framework, and the renderer is called Helio. Plugins supply almost everything that is specific to a kind of content, and the project's game is a separate Rust program.
 
-![The level editor, the program that runs a game while it is being made](/docs/assets/editor-tour/01-overview.png)
+![The level editor, the program that runs a game while it is being made](/docs/assets/editor-tour/01-overview.webp)
 
 *The level editor.*
 

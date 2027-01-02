@@ -31,7 +31,7 @@ Raise a platform's level only after a build of a real project has run on it. Cha
 | Meta Quest | The Android APK under Quest's name; with the OpenXR loader it becomes a VR app | None; never compiled or run in VR | Verification and an in-headset UI |
 | Web | The plugin reports the tools a build needs and then refuses the build before Cargo runs; a content provider exists | None | The engine's renderer does not run in a browser |
 
-![The Platforms list of a build configuration, grouped by operating system](/docs/assets/build-and-package/02-configuration-editor.png)
+![The Platforms list of a build configuration, grouped by operating system](/docs/assets/build-and-package/02-configuration-editor.webp)
 
 *The platforms a build configuration can name.*
 

@@ -36,7 +36,7 @@ const BASE = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || '';
 function PulsarMark() {
   return (
     <img
-      src={`${BASE}/assets/pulsar.png`}
+      src={`${BASE}/assets/pulsar.webp`}
       alt="Pulsar"
       width={20}
       height={20}

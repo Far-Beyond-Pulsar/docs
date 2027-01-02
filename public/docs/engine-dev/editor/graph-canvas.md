@@ -67,7 +67,7 @@ The command writes PNG files to `target/graphy-scenes/`. The visual system and t
 
 The plugin `plugins/vendor/blueprint_editor` draws and edits through `GraphCanvas`, and has no renderer, hit testing, spatial index or input code of its own.
 
-![The Blueprint editor with an On BeginPlay node wired to a print_string node](/docs/assets/blueprint-basics/08-wired.png)
+![The Blueprint editor with an On BeginPlay node wired to a print_string node](/docs/assets/blueprint-basics/08-wired.webp)
 
 *The Blueprint editor. The graph canvas is in the middle, between the class lists and the properties of the selected node.*
 
@@ -85,7 +85,7 @@ The parts that are specific to Blueprints stay in the plugin: context menu entri
 
 The plugin `plugins/vendor/skm_editor` edits `.animgraph` files on `GraphCanvas`. Like the Blueprint editor, it has no renderer, hit testing or input code of its own.
 
-![The Animation Graph editor with a parameter, a Blend Space Player and an Output Pose node](/docs/assets/animation/12-anim-graph.png)
+![The Animation Graph editor with a parameter, a Blend Space Player and an Output Pose node](/docs/assets/animation/12-anim-graph.webp)
 
 *The Animation Graph editor, with its live preview in the corner of the canvas.*
 
@@ -108,7 +108,7 @@ Some controls are part of the inspector and not the canvas: properties grouped b
 
 The plugin `plugins/vendor/materials/graph_editor` edits `.material` files as a Graphy `GraphDescription` on the canvas. Note that the render graph editor (`plugins/vendor/render_bps`) does not use the canvas. It shows a table of render passes against the columns they are wired to, as described in the "Editor" section of [the render graph](/docs/engine-dev/rendering/render-graph).
 
-![The material editor with a texture sample multiplied into the base colour of the output node](/docs/assets/materials/06-connected.png)
+![The material editor with a texture sample multiplied into the base colour of the output node](/docs/assets/materials/06-connected.webp)
 
 *The material graph editor. The preview on the left shows the compiled material.*
 

@@ -44,7 +44,7 @@ Each layer has its own switch on the component (`sky_texture_enabled`, `night_sk
 
 The following properties are in the **Sky Texture** category, except for the sky rotation angles, which are in the **Night Sky** category.
 
-![The World panel showing the settings of the Sky atmosphere component next to a sky in the viewport](/docs/assets/lighting-and-sky/02-create-sky-button.png)
+![The World panel showing the settings of the Sky atmosphere component next to a sky in the viewport](/docs/assets/lighting-and-sky/02-create-sky-button.webp)
 
 *The sky settings in the World panel.*
 

@@ -8,7 +8,7 @@ lastUpdated: "2027-01-01"
 
 Pulsar is a game engine written in Rust. You can open a project in the editor, work with its assets and scenes, and extend the project with plugins and your own game code. These pages are the place to start if you are new to the engine.
 
-![The Pulsar editor with a level open, showing the viewport, the Hierarchy and the Properties panel](/docs/assets/importing-models/05-crate-placed.png)
+![The Pulsar editor with a level open, showing the viewport, the Hierarchy and the Properties panel](/docs/assets/importing-models/05-crate-placed.webp)
 
 *The editor with a project open. The viewport is on the left; the Hierarchy and Properties panels are on the right.*
 

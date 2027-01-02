@@ -9,7 +9,7 @@ lastUpdated: "2026-12-30"
 
 Rendering is the part of the engine that turns a scene into the picture you see. Pulsar renders with Helio, a rendering library that the engine drives and that plugins extend with new passes. This section introduces the main ideas and the pages that explain each of them.
 
-![A candle-lit cathedral with stained glass windows drawn in the level viewport](/docs/assets/rendering-index/01-viewport.png)
+![A candle-lit cathedral with stained glass windows drawn in the level viewport](/docs/assets/hierarchy-performance/01-hierarchy.webp)
 
 *A level drawn by the deferred pipeline in the editor viewport.*
 

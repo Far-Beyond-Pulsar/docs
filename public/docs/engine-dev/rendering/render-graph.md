@@ -178,7 +178,7 @@ The registry returned by `engine_backend::..::pipelines::graph_node_registry()` 
 
 These settings live in the `rendering` group.
 
-![The Rendering page of Project Settings with upscaling, render mode and reflection settings](/docs/assets/project-settings/03-rendering-page.png)
+![The Rendering page of Project Settings with upscaling, render mode and reflection settings](/docs/assets/project-settings/03-rendering-page.webp)
 
 *The Rendering page of Project Settings.*
 

@@ -20,7 +20,7 @@ The second one says what the user notices, why it happens and what they can do. 
 
 The panel has four tabs: Code, Performance, Project and Editor. Each tab shows a count, coloured according to its most severe item. Dismissed findings are not counted.
 
-![The Problems window with its Code, Performance, Project and Editor tabs, showing two plugin warnings on the Project tab](/docs/assets/profiling-and-problems/02-problems-project-tab.png)
+![The Problems window with its Code, Performance, Project and Editor tabs, showing two plugin warnings on the Project tab](/docs/assets/profiling-and-problems/02-problems-project-tab.webp)
 
 *The Project tab of the Problems window.*
 
@@ -40,7 +40,7 @@ A finding should be something a person can act on, so it has to say what to do, 
 
 A source publishes findings with a single call:
 
-![A failed build expanded in the Editor tab of the Problems window, with the compiler errors](/docs/assets/profiling-and-problems/04-problem-details.png)
+![A failed build expanded in the Editor tab of the Problems window, with the compiler errors](/docs/assets/profiling-and-problems/04-problem-details.webp)
 
 *A finding with details: a failed build and its compiler errors.*
 

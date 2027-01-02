@@ -17,11 +17,11 @@ This guide makes a score label. You design the widget, give it a value that the 
 
 In **Files**, right-click and choose **New > UI > Widget**.
 
-![The New menu with Widget](/docs/assets/game-ui/01-new-widget-menu.png)
+![The New menu with Widget](/docs/assets/game-ui/01-new-widget-menu.webp)
 
 The editor creates the file in the `ui` folder. Double-click it.
 
-![The widget file](/docs/assets/game-ui/02-widget-file.png)
+![The widget file](/docs/assets/game-ui/02-widget-file.webp)
 
 The widget editor has these areas:
 
@@ -34,47 +34,47 @@ The widget editor has these areas:
 | **Issues** | Problems with the widget |
 | **Details** | Settings of the selected part |
 
-![The widget editor](/docs/assets/game-ui/03-widget-editor.png)
+![The widget editor](/docs/assets/game-ui/03-widget-editor.webp)
 
 ## 2. Add text
 
 Drag **Text** from the Palette onto the Designer.
 
-![Text on the designer](/docs/assets/game-ui/04-text-added.png)
+![Text on the designer](/docs/assets/game-ui/04-text-added.webp)
 
 In **Details**, set **Content > Text** to `score 0` and **Font > Size** to `64`.
 
-![Styled text](/docs/assets/game-ui/05-text-styled.png)
+![Styled text](/docs/assets/game-ui/05-text-styled.webp)
 
 ## 3. Add a parameter
 
 Text that you type into the widget is fixed. A **parameter** is a value that the game can change while it runs, so the label can show the latest score. In **Parameters**, click **+ Add** and choose **Text**.
 
-![Parameter types](/docs/assets/game-ui/06-add-parameter.png)
+![Parameter types](/docs/assets/game-ui/06-add-parameter.webp)
 
 A parameter does nothing until a property is linked to it. Open the menu (three dots) beside **Content > Text**, choose **Link to parameter** and then your parameter.
 
-![The property menu](/docs/assets/game-ui/07-property-menu.png)
+![The property menu](/docs/assets/game-ui/07-property-menu.webp)
 
-![Linking to the parameter](/docs/assets/game-ui/08-link-to-parameter.png)
+![Linking to the parameter](/docs/assets/game-ui/08-link-to-parameter.webp)
 
 Name the parameter `score`, set its default value to `score 0` and click **Save**. The parameter's **Drives** list shows the property that the parameter controls.
 
-![Linked and saved](/docs/assets/game-ui/09-linked-and-saved.png)
+![Linked and saved](/docs/assets/game-ui/09-linked-and-saved.webp)
 
 ## 4. Put it on screen
 
 Go back to the level, select any object and add a **WidgetComponent** with the **+** on Components.
 
-![WidgetComponent](/docs/assets/game-ui/10-widget-component.png)
+![WidgetComponent](/docs/assets/game-ui/10-widget-component.webp)
 
 Under **Widget Asset**, choose your widget. The list also has the example widgets that come with the UI plugin, among them a pause menu (`PauseMenu`) and an inventory (`Inventory`). Both work with a keyboard and a gamepad.
 
-![Choosing the widget](/docs/assets/game-ui/11-choose-widget.png)
+![Choosing the widget](/docs/assets/game-ui/11-choose-widget.webp)
 
 Tick **Enabled**, which is off on a new component. The label appears in the viewport. Save the level.
 
-![The label in the viewport](/docs/assets/game-ui/12-hud-in-viewport.png)
+![The label in the viewport](/docs/assets/game-ui/12-hud-in-viewport.webp)
 
 ## Sticks and buttons for touch screens
 

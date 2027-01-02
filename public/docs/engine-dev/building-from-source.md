@@ -10,7 +10,7 @@ This page takes you from an empty folder to an editor that you compiled yourself
 
 There are three steps: get the code, install the tools and build. Plan some time and space for the last one. The first build compiles the whole engine and takes long, and the build folder `target` grows to tens of gigabytes. Later builds compile only what changed.
 
-![The level editor after it has started with a project open](/docs/assets/editor-tour/01-overview.png)
+![The level editor after it has started with a project open](/docs/assets/editor-tour/01-overview.webp)
 
 *The editor after a successful build and launch.*
 

@@ -41,7 +41,7 @@ If you only want to write a plugin, read up to "Component classes" and then foll
 
 Pulsar has two kinds of plugin, which share one notion of identity and one catalog.
 
-![Project Settings with a Plugins group that has one page for each plugin, showing the NPCs page](/docs/assets/project-settings/07-plugin-page.png)
+![Project Settings with a Plugins group that has one page for each plugin, showing the NPCs page](/docs/assets/project-settings/07-plugin-page.webp)
 
 *Plugins contribute their own pages to Project Settings.*
 

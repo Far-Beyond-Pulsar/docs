@@ -87,7 +87,7 @@ Scripts can call Move To, Stop Moving, Get and Set Memory, Run Behavior, Make No
 
 A **behavior tree** describes what an NPC should do as a hierarchy of cards. The tree is read from top to bottom and left to right, and higher branches win over lower ones. The kinds of node are:
 
-![The behavior tree editor showing a selector with Fight, Look into it, Patrol and Stroll branches](/docs/assets/npcs/07-behavior-editor.png)
+![The behavior tree editor showing a selector with Fight, Look into it, Patrol and Stroll branches](/docs/assets/npcs/07-behavior-editor.webp)
 
 *The behavior tree editor. The memory the tree reads is listed on the left.*
 
@@ -203,7 +203,7 @@ A card, condition or side task can also name a graph of another behavior (`file.
 
 The `nearest` sense fills an object or position value with the nearest object that has a component of a given class, within a range (30 m by default), which the NPC can walk to on the navmesh (`component/src/senses/nearest.rs`). It keeps what it found until something else is clearly nearer, and looks twice a second. A plan uses it to know which weapon or bench it means.
 
-![A patrolling guard in Play with its name, current task, sight cone and path drawn over the level](/docs/assets/npcs/06-debug-draw.png)
+![A patrolling guard in Play with its name, current task, sight cone and path drawn over the level](/docs/assets/npcs/06-debug-draw.webp)
 
 *Debug drawing during Play: the guard is labelled with the task it is running, and its senses and path are drawn.*
 

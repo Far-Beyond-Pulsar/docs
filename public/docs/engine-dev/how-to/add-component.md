@@ -36,7 +36,7 @@ The `#[engine_class]` attribute gives the type *reflection*, meaning its propert
 
 In the root crate's `build` function, register the class (see `plugins/vendor/fog/src/runtime.rs`).
 
-![The Add Component list in the Properties panel](/docs/assets/audio/08-component-list.png)
+![The Add Component list in the Properties panel](/docs/assets/audio/08-component-list.webp)
 
 *A registered component appears in the Add Component list.*
 

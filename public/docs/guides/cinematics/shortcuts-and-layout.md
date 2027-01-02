@@ -35,7 +35,7 @@ This page lists the keys and mouse actions of the sequence editor and shows how 
 
 When nothing is selected, the Details panel lists the main actions.
 
-![The list of actions in the Details panel](/docs/assets/cinematics/details-help.png)
+![The list of actions in the Details panel](/docs/assets/cinematics/details-help.webp)
 
 ## Mouse
 
@@ -52,6 +52,6 @@ When nothing is selected, the Details panel lists the main actions.
 
 Drag the tab of a panel to move it. The **View** menu shows a panel that you closed. **Reset layout** restores the first arrangement. The editor remembers your layout for all projects.
 
-![The View menu](/docs/assets/cinematics/view-menu.png)
+![The View menu](/docs/assets/cinematics/view-menu.webp)
 
 You can also drag the edge of the track list to make it wider.

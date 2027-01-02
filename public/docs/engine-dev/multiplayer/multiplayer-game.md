@@ -319,7 +319,7 @@ Not built: joining by code from a browser, codes for a world on several servers 
 
 Without a password, traffic is still encrypted, but anyone may join and a player cannot check that the server is the one it claims to be. Set a password when that matters. A password should be long, because a short one can be guessed. The role is available as `NetRole` (`has_authority()`), and a client spawns no game mode.
 
-![Project Settings, Multiplayer page, with port, player limit, rates and bandwidth budget](/docs/assets/multiplayer-game/01-settings.png)
+![Project Settings, Multiplayer page, with port, player limit, rates and bandwidth budget](/docs/assets/multiplayer-game/01-settings.webp)
 
 *The multiplayer settings of a project.*
 

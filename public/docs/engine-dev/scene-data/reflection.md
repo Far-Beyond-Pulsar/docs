@@ -84,7 +84,7 @@ The JSON conversions are only for the edges of the program: saving, loading, too
 
 Engine components implement the `EngineClass` trait, usually with `#[derive(EngineClass)]`.
 
-![The Properties panel listing the fields of an AudioSourceComponent under a Sound heading](/docs/assets/audio/10-audio-source-properties.png)
+![The Properties panel listing the fields of an AudioSourceComponent under a Sound heading](/docs/assets/audio/10-audio-source-properties.webp)
 
 *The Properties panel builds its rows from the reflected fields of a component.*
 

@@ -7,7 +7,7 @@ lastUpdated: "2026-12-29"
 
 The *scene* is everything in an open level: the objects, their positions and names, and the components attached to them. In Pulsar, a database called SceneDB owns all of that state. This page explains how the scene is stored, who is allowed to write it, how other code watches for changes and how the data reaches the graphics card. Almost every engine feature reads or writes the scene, so these rules matter throughout the codebase.
 
-![The components of one scene object in the SceneDB Inspector](/docs/assets/scene-data/01-inspector.png)
+![The components of one scene object in the SceneDB Inspector](/docs/assets/scene-data-index/01-inspector.webp)
 
 *What one object of a level is made of in SceneDB.*
 
