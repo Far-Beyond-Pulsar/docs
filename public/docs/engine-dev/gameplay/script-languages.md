@@ -77,16 +77,36 @@ There is **one language per class**, and the host enforces it (`pulsar_class::la
 A `LanguageServerSpec` (in `pulsar_language`) is plain data and function pointers, declared as one `static` in the plugin. Its parts are:
 
 - `id` and `display_name`.
-- `find` and `locate`, which find the executable: the `path` setting, a copy local to the project, the `PATH`, or a managed install. `LocateError::missing` is a status that tells the person what to do; it is never a silent no-op.
+- `find` and `locate`, which find the executable: the `path` setting, a copy local to the project, the `PATH`, then a managed install. `LocateError::missing` is a status that tells the person what to do; it is never a silent no-op.
 - `roots`, a `RootStrategy` (`ProjectRoot`, `NearestMarker`, `OutermostMarker` or `Custom`), with one server for each root.
 - `initialization_options` and `configuration` (which also answer `workspace/configuration`) and `client_capabilities`.
 - `hooks`: `progress`, `notification`, `readiness` (`AllProgressEnded`, `Signal` or `Immediate`) and `quick_fixes`.
 - `commands` (`ServerCommandSpec`), shown in the editor's "Language" menu.
 - `prepare_workspace`, whatever needs to be written before the server starts.
 - `installer` (`ServerInstaller`), a managed install that the person approves and that is never silent.
+- `releases` (a `ReleaseSource`), the GitHub releases that Pulsar downloads the server from. It is `None` for a server that has no `[download]` table.
 - `eager`.
 
 The server process belongs to the host (`pulsar_lsp::LanguageServers`), which handles transport, ids, documents, status and restarts. A plugin never owns a process.
+
+### Downloading from GitHub releases
+
+A server described by a TOML file can name where it is released, and the host then does the rest: choosing a release, asking the person, downloading, checking, installing and updating. The plugin writes no download code.
+
+```toml
+[download]
+github = "owner/repo"
+asset = "demo-{target}.tar.gz"
+
+[download.asset_for]
+windows = "demo-{target}.zip"
+```
+
+`github` is the repository and `asset` is the name of the release file. `{target}` is the Rust target triple and `{version}` is the version. `asset_for` gives a different file name for `windows`, `linux` or `macos`. A release counts when its tag is `v1.2.3` or `1.2.3`, unless `tag` gives another form that holds `{version}` once. The file can be a `.tar.gz`, `.gz` or `.zip` archive, or the program itself.
+
+The host offers the highest version that is at least three days old, is neither a draft nor a prerelease, and has a SHA-256 checksum from GitHub. It asks GitHub at most once a day. Nothing is downloaded until the person chooses it in the footer menu of the server. The download is checked against its size and checksum, unpacked, and run once with `--version` before it replaces the current version. A version whose checksum differs from the one seen before is refused.
+
+A server started by name is looked for on the `PATH` and in Cargo's folder first, then among the downloaded versions, and last in the `deps` folder beside the program. [Disk usage](/docs/engine-dev/foundations/disk-usage#downloaded-language-servers) says which versions are kept.
 
 ### Settings
 
@@ -100,7 +120,7 @@ The service combines changes at the root with notifications of plugin setting ch
 
 A second server for a language is a `ServerAlternative { origin, name, label, description, spec }`, added from the plugin's `build` next to its `Language`, and any server may have any number of them. The server's project group then gets a `server` dropdown (empty means the language's own server), and its editor group gets `<name>_path`, `<name>_args` and `<name>_initialization_options` for each alternative, while the three unprefixed settings remain those of the language's own server.
 
-A language's server is a slot named by the specification's `id`, which is also the settings group, the `ServerId` and the key of the diagnostics source. The alternative's specification must therefore have the **same `id`**, and one with a different `id` is never offered. Everything else is the alternative's own. `LanguageServers` picks the specification (`ServerSettings::spec_for`), and changing the choice removes the running server and creates the other one with its own `eager`, roots and installer, since a `LanguageServer`'s specification never changes. The Rust plugin's `glancer.rs` (rust-glancer, experimental) is the example to follow.
+A language's server is a slot named by the specification's `id`, which is also the settings group, the `ServerId` and the key of the diagnostics source. The alternative's specification must therefore have the **same `id`**, and one with a different `id` is never offered. Everything else is the alternative's own. `LanguageServers` picks the specification (`ServerSettings::spec_for`), and changing the choice removes the running server and creates the other one with its own `eager`, roots, installer and releases, since a `LanguageServer`'s specification never changes. The Rust plugin's `glancer.rs` (rust-glancer, experimental) is the example to follow.
 
 ### What the editor does with a server
 
