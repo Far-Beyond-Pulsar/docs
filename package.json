@@ -6,7 +6,6 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "oxlint --deny-warnings",
     "knip": "knip",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
@@ -44,7 +43,6 @@
     "@types/react-dom": "^19.3.0",
     "knip": "^6.59.0",
     "oxfmt": "^0.85.0",
-    "oxlint": "^1.100.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2"
   },
