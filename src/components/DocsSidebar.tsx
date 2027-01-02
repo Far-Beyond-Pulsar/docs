@@ -65,6 +65,7 @@ function NavItemRow({ item, pathname, depth }: { item: NavItem; pathname: string
   const link = hasPath ? (
     <Link
       href={docRoute(item.path)}
+      prefetch={false}
       className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
         isActive
           ? "bg-white/[0.07] text-accent font-semibold"
@@ -125,6 +126,7 @@ export default function DocsSidebar({ navigation, pathname }: DocsSidebarProps) 
 
       <Link
         href="/"
+        prefetch={false}
         className="flex items-center gap-2 mb-4 text-sm font-semibold text-white hover:text-accent transition-colors "
       >
         <BookOpen className="w-4 h-4" />
@@ -152,6 +154,7 @@ export default function DocsSidebar({ navigation, pathname }: DocsSidebarProps) 
                   {sectionPath ? (
                     <Link
                       href={docRoute(sectionPath)}
+                      prefetch={false}
                       className={`flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
                         isSectionActive
                           ? "bg-white/[0.07] text-accent"

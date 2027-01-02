@@ -14,9 +14,7 @@ export default function SidebarState() {
       // ignore
     }
     if (Array.isArray(saved)) {
-      for (const item of details) {
-        item.open = saved.includes(item.dataset.navSlug ?? "");
-      }
+      for (const item of details) item.open = saved.includes(item.dataset.navSlug ?? "");
     }
     for (const item of details) {
       if (item.dataset.active === "true") item.open = true;

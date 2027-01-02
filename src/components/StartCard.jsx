@@ -6,6 +6,7 @@ export default function StartCard({ title, desc, href, badge }) {
   return (
     <Link
       href={docRoute(href)}
+      prefetch={false}
       className="group flex flex-col gap-2 bg-background border border-white/[0.07] rounded-lg p-5 hover:border-white/[0.16] hover:bg-background transition-all duration-200"
     >
       <div className="flex items-start justify-between gap-2">

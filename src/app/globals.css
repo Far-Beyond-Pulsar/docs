@@ -24,7 +24,7 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -33,7 +33,7 @@ code,
 pre,
 kbd,
 samp {
-  font-family: "JetBrains Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+  font-family: var(--font-mono), ui-monospace, "Cascadia Code", Menlo, monospace;
 }
 
 /* ========================================
@@ -2035,7 +2035,7 @@ body {
   border-radius: 6px;
   transition: background-color 0.15s ease;
   font-size: 0.9em;
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono), monospace;
   color: #e6edf3;
   user-select: none;
 }

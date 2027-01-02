@@ -51,6 +51,27 @@ export function DevModeProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.toggle("dev-mode", dev);
   }, [dev]);
 
+  useEffect(() => {
+    const base = process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "";
+    const prefetched = new Set<string>();
+    const prefetch = (event: Event) => {
+      const link = (event.target as Element | null)?.closest?.("a[href]");
+      if (!link) return;
+      const href = link.getAttribute("href") || "";
+      if (!href.startsWith("/") || href.startsWith("//")) return;
+      const path = base && href.startsWith(base) ? href.slice(base.length) || "/" : href;
+      if (prefetched.has(path)) return;
+      prefetched.add(path);
+      router.prefetch(path);
+    };
+    document.addEventListener("pointerover", prefetch);
+    document.addEventListener("focusin", prefetch);
+    return () => {
+      document.removeEventListener("pointerover", prefetch);
+      document.removeEventListener("focusin", prefetch);
+    };
+  }, [router]);
+
   const toggle = () => {
     remember(!dev);
     if (!shared) router.push(dev ? "/" : `/${DEV_SECTION}`);

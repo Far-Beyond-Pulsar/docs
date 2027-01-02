@@ -25,6 +25,7 @@ function PageRow({ title, path, description }) {
   return (
     <Link
       href={docRoute(path)}
+      prefetch={false}
       className="group flex items-start justify-between gap-4 py-3 border-b border-white/[0.05] last:border-0 -mx-4 px-4 hover:bg-white/[0.025] rounded transition-colors"
     >
       <div className="min-w-0">
