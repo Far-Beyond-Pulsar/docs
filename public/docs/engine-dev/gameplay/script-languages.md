@@ -104,7 +104,9 @@ windows = "demo-{target}.zip"
 
 `github` is the repository and `asset` is the name of the release file. `{target}` is the Rust target triple and `{version}` is the version. `asset_for` gives a different file name for `windows`, `linux` or `macos`. A release counts when its tag is `v1.2.3` or `1.2.3`, unless `tag` gives another form that holds `{version}` once. The file can be a `.tar.gz`, `.gz` or `.zip` archive, or the program itself.
 
-The host offers the highest version that is at least three days old, is neither a draft nor a prerelease, and has a SHA-256 checksum from GitHub. It asks GitHub at most once a day. Nothing is downloaded until the person chooses it in the footer menu of the server. The download is checked against its size and checksum, unpacked, and run once with `--version` before it replaces the current version. A version whose checksum differs from the one seen before is refused.
+A `[download.pin]` table fixes the one release that is downloaded: `tag` names it, and `[download.pin.sha256]` gives the SHA-256 checksum of each file by name. The host then offers that release only, and checks the file against the checksum written here, not the one GitHub publishes. A system whose file has no checksum gets no download. The Rust servers are pinned this way.
+
+Without a pin, the host offers the highest version that is at least three days old, is neither a draft nor a prerelease, and has a SHA-256 checksum from GitHub. It asks GitHub at most once a day. Nothing is downloaded until the person chooses it in the footer menu of the server. The download is checked against its size and checksum, unpacked, and run once with `--version` before it replaces the current version. A version whose checksum differs from the one seen before is refused.
 
 A server started by name is looked for on the `PATH` and in Cargo's folder first, then among the downloaded versions, and last in the `deps` folder beside the program. [Disk usage](/docs/engine-dev/foundations/disk-usage#downloaded-language-servers) says which versions are kept.
 
