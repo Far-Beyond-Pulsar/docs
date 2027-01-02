@@ -3,7 +3,7 @@ title: Building Pulsar from Source
 description: Get the engine's code, install what it needs, and build and launch the development editor.
 order: 1
 icon: Terminal
-lastUpdated: "2026-12-29"
+lastUpdated: "2027-01-02"
 ---
 
 This page takes you from an empty folder to an editor that you compiled yourself. You need it if you want to change the engine. To make a game, a released copy from [Pulsar Hub](../getting-started/index) is enough.
@@ -122,8 +122,58 @@ The table sums up the choices.
 
 For the exact commands and any platform-specific behaviour, read the repository's [justfile](https://github.com/Far-Beyond-Pulsar/Pulsar-Native/blob/main/justfile). The [Architecture](./architecture) page explains how plugins fit into the editor.
 
+## Compile faster with sccache
+
+[sccache](https://github.com/mozilla/sccache) stores each compiled crate and returns it when the same crate is compiled again. It is optional. It helps after a clean, in a second copy of the repository and with release builds. CI uses it too.
+
+Install it with `cargo install sccache --locked`, or with your package manager. Then add this to your own `~/.cargo/config.toml` (`%USERPROFILE%\.cargo\config.toml` on Windows):
+
+```toml
+[build]
+rustc-wrapper = "sccache"
+```
+
+Do not add it to the repository's `.cargo/config.toml`: every build on a computer without sccache would then fail.
+
+These environment variables change where things are kept:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `SCCACHE_DIR` | Where sccache keeps its cache. Put it on a disk with room | Linux `~/.cache/sccache`, macOS `~/Library/Caches/Mozilla.sccache`, Windows `%LOCALAPPDATA%\Mozilla\sccache` |
+| `SCCACHE_CACHE_SIZE` | The most the cache may use. The least recently used entries go first | `10G` |
+| `CARGO_TARGET_DIR` | Where Cargo puts build folders. This one is Cargo's, and one folder can serve several copies of the repository | `target` in the repository |
+
+sccache runs as a background server that reads its variables when it starts. After you change one, run `sccache --stop-server`. `sccache --show-stats` shows the hits, the folder in use and the size limit.
+
+sccache does not help with everything:
+
+- It skips crates that Cargo compiles incrementally, which in a debug build are the crates of the repository itself. It therefore does not speed up rebuilding after an edit.
+- It does not keep programs, shared libraries, plugin libraries or procedural macros. Cargo builds and links those again.
+- By default, a crate is found again only if the paths in its compilation are the same. A second copy of the repository with its own `target` folder misses some crates.
+- The value of each variable that starts with `CARGO_` is part of what sccache compares. A build with a different `CARGO_TARGET_DIR` than before finds nothing. A shared folder that you keep set to the same value does not have this problem.
+
+## Free disk space
+
+Cargo never removes old build files, so the build folder only grows. Do not clean a folder while a build uses it.
+
+| What | Command | What it costs |
+|---|---|---|
+| Show where the space went | `just disk` | Nothing |
+| List old copies of crates | `just clean-stale` | Nothing, because it only lists |
+| Remove them | `just clean-stale --apply` | A build that you have not run for a while may compile some crates again |
+| One build type | `cargo clean --profile dev` or `cargo clean --release` | The next build of that type starts over |
+| Everything in the build folder | `cargo clean` | A full build, which is shorter with a filled sccache |
+| A game built with Build & Run | Delete the `target` folder in that project | A full build of that game |
+| The sccache cache | Lower `SCCACHE_CACHE_SIZE`, or stop the server and delete the folder | The next build fills it again |
+
+To see what a `cargo clean` command would remove, add `--dry-run`. `just disk` and `just clean-stale` need [PowerShell 7](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell) (`pwsh`), which most Linux and macOS computers do not have. Without it, use `cargo clean`.
+
+## Known limits
+
+- The time that sccache saves on an editor build was not measured. Its behaviour with other folders was tried on a small Linux project with sccache 0.15.0.
+
 ## If something goes wrong
 
 - **Cargo says that it cannot find a crate or a `Cargo.toml` under `plugins/vendor`.** The submodules are missing. Run `just submodule-init`.
-- **The disk is full.** `just disk` shows where the space went, and `just clean-stale` lists old build files that can go. Add `--apply` to remove them. [Build lessons](./building/build-lessons) explains why they pile up.
+- **The disk is full.** See [Free disk space](#free-disk-space). [Build lessons](./building/build-lessons) explains why old files pile up.
 - **The editor starts without some tools or components.** Its plugin libraries do not match it. Run `just plugins` again, or use the linked build.

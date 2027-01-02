@@ -2,12 +2,27 @@
 title: "Dependencies and how to reduce them"
 description: "What makes the dependency tree large, which removals are safe, which cost a feature, and how to keep the count down."
 order: 52
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-02"
 ---
 
 The workspace depends on a large number of crates, which affects build time, disk use and supply-chain risk. This page records what an analysis of the tree found, so that a future cleanup does not have to repeat it. The numbers were measured on one commit in late 2026 on Windows (`x86_64-pc-windows-msvc`), and the lockfile has grown since (it now holds about 1,950 packages). Re-measure before acting on any figure.
 
 Two short examples show what "dependency" costs. To show an image, the engine uses a crate that reads PNG files. This crate brings 6 others, and they are compiled once. That is a good trade. For a single function that shortens a string, somebody adds a crate which brings a second version of a large library that the engine already has. Now both versions are compiled, by everybody, for each kind of build. The page lists cases of both kinds, and says which can be removed without losing anything.
+
+## Adding or changing a dependency
+
+A version that two crates write separately soon differs between them, and then Cargo compiles the library twice. Every version therefore lives once, under `[workspace.dependencies]` in the root `Cargo.toml`, and a crate writes `{ workspace = true }`. This includes the crates of the plugins. A crate states its own version only when it needs an incompatible one, or needs the default features off. The same rule applies to lints, with `[lints]` and `workspace = true`.
+
+`cargo repo-check manifests` checks both rules, as part of `just arch` and of CI. `cargo deny check bans sources` fails on a second version of a crate that `deny.toml` does not already list.
+
+After a dependency changes, regenerate the workspace hack and commit it with `Cargo.lock`:
+
+```bash
+cargo run -p hack_gen
+cargo run -p hack_gen -- --check
+```
+
+The second command fails when the hack is out of date, and CI runs it. [Build lessons](/docs/engine-dev/building/build-lessons#the-workspace-hack) explains what the hack is for.
 
 ## What the tree looked like
 
@@ -82,10 +97,12 @@ Duplicate versions come mostly from third-party crates that nobody here can chan
 
 ## Guards that would keep the count down
 
-Continuous integration (CI) checks two things on every pull request into `staging` and every push to it (`.github/workflows/ci.yml`):
+Continuous integration (CI) checks these on every pull request into `staging` and every push to it (`.github/workflows/ci.yml`):
 
 - `cargo shear` fails on an unused dependency. The crates of submodules are left to their own repositories.
 - `cargo deny check bans sources` fails on a new duplicate version. `deny.toml` lists the duplicates that are already there.
+- `cargo repo-check manifests` fails when a crate writes its own version of a dependency that the workspace lists.
+- `cargo run -p hack_gen -- --check` fails when the workspace hack is out of date.
 
 Two more guards do not exist yet:
 

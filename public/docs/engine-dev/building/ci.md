@@ -2,14 +2,14 @@
 title: "Continuous integration"
 description: "The automated workflows that test and release the engine, what they cost, and how to run everything."
 order: 2
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-02"
 ---
 
-Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
+Continuous integration (CI) is the set of automated jobs that check every change and build every release. In Pulsar these are GitHub Actions workflows. This page describes each workflow, what the workflows share, the rules that keep their cost under control, how releases are versioned and packaged, and how the shared libraries are released and reused.
 
 ## What happens to a change
 
-CI runs for what goes to `staging`, and not for `main`. A pull request into `main` starts no checks: you test your change on your own machine before you merge it (see `AGENTS.md` for the commands).
+CI checks what goes to `staging`, and not what goes to `main`. A pull request into `main` starts no checks: you test your change on your own machine before you merge it (see `AGENTS.md` for the commands).
 
 About once a week, a version is cut from `main` to be tested. The push to `staging` runs every check, and the engine is built for five platforms, packaged, and most packages are started once to see whether the editor opens. When people have tried those packages, the same commit is released, and the Hub offers it to users (see [Release branches](#release-branches)).
 
@@ -20,7 +20,7 @@ A fix for that version is a pull request into `staging`. When you mark it as rea
 | Workflow | When it runs | What it does |
 |---|---|---|
 | `ci.yml` | Pull requests into `staging` that are not drafts, pushes to `staging`, and manually | Checks formatting of Pulsar-Native's own crates (`scripts/fmt-check.sh`), runs clippy, the guards and nextest (a test runner) on **Linux**, a packaging smoke test, and the gates: layers (`just arch`), no Git dependency on Pulsar-Native, and submodule pins on their upstream `main` |
-| `quick-checks.yml` | Pull requests into `staging`, and manually | Lints the workflows with `jactionlint`, reviews the dependencies a pull request adds (which needs the repository's dependency graph enabled), and blocks commits marked `[FORCE-RELEASE]` |
+| `quick-checks.yml` | Pull requests into `staging`, and manually | Lints the workflows with `arbitre`, checks spelling with `typos`, reviews the dependencies a pull request adds (which needs the repository's dependency graph enabled), and blocks commits marked `[FORCE-RELEASE]` |
 | `live-edit.yml` | Pull requests into `staging` and pushes to it that touch `tools/live_edit` or `source_changes` (drafts too), and manually | Runs clippy and the tests of the live edit tool on Linux and Windows, on a small program of its own; takes a few minutes |
 | `ci.yml` (`cross-platform`, smoke test on macOS and Windows) | `staging` and `gh workflow run CI -f full=true` | A Windows and macOS compile check and packaging smoke test; never runs for each pull request |
 | `security.yml` | Weekly and manually | `cargo audit` |
@@ -29,6 +29,10 @@ A fix for that version is a pull request into `staging`. When you mark it as rea
 | `package-engine.yml` | Called by `release.yml`; try it with `gh workflow run "Package engine"` | Builds and packages the editor for every platform, and the relay (see "Release packages") |
 | `plugin-release.yml` | Called by each plugin repository's `release.yml` (on a push to its `main` with a version bump, or manually) | Builds the plugin root with `--features dll` for Linux x86_64, Windows x86_64 and arm64, and macOS arm64, and attaches the libraries and `sdk-versions.json` to the tag `v<version>`. It is written once here and called from the plugin repositories. |
 | `comment-guard.yml` | Each new or edited issue, comment, discussion or review, every 15 minutes, and manually | Hides comments from outsiders that contain a command which downloads and runs code, and warns the owners. It uses the organisation's own action, `Far-Beyond-Pulsar/comment-guard` |
+| `plugin-ci.yml` | Called by each plugin repository's `ci.yml` | Lints and builds one plugin inside Pulsar-Native's workspace (see [Plugin checks](#plugin-checks)) |
+| `library-release.yml` | Called by each shared library repository's `sdk-release.yml` | Builds and publishes one shared library and its SDK (see [Shared library releases](#shared-library-releases)) |
+| `nightly.yml` | Every 4 hours on `main`, and manually | Packages the newest commit of `main` (see [Nightly builds](#nightly-builds)) |
+| `build.yml` | Manually only | Builds the release editor for x86_64 Linux, in the container that the packages use |
 | `bench.yml` | Manually only | Counts the instructions that the script VM's and Graphy's benchmarks execute (see "Benchmarks") |
 | `welcome.yml` | A first issue or pull request | Greets a new contributor |
 
@@ -36,9 +40,70 @@ Windows builds use the release profile in `ci.yml` and `release.yml`. A debug bu
 
 The cargo steps of the smoke test job each build and then run a single package selection that includes `scenedb_impl`, `profiling_impl` and `pulsar_workspace_hack`. This matters because `cargo test` does not build the implementation libraries, and a different selection would rebuild the shared libraries under the same file names, which implementations built earlier cannot load into. [Build lessons](/docs/engine-dev/building/build-lessons) explains why.
 
+## Shared actions
+
+Every job that compiles needs the same setup. It is written once, as three actions in `.github/actions`, so that the workflows cannot drift apart:
+
+| Action | What it does |
+|---|---|
+| `setup-packages` | Installs the system packages the engine builds with, on Linux and macOS. On Windows it does nothing |
+| `setup-rust` | Installs the toolchain of `rust-toolchain.toml` and sets Cargo's environment: no incremental compilation and no debug information, also for build scripts. Its inputs are `target`, a target triple to add, and `directory`, where Pulsar-Native is checked out |
+| `sccache` | Serves compiled crates from GitHub's cache (see [Caches](#caches)) |
+
+`setup-rust` leaves `RUSTFLAGS` unset, because even an empty value replaces the flags of `.cargo/config.toml`.
+
+A workflow that runs in another repository, such as a plugin's, checks Pulsar-Native out into a folder and uses the actions from there:
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    repository: Far-Beyond-Pulsar/Pulsar-Native
+    submodules: recursive
+    path: pulsar
+- uses: ./pulsar/.github/actions/setup-packages
+- uses: ./pulsar/.github/actions/setup-rust
+  with:
+    directory: pulsar
+```
+
+## Plugin checks
+
+A plugin's crates build only inside Pulsar-Native's workspace. Every plugin repository therefore has a `ci.yml` that calls `plugin-ci.yml` from the `main` of Pulsar-Native, so a change to the checks is made once:
+
+```yaml
+jobs:
+  ci:
+    uses: Far-Beyond-Pulsar/Pulsar-Native/.github/workflows/plugin-ci.yml@main
+    with:
+      plugin_dir: plugins/vendor/fog
+```
+
+The workflow checks out Pulsar-Native and places the plugin's commit in `plugin_dir`. It takes the Pulsar-Native branch with the same name as the plugin's branch, and `main` when there is none. A change across repositories therefore uses one branch name in all of them, and the plugin is checked against the engine change it needs. A pull request from a fork gets the same rule, by the name of its branch. Drafts are skipped.
+
+The input `server: true` also checks the plugin without its default features, as a dedicated server builds it.
+
+To run the same checks on your computer, use the name of the plugin's folder in `plugins/vendor/`. The commands need `bash` and `jq`:
+
+```bash
+just plugin-ci lint fog
+just plugin-ci build fog
+```
+
+`lint` checks the formatting and runs Clippy on the libraries and binaries, and any warning fails it. `build` is a release build. `just plugin-ci test fog` runs the plugin's tests and needs `cargo-nextest`. The shared workflow does not run them at present.
+
+## Merge order
+
+A change that touches a plugin is merged in this order, because Pulsar-Native pins a commit of each plugin:
+
+1. Merge the pull request of the plugin into its `main`.
+2. In Pulsar-Native, move the submodule to that commit of `main`.
+3. Merge the pull request of Pulsar-Native.
+
+The submodule pin check of `ci.yml` refuses a commit that is not on the dependency's `main` (see "Submodule pins" in [Crates](/docs/engine-dev/foundations/crates)).
+
 ## Cost rules
 
-- Nothing runs for `main`, and pushing any other branch than `staging` does not run CI. The weekly `security.yml` is the exception. A new push cancels the superseded run for that pull request.
+- No check runs for a change to `main`, and pushing any other branch than `staging` does not run `ci.yml`. Only scheduled workflows run by themselves there, such as `nightly.yml` and the weekly `security.yml`. A new push cancels the superseded run for that pull request.
 - Changes that touch only documentation, and draft pull requests, skip CI.
 - In `ci.yml`, tests run on Linux only. Windows and macOS minutes are spent on `staging`.
 - Tests that need a GPU are left out by the `ci` profile of `.config/nextest.toml`, which is written from `.config/test-exclusions.toml` (see "Tests left out" below).
@@ -64,7 +129,11 @@ Many plugin shaders are pieces that their crate assembles in Rust, and the text 
 
 ### Caches
 
-Every workflow sets `CARGO_INCREMENTAL=0`. The Linux job restores the Rust cache on every run but saves it only from `staging` (`save-if`), because a cache from a pull request is not read by other branches, and GitHub evicts the least recently used caches once a repository passes 10 GB. The cache's key covers the job, the toolchain, `Cargo.lock`, the manifests and the target a job adds. It does not cover source files, because cargo rebuilds what changed. The cache action removes artifacts that the lockfile no longer needs before saving, so a cache does not grow from run to run. Local target directories have no such step; see `just clean-stale` and the "Disk and target directories" section of `AGENTS.md`.
+CI compiles through [sccache](https://github.com/mozilla/sccache), which stores each compiled crate and returns it when the same crate is compiled again. The action `.github/actions/sccache` keeps the entries in GitHub's cache. Only a run on `main` adds entries, and every other run only reads them, so that pull requests cannot push the useful entries out of GitHub's limited cache. In Pulsar-Native, that is mainly the nightly build.
+
+The action is used by the jobs of `ci.yml` that build, lint and test on Linux, check Windows and macOS and run the packaging smoke test. `plugin-ci.yml` and `build.yml` use it too, and `package-engine.yml` when its caller sets `sccache`. A release leaves it off and compiles everything.
+
+Every workflow that compiles turns incremental compilation off, which sccache needs. To use sccache on your own computer, see [Building from source](/docs/engine-dev/building-from-source#compile-faster-with-sccache).
 
 ### The TODO check
 
@@ -126,9 +195,11 @@ The engine version is set in `crates/core/engine/Cargo.toml` and has no suffix. 
 
 ## Tests
 
-Tests run at every engine version. The Linux job of `ci.yml` runs the SceneDB GPU layout tests and then `scripts/run-tests.sh`, and the packaging smoke test job follows it. `release.yml` runs `scripts/run-tests.sh` on Linux, Windows and macOS, and a failing test blocks the release. The crates that come from submodules are left out, because their own repositories test them.
+Tests run at every engine version. The Linux job of `ci.yml` runs the SceneDB GPU layout tests and then `scripts/run-tests.sh`, and the packaging smoke test job follows it. `release.yml` runs `scripts/run-tests.sh` on Linux, Windows and macOS, and a failing test blocks the release. The crates that come from submodules are left out, because their own repositories are meant to test them.
 
-Some plugins, such as physics and input, have a repository without a workflow that runs their tests. The job `untested-plugins` of `ci.yml` runs those tests when you start `ci.yml` by hand, and `release.yml` runs them before a release. The script finds these plugins by itself: a plugin leaves the list when a workflow in its repository runs `cargo test` or `cargo nextest`. To run the same tests on your machine, use `scripts/run-tests.sh --untested-plugins`.
+Some plugins, such as physics and input, have a repository without a workflow that runs their tests. The job `untested-plugins` of `ci.yml` runs those tests when you start `ci.yml` by hand, and `release.yml` runs them before a release. The script finds these plugins by itself: a plugin leaves the list when a workflow in its repository runs `cargo test` or `cargo nextest`, or calls `plugin-ci.yml`. To run the same tests on your machine, use `scripts/run-tests.sh --untested-plugins`.
+
+A plugin that calls `plugin-ci.yml` leaves the list, but that workflow runs no tests at present. No workflow runs the tests of such a plugin, so run them yourself when you change it (see [Plugin checks](#plugin-checks)).
 
 Two more tests make up the job `plugin-costs`, which runs on `staging` and by hand, and not on pull requests, because it compiles for about 20 minutes. The first is `plugins/installed/tests/plugin_api_costs.rs`, which fails when a call from one plugin to another allocates memory (see "Using another plugin" in [Plugin system](/docs/engine-dev/foundations/plugin-system)). It builds the plugins as a game links them, without optimization, so it checks no times.
 
@@ -148,7 +219,7 @@ A test must not change a committed file, because the tests after it would read s
 
 ### Tests left out
 
-`.config/test-exclusions.toml` lists every test CI and a release do not run. Each entry is a nextest filter expression or a whole package, with the platforms it is left out on (`linux`, `windows`, `macos`), the reason, and a day to look at it again. After you edit the list, run `python3 .github/scripts/test_exclusions.py --write`. It writes the `default-filter` of the `ci` profile in `.config/nextest.toml`, and for an entry that names only some platforms it writes an override for each of them. Do not edit those blocks by hand: CI fails when they differ from the list, and after a `review_by` day. At that point run the tests again, then remove the entry or move its date. The submodules' crates are not in the list, because their own repositories test them.
+`.config/test-exclusions.toml` lists every test CI and a release do not run. Each entry is a nextest filter expression or a whole package, with the platforms it is left out on (`linux`, `windows`, `macos`), the reason, and a day to look at it again. After you edit the list, run `python3 .github/scripts/test_exclusions.py --write`. It writes the `default-filter` of the `ci` profile in `.config/nextest.toml`, and for an entry that names only some platforms it writes an override for each of them. Do not edit those blocks by hand: CI fails when they differ from the list, and after a `review_by` day. At that point run the tests again, then remove the entry or move its date. The submodules' crates are not in the list.
 
 ### Flaky tests
 
@@ -198,6 +269,8 @@ The Linux job runs `scripts/check-web.sh` (locally, `just check-web`). It compil
 
 ## Clippy warnings
 
+A warning fails CI, in this repository and in the plugins. To allow one lint in one place, write `#[expect(...)]` with a `reason`, not `#[allow(...)]`. The workspace lints warn about `allow`, and `expect` warns as soon as there is nothing left to suppress, so stale exceptions are found. Every crate takes these lints from the workspace, which `cargo repo-check manifests` checks.
+
 The workflow `ci.yml` runs `scripts/clippy.sh`, which lints the crates of this repository and, on Linux, fails on any warning. It leaves the crates of the submodules to their own repositories. `scripts/clippy.sh --all` lints them too, as a release does, and then only errors fail. Locally, `just clippy` and `just clippy-all` run the two forms.
 
 The build of the whole workspace's tests links only while `tools/workspace_hack` is current; see section 2 of [Build lessons](/docs/engine-dev/building/build-lessons).
@@ -212,7 +285,7 @@ The script `.github/scripts/generate_release_notes.py` checks each response befo
 
 ## Release packages
 
-The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`, `pulsar_engine-macos-<arch>.app.zip` or `pulsar_engine-linux-<arch>.tar.gz`. A release has one `SHA256SUMS` file covering every asset, and one cosign signature of it (`SHA256SUMS.sig`). For releases from 0.3.0, the Hub refuses to install an engine unless this signature is valid. It looks the signing certificate up in the public Rekor log, and accepts only the certificate of `release.yml` on `main`. If you rename that workflow or sign from another branch, the Hub rejects the release, so change `crates/hub/src/service/release_signature.rs` in the Hub in the same change. An archive contains:
+The editor ships as one archive per platform: `pulsar_engine-windows-<arch>.zip`, `pulsar_engine-macos-<arch>.app.zip` or `pulsar_engine-linux-<arch>.tar.gz`. A release has one `SHA256SUMS` file covering every asset, and one cosign signature of it (`SHA256SUMS.sig`). For releases from 0.3.0, the Hub refuses to install an engine unless this signature is valid. It looks the signing certificate up in the public Rekor log, and accepts only the certificate of `release.yml` on `main`. If you rename that workflow or sign from another branch, the Hub rejects the release, so change `src/service/release_signature.rs` of the Hub in the same change. An archive contains:
 
 - the editor with every plugin linked in;
 - the shared libraries `wgpui_dylib`, `ui_dylib`, `helio_dylib`, `reflection_dylib`, `scenedb_api` and `profiling_api`;
@@ -272,9 +345,7 @@ On macOS a program looks for a library at the path where the library was built, 
 
 ### Nightly builds
 
-The [Nightly repository](https://github.com/Far-Beyond-Pulsar/Nightly) calls `package-engine.yml` from `main` every night, so a nightly holds the same files as a release. A platform whose build fails is left out of that night's release, and the others are still published.
-
-The macOS package is built separately. GitHub often has no free Mac, and a job that never gets a machine fails its whole run. The nightly therefore calls `package-engine.yml` with `build_macos: false`, and `mac.yml` in the Nightly repository builds the package afterwards from the same commit and adds it to the release. If the package is still missing, `mac.yml` tries again every three hours, until the nightly is two days old. A failed run of `mac.yml` means either that no Mac was free or that the commit does not build on macOS, and the log of the run says which.
+Every 4 hours, `nightly.yml` looks at the newest commit of `main`. If that commit has no nightly yet, the workflow calls `package-engine.yml`, so a nightly holds the same editor packages as a release, without the relay. It publishes them in Pulsar-Native as the pre-release `nightly-<commit>` and keeps the newest 14. A platform whose build fails is left out of that nightly, and the others are still published.
 
 On Windows, `package-engine.yml` also uploads the debug symbols of each package as `symbols-engine-<platform>`. Without them, a crash report shows addresses instead of function names. With them comes `builds.txt`, which has the commit and the ID of each symbol file as a crash report names it. The upload fails if the symbols are not those of the programs in the package (`.github/scripts/symbol_builds.py`). A Windows nightly already has them beside the editor's executable. A release has them as separate files, `pulsar-symbols-win-x64.zip` and `pulsar-symbols-win-arm64.zip`: unpack the one you need beside the editor's executable. For a package from `staging`, download them from its run within 30 days.
 
@@ -301,6 +372,11 @@ Cargo derives the hash in a crate's file name from its source, features, depende
 Measured on Windows x86_64 with one plugin and an empty target directory, a build took 640 seconds without an SDK and 222 with one (see `docs/benchmarks.md` in Cargo-SDK). The SDK for one platform is about 1 GB compressed. A release asset is limited to 2 GiB, and the workflow fails above that limit.
 
 The shared library mechanism has been verified on Windows x86_64 only. The Cargo configuration for the other platforms (`prefer-dynamic` and rpath) and the export of native libraries are untested until their CI runners pass.
+
+## Tools for checking your work
+
+- [arbitre](https://github.com/jdx/arbitre) lints the workflow files. It is the new name of `jactionlint`. `just arbitre` runs it and needs `arbitre` and `shellcheck`. Its settings are in `.github/arbitre.yaml`, and a comment `# arbitre ignore=<rule>` silences one rule.
+- [cargo-mutants](https://mutants.rs) judges tests. It changes the code on purpose and reports each change that no test notices, which Coverage cannot tell you. No workflow runs it. It takes a long time, so limit it to the file you changed, for example `cargo mutants -d tools/repo_check --file '**/manifests.rs'`.
 
 ## Related pages
 
