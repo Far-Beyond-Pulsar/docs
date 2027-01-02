@@ -149,7 +149,7 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
           </a>
         );
       return (
-        <Link href={docRoute(resolved.replace(/\.md(?=[?#]|$)/, ""))} {...props}>
+        <Link href={docRoute(resolved.replace(/\.md(?=[?#]|$)/, ""))} prefetch={false} {...props}>
           {children}
         </Link>
       );

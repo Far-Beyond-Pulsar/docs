@@ -1,14 +1,11 @@
-"use client";
-
-import { useState, useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { BookOpen, ChevronRight } from "lucide-react";
 import { docRoute } from "@/utils/doc-routes";
-import { DevModeSwitch, useDevMode } from "@/components/DevMode";
+import { DevModeSwitch } from "@/components/DevMode";
 import VersionMenu from "@/components/VersionMenu";
-import { openSearch } from "@/components/SearchDialog";
-import { isDevDoc } from "@/utils/audience";
-import { usePathname } from "next/navigation";
-import { BookOpen, ChevronDown, ChevronRight } from "lucide-react";
+import SearchButton from "@/components/SearchButton";
+import SidebarState from "@/components/SidebarState";
 
 interface NavItem {
   title: string;
@@ -38,307 +35,126 @@ interface NavSection {
 
 interface DocsSidebarProps {
   navigation: NavSection[];
+  dev?: boolean;
 }
 
-function hasActivePage(section: NavSection | NavItem, currentPath: string): boolean {
-  if ("path" in section && section.path && currentPath.startsWith(section.path)) {
-    return true;
-  }
-  if (section.children) {
-    return section.children.some((child) => hasActivePage(child, currentPath));
-  }
-  return false;
+function sorted<T extends { order?: number }>(items: T[]): T[] {
+  return [...items].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 }
 
-export default function DocsSidebar({ navigation }: DocsSidebarProps) {
-  const rawPathname = usePathname();
-  const { dev } = useDevMode();
-  // item.path values are absolute like /docs/core-concepts/Helio.
-  // usePathname() strips basePath, so /core-concepts/Helio comes back — prepend it.
-  const pathname = rawPathname === "/" ? "/docs" : `/docs${rawPathname}`;
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => {
-    const expanded = new Set(navigation.map((section) => section.slug));
-    function visit(items: NavItem[]) {
-      for (const item of items) {
-        if (item.path && (pathname === item.path || pathname.startsWith(item.path + "/")))
-          expanded.add(item.slug);
-        if (item.children) visit(item.children);
-      }
-    }
-    for (const section of navigation) visit(section.children || []);
-    return expanded;
-  });
-  const [preferencesLoaded, setPreferencesLoaded] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
+function indentClass(depth: number): string {
+  return depth === 0 ? "ml-2" : depth === 1 ? "ml-6" : depth === 2 ? "ml-10" : "ml-14";
+}
 
-  // Load expanded sections from localStorage
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("docs-sidebar-expanded");
-      if (saved) {
-        setExpandedSections(new Set(JSON.parse(saved)));
-      } else {
-        // Expand all sections by default
-        const allSlugs = navigation.map((section) => section.slug);
-        setExpandedSections(new Set(allSlugs));
-      }
-    } catch (error) {
-      console.error("Error loading sidebar state:", error);
-    } finally {
-      setPreferencesLoaded(true);
-    }
-  }, [navigation]);
+function NavItemRow({ item, depth }: { item: NavItem; depth: number }) {
+  const hasPath = !!item.path;
+  const children = item.children?.length ? sorted(item.children) : [];
 
-  // Save expanded sections to localStorage
-  useEffect(() => {
-    if (!preferencesLoaded) return;
-    try {
-      localStorage.setItem("docs-sidebar-expanded", JSON.stringify(Array.from(expandedSections)));
-    } catch (error) {
-      console.error("Error saving sidebar state:", error);
-    }
-  }, [expandedSections, preferencesLoaded]);
+  const link = hasPath ? (
+    <Link
+      href={docRoute(item.path)}
+      prefetch={false}
+      className="flex-1 flex items-center gap-2 px-3 py-2 rounded-lg transition-colors hover:bg-panel text-muted hover:text-white"
+    >
+      {item.icon}
+      <span className="text-sm">{item.title}</span>
+    </Link>
+  ) : (
+    <div className="flex-1 flex items-center gap-2 px-3 py-2 text-muted cursor-default">
+      {item.icon}
+      <span className="text-sm">{item.title}</span>
+    </div>
+  );
 
-  // Auto-expand section and nested items containing current page
-  useEffect(() => {
-    const expandPath = (items: NavItem[], currentPath: string): string[] => {
-      const toExpand: string[] = [];
-
-      for (const item of items) {
-        if (item.path === currentPath || currentPath.startsWith(`${item.path}/`)) {
-          toExpand.push(item.slug);
-        }
-        if (item.children) {
-          const childExpansions = expandPath(item.children, currentPath);
-          if (childExpansions.length > 0) {
-            toExpand.push(item.slug, ...childExpansions);
-          }
-        }
-      }
-
-      return toExpand;
-    };
-
-    for (const section of navigation) {
-      if (hasActivePage(section, pathname)) {
-        const itemsToExpand = [section.slug];
-        if (section.children) {
-          itemsToExpand.push(...expandPath(section.children, pathname));
-        }
-        setExpandedSections((prev) => {
-          const next = new Set(prev);
-          itemsToExpand.forEach((slug) => next.add(slug));
-          return next;
-        });
-      }
-    }
-  }, [pathname, navigation]);
-
-  const toggleSection = (slug: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(slug)) {
-        next.delete(slug);
-      } else {
-        next.add(slug);
-      }
-      return next;
-    });
-  };
-
-  const renderNavItem = (item: NavItem, depth: number = 0) => {
-    const isActive = item.path === pathname;
-    const hasChildren = item.children && item.children.length > 0;
-    const isExpanded = expandedSections.has(item.slug);
-    const hasPath = !!item.path; // Only clickable if it has a path
-
-    // Calculate indentation based on depth
-    // depth 0: ml-2 (under main section)
-    // depth 1: ml-6 (nested)
-    // depth 2: ml-10 (double nested)
-    // depth 3+: ml-14 (triple nested)
-    const indentClass =
-      depth === 0 ? "ml-2" : depth === 1 ? "ml-6" : depth === 2 ? "ml-10" : "ml-14";
-
+  if (!children.length) {
     return (
-      <div key={item.slug}>
-        <div className={`flex items-center ${indentClass}`}>
-          {hasChildren ? (
-            <button
-              onClick={() => toggleSection(item.slug)}
-              className="p-1 hover:bg-panel rounded mr-1 flex-shrink-0"
-              aria-label={isExpanded ? "Collapse" : "Expand"}
-            >
-              {isExpanded ? (
-                <ChevronDown className="w-4 h-4 text-muted" />
-              ) : (
-                <ChevronRight className="w-4 h-4 text-muted" />
-              )}
-            </button>
-          ) : (
-            <div className="w-6 flex-shrink-0" />
-          )}
-
-          {hasPath ? (
-            <Link
-              href={docRoute(item.path)}
-              className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
-                isActive
-                  ? "bg-white/[0.07] text-accent font-semibold"
-                  : "hover:bg-panel text-muted hover:text-white"
-              }`}
-              onClick={() => setIsMobileOpen(false)}
-            >
-              {item.icon}
-              <span className="text-sm">{item.title}</span>
-            </Link>
-          ) : (
-            <div className="flex-1 flex items-center gap-2 px-3 py-2 text-muted cursor-default">
-              {item.icon}
-              <span className="text-sm">{item.title}</span>
-            </div>
-          )}
-        </div>
-
-        {hasChildren && isExpanded && (
-          <div className="mt-1">
-            {item
-              .children!.sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-              .map((child) => renderNavItem(child, depth + 1))}
-          </div>
-        )}
+      <div className={`flex items-center ${indentClass(depth)}`}>
+        <div className="w-6 flex-shrink-0" />
+        {link}
       </div>
     );
-  };
+  }
 
-  const sidebarContent = (
-    <nav className="h-full bg-background px-5 pt-8 pb-6">
-      <button
-        type="button"
-        onClick={() => openSearch()}
-        className="flex w-full cursor-pointer items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white"
-      >
-        Search documentation{" "}
-        <kbd className="text-xs" aria-hidden="true">
-          Ctrl K
-        </kbd>
-      </button>
+  return (
+    <details className="docs-nav-details" data-nav-slug={item.slug}>
+      <summary className={`docs-nav-summary flex items-center ${indentClass(depth)}`}>
+        <span className="docs-nav-chevron p-1 hover:bg-panel rounded mr-1 flex-shrink-0">
+          <ChevronRight className="w-4 h-4 text-muted" />
+        </span>
+        {link}
+      </summary>
+      <div className="mt-1">
+        {children.map((child) => (
+          <NavItemRow key={child.slug} item={child} depth={depth + 1} />
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function Sections({ sections }: { sections: NavSection[] }) {
+  return sections.map((section) => {
+    const sectionPath = section.indexPage?.path;
+    return (
+      <details className="docs-nav-details" key={section.slug} data-nav-slug={section.slug} open>
+        <summary className="docs-nav-summary flex items-center">
+          <span className="docs-nav-chevron p-1 hover:bg-panel rounded mr-1 flex-shrink-0">
+            <ChevronRight className="w-4 h-4 text-muted" />
+          </span>
+          {sectionPath ? (
+            <Link
+              href={docRoute(sectionPath)}
+              prefetch={false}
+              className="flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg transition-colors text-gray-200 hover:bg-panel hover:text-white"
+            >
+              {section.icon}
+              <span>{section.title}</span>
+            </Link>
+          ) : (
+            <div className="flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold text-muted cursor-default">
+              {section.icon}
+              <span>{section.title}</span>
+            </div>
+          )}
+        </summary>
+        {(section.children?.length ?? 0) > 0 && (
+          <div className="mt-2 space-y-1">
+            {sorted(section.children).map((item) => (
+              <NavItemRow key={item.slug} item={item} depth={0} />
+            ))}
+          </div>
+        )}
+      </details>
+    );
+  });
+}
+
+export default function DocsSidebar({ navigation, dev = false }: DocsSidebarProps) {
+  return (
+    <nav className="docs-sidebar h-full bg-background px-5 pt-8 pb-6">
+      <SearchButton />
       <VersionMenu />
       <DevModeSwitch className="mb-5" />
 
-      {/* Logo/Title */}
       <Link
         href="/"
+        prefetch={false}
         className="flex items-center gap-2 mb-4 text-sm font-semibold text-white hover:text-accent transition-colors "
-        onClick={() => setIsMobileOpen(false)}
       >
         <BookOpen className="w-4 h-4" />
         <span>{dev ? "Developer documentation" : "Documentation"}</span>
       </Link>
 
-      {/* Navigation sections */}
-      {navigation && navigation.length > 0 ? (
+      {navigation.length > 0 ? (
         <div className="space-y-6">
-          {navigation
-            .filter((section) => isDevDoc(section.slug) === dev)
-            .map((section) => {
-              const isExpanded = expandedSections.has(section.slug);
-
-              // Only have a clickable path if index page exists
-              const sectionPath = section.indexPage?.path;
-              const isSectionActive = sectionPath && pathname === sectionPath;
-              const hasIndexPage = !!section.indexPage;
-
-              return (
-                <div key={section.slug}>
-                  {/* Section header */}
-                  <div className="flex items-center">
-                    <button
-                      onClick={() => toggleSection(section.slug)}
-                      className="p-1 hover:bg-panel rounded mr-1 flex-shrink-0"
-                      aria-label={isExpanded ? "Collapse" : "Expand"}
-                    >
-                      {isExpanded ? (
-                        <ChevronDown className="w-4 h-4 text-muted" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 text-muted" />
-                      )}
-                    </button>
-
-                    {hasIndexPage ? (
-                      <Link
-                        href={docRoute(sectionPath)}
-                        className={`flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
-                          isSectionActive
-                            ? "bg-white/[0.07] text-accent"
-                            : "text-gray-200 hover:bg-panel hover:text-white"
-                        }`}
-                        onClick={() => setIsMobileOpen(false)}
-                      >
-                        {section.icon}
-                        <span>{section.title}</span>
-                      </Link>
-                    ) : (
-                      <div className="flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold text-muted cursor-default">
-                        {section.icon}
-                        <span>{section.title}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Section items */}
-                  {isExpanded && section.children && (
-                    <div className="mt-2 space-y-1">
-                      {section.children
-                        .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
-                        .map((item) => renderNavItem(item, 0))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <Sections sections={navigation} />
         </div>
       ) : (
         <div className="text-muted text-sm">
           <p>Loading navigation...</p>
         </div>
       )}
+      <SidebarState />
     </nav>
-  );
-
-  return (
-    <>
-      {/* Mobile toggle button */}
-      <button
-        onClick={() => setIsMobileOpen(!isMobileOpen)}
-        className="lg:hidden fixed bottom-4 right-4 z-50 p-3 bg-white/[0.07] text-accent rounded-full shadow-lg hover:bg-white/[0.12]"
-        aria-label="Toggle navigation"
-      >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 6h16M4 12h16M4 18h16"
-          />
-        </svg>
-      </button>
-
-      {/* Mobile sidebar */}
-      {isMobileOpen && (
-        <>
-          <div
-            className="lg:hidden fixed inset-0 bg-black/50 z-40"
-            onClick={() => setIsMobileOpen(false)}
-          />
-          <div className="lg:hidden fixed inset-y-0 left-0 w-80 bg-background z-50 shadow-xl">
-            {sidebarContent}
-          </div>
-        </>
-      )}
-
-      {/* Desktop sidebar - just return the content directly */}
-      {sidebarContent}
-    </>
   );
 }

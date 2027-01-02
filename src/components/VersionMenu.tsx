@@ -70,6 +70,7 @@ export default function VersionMenu() {
       ),
     );
     setIsOpen(true);
+    button.current?.focus();
   };
 
   const close = () => {

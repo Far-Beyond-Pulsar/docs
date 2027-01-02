@@ -85,7 +85,7 @@
   border-radius: 0.25em;
   padding: 0.2em 0.4em;
   font-family:
-    "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    var(--font-mono), Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 /* Mermaid styling */
