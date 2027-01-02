@@ -49,6 +49,34 @@ Install the Xcode command line tools and then the rest with Homebrew:
 brew install just cmake pkg-config
 ```
 
+### sccache (recommended)
+
+[sccache](https://github.com/mozilla/sccache) keeps the crates that it has compiled. A build in a new worktree, after a clean or on another branch then takes many of them from there. Install it:
+
+| System | Command |
+|---|---|
+| Windows | `winget install Mozilla.sccache` |
+| macOS | `brew install sccache` |
+| Any | `cargo install sccache --locked` |
+
+Then add this to the `.cargo/config.toml` in your home folder, not to the one in the repository:
+
+```toml
+[build]
+rustc-wrapper = "sccache"
+```
+
+`sccache --show-stats` shows whether it is used and where its folder is. Two environment variables change the folder and its size:
+
+| Variable | Meaning |
+|---|---|
+| `SCCACHE_DIR` | The folder, for example on a larger disk |
+| `SCCACHE_CACHE_SIZE` | The most it may hold, `10G` if not set. The oldest entries go first |
+
+Run `sccache --stop-server` after you change one of them.
+
+sccache does not speed up a rebuild after a small edit. Cargo compiles the engine's own crates incrementally in a debug build, and sccache skips those. It does not keep programs and shared libraries either.
+
 ## Get the code
 
 The plugins and the renderer of the engine are repositories of their own. The engine repository, [Pulsar-Native](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), points to them as git **submodules**, which are repositories inside a repository. Download everything at once:
@@ -154,19 +182,17 @@ sccache does not help with everything:
 
 ## Free disk space
 
-Cargo never removes old build files, so the build folder only grows. Do not clean a folder while a build uses it.
+Do not clean while a build is running.
 
-| What | Command | What it costs |
+| To remove | Command | Afterwards |
 |---|---|---|
-| Show where the space went | `just disk` | Nothing |
-| List old copies of crates | `just clean-stale` | Nothing, because it only lists |
-| Remove them | `just clean-stale --apply` | A build that you have not run for a while may compile some crates again |
-| One build type | `cargo clean --profile dev` or `cargo clean --release` | The next build of that type starts over |
-| Everything in the build folder | `cargo clean` | A full build, which is shorter with a filled sccache |
-| A game built with Build & Run | Delete the `target` folder in that project | A full build of that game |
-| The sccache cache | Lower `SCCACHE_CACHE_SIZE`, or stop the server and delete the folder | The next build fills it again |
+| Nothing, only show what uses the space | `just disk` | |
+| Old copies of crates | `just clean-stale`, then again with `--apply` | Nothing that the newest build uses is removed |
+| Debug builds | `cargo clean --profile dev` | The next debug build compiles everything |
+| Release builds | `cargo clean --release` | The next release build compiles everything |
+| The whole build folder | `cargo clean` | The next build compiles everything |
 
-To see what a `cargo clean` command would remove, add `--dry-run`. `just disk` and `just clean-stale` need [PowerShell 7](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell) (`pwsh`), which most Linux and macOS computers do not have. Without it, use `cargo clean`.
+With sccache, the builds after a clean are shorter. `just disk` and `just clean-stale` need PowerShell 7 on every system.
 
 ## Known limits
 
