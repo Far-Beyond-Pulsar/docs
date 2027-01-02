@@ -1841,6 +1841,9 @@ body:has(.docs-layout) {
 .docs-home {
   min-height: 100dvh;
 }
+html:has(.docs-home) {
+  scrollbar-width: none;
+}
 body > header {
   height: var(--header-height);
 }
