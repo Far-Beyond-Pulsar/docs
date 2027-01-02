@@ -166,7 +166,7 @@ impl MyComponent {
 }
 ```
 
-A `#[reflect_method]` takes `&self`, while a `#[world_method]` takes the world and the entity. Both reach the script virtual machine and the Blueprint palettes through the reflection registry and `World::call_component_method`. Keep their names and categories stable: a snapshot test compares the whole reflected surface against a stored copy (see `plugins/vendor/physics_plugin/src/golden_metadata.rs`, and set `PULSAR_UPDATE_SNAPSHOT=1` to regenerate it deliberately). See also `crates/core/pulsar_scene_model/src/transform_script.rs` and `crates/core/pulsar_script_vm/tests/integration/world.rs` for examples.
+A `#[reflect_method]` takes `&self`, while a `#[world_method]` takes the world and the entity. Both reach the script virtual machine and the Blueprint palettes through the reflection registry and `World::call_component_method`. Keep their names and categories stable: a snapshot test compares the whole reflected surface against a stored copy (see `plugins/vendor/physics_plugin/src/golden_metadata.rs`, and run `cargo insta review` to accept a deliberate change). See also `crates/core/pulsar_scene_model/src/transform_script.rs` and `crates/core/pulsar_script_vm/tests/integration/world.rs` for examples.
 
 A property already has a Get and a Set node, so a method is for what a property cannot do: an action that takes a time, a question that needs the object's place in the level, or a change that writes several properties together. **A new component ships with these.** Before it is done, list what a game would do with it (start it, stop it, ask what it touches), and give each a method or say in the pull request why there is none. Add the methods to the [world component actions](/docs/guides/game-dev/world-actions) guide.
 
