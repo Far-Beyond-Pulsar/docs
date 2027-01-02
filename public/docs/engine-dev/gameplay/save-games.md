@@ -156,7 +156,15 @@ A game that runs as its own program also ends its session when the system tells 
 
 ### Animation
 
-An **animator** (`AnimationComponent`) keeps three parts of its running state in the component, so they are saved like any other field. The first is every parameter of its Animation Graph that a script or Rust code wrote. The second is the time of its single sequence, when it plays one without a graph. The third is the state that each state machine of its graph is in. The time and the states are copied into the component immediately before a capture. After a load, the animator applies all three as soon as the assets that it plays have loaded. A door that a script opened with a parameter therefore stays open. The rest of the running state is not saved; see [What is not saved](#what-is-not-saved).
+An **animator** (`AnimationComponent`) keeps part of its running state in the component, so it is saved like any other field:
+
+- every parameter of its Animation Graph that a script or Rust code wrote,
+- the time of its single sequence, when it plays one without a graph,
+- the state that each state machine of its graph is in and how long it has been there, including a machine inside a state,
+- the clip position of each Sequence Player of the graph,
+- the Montages that were playing and not blending out, with their position, rate, pause and changed section links.
+
+Everything but the parameters is copied into the component immediately before a capture. After a load, the animator applies it as soon as the assets that it plays have loaded; if it was playing a Montage, that includes the mesh. A door that a script opened with a parameter therefore stays open. A restored Montage is at full weight at once, and it reports its Started, Blended In and Section Changed events again. The rest of the running state is not saved; see [What is not saved](#what-is-not-saved).
 
 ### NPCs
 
@@ -269,8 +277,8 @@ The following was measured on a 4-core cloud machine with a release build and no
 - An object of the level that is not replicated and that a returning player brings back exists on the server but not on the players' machines.
 - **Timers of global scripts** that were set with `timer::set`. Their waiting calls and `schedule` timers are saved.
 - **Variables that are left out** (see "Leave a variable out").
-- **The rest of a state machine, and Montages.** A saved state is entered from its start, and a transition that was under way is not resumed: the machine is in the state it was moving to. A state machine inside a state of another one starts in its first state. A Montage that was playing does not go on.
-- **The animation time and states on a server with several zones**, because no capture hook runs there. Parameters are saved.
+- **A transition of a state machine that was under way**: the machine is in the state it was moving to, without a blend. Blend Space Players, Pose Search and the fades of blend nodes start anew, and so does a linked graph. A Montage that was blending out is gone.
+- **Where animations and Montages were on a server with several zones**, because no capture hook runs there. Parameters are saved.
 - **What physics keeps for itself**: contacts, stored joint impulses and sleep state. A rigid body's velocity is a field of its component and is saved, so a falling body keeps falling.
 - Fields of a **Rust class** that are not `#[property]` and not serialized.
 - The position in the component tree of a component **added during play**. It comes back on its object.
