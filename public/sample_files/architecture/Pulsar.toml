@@ -1,3 +1,4 @@
+#:schema https://github.com/Far-Beyond-Pulsar/Pulsar-Native/raw/refs/heads/main/tools/schemas/pulsar.schema.json
 # Pulsar.toml
 # Configuration for a Pulsar-Native game project
 
@@ -59,8 +60,7 @@ optimize = false
 hot_reload = true
 
 [plugins]
-enabled = ["Physics", "AI", "Networking", "UI"]
-disabled = ["VR"]
+"pulsar.physics" = true
 
 [custom]
 experimental_features = false

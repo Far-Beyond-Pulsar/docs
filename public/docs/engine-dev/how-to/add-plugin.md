@@ -39,6 +39,7 @@ Only the root crate registers anything. The other crates hold code and export or
 The descriptor is `pulsar-plugin.toml`. You can copy `plugins/vendor/fog/pulsar-plugin.toml` as a starting point.
 
 ```toml
+#:schema https://github.com/Far-Beyond-Pulsar/Pulsar-Native/raw/refs/heads/main/tools/schemas/pulsar-plugin.schema.json
 id = "pulsar.mykind"
 name = "My Kind"
 description = "..."
