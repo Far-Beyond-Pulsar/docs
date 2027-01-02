@@ -35,16 +35,14 @@ export default function SearchDialog() {
   const [query, setQuery] = useState("");
   const [docs, setDocs] = useState<SearchDoc[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const selectionKey = `${query}\u0000${dev}`;
-  const [selection, setSelection] = useState({ key: selectionKey, index: 0 });
-  const selected = selection.key === selectionKey ? selection.index : 0;
+  const [selected, setSelected] = useState(0);
   const open = openOn === pathname;
 
   useEffect(() => {
     const show = (event: Event) => {
-      if (event instanceof CustomEvent && typeof event.detail === "string" && event.detail) {
-        setQuery(event.detail);
-      }
+      const { detail } = event as CustomEvent<string>;
+      if (detail) setQuery(detail);
+      setSelected(0);
       setFailed(false);
       setOpenOn(pathname);
     };
@@ -58,8 +56,7 @@ export default function SearchDialog() {
         (event.key === "/" && !typing)
       ) {
         event.preventDefault();
-        setFailed(false);
-        setOpenOn(pathname);
+        openSearch();
       }
     };
     window.addEventListener(EVENT, show);
@@ -120,7 +117,7 @@ export default function SearchDialog() {
       if (!results.length) return;
       const next =
         (selected + (event.key === "ArrowDown" ? 1 : results.length - 1)) % results.length;
-      setSelection({ key: selectionKey, index: next });
+      setSelected(next);
       document.getElementById(`search-result-${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && results[selected]) {
       event.preventDefault();
@@ -145,7 +142,10 @@ export default function SearchDialog() {
             ref={input}
             type="text"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSelected(0);
+            }}
             onKeyDown={onKeyDown}
             placeholder={dev ? "Search developer docs" : "Search documentation"}
             aria-label="Search documentation"
@@ -170,7 +170,7 @@ export default function SearchDialog() {
                 type="button"
                 id={`search-result-${index}`}
                 className={index === selected ? "selected" : undefined}
-                onMouseMove={() => setSelection({ key: selectionKey, index })}
+                onMouseMove={() => setSelected(index)}
                 onClick={() => go(doc)}
               >
                 <strong>{doc.title}</strong>
