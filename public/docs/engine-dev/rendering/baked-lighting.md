@@ -19,9 +19,9 @@ The editor bakes the light of a level and keeps it with the level ([Bake lightin
 |---|---|---|
 | Who traces | The renderer's own path tracer | The bakers in [Nebula](/docs/engine-dev/foundations/nebula) |
 | What it sees | The frame's materials, lights, sky and fog | Triangles and lights only, with one surface colour of one half |
-| Where it runs | On the computer that runs the editor | On this computer or on a cluster |
+| Where it runs | On the computer that runs the editor, or on a cluster | On this computer or on a cluster |
 
-Both give the same stored form and are shown by the same two graph nodes. The builders cannot yet take the renderer's tracer, so the editor's bake does not run on a cluster.
+Both give the same stored form and are shown by the same two graph nodes. The editor's bake is a builder too (`bake.level.light`), so with a [build cluster](/docs/engine-dev/foundations/nebula) set up it is traced there, as one job.
 
 ## What a bake holds
 
@@ -80,6 +80,12 @@ The parts in the crate `lights_bake` do the following:
 The file is compressed, and its first bytes carry the version of the format. A file of another version is not read, and the log says so. The hash in the file is how the editor knows that a level changed since it was baked. The bake keeps its surfaces by the ids of their components, so a renamed object keeps its light.
 
 The Lighting mode, its panel and the tools for assistants are in the module `bake` of the crate `lights_editor`. The tools are `level_editor_bake_lighting`, `level_editor_lighting_status` and `level_editor_cancel_lighting_bake`.
+
+## Bake on a cluster
+
+The editor runs a bake as one Nebula job in the GPU lane. Without a cluster the job bakes the level that is open, on the editor's card. With one, the job carries what an agent needs to load the level: the level's file, the files it names (and what those name), the project's settings and the ids its file index has recorded for them. `pulsar_content::needed` finds the files. The agent writes them into a scratch project, loads the level, traces it and sends back the bake file.
+
+The level must be saved first: an agent that loads something other than the open level says so instead of baking it. A file that only a script's code puts a name to is not sent, and a level that needs more than 1 GB of files is refused. The agent's graphics card must trace rays.
 
 ## Run a builder bake
 
@@ -179,7 +185,7 @@ cargo test -p helio-mesh-host -p helio-pass-baked-light -p profiling_impl -p sce
 ## Known limits
 
 - The editor's bake needs a graphics card that traces rays (ray queries). Showing a bake does not.
-- The editor's bake runs only on the computer that runs the editor.
+- A bake on a cluster is one job, so it uses one graphics card. It is not split into pieces yet.
 - The editor does not bake visibility.
 - Meshes drawn as virtual geometry get no lightmap from the editor, and neither do foliage and instanced meshes.
 - A lightmap stores no direction. The small bumps of a normal map do not change the baked light.
