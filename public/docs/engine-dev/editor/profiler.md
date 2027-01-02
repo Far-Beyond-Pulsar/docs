@@ -195,7 +195,7 @@ The report takes the allocator's lock, so with 20,000 allocations, a thread that
 
 The GPU memory report in the editor's log, the `GPU_MEMORY` line of a game's frame report and the `memory_process` agent tool give the most memory the process has held (`services/memory_peaks.rs` in `engine_backend`).
 
-The resident peak is the operating system's own high-water mark, so a short spike is not missed. The two GPU peaks, allocated and reserved, are the largest values of the allocator reports that were read, so an allocation made and freed between two reports is not in them. The GPU peaks count what the engine's devices allocate through `wgpu`, not what the driver holds for itself. A profiler recording with memory capture follows every frame instead.
+The resident peak is the operating system's own high-water mark, so a short spike is not missed. The two GPU peaks, allocated and reserved, are the largest values of the allocator reports that were read, so an allocation made and freed between two reports is not in them. The GPU peaks count what the engine's devices allocate through `wgpu`, not what the driver holds for itself. Metal gives no allocator report. There each report read asks the card how much it holds for the process (`currentAllocatedSize`), and that one figure is both the allocated and the reserved peak. A profiler recording with memory capture follows every frame instead.
 
 ## GPU clock calibration
 
