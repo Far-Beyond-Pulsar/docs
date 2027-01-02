@@ -184,8 +184,8 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
               href={docRoute(item.path)}
               className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-lg transition-colors ${
                 isActive
-                  ? "bg-white/[0.07] text-accent font-semibold"
-                  : "hover:bg-panel text-muted hover:text-white"
+                  ? "bg-selected text-accent font-semibold"
+                  : "hover:bg-panel text-muted hover:text-foreground"
               }`}
               onClick={() => setIsMobileOpen(false)}
             >
@@ -216,7 +216,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       <button
         type="button"
         onClick={() => openSearch()}
-        className="flex w-full cursor-pointer items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-white"
+        className="flex w-full cursor-pointer items-center justify-between border border-divider rounded-md px-3 py-2.5 text-sm text-muted mb-6 hover:text-foreground"
       >
         Search documentation{" "}
         <kbd className="text-xs" aria-hidden="true">
@@ -229,7 +229,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       {/* Logo/Title */}
       <Link
         href="/"
-        className="flex items-center gap-2 mb-4 text-sm font-semibold text-white hover:text-accent transition-colors "
+        className="flex items-center gap-2 mb-4 text-sm font-semibold text-foreground hover:text-accent transition-colors "
         onClick={() => setIsMobileOpen(false)}
       >
         <BookOpen className="w-4 h-4" />
@@ -270,8 +270,8 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                         href={docRoute(sectionPath)}
                         className={`flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
                           isSectionActive
-                            ? "bg-white/[0.07] text-accent"
-                            : "text-gray-200 hover:bg-panel hover:text-white"
+                            ? "bg-selected text-accent"
+                            : "text-foreground hover:bg-panel hover:text-foreground"
                         }`}
                         onClick={() => setIsMobileOpen(false)}
                       >
@@ -311,7 +311,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       {/* Mobile toggle button */}
       <button
         onClick={() => setIsMobileOpen(!isMobileOpen)}
-        className="lg:hidden fixed bottom-4 right-4 z-50 p-3 bg-white/[0.07] text-accent rounded-full shadow-lg hover:bg-white/[0.12]"
+        className="lg:hidden fixed bottom-4 right-4 z-50 p-3 bg-selected text-accent rounded-full shadow-lg hover:bg-divider"
         aria-label="Toggle navigation"
       >
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -328,7 +328,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
       {isMobileOpen && (
         <>
           <div
-            className="lg:hidden fixed inset-0 bg-black/50 z-40"
+            className="lg:hidden fixed inset-0 bg-background/50 z-40"
             onClick={() => setIsMobileOpen(false)}
           />
           <div className="lg:hidden fixed inset-y-0 left-0 w-80 bg-background z-50 shadow-xl">

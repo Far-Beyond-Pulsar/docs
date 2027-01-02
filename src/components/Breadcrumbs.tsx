@@ -32,7 +32,7 @@ export default function Breadcrumbs({ customItems }: BreadcrumbsProps) {
           <div key={item.href} className="flex items-center gap-2">
             <ChevronRight className="w-4 h-4 text-muted" />
             {isLast ? (
-              <span className="font-semibold text-gray-100">{item.label}</span>
+              <span className="font-semibold text-foreground">{item.label}</span>
             ) : (
               <Link href={item.href} className="hover:text-accent transition-colors">
                 {item.label}

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./theme.css";
 @import "@fontsource/opendyslexic";
 
 /* Smooth scroll behavior for anchor links */
@@ -7,23 +8,9 @@ html {
   scroll-padding-top: 100px; /* Account for fixed header */
 }
 
-:root {
-  --background: #000000;
-  --foreground: #ededed;
-  --accent: #0ea5e9;
-  --accent-light: #38bdf8;
-  --border: rgba(255, 255, 255, 0.07);
-  --surface: #0c0c0c;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-background);
+  color: var(--color-foreground);
   font-family: Inter, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -56,14 +43,6 @@ samp {
 }
 
 /* High contrast mode */
-.high-contrast {
-  --background: #000000;
-  --foreground: #ffffff;
-}
-.high-contrast body {
-  background: #000 !important;
-  color: #fff !important;
-}
 .high-contrast .prose {
   --tw-prose-body: #ffffff;
   --tw-prose-headings: #ffffff;
@@ -83,10 +62,6 @@ samp {
 .high-contrast .prose a {
   color: #ffff00 !important;
   text-decoration-thickness: 2px !important;
-}
-.high-contrast .hover\:bg-gray-900:hover,
-.high-contrast .hover\:bg-gray-800:hover {
-  background-color: #111111 !important;
 }
 
 /* Increased line/letter spacing */
@@ -265,7 +240,7 @@ code {
     margin: 1.75rem 0;
     max-width: 100%;
     overflow-x: auto;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-divider);
     border-radius: 6px;
     scrollbar-color: #ffffff26 transparent;
   }
@@ -280,12 +255,12 @@ code {
     line-height: 1.6;
     border-collapse: collapse;
     border-spacing: 0;
-    background: var(--background);
+    background: var(--color-background);
   }
 
   .prose thead,
   .markdown-content thead {
-    background: var(--surface);
+    background: var(--color-panel);
   }
 
   .prose th,
@@ -294,22 +269,22 @@ code {
     padding: 14px 18px;
     vertical-align: bottom;
     text-align: left;
-    color: var(--foreground);
-    border-bottom: 1px solid var(--border);
+    color: var(--color-foreground);
+    border-bottom: 1px solid var(--color-divider);
   }
 
   .prose td,
   .markdown-content td {
     padding: 14px 18px;
     vertical-align: top;
-    border-bottom: 1px solid var(--border);
-    color: var(--muted);
+    border-bottom: 1px solid var(--color-divider);
+    color: var(--color-muted);
     overflow-wrap: break-word;
   }
 
   .prose :is(th, td):first-child,
   .markdown-content :is(th, td):first-child {
-    color: var(--foreground);
+    color: var(--color-foreground);
   }
 
   .prose tbody tr:hover td,
@@ -957,25 +932,9 @@ code {
 html {
   font-size: 87.5%;
 }
-:root {
-  --background: #080a0d;
-  --foreground: #f5f7fa;
-  --muted: #b3bdc8;
-  --accent: #91d7ff;
-  --accent-light: #91d7ff;
-  --border: rgba(255, 255, 255, 0.13);
-  --surface: #101419;
-}
-@theme inline {
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-divider: var(--border);
-  --color-panel: var(--surface);
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-}
 @media screen {
   body {
-    background: var(--background);
+    background: var(--color-background);
     font-family: var(--font-inter), system-ui, sans-serif;
   }
   .docs-home,
@@ -989,11 +948,11 @@ html {
     gap: 9%;
     align-items: end;
     padding: 56px 0 44px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--color-divider);
   }
   .docs-kicker {
     font-size: 12px;
-    color: var(--accent);
+    color: var(--color-accent);
     margin-bottom: 12px;
   }
   .docs-home-hero h1,
@@ -1005,7 +964,7 @@ html {
     margin-bottom: 20px;
   }
   .docs-home-hero p:not(.docs-kicker) {
-    color: var(--muted);
+    color: var(--color-muted);
     font-size: 15px;
     line-height: 1.6;
     max-width: 500px;
@@ -1016,30 +975,30 @@ html {
     justify-content: space-between;
     gap: 16px;
     padding: 12px 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--color-divider);
     font-weight: 600;
   }
   .docs-home-nav a:hover {
-    color: var(--accent);
+    color: var(--color-accent);
   }
   .docs-search-form {
     display: flex;
     align-items: center;
     gap: 14px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--color-divider);
     border-radius: 6px;
     padding: 8px 8px 8px 18px;
     margin-top: 22px;
-    color: var(--muted);
+    color: var(--color-muted);
   }
   .docs-search-form:focus-within {
-    border-color: var(--accent);
+    border-color: var(--color-accent);
   }
   .docs-search-form input {
     flex: 1;
     min-width: 0;
     outline: none;
-    color: var(--foreground);
+    color: var(--color-foreground);
     font-size: 14px;
   }
   .docs-search-form button {
@@ -1048,8 +1007,8 @@ html {
     gap: 8px;
     padding: 8px 14px;
     border-radius: 4px;
-    background: var(--foreground);
-    color: var(--background);
+    background: var(--color-foreground);
+    color: var(--color-background);
     font-weight: 600;
     cursor: pointer;
     font-size: 13px;
@@ -1059,7 +1018,7 @@ html {
   }
   .docs-home-index section {
     padding: 32px 0;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--color-divider);
   }
   .docs-section-title {
     font-size: 23px;
@@ -1087,7 +1046,7 @@ html {
     align-items: center;
     justify-content: space-between;
     padding: 24px 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--color-divider);
     gap: 20px;
   }
   .docs-search-result h2 {
@@ -1096,11 +1055,11 @@ html {
     margin-bottom: 8px;
   }
   .docs-search-result p {
-    color: var(--muted);
+    color: var(--color-muted);
     line-height: 1.6;
   }
   .docs-search-result:hover h2 {
-    color: var(--accent);
+    color: var(--color-accent);
   }
   /* Page content at 90% size. The column width is set in DocsReadingLayout. */
   .doc-content {
@@ -1121,17 +1080,17 @@ html {
   }
   .doc-content .prose {
     font-size: 14px;
-    color: var(--muted);
+    color: var(--color-muted);
     line-height: 1.75;
-    --tw-prose-headings: var(--foreground);
-    --tw-prose-body: var(--muted);
-    --tw-prose-links: var(--accent);
-    --tw-prose-hr: var(--border);
-    --tw-prose-bold: var(--foreground);
-    --tw-prose-quote-borders: var(--border);
+    --tw-prose-headings: var(--color-foreground);
+    --tw-prose-body: var(--color-muted);
+    --tw-prose-links: var(--color-accent);
+    --tw-prose-hr: var(--color-divider);
+    --tw-prose-bold: var(--color-foreground);
+    --tw-prose-quote-borders: var(--color-divider);
   }
   .doc-content .prose :is(h1, h2, h3, h4, h5, h6) {
-    color: var(--foreground);
+    color: var(--color-foreground);
     font-weight: 600;
     letter-spacing: -0.025em;
   }
@@ -1140,7 +1099,7 @@ html {
   }
   .doc-content .prose h2 {
     font-size: 21px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--color-divider);
     margin: 2em 0 0.75em;
     padding-bottom: 0.5em;
   }
@@ -1154,26 +1113,26 @@ html {
     font-size: 14px;
   }
   .doc-content .prose a {
-    color: var(--accent);
+    color: var(--color-accent);
   }
   .doc-content .prose strong {
-    color: var(--foreground);
+    color: var(--color-foreground);
     font-weight: 600;
   }
   /* Inline code is not a link: neutral text. Inside a link it takes the link colour and an underline. */
   .doc-content .prose :not(pre) > code {
-    background: color-mix(in srgb, var(--foreground) 14%, transparent);
-    border: 1px solid color-mix(in srgb, var(--foreground) 24%, transparent);
+    background: color-mix(in srgb, var(--color-foreground) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-foreground) 24%, transparent);
     border-radius: 5px;
     padding: 0.1em 0.4em;
-    color: var(--foreground);
+    color: var(--color-foreground);
   }
   .doc-content .prose a > code {
-    color: var(--accent);
+    color: var(--color-accent);
     text-decoration: underline;
   }
   .docs-layout aside {
-    background: var(--background);
+    background: var(--color-background);
   }
   .docs-layout aside nav {
     background: transparent;
@@ -1182,7 +1141,7 @@ html {
     font-size: 13px;
   }
   .docs-layout aside a:hover {
-    color: var(--foreground);
+    color: var(--color-foreground);
   }
   .docs-layout [role="separator"] {
     background: transparent;
@@ -1191,11 +1150,11 @@ html {
     scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
   footer {
-    background: var(--background);
+    background: var(--color-background);
   }
 }
 @media screen and (max-width: 800px) {
@@ -1208,13 +1167,6 @@ html {
     padding: 36px 0;
   }
 }
-.high-contrast {
-  --muted: #fff;
-  --accent: #ffff00;
-  --border: #fff;
-  --surface: #111;
-}
-
 @media screen {
   body > header :is(a, button, span),
   footer :is(a, p, span) {
@@ -1232,7 +1184,7 @@ html {
     outline-offset: -2px;
   }
   .docs-layout aside .text-accent {
-    color: var(--accent);
+    color: var(--color-accent);
   }
   .docs-layout aside :is(a, button) {
     border-radius: 4px;
@@ -1276,7 +1228,7 @@ html {
   top: calc(var(--mark-top) - 3px);
   width: calc(var(--mark-width) + 32px);
   height: calc(var(--mark-height) + 6px);
-  background: color-mix(in srgb, var(--accent) 58%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 58%, transparent);
   animation: heading-mark 2.8s 0.25s both;
   pointer-events: none;
 }
@@ -1372,10 +1324,10 @@ html {
 /* Precompiled code and plain-text diagrams */
 .docs-code-block {
   margin: 1.5rem 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-divider);
   border-radius: 6px;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--color-panel);
 }
 .docs-code-toolbar {
   display: flex;
@@ -1383,16 +1335,16 @@ html {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 14px;
-  border-bottom: 1px solid var(--border);
-  color: var(--muted);
+  border-bottom: 1px solid var(--color-divider);
+  color: var(--color-muted);
   font-size: 14px;
 }
 .docs-copy-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--foreground);
-  border: 1px solid var(--border);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-divider);
   padding: 5px 10px;
   border-radius: 4px;
   cursor: pointer;
@@ -1412,7 +1364,7 @@ html {
   flex-shrink: 0;
   user-select: none;
   padding: 14px 10px 14px 14px;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--color-divider);
   color: #7f8b98;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1425,7 +1377,7 @@ html {
   border: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
-  color: var(--foreground);
+  color: var(--color-foreground);
   font: inherit;
   min-width: max-content;
   line-height: inherit;
@@ -1448,10 +1400,6 @@ html {
    Developer mode
    ======================================== */
 
-html.dev-mode {
-  --accent: #f5a524;
-  --accent-light: #ffc457;
-}
 .dev-only {
   display: none;
 }
@@ -1509,11 +1457,11 @@ html.dev-mode header::after {
   right: 0;
   bottom: -3px;
   height: 3px;
-  background: repeating-linear-gradient(135deg, #f5a524 0 9px, transparent 9px 18px);
+  background: repeating-linear-gradient(135deg, var(--color-accent) 0 9px, transparent 9px 18px);
 }
 html.dev-mode .doc-content h1::before {
   content: "// ";
-  color: var(--accent);
+  color: var(--color-accent);
 }
 
 .dev-switch {
@@ -1522,15 +1470,15 @@ html.dev-mode .doc-content h1::before {
   align-items: center;
   gap: 9px;
   padding: 9px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-divider);
   border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--color-foreground);
   cursor: pointer;
 }
 .dev-switch:hover {
-  border-color: var(--accent);
+  border-color: var(--color-accent);
 }
 .dev-switch-inline {
   width: fit-content;
@@ -1542,7 +1490,7 @@ html.dev-mode .doc-content h1::before {
   height: 17px;
   padding: 2px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--color-divider);
 }
 .dev-switch-knob {
   display: block;
@@ -1553,11 +1501,11 @@ html.dev-mode .doc-content h1::before {
   transition: transform 0.18s ease;
 }
 .dev-switch[aria-checked="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 .dev-switch[aria-checked="true"] .dev-switch-track {
-  background: var(--accent);
+  background: var(--color-accent);
 }
 .dev-switch[aria-checked="true"] .dev-switch-knob {
   transform: translateX(13px);
@@ -1573,17 +1521,17 @@ html.dev-mode .doc-content h1::before {
   align-items: center;
   gap: 9px;
   padding: 9px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-divider);
   border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--color-foreground);
   text-align: left;
   cursor: pointer;
 }
 .version-button:hover,
 .version-button[aria-expanded="true"] {
-  border-color: var(--accent);
+  border-color: var(--color-accent);
 }
 .version-current {
   margin-left: auto;
@@ -1592,11 +1540,11 @@ html.dev-mode .doc-content h1::before {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 400;
-  color: var(--muted);
+  color: var(--color-muted);
 }
 .version-chevron {
   flex-shrink: 0;
-  color: var(--muted);
+  color: var(--color-muted);
   transition: transform 0.18s ease;
 }
 .version-button[aria-expanded="true"] .version-chevron {
@@ -1609,23 +1557,23 @@ html.dev-mode .doc-content h1::before {
   right: 0;
   z-index: 30;
   padding: 6px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-divider);
   border-radius: 6px;
-  background: var(--surface);
+  background: var(--color-panel);
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
 }
 .version-search {
   width: 100%;
   padding: 7px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-divider);
   border-radius: 4px;
-  background: var(--background);
+  background: var(--color-background);
   font-size: 13px;
-  color: var(--foreground);
+  color: var(--color-foreground);
   outline: none;
 }
 .version-search:focus {
-  border-color: var(--accent);
+  border-color: var(--color-accent);
 }
 .version-list {
   max-height: 240px;
@@ -1642,20 +1590,20 @@ html.dev-mode .doc-content h1::before {
   padding: 6px 10px;
   border-radius: 4px;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--color-muted);
   cursor: pointer;
 }
 .version-list li[data-active="true"] {
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--foreground);
+  background: var(--color-selected);
+  color: var(--color-foreground);
 }
 .version-list li[aria-selected="true"] {
-  color: var(--accent);
+  color: var(--color-accent);
 }
 .version-none {
   padding: 8px 10px;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--color-muted);
 }
 /* Phones: larger targets, and 16px so that the field does not zoom the page. */
 @media (pointer: coarse) {
@@ -1697,10 +1645,10 @@ html.dev-mode .doc-content h1::before {
   align-items: center;
   gap: 8px;
   padding: 8px 13px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--color-accent);
   border-radius: 999px;
   background: #141008;
-  color: var(--accent);
+  color: var(--color-accent);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -1727,10 +1675,10 @@ html.dev-mode .doc-content h1::before {
   padding: 0;
   width: min(680px, 92vw);
   max-width: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-divider);
   border-radius: 8px;
-  background: var(--surface);
-  color: var(--foreground);
+  background: var(--color-panel);
+  color: var(--color-foreground);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 .docs-search-dialog::backdrop {
@@ -1746,15 +1694,15 @@ html.dev-mode .doc-content h1::before {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-  color: #8b949e;
+  border-bottom: 1px solid var(--color-divider);
+  color: var(--color-muted);
 }
 .docs-search-box input {
   flex: 1;
   min-width: 0;
   outline: none;
   background: transparent;
-  color: var(--foreground);
+  color: var(--color-foreground);
   font-size: 16px;
 }
 .docs-search-box button {
@@ -1763,7 +1711,7 @@ html.dev-mode .doc-content h1::before {
 .docs-search-status {
   padding: 8px 16px;
   font-size: 12px;
-  color: #8b949e;
+  color: var(--color-muted);
 }
 .docs-search-list {
   overflow-y: auto;
@@ -1782,14 +1730,14 @@ html.dev-mode .doc-content h1::before {
 }
 .docs-search-list button.selected {
   background: #ffffff0d;
-  border-color: var(--accent);
+  border-color: var(--color-accent);
 }
 .docs-search-list strong {
   display: block;
   font-size: 15px;
 }
 .docs-search-list button.selected strong {
-  color: var(--accent);
+  color: var(--color-accent);
 }
 .docs-search-list span {
   display: -webkit-box;
@@ -1797,6 +1745,6 @@ html.dev-mode .doc-content h1::before {
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 13px;
-  color: #8b949e;
+  color: var(--color-muted);
   margin-top: 2px;
 }

@@ -138,7 +138,7 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
                   <Link
                     key={relatedDoc.slug}
                     href={docRoute(relatedDoc.slug)}
-                    className="block p-4 border border-divider rounded-lg hover:border-blue-500 transition-colors"
+                    className="block p-4 border border-divider rounded-lg hover:border-accent transition-colors"
                   >
                     <h3 className="font-semibold mb-2">{relatedDoc.title}</h3>
                     <p className="text-sm text-muted line-clamp-2">{relatedDoc.description}</p>
@@ -200,9 +200,9 @@ export default async function DocPage({ params }: { params: Promise<{ slug: stri
     console.error("Error rendering doc page:", error);
     return (
       <div className="max-w-4xl mx-auto text-center py-12">
-        <h1 className="text-3xl font-semibold text-red-600 mb-4">Error Loading Documentation</h1>
+        <h1 className="text-3xl font-semibold text-danger mb-4">Error Loading Documentation</h1>
         <p className="mb-6">Sorry, we couldn't load this page. Please try again later.</p>
-        <Link href="/" className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+        <Link href="/" className="px-4 py-2 bg-accent text-background rounded hover:bg-accent/80">
           Return to Docs Home
         </Link>
       </div>

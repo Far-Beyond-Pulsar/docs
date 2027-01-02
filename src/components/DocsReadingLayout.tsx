@@ -154,7 +154,7 @@ export default function DocsReadingLayout({
       {mobileMenuOpen && (
         <>
           <div
-            className="lg:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+            className="lg:hidden fixed inset-0 bg-background/50 backdrop-blur-sm z-40"
             style={{ top: `${topOffset}px` }}
             onClick={() => setMobileMenuOpen(false)}
           />
@@ -182,14 +182,14 @@ export default function DocsReadingLayout({
         </aside>
 
         <div
-          className="hidden lg:flex group relative items-center justify-center cursor-col-resize z-10 bg-transparent hover:bg-blue-500/10 transition-colors"
+          className="hidden lg:flex group relative items-center justify-center cursor-col-resize z-10 bg-transparent hover:bg-accent/10 transition-colors"
           onPointerDown={(e) => handleResizeStart(e)}
           aria-label="Resize left sidebar"
           role="separator"
           aria-orientation="vertical"
         >
           <div
-            className="w-0.5 h-10 bg-gray-700 rounded group-hover:bg-blue-400 transition-colors"
+            className="w-0.5 h-10 bg-divider-strong rounded group-hover:bg-accent transition-colors"
             aria-hidden="true"
           />
         </div>

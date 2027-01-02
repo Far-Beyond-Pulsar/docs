@@ -71,7 +71,7 @@ function FooterCol({ title, links }: { title: string; links: { label: string; hr
             <a
               href={href}
               {...(isExternal(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="text-sm text-muted hover:text-white/80 transition-colors"
+              className="text-sm text-muted hover:text-foreground transition-colors"
             >
               {label}
             </a>
@@ -84,14 +84,14 @@ function FooterCol({ title, links }: { title: string; links: { label: string; hr
 
 const Footer = () => {
   return (
-    <footer className="border-t border-white/[0.07] bg-background">
+    <footer className="border-t border-divider bg-background">
       <div className="max-w-7xl mx-auto px-5 pt-16 pb-10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-14">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
             <a href={MAIN_SITE} className="flex items-center gap-2 mb-4">
               <PulsarMark />
-              <span className="text-sm font-semibold text-white">Pulsar</span>
+              <span className="text-sm font-semibold text-foreground">Pulsar</span>
             </a>
             <p className="text-sm text-muted leading-relaxed max-w-[220px]">
               A high-performance game engine built entirely in Rust — custom GPU-driven renderer,
