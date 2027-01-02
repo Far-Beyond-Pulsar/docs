@@ -9,7 +9,7 @@
     "knip": "knip",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "prebuild": "npm run generate:meta && npm run generate:docs && npm run generate:search && npm run generate:redirects",
     "predev": "npm run generate:meta && npm run generate:docs && npm run generate:search && npm run generate:redirects",
     "generate:meta": "node scripts/generate-meta-files.js",
