@@ -84,8 +84,10 @@ Duplicate versions come mostly from third-party crates that nobody here can chan
 
 Continuous integration (CI) checks two things on every pull request into `staging` and every push to it (`.github/workflows/ci.yml`):
 
-- `cargo shear` fails on an unused dependency. The crates of submodules are left to their own repositories.
+- `cargo shear` fails on an unused dependency. It leaves out the crates of submodules.
 - `cargo deny check bans sources` fails on a new duplicate version. `deny.toml` lists the duplicates that are already there.
+
+A plugin's own CI runs `cargo shear` on the plugin's crates (`scripts/plugin-ci.sh lint`). `cargo shear` reads the source, so it reports a dependency that only a macro's expansion names, and one that is listed only to turn on a feature. Such a dependency goes under `ignored` in the crate's `[package.metadata.cargo-shear]`, with a comment that says which of the two it is.
 
 Two more guards do not exist yet:
 
