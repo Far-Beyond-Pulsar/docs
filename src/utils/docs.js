@@ -154,7 +154,7 @@ export async function getDocByPath(pathInput) {
  * @param {string} category - Category path like 'getting-started' or 'getting-started/installation'
  * @returns {Promise<Array>} Array of docs in the category
  */
-export async function getDocsInCategory(category) {
+async function getDocsInCategory(category) {
   try {
     const categoryPath = path.join(docsDirectory, ...category.split("/"));
 
@@ -212,7 +212,7 @@ export async function getNavigationTree() {
  * Get all documentation pages (flattened)
  * @returns {Promise<Array>} All docs
  */
-export async function getAllDocs() {
+async function getAllDocs() {
   try {
     const files = await getAllMarkdownFiles(docsDirectory);
     const docs = [];
@@ -339,87 +339,6 @@ export async function getRelatedDocs(doc, limit = 5) {
     return related;
   } catch (error) {
     console.error("Error getting related docs:", error);
-    return [];
-  }
-}
-
-/**
- * Get all unique tags across all docs
- * @returns {Promise<Array>} Array of unique tags
- */
-export async function getAllTags() {
-  try {
-    const docs = await getAllDocs();
-    const tags = new Set();
-
-    docs.forEach((doc) => {
-      if (doc.tags) {
-        doc.tags.forEach((tag) => tags.add(tag));
-      }
-    });
-
-    return Array.from(tags).sort();
-  } catch (error) {
-    console.error("Error getting all tags:", error);
-    return [];
-  }
-}
-
-/**
- * Get all unique categories
- * @returns {Promise<Array>} Array of category objects with metadata
- */
-export async function getAllCategories() {
-  try {
-    const structure = await getNavigationTree();
-    return structure.navigation || [];
-  } catch (error) {
-    console.error("Error getting categories:", error);
-    return [];
-  }
-}
-
-/**
- * Search docs by query (simple text search)
- * Note: For production, use the search-index.json with proper search library
- * @param {string} query - Search query
- * @returns {Promise<Array>} Search results
- */
-export async function searchDocs(query) {
-  try {
-    const allDocs = await getAllDocs();
-    const lowerQuery = query.toLowerCase();
-
-    return allDocs
-      .map((doc) => {
-        let score = 0;
-
-        // Title match
-        if (doc.title.toLowerCase().includes(lowerQuery)) {
-          score += 100;
-        }
-
-        // Description/excerpt match
-        if (doc.description?.toLowerCase().includes(lowerQuery)) {
-          score += 50;
-        }
-
-        // Content match
-        if (doc.content?.toLowerCase().includes(lowerQuery)) {
-          score += 10;
-        }
-
-        // Tag match
-        if (doc.tags?.some((tag) => tag.toLowerCase().includes(lowerQuery))) {
-          score += 75;
-        }
-
-        return { ...doc, searchScore: score };
-      })
-      .filter((doc) => doc.searchScore > 0)
-      .sort((a, b) => b.searchScore - a.searchScore);
-  } catch (error) {
-    console.error("Error searching docs:", error);
     return [];
   }
 }

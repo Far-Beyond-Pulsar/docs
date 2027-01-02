@@ -8,10 +8,3 @@ export function docRoute(value) {
   const route = path.replace(/^(?:\/?docs)(?=\/|$)/, "").replace(/\/index\/?$/, "");
   return "/" + route.replace(/^\/+/, "") + suffix;
 }
-
-/** For plain anchors, include the deployment base path exactly once. */
-export function docHref(value) {
-  const route = docRoute(value);
-  if (!route.startsWith("/") || route.startsWith("//")) return route;
-  return (process.env.NEXT_PUBLIC_CUSTOM_BASE_PATH || "") + route;
-}
