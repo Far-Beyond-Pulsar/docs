@@ -12,7 +12,9 @@
     "generate:meta": "node scripts/generate-meta-files.js",
     "generate:docs": "node scripts/generate-docs-structure.js",
     "generate:search": "node scripts/generate-search-index.js",
-    "generate:redirects": "node scripts/generate-legacy-redirects.js"
+    "generate:redirects": "node scripts/generate-legacy-redirects.js",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
   },
   "dependencies": {
     "@fontsource/opendyslexic": "^5.2.5",
@@ -43,6 +45,7 @@
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.39.2",
     "eslint-config-next": "^16.1.4",
+    "oxfmt": "^0.85.0",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3"
   }
