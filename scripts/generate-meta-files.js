@@ -1,7 +1,7 @@
 // scripts/generate-meta-files.js
-const fs = require("fs").promises;
-const path = require("path");
-const matter = require("gray-matter");
+import fs from "node:fs/promises";
+import path from "node:path";
+import { parseFrontmatter } from "../src/utils/markdown.ts";
 
 const DOCS_DIR = path.join(process.cwd(), "public/docs");
 
@@ -49,7 +49,7 @@ async function getSubdirectories(dir) {
 async function readMarkdownFrontmatter(filePath) {
   try {
     const content = await fs.readFile(filePath, "utf8");
-    const { data } = matter(content);
+    const { data } = parseFrontmatter(content);
     return data;
   } catch {
     console.warn(`Warning: Could not read frontmatter from ${filePath}`);

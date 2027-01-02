@@ -4,12 +4,6 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import Link from "next/link";
 import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkGithubBlockquoteAlert from "remark-github-blockquote-alert";
-import rehypeRaw from "rehype-raw";
-import rehypeSanitize from "rehype-sanitize";
-import rehypeKatex from "rehype-katex";
-import { customSchema } from "./markdown-schema";
 import { generateSlug } from "@/utils/extract-headings";
 import { docRoute } from "@/utils/doc-routes";
 import { render } from "pele";
@@ -17,8 +11,6 @@ import { styleMermaidSource } from "./mermaidTheme";
 import { interMeasurer } from "./interMetrics";
 import ZoomableMermaid from "./ZoomableMermaid";
 import CodeBlock from "./CodeBlock";
-import MathZoom from "./MarkdownInteractions";
-import "katex/dist/katex.min.css";
 import "./markdown.css";
 
 const imageSizes = new Map();
@@ -99,26 +91,10 @@ function rehypeContainers() {
   return visit;
 }
 
-function rehypeMathZoom() {
-  function visit(node) {
-    if (!node.children) return;
-    node.children = node.children.map((child) => {
-      const classes = child.properties?.className || [];
-      if (child.tagName === "span" && classes.includes("katex-display")) {
-        return { type: "element", tagName: "math-zoom", properties: {}, children: [child] };
-      }
-      visit(child);
-      return child;
-    });
-  }
-  return visit;
-}
-
 /** @param {{ content: string, pathname: string, sourceFile?: string, headings?: Array<{position: number, slug: string}> }} props */
 export default function Markdown({ content, pathname, sourceFile, headings = [] }) {
   const byPosition = new Map(headings.map((heading) => [heading.position, heading.slug]));
   const components = {
-    "math-zoom": ({ children }) => <MathZoom>{children}</MathZoom>,
     img({ node: _node, src, alt, ...props }) {
       const size = imageSize(src);
       return (
@@ -200,18 +176,8 @@ export default function Markdown({ content, pathname, sourceFile, headings = [] 
   return (
     <div className="markdown-content dark-theme">
       <ReactMarkdown
-        remarkPlugins={[
-          remarkGfm,
-          [remarkMath, { singleDollarTextMath: false }],
-          remarkGithubBlockquoteAlert,
-        ]}
-        rehypePlugins={[
-          rehypeRaw,
-          [rehypeSanitize, customSchema],
-          rehypeContainers,
-          rehypeKatex,
-          rehypeMathZoom,
-        ]}
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeContainers]}
         components={components}
       >
         {content}

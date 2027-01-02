@@ -1,6 +1,6 @@
 // scripts/generate-docs-structure.js
-const fs = require("fs").promises;
-const path = require("path");
+import fs from "node:fs/promises";
+import path from "node:path";
 
 const docsDir = path.join(process.cwd(), "public/docs");
 const outputFile = path.join(process.cwd(), "public/docs-structure.json");
@@ -285,8 +285,4 @@ async function main() {
 }
 
 // Run the script
-if (require.main === module) {
-  main();
-}
-
-module.exports = { buildNavigation, flattenNavigation };
+main();

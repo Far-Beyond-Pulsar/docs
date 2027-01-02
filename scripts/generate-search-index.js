@@ -1,7 +1,7 @@
 // scripts/generate-search-index.js
-const fs = require("fs").promises;
-const path = require("path");
-const matter = require("gray-matter");
+import fs from "node:fs/promises";
+import path from "node:path";
+import { listMarkdownFiles, parseFrontmatter } from "../src/utils/markdown.ts";
 
 const docsDir = path.join(process.cwd(), "public/docs");
 const outputFile = path.join(process.cwd(), "public/search-index.json");
@@ -116,45 +116,6 @@ function generateExcerpt(content, length = 200) {
 }
 
 /**
- * Get all markdown files recursively
- * @param {string} dir - Directory to search
- * @param {string} basePath - Base path for URLs
- * @returns {Promise<Array>} Array of file info
- */
-async function getAllMarkdownFiles(dir, basePath = "") {
-  const files = [];
-
-  try {
-    const entries = await fs.readdir(dir, { withFileTypes: true });
-
-    for (const entry of entries) {
-      const fullPath = path.join(dir, entry.name);
-      const relativePath = basePath ? path.join(basePath, entry.name) : entry.name;
-
-      // Skip directories starting with _
-      if (entry.isDirectory() && entry.name.startsWith("_")) {
-        continue;
-      }
-
-      if (entry.isDirectory()) {
-        const subFiles = await getAllMarkdownFiles(fullPath, relativePath);
-        files.push(...subFiles);
-      } else if (entry.name.endsWith(".md")) {
-        files.push({
-          fullPath,
-          relativePath: relativePath.replace(/\\/g, "/"),
-          fileName: entry.name,
-        });
-      }
-    }
-  } catch (error) {
-    console.error(`Error reading directory ${dir}:`, error);
-  }
-
-  return files;
-}
-
-/**
  * Process a single markdown file
  * @param {Object} file - File info object
  * @returns {Promise<Object>} Processed document
@@ -162,10 +123,7 @@ async function getAllMarkdownFiles(dir, basePath = "") {
 async function processFile(file) {
   try {
     const fileContents = await fs.readFile(file.fullPath, "utf8");
-    const { data, content, excerpt } = matter(fileContents, {
-      excerpt: true,
-      excerpt_separator: "<!-- excerpt -->",
-    });
+    const { data, content } = parseFrontmatter(fileContents);
 
     // Generate slug from path
     const pathWithoutExt = file.relativePath.replace(".md", "");
@@ -195,7 +153,7 @@ async function processFile(file) {
     return {
       id: slug.replace(/\//g, "-"),
       title: data.title || "Untitled",
-      description: data.description || excerpt || generateExcerpt(content),
+      description: data.description || generateExcerpt(content),
       url,
       slug,
       category,
@@ -312,7 +270,7 @@ async function main() {
     console.log("Scanning documentation files...");
 
     // Get all markdown files
-    const files = await getAllMarkdownFiles(docsDir);
+    const files = await listMarkdownFiles(docsDir);
     console.log(`✓ Found ${files.length} documentation files`);
 
     console.log("\nProcessing files...");
@@ -371,8 +329,4 @@ async function main() {
 }
 
 // Run the script
-if (require.main === module) {
-  main();
-}
-
-module.exports = { processFile, buildSearchIndex };
+main();
