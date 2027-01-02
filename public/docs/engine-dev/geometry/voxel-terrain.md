@@ -240,7 +240,7 @@ If a view needs more chunks than the memory holds, all cells become a little lar
 
 ## Find out what it is doing
 
-Start the editor with the environment variable `PULSAR_VOXEL_STATS=1`. It then writes a line that starts with `VOXEL_STATS` to `engine.log` twice a second. If `waiting` stays above 0 while the camera stands still, new chunks do not keep up. The fields that end in `_mib` say how much memory the ground uses in MiB, now and at the most since the world was made: `gpu_mib` for everything on the graphics card, then its parts, and `edit_cpu_mib` for the edits in main memory. Rust code reads them from `ChunkWorld::memory`.
+Start the editor with the environment variable `PULSAR_SCENE_STATS=1`. It then writes a line that starts with `SCENE_STATS` to `engine.log` twice a second. If `waiting` stays above 0 while the camera stands still, new chunks do not keep up. The fields that end in `_mib` say how much memory the ground uses in MiB, now and at the most since the world was made: `gpu_mib` for everything on the graphics card, then its parts, and `edit_cpu_mib` for the edits in main memory. Rust code reads them from `ChunkWorld::memory`.
 
 In the profiler, look for the scopes that begin with `VoxelChunks`.
 
