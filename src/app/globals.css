@@ -443,122 +443,6 @@ code {
   margin: 3em 0;
 }
 
-/* styles/prism-custom.css */
-
-/**
- * Custom PrismJS theme based on Tomorrow Night
- */
-
-/* Code blocks */
-pre[class*="language-"],
-code[class*="language-"] {
-  color: #ccc;
-  background: none;
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
-  font-size: 0.9em;
-  text-align: left;
-  white-space: pre;
-  word-spacing: normal;
-  word-break: normal;
-  word-wrap: normal;
-  line-height: 1.5;
-  tab-size: 4;
-  hyphens: none;
-}
-
-/* Code blocks background */
-pre[class*="language-"] {
-  padding: 1em;
-  margin: 0;
-  overflow: auto;
-  border-radius: 0.3em;
-}
-
-/* Inline code */
-:not(pre) > code[class*="language-"] {
-  padding: 0.1em 0.3em;
-  border-radius: 0.3em;
-  white-space: normal;
-  color: #e5e7eb;
-}
-
-.syntax-token.syntax-comment,
-.syntax-token.syntax-block-comment,
-.syntax-token.syntax-prolog,
-.syntax-token.syntax-doctype,
-.syntax-token.syntax-cdata {
-  color: #999;
-}
-
-.syntax-token.syntax-punctuation {
-  color: #ccc;
-}
-
-.syntax-token.syntax-tag,
-.syntax-token.syntax-attr-name,
-.syntax-token.syntax-namespace,
-.syntax-token.syntax-deleted {
-  color: #e2777a;
-}
-
-.syntax-token.syntax-function-name {
-  color: #6196cc;
-}
-
-.syntax-token.syntax-boolean,
-.syntax-token.syntax-number,
-.syntax-token.syntax-function {
-  color: #f08d49;
-}
-
-.syntax-token.syntax-property,
-.syntax-token.syntax-class-name,
-.syntax-token.syntax-constant,
-.syntax-token.syntax-symbol {
-  color: #f8c555;
-}
-
-.syntax-token.syntax-selector,
-.syntax-token.syntax-important,
-.syntax-token.syntax-atrule,
-.syntax-token.syntax-keyword,
-.syntax-token.syntax-builtin {
-  color: #cc99cd;
-}
-
-.syntax-token.syntax-string,
-.syntax-token.syntax-char,
-.syntax-token.syntax-attr-value,
-.syntax-token.syntax-regex,
-.syntax-token.syntax-variable {
-  color: #7ec699;
-}
-
-.syntax-token.syntax-operator,
-.syntax-token.syntax-entity,
-.syntax-token.syntax-url {
-  color: #67cdcc;
-}
-
-.syntax-token.syntax-important,
-.syntax-token.syntax-bold {
-  font-weight: bold;
-}
-
-.syntax-token.syntax-italic {
-  font-style: italic;
-}
-
-.syntax-token.syntax-entity {
-  cursor: help;
-}
-
-.syntax-token.syntax-inserted {
-  color: green;
-}
-
 /* Add to your globals.css */
 .katex {
   font-size: 1.1em !important;
@@ -997,14 +881,6 @@ pre[class*="language-"] {
     margin-bottom: 0.75em;
   }
 
-  /* Improve code block display on mobile */
-  pre[class*="language-"] {
-    font-size: 0.8em;
-    padding: 0.75em;
-    margin: 1rem -1rem;
-    border-radius: 0;
-  }
-
   /* Keep narrow screens readable while allowing wide tables to scroll. */
   .doc-table-scroll {
     margin: 1.5rem 0;
@@ -1095,10 +971,6 @@ pre[class*="language-"] {
 
   .prose h3 {
     font-size: 1.1em;
-  }
-
-  pre[class*="language-"] {
-    font-size: 0.75em;
   }
 
   .custom-block {
@@ -1592,41 +1464,9 @@ html {
   color: inherit;
   white-space: pre;
 }
-.docs-code-block .syntax-token.syntax-comment {
-  color: #8b949e;
+/* Comments, by the color from CodeBlock.jsx */
+.docs-code-block [style*="#8b949e" i] {
   font-style: italic;
-}
-.docs-code-block .syntax-token.syntax-keyword,
-.docs-code-block .syntax-token.syntax-boolean {
-  color: #ff9b96;
-}
-.docs-code-block .syntax-token.syntax-string,
-.docs-code-block .syntax-token.syntax-char {
-  color: #a5d6ff;
-}
-.docs-code-block .syntax-token.syntax-function,
-.docs-code-block .syntax-token.syntax-class-name {
-  color: #d2a8ff;
-}
-.docs-code-block .syntax-token.syntax-number,
-.docs-code-block .syntax-token.syntax-constant,
-.docs-code-block .syntax-token.syntax-property {
-  color: #79c0ff;
-}
-.docs-code-block .syntax-token.syntax-operator,
-.docs-code-block .syntax-token.syntax-punctuation {
-  color: #b3bdc8;
-}
-.docs-code-block .syntax-token.syntax-builtin,
-.docs-code-block .syntax-token.syntax-macro {
-  color: #ffa657;
-}
-
-.docs-code-block .syntax-token {
-  display: inline;
-  white-space: inherit;
-  font-size: inherit;
-  line-height: inherit;
 }
 
 /* ========================================

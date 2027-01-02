@@ -1,12 +1,18 @@
-import React from "react";
+import { bundledLanguages, codeToHtml } from "shiki";
 import CopyCodeButton from "./CopyCodeButton";
 
-export default function CodeBlock({
-  language = "text",
-  code,
-  showLineNumbers = true,
-  highlighted,
-}) {
+async function highlight(code, language) {
+  const html = await codeToHtml(code, {
+    lang: language in bundledLanguages ? language : "text",
+    theme: "github-dark-default",
+    structure: "inline",
+    mergeSameStyleTokens: true,
+    colorReplacements: { "#f0f6fc": "inherit", "#ff7b72": "#ff9b96", "#9198a1": "#8b949e" },
+  });
+  return html.replaceAll("<br>", "\n");
+}
+
+export default async function CodeBlock({ language = "text", code, showLineNumbers = true }) {
   const label =
     {
       rust: "Rust",
@@ -32,7 +38,7 @@ export default function CodeBlock({
           </div>
         )}
         <pre>
-          <code className={"language-" + language}>{highlighted ?? code}</code>
+          <code dangerouslySetInnerHTML={{ __html: await highlight(code, language) }} />
         </pre>
       </section>
     </div>
