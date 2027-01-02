@@ -2,7 +2,7 @@
 title: "Add a Language"
 description: "How to add a scripting language, and optionally its language server, as a plugin."
 order: 3
-lastUpdated: "2026-12-31"
+lastUpdated: "2027-01-02"
 ---
 
 Pulsar can run classes written in more than one scripting language. Each language is added as a single plugin whose root registers one `Language`. Its *front end* compiles a class's source code into a script `Module` (the bytecode the virtual machine runs) using `ModuleBuilder`. A language may also come with a *language server*, a separate program that gives the editor completions and diagnostics.
@@ -93,6 +93,33 @@ Describe the server with a `static` `LanguageServerSpec` (in `server.rs`). It su
 - `prepare_workspace`.
 
 The host runs the process. The standard settings groups are derived from your registration: `enabled`, `trace` and `start` for the project, and `path`, `args` and `initialization_options` as editor settings.
+
+## Bring a TextMate grammar (optional)
+
+Syntax colours can come from your plugin as a **TextMate grammar**, a `.tmLanguage.json` file of patterns that VS Code also reads. The plugin registers it as a `Grammar`, which is separate from the `Language`, so a language can have colours and no server. At present the registry only keeps the grammar. The code editor, the diff views and previews still colour text from their built-in lists.
+
+A `[languages]` table in your plugin's TOML file names the grammar and, optionally, a VS Code `language-configuration.json`. Comment markers, brackets and folding rules belong in that second file, because a grammar does not contain them.
+
+```toml
+[languages.foo]
+label = "Foo"
+extensions = ["foo"]
+grammar = "grammars/foo.tmLanguage.json"
+configuration = "grammars/language-configuration.json"
+```
+
+The files are built into the plugin, and Rust cannot build in a path that it reads from a TOML file. You therefore list them again in the root `build`. For a language without a server, `language_file!` registers both the language and its grammar:
+
+```rust
+pulsar_language::language_file!(p, "../foo.toml", [
+    "../grammars/foo.tmLanguage.json",
+    "../grammars/language-configuration.json",
+]);
+```
+
+For a server's TOML file, keep `language_server_file!` and add `grammar_files!` with the same arguments as above. A file that you name in the TOML file but do not list is logged as an error, and its language stays without colours.
+
+Disabling the plugin removes its grammar. If two plugins bring a grammar for one language, the registry uses the one whose origin sorts first and logs a warning. Include the licence of every grammar that you copy from another project.
 
 ## Step 6: wire it up and test it
 
