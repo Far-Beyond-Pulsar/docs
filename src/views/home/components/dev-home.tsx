@@ -40,7 +40,7 @@ export default function DevHome({ pages }: DevHomeProps) {
       <div className="docs-home-index">
         <section>
           <h2 className="docs-section-title mb-6">Developer pages</h2>
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             {pages.map((p) => (
               <StartCard key={p.path} title={p.title} desc={p.description} href={p.path} />
             ))}

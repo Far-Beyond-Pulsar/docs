@@ -10,7 +10,7 @@ export function drawIcons(items: any[], fallback?: string): any[] {
     if (name && !Icon) throw new Error(`Lucide has no icon "${name}" (${item.slug})`);
     return {
       ...item,
-      icon: Icon && <Icon className="w-4 h-4 flex-shrink-0" />,
+      icon: Icon && <Icon className="h-4 w-4 flex-shrink-0" />,
       children: item.children && drawIcons(item.children),
     };
   });

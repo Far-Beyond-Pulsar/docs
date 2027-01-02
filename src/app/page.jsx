@@ -44,19 +44,19 @@ function PageRow({ title, path, description }) {
   return (
     <Link
       href={docRoute(path)}
-      className="group flex items-start justify-between gap-4 py-3 border-b border-border last:border-0 -mx-4 px-4 hover:bg-card rounded transition-colors"
+      className="group -mx-4 flex items-start justify-between gap-4 rounded border-b border-border px-4 py-3 transition-colors last:border-0 hover:bg-card"
     >
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-foreground transition-colors mb-0.5 truncate">
+        <p className="mb-0.5 truncate text-sm font-semibold text-foreground transition-colors">
           {title}
         </p>
         {description && (
-          <p className="text-xs text-muted-foreground leading-relaxed line-clamp-1">
+          <p className="line-clamp-1 text-xs leading-relaxed text-muted-foreground">
             {description}
           </p>
         )}
       </div>
-      <ArrowRight className="w-3.5 h-3.5 text-muted-foreground transition-colors mt-0.5 shrink-0" />
+      <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors" />
     </Link>
   );
 }
@@ -193,10 +193,10 @@ export default async function DocsHome() {
           {/* ── Getting Started ── */}
           {startPages.length > 0 && (
             <section id="getting-started">
-              <div className="flex items-center gap-3 mb-6">
+              <div className="mb-6 flex items-center gap-3">
                 <h2 className="docs-section-title">Getting Started</h2>
               </div>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {startPages.map((p) => (
                   <StartCard
                     key={p.href}
@@ -215,19 +215,19 @@ export default async function DocsHome() {
           {/* ── Core Concepts ── */}
           {coreSections.length > 0 && (
             <section id="reference">
-              <div className="flex items-center gap-3 mb-8">
+              <div className="mb-8 flex items-center gap-3">
                 <h2 className="docs-section-title">Reference</h2>
-                <span className="text-xs text-muted-foreground ml-1">
+                <span className="ml-1 text-xs text-muted-foreground">
                   {coreSections.length} sections
                 </span>
               </div>
 
-              <div className="grid md:grid-cols-2 gap-x-12 gap-y-10">
+              <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
                 {coreSections
                   .filter((section) => !section.single)
                   .map((section) => (
                     <div key={section.slug}>
-                      <div className="flex items-center gap-2 mb-3">
+                      <div className="mb-3 flex items-center gap-2">
                         <h3 className="text-xl font-semibold text-primary">{section.title}</h3>
                       </div>
                       <div className="border-t border-border px-4">
@@ -244,7 +244,7 @@ export default async function DocsHome() {
           {coreSections.some((section) => section.single) && (
             <section aria-label="Engine systems">
               <h2 className="docs-section-title mb-6">Engine systems</h2>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10">
+              <div className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
                 {coreSections
                   .filter((section) => section.single)
                   .map((section) => (
@@ -259,10 +259,10 @@ export default async function DocsHome() {
           {guidePages.length > 0 && (
             <>
               <section id="guides">
-                <div className="flex items-center gap-3 mb-6">
+                <div className="mb-6 flex items-center gap-3">
                   <h2 className="docs-section-title">Guides</h2>
                 </div>
-                <div className="grid sm:grid-cols-2 gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {guidePages.map((p) => (
                     <StartCard key={p.path} title={p.title} desc={p.description} href={p.path} />
                   ))}
@@ -276,19 +276,19 @@ export default async function DocsHome() {
           {/* ── External ── */}
           <section>
             <h2 className="docs-section-title mb-5">Community &amp; Source</h2>
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <a
                 href="https://github.com/Far-Beyond-Pulsar/Pulsar-Native"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-start gap-4 bg-background border border-border rounded-lg p-5 hover:border-border-strong transition-all"
+                className="group flex items-start gap-4 rounded-lg border border-border bg-background p-5 transition-all hover:border-border-strong"
               >
-                <GithubIcon className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0 transition-colors" />
+                <GithubIcon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground transition-colors" />
                 <div>
-                  <p className="text-sm font-semibold text-foreground mb-1 transition-colors">
+                  <p className="mb-1 text-sm font-semibold text-foreground transition-colors">
                     GitHub — Pulsar-Native
                   </p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     Source code, open issues, pull requests, and release history.
                   </p>
                 </div>
@@ -297,14 +297,14 @@ export default async function DocsHome() {
                 href="https://github.com/orgs/Far-Beyond-Pulsar/discussions"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-start gap-4 bg-background border border-border rounded-lg p-5 hover:border-border-strong transition-all"
+                className="group flex items-start gap-4 rounded-lg border border-border bg-background p-5 transition-all hover:border-border-strong"
               >
-                <MessageSquare className="w-5 h-5 text-muted-foreground mt-0.5 shrink-0 transition-colors" />
+                <MessageSquare className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground transition-colors" />
                 <div>
-                  <p className="text-sm font-semibold text-foreground mb-1 transition-colors">
+                  <p className="mb-1 text-sm font-semibold text-foreground transition-colors">
                     GitHub Discussions
                   </p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     Ask questions, share ideas, and connect with contributors.
                   </p>
                 </div>

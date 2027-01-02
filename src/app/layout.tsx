@@ -109,7 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
 
       <body
-        className={`${inter.variable} ${jetbrainsMono.variable} font-sans bg-background text-foreground`}
+        className={`${inter.variable} ${jetbrainsMono.variable} bg-background font-sans text-foreground`}
       >
         <DevModeProvider>
           <Header />
@@ -127,7 +127,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               style={{ paddingTop: `${offsetTop}px` }}
               className="transition-all duration-300 ease-out"
             >
-              <main className="grow w-full">{children}</main>
+              <main className="w-full grow">{children}</main>
               <Footer />
             </div>
           )}

@@ -64,7 +64,7 @@ function FooterCol({ title, links }: { title: string; links: { label: string; hr
   const isExternal = (href: string) => href.startsWith("http");
   return (
     <div>
-      <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4">
+      <p className="mb-4 text-xs font-semibold tracking-widest text-muted-foreground uppercase">
         {title}
       </p>
       <ul className="space-y-2.5">
@@ -73,7 +73,7 @@ function FooterCol({ title, links }: { title: string; links: { label: string; hr
             <a
               href={href}
               {...(isExternal(href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               {label}
             </a>
@@ -87,27 +87,27 @@ function FooterCol({ title, links }: { title: string; links: { label: string; hr
 const Footer = () => {
   return (
     <footer className="border-t border-border bg-background">
-      <div className="max-w-7xl mx-auto px-5 pt-16 pb-10">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-10 mb-14">
+      <div className="mx-auto max-w-7xl px-5 pt-16 pb-10">
+        <div className="mb-14 grid grid-cols-2 gap-10 md:grid-cols-4">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
-            <a href={MAIN_SITE} className="flex items-center gap-2 mb-4">
+            <a href={MAIN_SITE} className="mb-4 flex items-center gap-2">
               <PulsarMark />
               <span className="text-sm font-semibold text-foreground">Pulsar</span>
             </a>
-            <p className="text-sm text-muted-foreground leading-relaxed max-w-[220px]">
+            <p className="max-w-[220px] text-sm leading-relaxed text-muted-foreground">
               A high-performance game engine built entirely in Rust — custom GPU-driven renderer,
               ECS core, visual scripting. Open source.
             </p>
-            <div className="flex items-center gap-3 mt-5">
+            <div className="mt-5 flex items-center gap-3">
               <a
                 href="https://github.com/Far-Beyond-Pulsar"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-muted-foreground transition-colors"
+                className="text-muted-foreground transition-colors hover:text-muted-foreground"
                 aria-label="GitHub"
               >
-                <GithubIcon className="w-4 h-4" />
+                <GithubIcon className="h-4 w-4" />
               </a>
             </div>
           </div>
@@ -127,7 +127,7 @@ const Footer = () => {
           }}
         />
 
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <p className="text-xs text-muted-foreground">
             © {YEAR} Far Beyond Dev. Open source under MPL 2.0.
           </p>
@@ -136,7 +136,7 @@ const Footer = () => {
               href="https://www.githubstatus.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
+              className="text-xs text-muted-foreground transition-colors hover:text-muted-foreground"
             >
               Status
             </a>
@@ -144,7 +144,7 @@ const Footer = () => {
               href="https://github.com/Far-Beyond-Pulsar/Pulsar-Native/issues"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors"
+              className="text-xs text-muted-foreground transition-colors hover:text-muted-foreground"
             >
               Support
             </a>

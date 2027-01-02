@@ -13,22 +13,22 @@ export default function StartCard({ title, desc, href, badge }: StartCardProps) 
   return (
     <Link
       href={docRoute(href)}
-      className="group flex flex-col gap-2 bg-background border border-border rounded-lg p-5 hover:border-border-strong transition-all duration-200"
+      className="group flex flex-col gap-2 rounded-lg border border-border bg-background p-5 transition-all duration-200 hover:border-border-strong"
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-semibold text-foreground transition-colors leading-snug">
+        <span className="text-sm leading-snug font-semibold text-foreground transition-colors">
           {title}
         </span>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
           {badge && (
-            <span className="px-2 py-0.5 bg-primary/15 border border-primary/25 rounded text-[10px] text-primary font-semibold tracking-wide">
+            <span className="rounded border border-primary/25 bg-primary/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-primary">
               {badge}
             </span>
           )}
-          <ArrowRight className="w-3.5 h-3.5 text-muted-foreground transition-colors shrink-0" />
+          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors" />
         </div>
       </div>
-      {desc && <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">{desc}</p>}
+      {desc && <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{desc}</p>}
     </Link>
   );
 }

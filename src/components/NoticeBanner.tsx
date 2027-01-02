@@ -11,17 +11,17 @@ export default function NoticeBanner({
   return (
     <div
       data-notice-banner
-      className="fixed w-full z-40 bg-warning/10 border-b border-warning/20"
+      className="fixed z-40 w-full border-b border-warning/20 bg-warning/10"
       style={{
         top: `${headerHeight}px`,
         transform: visible ? "translateY(0)" : `translateY(calc(-100% - ${headerHeight}px))`,
         transition: "transform 300ms ease-out",
       }}
     >
-      <div className="max-w-7xl mx-auto px-6 py-3">
+      <div className="mx-auto max-w-7xl px-6 py-3">
         <div className="flex items-start gap-3">
           <svg
-            className="w-5 h-5 text-warning shrink-0"
+            className="h-5 w-5 shrink-0 text-warning"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
