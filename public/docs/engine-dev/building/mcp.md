@@ -95,7 +95,9 @@ This catalogue names every tool that the engine and the plugins in `plugins/vend
 | `memory_heap` | `ui_log_viewer/src/mcp.rs` | Shows where the process's memory is. `start` tracks the Rust allocator's live blocks of at least `min_kib` (default 1024, at least 64; `all_sizes` also counts call sites of every size, which slows loading a lot). `report` lists the `top` groups by call stack and the GPU allocator's report by resource name, and `stop` ends tracking. Memory from other allocators (shared engine libraries built separately and the graphics driver) is not included. |
 | `memory_process` | `ui_log_viewer/src/mcp.rs` | The whole process's memory by what backs it and how much is in RAM (heap; GPU memory the driver put in system RAM, by allocation size; VRAM windows, which cost no RAM; mapped files; executables), DXGI local and non-local usage and budget, and each engine device's wgpu counters (command encoders, buffers, textures and allocator totals). Read-only and takes a few hundred milliseconds; see [Where the process's memory goes](/docs/engine-dev/memory/process-memory). |
 | `tasks_timeline` | `ui_mcp/src/inspect.rs` | The editor's tasks in the order in which they were submitted. For each it gives the task that submitted it, how long it waited to start, how long it ran and which tasks ran while it waited. Use it to find out why work was slow to start (see [Editor tasks](/docs/engine-dev/foundations/editor-tasks)). |
-| `tasks_list`, `threads_list`, `problems_list`, `plugins_list` | `ui_mcp/src/inspect.rs` | The tasks and threads of the Tasks window, the findings of the Problems panel, and every installed plugin: whether its library loaded, whether the project enables it, what it contributes, the plugin directory in use, and for each library file what loading did (loaded, or failed with the exact reason, and which needed its imports renamed for a shared library of another build). |
+| `tasks_list`, `threads_list`, `problems_list`, `plugins_list` | `ui_mcp/src/inspect.rs` | The tasks and threads of the Tasks window, the findings of the Problems panel (dismissed ones marked), and every installed plugin: whether its library loaded, whether the project enables it, what it contributes, the plugin directory in use, and for each library file what loading did (loaded, or failed with the exact reason, and which needed its imports renamed for a shared library of another build). |
+| `tasks_cancel` | `ui_mcp/src/inspect.rs` | Cancels one editor task and the tasks that it started, as the **Cancel** button of the Tasks window does. A task that is queued never runs. A running task stops only when its work checks for the request, and what it already wrote stays. |
+| `problems_dismiss` | `ui_problems/src/tools.rs` | Dismisses a finding of the Problems panel for this project, or restores one. A dismissal hides the finding in the panel and fixes nothing, so `problems_list` still lists it. |
 | `show_performance` | `ui_mcp/src/performance.rs` | Frame rate, frame time, CPU time per frame, GPU time, the renderer's named frame statistics (draw calls, vertices, instances and pass statistics), and the internal and output resolution with the upscaling preset in effect, for every render runtime (`engine_backend::services::render_runtimes::RenderRuntimes::performance`, which reads the feeds that the runtimes and renderers publish and counts nothing new). Rates are measured over `window_ms` (default 500) of real frames. A value the renderer does not report is null or `n/a`, never zero. |
 
 To follow a build while it runs, call `build_start`, then `build_status` and `logs_wait` with `task_title: "Build"`, and with `"Game"` for the launched game, whose standard output and error are the log of the `Game: Run` task.
@@ -117,7 +119,12 @@ The rows returned by `tasks_list` carry `details`, which are key and value pairs
 | `session_status`, `session_host`, `session_join`, `session_leave`, `session_sync_mode`, `session_resolve` | `project_session/src/tools.rs` | The project-wide editing session: host (port and token), join (address, token and sync mode), leave, status (link, people, sync progress and join preview), choose the sync mode, settle conflicts and accept a join plan. See [Project editing sessions](/docs/engine-dev/multiplayer/project-sessions). |
 | `viewport_screenshot` | `ui_level_editor/src/ai/screenshot_tool.rs` | Saves a still of the level viewport, or of the running game, as a PNG or JPEG file. See "Screenshots" below. |
 | `viewport_flight` | `ui_level_editor/src/ai/camera_flight.rs` | Flies the level viewport's camera, or the running game's, along a path and measures what a user would see: the times and GPU passes of every frame, and pictures taken in motion beside the same views at rest. See "Camera flights" below. |
-| `asset_import_options`, `asset_import_source` | `ui_file_manager/src/mcp.rs` | The import window without the window: reports a source file's importer, option fields (with ranges or choices) and companions, and imports it (linking or converting in place) as an editor task. |
+| `asset_import_options`, `asset_import_source` | `ui_file_manager/src/mcp.rs` | The import window without the window: reports a source file's importer, option fields (with ranges or choices) and companions, and imports it (linking or converting in place) as an editor task. The options list the import presets of the format, and an import can apply one. |
+| `asset_list`, `asset_references` | `ui_file_manager/src/asset_search.rs` | `asset_list` lists and searches the assets of the project. `asset_references` says which saved files use a file or folder, and which files it names. Unsaved edits are not searched. |
+| `asset_move` | `ui_file_manager/src/asset_changes.rs` | Renames or moves a file or folder, and gives the saved files that name it the new path. With `check_only`, it only says what would change. Rewriting closed files cannot be undone. |
+| `asset_delete` | `ui_file_manager/src/asset_changes.rs` | Moves files or folders to the trash of the project, `.pulsar/trash`. Without `force`, it refuses while other saved files use them. With `check_only`, it only says what would be deleted and what uses it. |
+| `settings_list`, `settings_set` | `ui_settings/src/tools.rs` | Lists the settings of the editor, the open project and its plugins. `settings_set` changes and saves one setting that the list marks `writable`. There is no undo step, so set the old value again to go back. |
+| `keybindings_list`, `keybindings_set` | `ui_keybindings/src/tools.rs` | Lists the actions of the editor with their shortcuts, and changes one shortcut of the open project. The change is saved in `.pulsar/keybindings.json` and takes effect at once. |
 
 ### Level editor tools
 
@@ -129,10 +136,14 @@ To begin, call `level_editor_query_scene`. Before you set a property of a compon
 |---|---|---|
 | `level_editor_query_scene` | `scene.rs` | Gives an overview of the open level: the number of objects of each kind, the selection, unsaved changes, undo and redo, and the state of Play. |
 | `level_editor_save_scene`, `level_editor_undo`, `level_editor_redo` | `scene.rs` | Saves the level to its file, and undoes or redoes a number of edits, including those made by hand. |
+| `level_editor_save_scene_as` | `scene.rs` | Saves the level under a new name, as **Save As** does. From then on, the open level is the new file. A level file that exists is never replaced. |
 | `level_editor_play_control` | `scene.rs` | Starts, stops, pauses, resumes or steps the game in the editor. Starting takes time, so call `level_editor_query_scene` to follow it. |
 | `level_editor_play_input` | `play_input.rs` | Presses keys and mouse buttons, moves the mouse and types text in the game that runs in the level viewport. Give up to 256 `steps`, each with its time in seconds (30 at most). Every key and button that the steps hold is let go when the call ends. A game in its own window takes no input from it. |
 | `level_editor_list_objects`, `level_editor_get_object`, `level_editor_get_hierarchy` | `objects.rs` | Lists the objects that match a filter, reads everything about one object, and reads the hierarchy as a tree. |
 | `level_editor_spawn_object`, `level_editor_spawn_objects`, `level_editor_duplicate_object`, `level_editor_delete_objects` | `objects.rs` | Creates one object with its components, creates many in one call, copies an object with an offset between copies, and deletes objects with everything under them. |
+| `level_editor_copy_objects` | `objects.rs` | Copies objects, with everything under them, from one open level into another or within one level. It is one undo step in the level that receives them. |
+| `level_editor_list_create_entries`, `level_editor_create_entry` | `create.rs` | Lists what the **Create** menu and the add buttons of World Settings offer, and runs one of them. A starter setup can make several undo steps, and the answer says how many. |
+| `level_editor_find_surface` | `surface.rs` | Finds the surface below points of the level, or along another direction, and measures objects. Use it to stand an object on the ground. It changes nothing. |
 | `level_editor_set_transform`, `level_editor_move_objects` | `objects.rs` | Sets the position, rotation and scale of one object, or moves, rotates and scales several objects relative to where they are. |
 | `level_editor_select_object`, `level_editor_rename_object`, `level_editor_set_object_flags` | `objects.rs` | Selects an object or clears the selection, renames an object, and shows, hides, locks or unlocks objects. |
 | `level_editor_reparent_object`, `level_editor_reorder_object` | `objects.rs` | Moves an object under another parent, or changes its order among its siblings. |
@@ -142,6 +153,7 @@ To begin, call `level_editor_query_scene`. Before you set a property of a compon
 | `level_editor_list_classes`, `level_editor_place_class`, `level_editor_get_class_instance` | `classes.rs` | Lists the project's classes that can be placed, places an instance of one, and reads the variables, component slots and conflicts of an instance. |
 | `level_editor_set_class_variable`, `level_editor_revert_class_slot`, `level_editor_move_class_override` | `classes.rs` | Sets or reverts a variable of an instance, reverts a component slot to the class, and gives an override that no longer fits the class to another variable or component. |
 | `level_editor_set_camera`, `level_editor_get_camera` | `inspect.rs` | The viewport camera's pose: eye position in metres, and yaw and pitch in radians. The viewport applies a set and answers a get on its next frame (`BuildDomain::pending_camera`, `pending_camera_query` and `apply_tool_requests`), so a script can place the camera and then call `viewport_screenshot`. |
+| `level_editor_frame_object` | `inspect.rs` | Flies the viewport camera to frame an object, as **Focus** (the F key) does. Without `id`, it frames the selected object. |
 | `level_editor_set_view_options` | `view.rs` | Sets the transform tool, the camera mode, the grid and the speed of the camera. Its answer contains every setting, including those you did not change. |
 | `level_editor_set_debug_view` | `inspect.rs` | Switches the viewport to one of the render graph's debug views, given by its debug mode number. The number 0 is the lit view. |
 | `level_editor_set_keep_rendering` | `inspect.rs` | Keeps the viewport drawing every frame, or lets it rest again. A resting viewport shows one frame, so a measurement of noise needs this. |
@@ -149,6 +161,8 @@ To begin, call `level_editor_query_scene`. Before you set a property of a compon
 | `level_editor_collab_status` | `collab.rs` | Says whether a shared session is open, whether it has caught up, who is in it, and whether undo and redo are available. |
 | `level_editor_list_splines`, `level_editor_create_spline`, `level_editor_edit_spline` | `plugins/vendor/splines/editor/src/level_editor/ai_tools.rs` | Lists the level's splines with their points and settings, creates one, and edits one: replaces or adds points, changes settings, or runs `auto_tangents`, `reverse`, `smooth` or `resample`. |
 | `level_editor_list_geometry`, `level_editor_get_geometry`, `level_editor_create_geometry`, `level_editor_edit_geometry` | `plugins/vendor/geometry/editor/src/ai_tools.rs` | Lists the level's geometry objects, and reads the corners, faces and materials of one. Adds a shape (block, stairs, ramp, cylinder, arch or prism), and changes one with an operation such as `MoveFaces`, `Hollow` or `Opening`. |
+| `level_editor_combine_geometry`, `level_editor_dress_geometry` | `plugins/vendor/geometry/editor/src/ai_tools.rs` | Joins, splits, detaches or sweeps whole geometry objects, and gives faces their materials and textures. Each call is one undo step. |
+| `level_editor_bake_geometry` | `plugins/vendor/geometry/editor/src/ai_tools.rs` | Writes geometry as mesh files under `assets/geometry/`. It does not change the level. A file of the same name is replaced, which cannot be undone. |
 | `level_editor_play_inspect` | `ui_level_editor/src/ai/play_inspect.rs` | Reads the objects of the game that Play runs in the level viewport, with their script variables and component fields, and can wait until a value meets a condition. See [The running game](#the-running-game). |
 | `level_editor_play_call` | `ui_level_editor/src/ai/play_call.rs` | Lists the methods that the components of a running object offer to scripts, and calls one of them. See [The running game](#the-running-game). |
 
@@ -171,13 +185,15 @@ A tool waits up to 10 seconds for the editor to answer. If the editor has not be
 | `blueprint_find_uses` | The same file | Finds where the project's classes use a node type, a variable or an asset. It searches what is saved on disk, and needs one Blueprint of the project to be open. |
 | `blueprint_save` | The same file | Saves the open Blueprint to its class folder, as the editor's Save button does. An editor task writes the files, and the call waits up to 60 seconds for it. The answer says whether the files were written, and whether the graph was changed again while they were. A save that takes longer is reported as still running. |
 | `material_graph_query_graph`, `material_graph_list_nodes`, `material_graph_get_node`, `material_graph_list_connections`, `material_graph_get_subgraph` | `plugins/vendor/materials/graph_editor/src/ai_tools.rs` | Reads a material's graph, as the Blueprint tools with the same endings do. |
+| `material_graph_search_node_definitions` | The same file | Finds the ids of the nodes that `material_graph_add_node` can add. It needs no open material. |
+| `material_graph_compile` | The same file | Compiles the graph of the open material, as the **Compile** button does, and returns the error of the compiler if it fails. It does not save. |
 | `material_graph_add_node`, `material_graph_update_node`, `material_graph_remove_node`, `material_graph_add_connection`, `material_graph_remove_connection` | The same file | Changes the nodes and connections of a material's graph. |
 | `material_graph_list_comments`, `material_graph_nodes_in_comment`, `material_graph_add_comment`, `material_graph_remove_comment` | The same file | Reads and changes the comment boxes of a material's graph. |
 | `material_graph_save` | The same file | Saves the open material, as the editor's Save button does. It waits and answers as `blueprint_save` does. |
 
 ### Code editor tools
 
-These tools are in `plugins/vendor/code_editor/src/script_editor/ai/tools.rs`. They never change a file directly. An edit appears in the code editor as a proposal, and the person at the editor accepts or rejects it (see [AI in the code editor](/docs/engine-dev/editor/code-editor-ai)).
+These tools are in `plugins/vendor/code_editor/src/script_editor/ai/tools.rs`. They never edit a file directly. An edit appears in the code editor as a proposal, and the person at the editor accepts or rejects it. To write an open file to disk, call `code_editor_save` (see [AI in the code editor](/docs/engine-dev/editor/code-editor-ai)).
 
 | Tool | What it does |
 |---|---|
@@ -188,6 +204,7 @@ These tools are in `plugins/vendor/code_editor/src/script_editor/ai/tools.rs`. T
 | `code_editor_propose_edit` | Proposes a replacement for a range of lines. A file can have one pending proposal at a time. |
 | `code_editor_replace_file` | Proposes new content for a whole file, or a new file. |
 | `code_editor_go_to` | Scrolls to a line and puts the caret there. |
+| `code_editor_save` | Writes one open file to disk as the editor shows it, including what you typed and did not save. It refuses while a proposal is under review or when the file changed on disk. It cannot be undone. |
 
 ### Sequencer tools
 
@@ -219,9 +236,13 @@ To begin, call `sequencer_inspect`, because the other tools take the ids that it
 | Tool | Source | What it does |
 |---|---|---|
 | `npc_list`, `npc_why`, `npc_plan_try`, `nav_test_path`, `behavior_format`, `behavior_read`, `behavior_write` | `pulsar.npcs` (`plugins/vendor/npcs/editor/src/ai_tools.rs`), through the provider | Lists the level's NPCs and what each is doing, explains why one does it (its cards, memory and last decisions), plans from values you give without playing the level, finds the route between two places for a body, writes a behavior to the project and reports its problems, and says what the cards take. |
+| `behavior_task_read`, `behavior_task_edit` | `pulsar.npcs` (`plugins/vendor/npcs/editor/src/ai_tools/task_tools.rs`) | Reads and changes the graph of a task or condition of a behavior. All the steps of one edit are applied, or none. An edit of a file that is not open is written to disk and cannot be undone. |
+| `npc_debug` | `pulsar.npcs` (`plugins/vendor/npcs/editor/src/ai_tools/debug_tools.rs`) | Holds an NPC of a played level before cards of its behavior, steps it, lets it go on, or writes its memory. Nothing is saved. |
 | `clade_report`, `clade_why`, `clade_frame_report` | `pulsar.meshes` (`plugins/vendor/meshes/src/clade_tools.rs`) | Read-only. What a plant's Clade draws at given distances, why one piece takes its level, and what the last frame of each running renderer drew. |
+| `clade_rebuild` | `pulsar.meshes` (`plugins/vendor/meshes/src/clade_rebuild.rs`) | Builds the Clade of a plant again from its `.plantsrc` file. It answers at once, and `clade_report` with `parts: true` says how the build goes on. |
 | `mesh_asset`, `mesh_asset_set` | `pulsar.meshes` (`plugins/vendor/meshes/src/mesh_tools.rs`) | Reads and changes a `.mesh`'s default material for each slot, virtual geometry, its fallback error and impostors. The geometry is not touched. |
 | `widget_inspect`, `widget_edit`, `widget_animation_edit`, `widget_animation_sample`, `widget_animation_export` | `pulsar.ui` (`plugins/vendor/ui_editor/src/editor/mcp.rs`) | The widget that is open in the widget editor. They read its nodes, parameters, animations and problems, change its nodes and parameters, change an animation, read the values of its tracks at any time, and export a picture, frames or a video. See [Editing widgets](#editing-widgets) and [Widget animations](#widget-animations). |
+| `widget_save` | `pulsar.ui` (`plugins/vendor/ui_editor/src/editor/mcp.rs`) | Writes the open widget to its file, as **Save** does. A written file cannot be undone. |
 | `profile_status`, `profile_start`, `profile_stop`, `profile_list_recordings`, `profile_query_sql`, `profile_top_scopes`, `profile_frame_times`, `profile_frame_breakdown`, `profile_threads`, `profile_gpu`, `profile_latency`, `profile_gaps`, `profile_compare`, `profile_export`, `profile_memory` | `ui_flamegraph/src/mcp.rs` | The profiler: records the running game or this editor with the Profiler window's recorder, and reads recordings through prepared read-only queries. See "Profiling" below. |
 
 ## Undo and redo in an open file
@@ -310,7 +331,19 @@ Both tools cut long lists and strings and leave out values that are too big, and
 
 `widget_edit` changes the layout of the widget that is open in the widget editor: its nodes and its parameters. Read the widget first with `widget_inspect`, which returns the tree of nodes with their ids, the parameters, the animations and the problems found. With `kinds`, it lists the kinds of node that you can add, and with `kind`, the properties of one kind. Neither of those two needs an open widget. With `node`, it returns the tree under that node and what is set on it. A long answer is cut, and `from` and `issues_from` return the rest.
 
-`widget_edit` takes a list of `steps`. All of them are one undo step, and if one cannot be done, nothing changes. Each step is an object with one of these keys: `add`, `remove`, `move`, `change`, `add_param`, `change_param`, `remove_param`, `link` or `unlink`. A node is named by its id or its name, so a later step can use a node that an earlier step added. The tool is refused while you drag in the editor, and while the editor asks what to do about a file that changed on disk. It does not save the widget.
+`widget_edit` takes a list of `steps`. All of them are one undo step, and if one cannot be done, nothing changes. Each step is an object with one key. A node is named by its id or its name, so a later step can use a node that an earlier step added. The tool is refused while you drag in the editor, and while the editor asks what to do about a file that changed on disk. It does not save the widget, so call `widget_save` for that.
+
+The steps are these:
+
+| What the step does | Steps |
+|---|---|
+| Adds, removes, moves, changes or copies a node | `add`, `remove`, `move`, `change`, `duplicate` |
+| Puts properties of a node back to their defaults | `reset` |
+| Adds, changes or removes a parameter | `add_param`, `change_param`, `remove_param` |
+| Binds a property to a parameter, or ends the binding | `link`, `unlink` |
+| Makes a parameter from the value of a property and binds it | `make_parameter` |
+| Sets the design size or the description of the widget | `set_widget` |
+| Does the repair that a problem offers | `fix` |
 
 ## Widget animations
 
@@ -496,9 +529,7 @@ A tool result with structured content (or JSON text) is printed as aligned table
 
 ## Not built yet
 
-- Focusing on an object (framing it in the viewport). This is tracked in the issues section of [Gameplay](/docs/engine-dev/gameplay/gameplay).
 - No tool compiles a single class of a language other than Blueprint.
-- Searching for the material nodes that `material_graph_add_node` can add. There is no `material_graph_*` tool for it.
 - Sending input to a game that runs in its own window. Play starts such a game for a multiplayer session, and for a project whose code the editor cannot load. `level_editor_play_input` reaches only the game in the level viewport.
 - `tools/list` pagination, resources and prompts, and notifications initiated by the server.
 
