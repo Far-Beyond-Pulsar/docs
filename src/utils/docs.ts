@@ -1,18 +1,16 @@
-// src/utils/docs.js
 import fs from "fs/promises";
 import { isDevDoc } from "./audience";
 import path from "path";
 import { listMarkdownFiles, parseFrontmatter } from "./markdown";
+import type { NavItem, Page, PageLink } from "@/types/docs";
 
 const docsDirectory = path.join(process.cwd(), "public/docs");
 
 /**
  * Parse doc path from array to string parts
- * @param {string|Array<string>} pathInput - Path as array or string
- * @returns {Object} Parsed path information
  */
-function parsePath(pathInput) {
-  let pathArray;
+function parsePath(pathInput: string | string[]) {
+  let pathArray: string[];
 
   if (Array.isArray(pathInput)) {
     pathArray = pathInput;
@@ -45,10 +43,8 @@ function parsePath(pathInput) {
 
 /**
  * Get a documentation page by its path
- * @param {string|Array<string>} pathInput - Path array like ['getting-started', 'installation', 'windows']
- * @returns {Promise<Object|null>} Doc data or null if not found
  */
-export async function getDocByPath(pathInput) {
+export async function getDocByPath(pathInput: string | string[]): Promise<Page | null> {
   try {
     const { filePath, category, slug, pathArray } = parsePath(pathInput);
 
@@ -110,10 +106,8 @@ export async function getDocByPath(pathInput) {
 
 /**
  * Get all docs in a specific category
- * @param {string} category - Category path like 'getting-started' or 'getting-started/installation'
- * @returns {Promise<Array>} Array of docs in the category
  */
-async function getDocsInCategory(category) {
+async function getDocsInCategory(category: string): Promise<Page[]> {
   try {
     const categoryPath = path.join(docsDirectory, ...category.split("/"));
 
@@ -126,7 +120,7 @@ async function getDocsInCategory(category) {
 
     // Get all markdown files in category (non-recursive for direct children)
     const entries = await fs.readdir(categoryPath, { withFileTypes: true });
-    const docs = [];
+    const docs: Page[] = [];
 
     const candidates = entries.flatMap((entry) => {
       if (entry.name.endsWith(".md"))
@@ -135,7 +129,8 @@ async function getDocsInCategory(category) {
         return [[...category.split("/"), entry.name, "index"]];
       return [];
     });
-    docs.push(...(await Promise.all(candidates.map(getDocByPath))).filter(Boolean));
+    const loaded = await Promise.all(candidates.map((candidate) => getDocByPath(candidate)));
+    docs.push(...loaded.filter((doc): doc is Page => doc !== null));
 
     // Sort by order field
     return docs.sort((a, b) => a.order - b.order);
@@ -147,9 +142,8 @@ async function getDocsInCategory(category) {
 
 /**
  * Get the navigation tree structure
- * @returns {Promise<{navigation: Array<any>, lastGenerated?: string | null}>} Navigation tree from docs-structure.json
  */
-export async function getNavigationTree() {
+export async function getNavigationTree(): Promise<{ navigation: NavItem[] }> {
   try {
     const structurePath = path.join(process.cwd(), "public/docs-structure.json");
 
@@ -159,22 +153,21 @@ export async function getNavigationTree() {
     } catch {
       // If structure file doesn't exist, return empty structure
       console.warn("docs-structure.json not found. Run generate:docs script.");
-      return { navigation: [], lastGenerated: null };
+      return { navigation: [] };
     }
   } catch (error) {
     console.error("Error reading navigation tree:", error);
-    return { navigation: [], lastGenerated: null };
+    return { navigation: [] };
   }
 }
 
 /**
  * Get all documentation pages (flattened)
- * @returns {Promise<Array>} All docs
  */
-async function getAllDocs() {
+async function getAllDocs(): Promise<Page[]> {
   try {
     const files = await listMarkdownFiles(docsDirectory);
-    const docs = [];
+    const docs: Page[] = [];
 
     for (const file of files) {
       // Convert file path to doc path array
@@ -202,10 +195,10 @@ async function getAllDocs() {
 
 /**
  * Get previous and next docs based on navigation order
- * @param {string|Array<string>} currentPath - Current doc path
- * @returns {Promise<Object>} Object with prev and next docs
  */
-export async function getAdjacentDocs(currentPath) {
+export async function getAdjacentDocs(
+  currentPath: string | string[],
+): Promise<{ prev: Page | null; next: Page | null }> {
   try {
     const current = await getDocByPath(currentPath);
     if (!current) {
@@ -234,19 +227,16 @@ export async function getAdjacentDocs(currentPath) {
 
 /**
  * Get related docs based on tags and explicit related field
- * @param {Object} doc - Current doc object
- * @param {number} limit - Maximum number of related docs
- * @returns {Promise<Array>} Array of related docs
  */
-export async function getRelatedDocs(doc, limit = 5) {
+export async function getRelatedDocs(doc: Page, limit = 5): Promise<PageLink[]> {
   try {
     // Get explicitly related docs from frontmatter
-    const explicitRelated = [];
+    const explicitRelated: PageLink[] = [];
     if (doc.related && doc.related.length > 0) {
       for (const relatedPath of doc.related) {
         const relatedDoc = await getDocByPath(relatedPath.split("/"));
         if (relatedDoc) {
-          explicitRelated.push({ ...relatedDoc, relevance: 100 });
+          explicitRelated.push(relatedDoc);
         }
       }
     }
@@ -254,7 +244,7 @@ export async function getRelatedDocs(doc, limit = 5) {
     // Get all docs and score by tag similarity
     // The prebuild search index contains the metadata needed for related links.
     // Avoid opening and parsing every Markdown file for each article.
-    let allDocs;
+    let allDocs: Pick<Page, "slug" | "title" | "description" | "category" | "tags">[];
     try {
       const index = JSON.parse(
         await fs.readFile(path.join(process.cwd(), "public/search-index.json"), "utf8"),
@@ -263,8 +253,8 @@ export async function getRelatedDocs(doc, limit = 5) {
     } catch {
       allDocs = await getAllDocs();
     }
-    const normalizedSlug = (value) => value.replace(/\/index$/, "");
-    const scoredDocs = [];
+    const normalizedSlug = (value: string) => value.replace(/\/index$/, "");
+    const scoredDocs: (PageLink & { relevance: number })[] = [];
 
     for (const otherDoc of allDocs) {
       // User and developer pages do not suggest each other.
@@ -304,16 +294,15 @@ export async function getRelatedDocs(doc, limit = 5) {
 
 /**
  * Get doc slugs for static generation
- * @returns {Promise<Array>} Array of path arrays for Next.js generateStaticParams
  */
-export async function getDocSlugs() {
+export async function getDocSlugs(): Promise<string[][]> {
   try {
     const files = await listMarkdownFiles(docsDirectory);
 
     return files.map((file) => {
       // Convert file path to slug array
       const relativePath = file.relativePath.replace(".md", "");
-      const slug = relativePath.split("/").filter(Boolean);
+      const slug: string[] = relativePath.split("/").filter(Boolean);
 
       // Keep 'index' in the slug for Next.js static generation
       // The parsePath function in getDocByPath will handle it correctly

@@ -1,6 +1,4 @@
-// src/utils/extract-headings.js
-
-const SLUG_REPLACEMENTS = {
+const SLUG_REPLACEMENTS: Record<string, string> = {
   "&": "and",
   "<": "less",
   ">": "greater",
@@ -9,27 +7,37 @@ const SLUG_REPLACEMENTS = {
   "|": "or",
 };
 
+export interface Heading {
+  level: number;
+  text: string;
+  slug: string;
+  position: number;
+}
+
+interface HeadingOptions {
+  minLevel?: number;
+  maxLevel?: number;
+  includeH1?: boolean;
+}
+
 /**
  * Extracts headings from markdown content
- * @param {string} content - Markdown content
- * @param {Object} options - Options for extraction
- * @returns {Array} Array of heading objects
  */
-export function extractHeadings(content, options = {}) {
+export function extractHeadings(content: string, options: HeadingOptions = {}): Heading[] {
   const {
     minLevel = 2, // H2 by default
     maxLevel = 4, // Up to H4 by default
     includeH1 = false, // Usually skip H1 as it's the page title
   } = options;
 
-  const headings = [];
+  const headings: Heading[] = [];
 
   // Regex to match markdown headings
   // Matches: ## Heading, ### Heading, etc.
   const headingRegex = /^(#{1,6})\s+(.+)$/gm;
 
-  const usedSlugs = new Set();
-  let match;
+  const usedSlugs = new Set<string>();
+  let match: RegExpExecArray | null;
 
   while ((match = headingRegex.exec(content)) !== null) {
     const level = match[1].length;
@@ -69,10 +77,8 @@ export function extractHeadings(content, options = {}) {
 
 /**
  * Generate slug from heading text
- * @param {string} text - Heading text
- * @returns {string} URL-safe slug
  */
-export function generateSlug(text) {
+export function generateSlug(text: string): string {
   return text
     .normalize()
     .replace(/[&<>%$|]/g, (char) => SLUG_REPLACEMENTS[char])
