@@ -23,17 +23,18 @@ Use the license that the `LICENSE` file of your repository contains. The example
 
 The plugin builder warns about a plugin whose root crate does not set `repository`. The build still succeeds.
 
-To offer links on the plugin's page in the Extensions window, add them to `pulsar-plugin.toml`. Each address must start with `https://`.
+The plugin's page in the Extensions window shows the version, authors, license and repository from these keys. Documentation and a page for reporting problems go in `pulsar-plugin.toml`, and each address must start with `https://`:
 
 ```toml
-[[links]]
-label = "Documentation"
-url = "https://example.com/my-plugin"
+documentation = "https://example.com/my-plugin"
+issues = "https://github.com/your-account/your-plugin/issues"
 ```
+
+[Version, author and links](/docs/engine-dev/foundations/plugin-system) lists where each value comes from.
 
 ## Write the README for users
 
-A reader decides on the first screen whether the plugin is what they need. Write that part for someone who makes a game and has never read your code. Use this order:
+The Extensions window shows the README on the plugin's page. A reader decides on the first screen whether the plugin is what they need. Write that part for someone who makes a game and has never read your code. Use this order:
 
 1. The name of the plugin, as in `pulsar-plugin.toml`.
 2. One or two sentences that say what the user can do with it.
@@ -50,7 +51,3 @@ A project turns a plugin off in its `Pulsar.toml`, so tell your users the id of 
 ```
 
 Say only what you have checked. A step that names a menu entry which does not exist costs a user more time than a missing step.
-
-## Known limits
-
-- The Extensions window does not show the `repository`, `authors` and `license` keys of `Cargo.toml`, and it does not show the README.
