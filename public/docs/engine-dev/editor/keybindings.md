@@ -12,6 +12,7 @@ Overrides are stored in `<project>/.pulsar/keybindings.json`. The file is writte
 
 ```json
 {
+  "$schema": "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/raw/refs/heads/main/tools/schemas/keybindings.schema.json",
   "version": 1,
   "bindings": [
     { "keystrokes": "ctrl-j", "action": "app::ToggleFileManager" },

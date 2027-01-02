@@ -846,7 +846,8 @@ With one more program, the **director**, the borders between zones change automa
 ```
 
 ```json
-{ "director": "10.0.0.10:7100", "border": 50,
+{ "$schema": "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/raw/refs/heads/main/tools/schemas/zones.schema.json",
+  "director": "10.0.0.10:7100", "border": 50,
   "rules": { "split_above": 0.7, "merge_below": 0.45, "split_after_s": 5, "merge_after_s": 60, "spares": 1 } }
 ```
 

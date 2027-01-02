@@ -17,12 +17,15 @@ A few words come from Rust, the language of the engine. A **crate** is a Rust pa
 Here is a minimal example that gives a project its name and version:
 
 ```toml
+#:schema https://github.com/Far-Beyond-Pulsar/Pulsar-Native/raw/refs/heads/main/tools/schemas/pulsar.schema.json
 [project]
 name = "MyGame"
 version = "0.1.0"
 ```
 
 The name and version are optional. If you omit them, Pulsar uses the folder name and version `0.1.0`.
+
+The `#:schema` line is optional. A text editor with the Taplo extension reads it, completes the names of the fields, describes them and marks mistakes while you type.
 
 ## Where your files go
 

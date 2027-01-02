@@ -141,6 +141,7 @@ The tests of `path` packages pass on Linux. Nothing described in this section ha
 The file `pulsar-package.toml` at the top of the package says what it is.
 
 ```toml
+#:schema https://github.com/Far-Beyond-Pulsar/Pulsar-Native/raw/refs/heads/main/tools/schemas/pulsar-package.schema.json
 id = "acme.rocks"       # permanent: it is part of the path of every file
 name = "Rocks"
 version = "1.4.0"       # equals the tag it is released under

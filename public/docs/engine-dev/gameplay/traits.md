@@ -19,6 +19,8 @@ With a trait it works the other way round. You make a trait `Burnable` with one 
 
 The rest of the page answers three questions about this: who has a trait (the index), does the class really have the methods (conformance), and in what order things are called when a level plays.
 
+A text editor completes and checks a trait file that you write by hand if the file names its schema: `"$schema": "https://github.com/Far-Beyond-Pulsar/Pulsar-Native/raw/refs/heads/main/tools/schemas/trait.schema.json"`. The trait editor writes this line itself.
+
 ## Identity comes from ids, not paths
 
 A trait's identity is its **id**; its path is only where it currently lives.

@@ -12,6 +12,7 @@ A change to the renderer can break a picture in ways that no unit test notices. 
 The case `ray_fog_canopy_shafts` belongs to the fog plugin. It guards the beams of light under a tree canopy. In `regression/cases.toml` it reads like this, shortened:
 
 ```toml
+#:schema https://github.com/Far-Beyond-Pulsar/Pulsar-Native/raw/refs/heads/main/tools/schemas/regression-cases.schema.json
 [[case]]
 name = "ray_fog_canopy_shafts"
 exe = "ray_fog_probe"
