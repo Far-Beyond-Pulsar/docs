@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { docRoute } from "@/utils/doc-routes";
 import { DevModeSwitch, useDevMode } from "@/components/DevMode";
@@ -8,14 +8,13 @@ import VersionMenu from "@/components/VersionMenu";
 import { openSearch } from "@/components/SearchDialog";
 import { isDevDoc } from "@/utils/audience";
 import { usePathname } from "next/navigation";
-import { ChevronRight, ChevronDown } from "lucide-react";
-import * as LucideIcons from "lucide-react";
+import { BookOpen, ChevronDown, ChevronRight } from "lucide-react";
 
 interface NavItem {
   title: string;
   slug: string;
   path?: string;
-  icon?: string;
+  icon?: ReactNode;
   type?: "page" | "category";
   children?: NavItem[];
   order?: number;
@@ -24,7 +23,7 @@ interface NavItem {
 interface NavSection {
   title: string;
   slug: string;
-  icon?: string;
+  icon?: ReactNode;
   description?: string;
   order?: number;
   collapsed?: boolean;
@@ -33,7 +32,7 @@ interface NavSection {
     title: string;
     slug: string;
     path: string;
-    icon?: string;
+    icon?: ReactNode;
   };
 }
 
@@ -153,9 +152,6 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
     const isExpanded = expandedSections.has(item.slug);
     const hasPath = !!item.path; // Only clickable if it has a path
 
-    const Icon =
-      item.icon && (LucideIcons as any)[item.icon] ? (LucideIcons as any)[item.icon] : null;
-
     // Calculate indentation based on depth
     // depth 0: ml-2 (under main section)
     // depth 1: ml-6 (nested)
@@ -193,12 +189,12 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
               }`}
               onClick={() => setIsMobileOpen(false)}
             >
-              {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
+              {item.icon}
               <span className="text-sm">{item.title}</span>
             </Link>
           ) : (
             <div className="flex-1 flex items-center gap-2 px-3 py-2 text-muted cursor-default">
-              {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
+              {item.icon}
               <span className="text-sm">{item.title}</span>
             </div>
           )}
@@ -236,7 +232,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
         className="flex items-center gap-2 mb-4 text-sm font-semibold text-white hover:text-accent transition-colors "
         onClick={() => setIsMobileOpen(false)}
       >
-        <LucideIcons.BookOpen className="w-4 h-4" />
+        <BookOpen className="w-4 h-4" />
         <span>{dev ? "Developer documentation" : "Documentation"}</span>
       </Link>
 
@@ -247,10 +243,6 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
             .filter((section) => isDevDoc(section.slug) === dev)
             .map((section) => {
               const isExpanded = expandedSections.has(section.slug);
-              const SectionIcon =
-                section.icon && (LucideIcons as any)[section.icon]
-                  ? (LucideIcons as any)[section.icon]
-                  : LucideIcons.FileText;
 
               // Only have a clickable path if index page exists
               const sectionPath = section.indexPage?.path;
@@ -283,12 +275,12 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                         }`}
                         onClick={() => setIsMobileOpen(false)}
                       >
-                        <SectionIcon className="w-4 h-4 flex-shrink-0" />
+                        {section.icon}
                         <span>{section.title}</span>
                       </Link>
                     ) : (
                       <div className="flex-1 flex items-center gap-2 px-3 py-2 text-sm font-semibold text-muted cursor-default">
-                        <SectionIcon className="w-4 h-4 flex-shrink-0" />
+                        {section.icon}
                         <span>{section.title}</span>
                       </div>
                     )}
