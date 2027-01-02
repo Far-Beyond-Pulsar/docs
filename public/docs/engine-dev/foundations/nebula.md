@@ -187,7 +187,7 @@ Each build configuration has a **Build cluster** section. Its settings are saved
 | Minutes to wait for a free machine | 10 | How long a job waits before it counts as one that the cluster cannot do |
 | Times to offer work to the cluster | 3 | How often a job is tried there |
 | Compiles at once | 0 | How many compiles `cargo` starts at the same time. 0 takes the lanes of the cluster or the threads of your machine, whichever is more |
-| Largest compile to send | 4096 MB | A compile that reads more runs on your machine |
+| Largest compile to send | 16384 MB | A compile that reads more runs on your machine |
 | Smallest crate to send | 0 KB | A crate with less Rust source is compiled on your machine |
 | Machines that may do the work | Any | The names of agents, separated by commas |
 | Priority | **Normal** | The jobs of a build with a higher priority start first |
