@@ -46,7 +46,7 @@ The cargo steps of the smoke test job each build and then run a single package s
 
 ### Tests that need a GPU
 
-A machine or container with no graphics driver has no **adapter**, which is what a program asks the graphics library for before it can use a GPU. Without one, the GPU tests of SceneDB, `engine_backend` and `engine_class_derive` print `SKIPPED` with the test's name and pass. A separate graphics card is not needed to run them: an integrated GPU or a software adapter such as lavapipe is enough.
+A machine or container with no graphics driver has no **adapter**, which is what a program asks the graphics library for before it can use a GPU. Without one, the GPU tests of SceneDB, `engine_backend` and `engine_class_derive` print `SKIPPED` with the test's name and pass. A separate graphics card is not needed to run them: an integrated GPU or a software adapter such as lavapipe is enough. Use lavapipe from Mesa 26.2 or newer: in the 25.2.8 of Ubuntu 24.04, a Mesa bug ends `pipelines_on_device` with SIGSEGV in about half the runs.
 
 A broken driver also gives no adapter, so a skip would look like a pass. Set `PULSAR_REQUIRE_GPU=1` where you expect a GPU, and the same tests then fail.
 
