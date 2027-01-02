@@ -162,6 +162,20 @@ The importer does not write this property yet. glTF carries no thickness, and a 
 - Materials add these nodes (`graph_nodes.rs`): `detail_normal` (overlays a tiled detail normal map, with slopes adding), `micro_roughness`, `instance_color`, `instance_roughness` and `grazing_gloss`. Their defaults are modest and apply to an amount that is not wired. The per-instance nodes vary only where the drawer sets `material_instance_key`, which today is virtual geometry shading.
 - When the importer treats a blended base colour as a foliage stencil, it adds `grazing_gloss` and `instance_color`.
 
+## Thin bevels seen from far away
+
+A **facet** is a flat part of a mesh with one normal, such as the strip that a bevel leaves along an edge. Once a facet is narrower than a pixel, a pixel whose centre lands on it would show its whole highlight, and the next pixel would show none of it. A dark metal model would then be covered in white dots.
+
+Specular anti-aliasing prevents such dots by making a surface rougher where its normal turns within a pixel. The shader sees that turn in the triangle it draws, and a flat facet shows none. The meshes plugin therefore measures each facet in advance, and the shaders read the result:
+
+- **What is stored.** `mark_facets` (`helio_mesh_api::facets`) gives each vertex one byte. The byte holds the width of the vertex's facet, to the nearest power of two, and how far the surface turns at the facet's sides. It lies in the top byte of `PackedVertex::normal`, which was free, so a vertex takes no more memory.
+- **When it is stored.** The importer marks a mesh when it writes the `.mesh`. A `.mesh` from before version 7 is marked when the engine reads it, so you do not have to import a model again. Virtual geometry made before the change is made again by itself.
+- **How it is drawn.** `mesh_facet_turn` (`facets.wgsl`) compares the stored width with the size of the pixel on the surface. A facet that is two pixels wide or more keeps the roughness of its material, and so its highlight. The facet reaches its full widening at one pixel, and gains more as several facets share a pixel. The drawer passes the result to the material in `specular_aa_facet_turn`.
+
+Smoothly shaded bevels store 0, because their normals already turn across the triangle.
+
+Some surfaces do not use the byte yet. Ray hits, impostor atlases and volume cells ignore it. A mesh that a program builds while it runs has facets only if the program calls `mark_facets`.
+
 ## Related pages
 
 - [Preparing assets](/docs/engine-dev/rendering/asset-preparation)
