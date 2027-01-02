@@ -108,6 +108,12 @@ The folder `external/` in the application data folder holds the files of other v
 
 Files of a plugin that is no longer installed anywhere stay. Above 4 GiB the sweep warns.
 
+## Downloaded language servers
+
+The folder `tools/` in the application data folder holds the language servers that the person chose to download, shared by every project and Pulsar install. Each server has a folder of its own, with one folder for each version. After an install, `pulsar_language::managed` removes every version except the current one, the previous one and any that a server started from in the last 30 days. It removes the program first, so that a running program that Windows refuses to delete leaves its folder whole. An install that was interrupted leaves a folder whose name ends in `.partial`, which is removed when the editor starts. The footer menu of a server can remove its downloaded versions. Only versions that the server's `state.json` lists are ever removed. Above 2 GiB the sweep warns.
+
+On Linux and macOS a running program can be deleted, so removing the downloaded versions there also removes one that a server is running from.
+
 ## Cells of a streaming level
 
 A level that [streams](/docs/engine-dev/scene-data/level-streaming) keeps the objects of its far cells in one file while it plays, in `.pulsar/cache/level_cells/` of the project or in the player's cache folder of a packaged game. The file is about as large as those objects are in the level file. Its name is deleted as soon as the file is open and its space is freed when the level ends, however the program ends, so it does not accumulate. On a file system that refuses to delete an open file, it is deleted at the end of the level, and in a project the sweep removes a `*.tmp` file that a killed process left. A packaged game has no such sweep.
