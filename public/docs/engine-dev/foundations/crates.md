@@ -134,6 +134,7 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_scene_model` | The components of scene objects (`StableId`, `Name`, `Transform`, `Visibility`, hierarchy), component-instance entities (`attachments`) and sublevel placements (`sublevels`) |
 | `pulsar_component_lifecycle` | The registry of component lifecycles |
 | `pulsar_world_registry` | Typed component classes in SceneDB's `World`: registration, decoding at boundaries, object feeds, change watches and component lifecycles |
+| `pulsar_places` | Boxes, placements, openings that lead elsewhere (passages) and the ground that is on its way |
 | `pulsar_solids` | What is solid in a scene |
 | `pulsar_gravity` | Which way is down, and how strongly things are pulled |
 | `pulsar_liquids` | Whether a point is in a liquid, how deep, and how the liquid flows there |
@@ -144,6 +145,10 @@ In `plugin_editor_api`, the contracts for cooking and scripting at run time are 
 | `pulsar_movie` | Offline movie rendering without the renderer: the job, the driver a plugin registers, the image files and the progress lines |
 
 `pulsar_component_lifecycle` defines the `Actor` and `WorldActor` traits (`construct`, `begin_play`, `tick`, `end_play`), `ActorTable`, `ActorRegistration` (category `component.lifecycle`) and `ActorIndex`. It depends only on SceneDB, events and the plugin gate, never on reflection or the script virtual machine, so no lifecycle function can be reached from Blueprints. Its `crate_edges` test enforces this, because `just arch` checks layers and not individual pairs of crates.
+
+#### `pulsar_places`
+
+This crate holds the parts of `pulsar_solids` that the scene code of `engine_backend` needs: `Region`, `Placement`, `ChangeLog`, the passages with their `legs`, and the ground that level streaming is still reading (`coming`). It is separate so that a change to what is solid does not rebuild `engine_backend`. `pulsar_solids` re-exports the types, and plugins take them from there. It also gives the coming ground to readers as one of its sources.
 
 #### `pulsar_solids`
 
@@ -274,6 +279,8 @@ A project can hold raw source files next to the native assets built from them. T
 - **`model_class`** writes the class of a model whose source has lamps ([below](#models-with-lamps)).
 - **`service`** runs every conversion as an `editor_task_queue` task. `submit` takes an `ImportRequest` and tells its caller how each source ended (`ImportOutcome`: the files written, a failure, or cancellation).
 
+A rename or a move in the Files drawer is written into the records too (`asset_import::follow_moves`): the source, its assets and its other outputs, and the ignored sources. The next import of a source therefore finds it under its new name and updates its assets where they are now. For a source that became one asset file, that is the recorded asset, unless the file is gone or another record names it; the asset then gets its usual name. A file that is renamed or moved outside the editor is not followed.
+
 There are two import modes. With `ImportMode::Link`, the source stays in place and receives a record, so that later edits are detected and the source is imported again with the same options. With `ImportMode::ConvertInPlace`, the native asset replaces the source, which is moved to `.pulsar/trash/<timestamp>/`, and no record is kept.
 
 An option whose meaning depends on an earlier import is fixed by `Importer::settle_options` before the import runs, so the record holds what was used. The mesh importer's `file_units` (apply the unit an FBX or USD file states) turns `auto` into `file` for a new import and into what the earlier import did otherwise, where a record without the option counts as `ignore`.
@@ -321,7 +328,7 @@ A model with skinned mesh nodes is imported as one linked set of assets for each
 
 `ImportRecord::asset` is the first `.skmesh`, and the optional `outputs` list records every file (path, kind, ID, source skin index and, for sequences, the source animation name). A reimport reads these back, so each file keeps its ID. An output that was moved or renamed is found by its ID and rewritten where it now is, a deleted one is recreated with the same ID, and material slots and preview meshes chosen since are kept. A static source is imported exactly as it was before rigs were supported.
 
-A static source with several meshes becomes one `.mesh` for each, and `outputs` records every one of them, the first too, with the mesh's name in the source. A reimport writes a mesh of the same name to the path its record holds, and meshes that share a name are paired in the source's order. A new mesh is named `<source>_<mesh>.mesh`. A file that another source's record names is not written. The records do not yet change when a mesh is renamed or moved in Files.
+A static source with several meshes becomes one `.mesh` for each, and `outputs` records every one of them, the first too, with the mesh's name in the source. A reimport writes a mesh of the same name to the path its record holds, and meshes that share a name are paired in the source's order. A new mesh is named `<source>_<mesh>.mesh`. A file that another source's record names is not written.
 
 `helio_asset_compat::extract_rigs` reads the skeletons, weights and animations from the loaded scene (`ConvertedScene::rigs`). Meshes shared by nodes that use the same skin reuse their geometry, while different skins keep separate joint palettes and inverse bind matrices. Node instances without a skin still produce static `.mesh` outputs. The glTF decoder combines duplicate joints, keeps the strongest four influences across all `JOINTS_n` and `WEIGHTS_n` pairs, and normalizes them again. A warning for each source mesh counts the vertices that lost positive influences.
 
@@ -343,7 +350,7 @@ The crates in `crates/editor/` (formerly `ui-crates/`) each provide one panel or
 |---|---|
 | `ui_core` | The editor shell: tabs, plugin wiring, the status bar (with tool buttons from `ui_common::editor_tools`) and saving of the [layout](/docs/engine-dev/editor/layout) (`app/layout/`, `app/chrome.rs`) |
 | `ui_common` | Shared widgets, translation, styling, the generic asset picker, the typed asset-reference editor and the registration points for editor tools (`editor_tools`) |
-| `ui_asset_editor` | What the editors of asset files in plugins share, so that none of them keeps a copy: the dock layout of the panels (`panel`), the document of one asset file with its undo history and saving (`document`), and its toolbar controls, status tag and banners (`toolbar`). A plugin implements `document::Kind` on a type of its own to say what differs. The vehicle editors keep their own document, which follows the file on disk. It knows no kind of asset. A document with nothing unsaved reads its file again when it changes on disk; a save over a file that no longer holds what was read or written writes nothing and asks whether to keep the editor's version or take the file's. |
+| `ui_asset_editor` | What the editors of asset files in plugins share, so that none of them keeps a copy: the dock layout of the panels (`panel`), the document of one asset file with its undo history and saving (`document`), its toolbar controls, status tag and banners (`toolbar`), and the row of an Issues panel (`issue`). A plugin implements `document::Kind` on a type of its own to say what differs. It knows no kind of asset. A document with nothing unsaved reads its file again when it changes on disk. One with unsaved changes asks, as soon as it sees the change, whether to keep the editor's version or take the file's, and a save over a file that no longer holds what was read or written writes nothing until that is answered. A file that cannot be read is read-only until the person starts over, and one of a newer format stays read-only. |
 | `ui_types_common` | Data-only types shared between editor and runtime (asset kinds, window requests, drag payloads), with no dependency on GPUI |
 | `ui_shell` | What every Pulsar window uses, shared with the Hub: opening a window, the account menu and the theme picker |
 | `ui_auth` | Signing in |
