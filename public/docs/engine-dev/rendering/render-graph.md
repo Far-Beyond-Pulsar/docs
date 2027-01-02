@@ -295,6 +295,7 @@ The tables below are a map of the frame and not the registry. The render graph e
 | sky | `atmosphere_composite` | Sky: Composite | `Lighting` 0 |
 | fog | `volumetric_fog` | Fog: Volumetric | `Media` 0 |
 | fog | `fog_shadow` | Fog: Shadow Of Smoke | The shadow that simulated smoke throws on the ground, on water and on other media, out to 256 m from the camera |
+| fog | `fog_haze` | Fog: Sun Under Haze | `Prepare` 70, once per frame. How much of the sun thick haze, dust and mist leave for the ground under them, by height |
 | fog | `ray_fog` | Fog: Ray Fog | `Media` 20. Built only when enabled; demands `ShadowAtlasDemand`. |
 | Helio | `ambient_occlusion` | Ambient Occlusion: GTAO | `LightingInputs` -30 |
 | Helio | `history_keep_lit` | History: Keep Lit Colour | `Lighting`, after the scene is lit (only when a pass asked for it) |
