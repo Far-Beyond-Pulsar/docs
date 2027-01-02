@@ -26,7 +26,7 @@ These pages go deeper into individual systems, including their limits and the ch
 - [Forward pipeline and pipeline switching](/docs/engine-dev/rendering/forward-pipeline): What the Forward pipeline does and lacks compared with Deferred, how switching pipelines behaves and how to check it.
 - [Shader loop safety](/docs/engine-dev/rendering/shader-loop-safety): Why every shader loop must be bounded by a constant, how to do it and which loops are still data-bounded.
 - [Ray fog](/docs/engine-dev/rendering/ray-fog): A fog that is seen only where light crosses it, used for shafts under foliage and light beams, with its components, settings and limits.
-- [Baked lighting](/docs/engine-dev/rendering/baked-lighting): How bounced light, reflections and visibility are computed in advance, how to run a bake and what it cannot do.
+- [Baked lighting](/docs/engine-dev/rendering/baked-lighting): How bounced light, reflections and visibility are baked, how the editor keeps a bake with a level and what a bake cannot do.
 - [What a frame costs as a scene grows](/docs/engine-dev/rendering/cpu-cost-scaling): How the frame time changes with objects, lights, entities and triangles, each varied on its own, and how to measure it.
 - [Small networks in shaders](/docs/engine-dev/rendering/small-networks): How a few hundred fitted numbers replace a slow function, which networks exist and how a plugin adds one.
 - [Texture and buffer compression](/docs/engine-dev/rendering/data-compression): The rules for compressing textures and packing GPU buffers, what exists today and why neural texture compression is not built.

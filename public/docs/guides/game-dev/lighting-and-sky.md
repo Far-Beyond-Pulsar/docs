@@ -44,7 +44,7 @@ The light's component also has the following settings:
 |---|---|
 | Enabled | Whether the light is on |
 | Light Type | Directional, point and so on |
-| Movability | Whether it can change while the game runs |
+| Movability | Whether it can change while the game runs. Lights that never move can be [baked](./baked-lighting) |
 | Intensity Units | The unit of Intensity (Lumens by default) |
 | Editor Icon | Whether the editor draws an icon where the light is. Without its icon, you cannot select the light by clicking it in the viewport. It still lights the level |
 | Exposure Compensation | Makes the light brighter or darker in steps. Each step up doubles its brightness, and each step down halves it |
