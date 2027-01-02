@@ -313,28 +313,42 @@ The window asks the cluster for news in the background, so a slow coordinator do
 
 | Tab | What it shows |
 |---|---|
-| **Overview** | The coordinators and which one leads, the builds, and each agent with its lanes, memory and graphics cards. With cells, the agents are grouped by cell |
-| **Build lanes** | The jobs of the last 30 minutes and the running jobs, by cell, machine and lane. A closed group shows one load bar |
-| **Statistics** | Counts of agents, lanes, jobs and builds, and the lanes and memory in use for each platform |
+| **Overview** | How busy the lanes are, what compiles now, the latest builds, how each machine is and which coordinator leads. With cells, a click on a cell shows its agents and lanes too |
+| **Build lanes** | [The lanes of this machine and of every agent](#the-build-lanes-of-a-cluster) |
+| **Statistics** | The latest build: how much of the lanes it used, where the time of the lanes went, why compiles stayed on this machine and the slowest compiles |
 | **Plugins** | The cluster's plugin set, how many agents have each plugin, why an agent refused one, whether signatures are required and the build check |
-| **Alerts** | Coordinators, cells and agents that are gone, lost quorum, agents that cannot take the plugin set, refused plugins, plugins still being fetched and failed builds |
-| **Log** | The output of the build that you click in **Overview** |
+| **Alerts** | Coordinators, cells and agents that are gone, lost quorum, agents that cannot take the plugin set, refused plugins, plugins still being fetched and each compile that failed |
+| **Log** | What started, ended, failed and stayed on this machine, newest first. A click on a compile shows the output of its build, and a click on one that failed shows everything that is known of it |
+
+The window looks and works like the [web page of the cluster](#watch-a-cluster-in-a-browser). It also shows what only the editor knows, such as the names of its builds. When you change how one of the two looks, change the other. [`UI-SPEC.md`](https://github.com/Far-Beyond-Pulsar/Nebula/blob/main/crates/nebula-web/UI-SPEC.md) describes the look.
 
 An agent that cannot fetch a plugin tries again, and jobs that need the plugin wait for it. The window says that the agent is still fetching the plugin. It says that a plugin is refused only when the agent will not try again.
 
 The **build check** asks the cluster whether it can run the builders of this editor. The answer says that the builders run, run slowly or do not run, and names what is missing.
 
-In **Build lanes** of the cluster view, each job is a bar that says the unit it builds, such as the crate name. A name that does not fit is cut short, and pointing at a bar shows the full title, how long the job took and whether it failed. The lanes span the last 30 minutes, with now at the right. To see short jobs, choose the **1 min** or **5 min** span: in 30 minutes, a job of a few seconds is too thin to hold a name.
-
-The window asks for job details only for the machines that are open. It opens the first 16 machines by itself, and you can close any of them. A large cluster therefore costs little beyond those.
-
 The cluster view has these limits:
 
-- A coordinator remembers only its last 128 finished builds, and each compiled crate is one build. A window that you open after a large compile cannot show the jobs that were forgotten before then. The window keeps the jobs that it has seen for 30 minutes.
-- A job that the cache answered runs in no lane, so it has no bar.
-- Only the lanes have a history. The other tabs show the present state.
+- The cluster keeps the last 20,000 jobs that ran on its lanes, for every window to read. It does not say when a job had fetched its inputs.
+- The cluster keeps the last 128 builds that finished, and each compiled crate is one build. Only those tell the window why a job failed and which compiles the cache answered, so a window that you open after a large compile does not know it of older ones.
 - A cell can borrow jobs from another cell. The window is not told which lane runs a borrowed job until the job ends.
 - A coordinator stops listing an agent that it loses. The window reports the agent as lost only if it saw the agent while it was open.
+
+### The build lanes of a cluster
+
+The lanes show this machine first, then the compiles that the cluster's cache answered and then the agents. Each has a panel with one line for each lane, and a click on its head folds it. The time runs from left to right. The graph above the lanes shows how many of them were busy over the same time.
+
+- **Choose the time.** The buttons show the last 30 seconds to 30 minutes. To zoom around the moment under the pointer, hold **Ctrl** and scroll. On Windows you can also pinch on the touchpad. To show the present again, click **Follow the builds**.
+- **Each bar is a job**, and it says the unit that the job builds, such as a crate. Pointing at a bar shows its full title, its build, its lane, how long it took and, if it was not given to the cluster, why.
+- **Short jobs that follow one another share a paler bar.** It says the names of the longest ones and how many more there are, and a line along its foot shows each job. To zoom in until they have bars of their own, click it.
+- **The colour of a bar is its build.** To point a build out, click it in the legend, or choose it in the menu of the session. The line below the legend then says how many of its jobs ran on each machine and what kept jobs on this machine. Purple is a compile from the cache, grey is the time a job spent fetching its inputs, and an outline with moving stripes is a job that still runs.
+- **Red is a job that failed, and amber is one that was run again.** Amber means that an agent gave the job up and the cluster ran it again, or that the compile failed on the cluster and then worked on this machine. Pointing at the bar says why, and a click opens its record in the **Log**.
+- **The number of a lane is coloured by the load of the core with that number**, from blue for idle to orange for full. Jobs are not tied to cores, so it is the load of the machine's core and not that of the job beside it. A number without a colour has no core, because the machine has more lanes than cores. The number of a GPU lane has the load of its graphics card, when the machine tells it.
+
+Agents that were started together on one computer, such as `windows-1` to `windows-4`, are one panel, with their lanes numbered straight through. The window takes agents for one computer when their names differ only in the number at the end and their platform, memory, disk and number of cores are the same. Two equal computers with such names therefore share a panel too. Give them different names to keep them apart.
+
+A compile that Cargo asked for reaches the cluster as a build of its own, so the cluster alone cannot say which build it is part of. Those that this editor asked for are shown as part of its build. The others are together under **Rust compiles**. **Build & Run** is one build on the lanes, although the editor gives the cluster several for it.
+
+The top of the window says how the cluster is and how many lanes are busy. The line at the bottom names the leader and the plugin set. Once this editor has built something, it also says how many of its jobs the cache answered.
 
 ### Watch a cluster in a browser
 
