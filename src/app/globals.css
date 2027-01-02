@@ -84,19 +84,9 @@ samp {
   color: #ffff00 !important;
   text-decoration-thickness: 2px !important;
 }
-.high-contrast .bg-gray-900,
-.high-contrast .bg-gray-800,
 .high-contrast .hover\:bg-gray-900:hover,
 .high-contrast .hover\:bg-gray-800:hover {
   background-color: #111111 !important;
-}
-.high-contrast .border-gray-800,
-.high-contrast .border-gray-700 {
-  border-color: #ffffff !important;
-}
-.high-contrast .text-gray-400,
-.high-contrast .text-gray-300 {
-  color: #d4d4d4 !important;
 }
 
 /* Increased line/letter spacing */
@@ -249,21 +239,6 @@ samp {
 }
 
 /* Code blocks */
-.code-block-wrapper {
-  position: relative;
-  margin: 1.5rem 0;
-}
-
-.code-language {
-  position: absolute;
-  top: 0;
-  right: 0;
-  color: #e2e8f0;
-  font-family: monospace;
-  font-size: 0.75rem;
-  padding: 0.25rem 0.5rem;
-  border-bottom-left-radius: 0.25rem;
-}
 
 code {
   font-family:
@@ -584,40 +559,6 @@ pre[class*="language-"] {
   color: green;
 }
 
-/* Line Numbers */
-.line-numbers .line-numbers-rows {
-  border-right: 3px solid #2c313a;
-}
-
-.line-numbers-rows > span:before {
-  color: #5c6370;
-}
-
-/* Specific styling for code block wrapper */
-.code-block-wrapper {
-  position: relative;
-  margin: 1.5rem 0;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 2px 4px -1px rgba(0, 0, 0, 0.06);
-}
-
-/* Language tag */
-.code-language {
-  position: absolute;
-  right: 0.5rem;
-  top: 0.5rem;
-  font-size: 0.75rem;
-  padding: 0.25rem 0.5rem;
-  background-color: rgba(31, 41, 55, 0.8);
-  color: #d1d5db;
-  border-radius: 0.25rem;
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
-  z-index: 10;
-}
-
 /* Add to your globals.css */
 .katex {
   font-size: 1.1em !important;
@@ -877,15 +818,6 @@ pre[class*="language-"] {
   background-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Doc card hover animations */
-.doc-card {
-  transition: all 0.3s ease;
-}
-
-.doc-card:hover {
-  transform: translateY(-2px);
-}
-
 /* ========================================
    Print Styles
    ======================================== */
@@ -899,12 +831,8 @@ pre[class*="language-"] {
   footer,
   .footer,
   .back-to-top,
-  .theme-toggle,
   nav button,
-  .mobile-menu,
-  .edit-link,
-  .copy-button,
-  .code-language {
+  .copy-button {
     display: none !important;
   }
 
@@ -1077,10 +1005,6 @@ pre[class*="language-"] {
     border-radius: 0;
   }
 
-  .code-block-wrapper {
-    margin: 1rem -1rem;
-  }
-
   /* Keep narrow screens readable while allowing wide tables to scroll. */
   .doc-table-scroll {
     margin: 1.5rem 0;
@@ -1179,11 +1103,6 @@ pre[class*="language-"] {
 
   .custom-block {
     padding: 0.625rem;
-  }
-
-  .code-language {
-    font-size: 0.65rem;
-    padding: 0.15rem 0.35rem;
   }
 }
 /* Pulsar documentation design system */
