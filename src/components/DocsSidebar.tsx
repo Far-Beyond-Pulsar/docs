@@ -166,17 +166,17 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
           {hasChildren ? (
             <button
               onClick={() => toggleSection(item.slug)}
-              className="mr-1 flex-shrink-0 rounded p-1 hover:bg-card"
+              className="mr-1 shrink-0 rounded-sm p-1 hover:bg-card"
               aria-label={isExpanded ? "Collapse" : "Expand"}
             >
               {isExpanded ? (
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                <ChevronDown className="size-4 text-muted-foreground" />
               ) : (
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                <ChevronRight className="size-4 text-muted-foreground" />
               )}
             </button>
           ) : (
-            <div className="w-6 flex-shrink-0" />
+            <div className="w-6 shrink-0" />
           )}
 
           {hasPath ? (
@@ -232,7 +232,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
         className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground transition-colors hover:text-primary"
         onClick={() => setIsMobileOpen(false)}
       >
-        <BookOpen className="h-4 w-4" />
+        <BookOpen className="size-4" />
         <span>{dev ? "Developer documentation" : "Documentation"}</span>
       </Link>
 
@@ -255,13 +255,13 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
                   <div className="flex items-center">
                     <button
                       onClick={() => toggleSection(section.slug)}
-                      className="mr-1 flex-shrink-0 rounded p-1 hover:bg-card"
+                      className="mr-1 shrink-0 rounded-sm p-1 hover:bg-card"
                       aria-label={isExpanded ? "Collapse" : "Expand"}
                     >
                       {isExpanded ? (
-                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                        <ChevronDown className="size-4 text-muted-foreground" />
                       ) : (
-                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                        <ChevronRight className="size-4 text-muted-foreground" />
                       )}
                     </button>
 
@@ -314,7 +314,7 @@ export default function DocsSidebar({ navigation }: DocsSidebarProps) {
         className="fixed right-4 bottom-4 z-50 rounded-full bg-accent p-3 text-primary shadow-lg hover:bg-border lg:hidden"
         aria-label="Toggle navigation"
       >
-        <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="size-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             strokeLinecap="round"
             strokeLinejoin="round"

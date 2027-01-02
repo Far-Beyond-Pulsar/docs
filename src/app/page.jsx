@@ -44,19 +44,17 @@ function PageRow({ title, path, description }) {
   return (
     <Link
       href={docRoute(path)}
-      className="group -mx-4 flex items-start justify-between gap-4 rounded border-b border-border px-4 py-3 transition-colors last:border-0 hover:bg-card"
+      className="group -mx-4 flex items-start justify-between gap-4 rounded-sm border-b border-border px-4 py-3 transition-colors last:border-0 hover:bg-card"
     >
       <div className="min-w-0">
         <p className="mb-0.5 truncate text-sm font-semibold text-foreground transition-colors">
           {title}
         </p>
         {description && (
-          <p className="line-clamp-1 text-xs leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+          <p className="line-clamp-1 text-xs/relaxed text-muted-foreground">{description}</p>
         )}
       </div>
-      <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors" />
+      <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-colors" />
     </Link>
   );
 }
@@ -283,12 +281,12 @@ export default async function DocsHome() {
                 rel="noopener noreferrer"
                 className="group flex items-start gap-4 rounded-lg border border-border bg-background p-5 transition-all hover:border-border-strong"
               >
-                <GithubIcon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground transition-colors" />
+                <GithubIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-colors" />
                 <div>
                   <p className="mb-1 text-sm font-semibold text-foreground transition-colors">
                     GitHub — Pulsar-Native
                   </p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <p className="text-xs/relaxed text-muted-foreground">
                     Source code, open issues, pull requests, and release history.
                   </p>
                 </div>
@@ -299,12 +297,12 @@ export default async function DocsHome() {
                 rel="noopener noreferrer"
                 className="group flex items-start gap-4 rounded-lg border border-border bg-background p-5 transition-all hover:border-border-strong"
               >
-                <MessageSquare className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground transition-colors" />
+                <MessageSquare className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-colors" />
                 <div>
                   <p className="mb-1 text-sm font-semibold text-foreground transition-colors">
                     GitHub Discussions
                   </p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
+                  <p className="text-xs/relaxed text-muted-foreground">
                     Ask questions, share ideas, and connect with contributors.
                   </p>
                 </div>

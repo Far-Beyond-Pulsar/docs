@@ -21,7 +21,7 @@ export default function NoticeBanner({
       <div className="mx-auto max-w-7xl px-6 py-3">
         <div className="flex items-start gap-3">
           <svg
-            className="h-5 w-5 shrink-0 text-warning"
+            className="size-5 shrink-0 text-warning"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
